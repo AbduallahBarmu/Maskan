@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><meta name="design_doc_mode" content="canvas"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet"><style>*{scrollbar-width:none}*::-webkit-scrollbar{display:none}body{margin:0;background:#EAE5DC}a{color:#6E7454;text-decoration:none}a:hover{color:#565B40;text-decoration:underline}button{font-family:inherit}</style></helmet>
+<div style="min-height:100vh;background:#EAE5DC;color:#3B2F22;-webkit-font-smoothing:antialiased;padding:56px 60px 80px;box-sizing:border-box;width:max-content;font-family:{{ sans }}">
+
+<header style="display:flex;align-items:center;gap:16px;margin-bottom:40px">
+  <div style="width:48px;height:48px;border-radius:50%;background:#9BA17F;color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px">{{ crescent }}</div>
+  <div style="display:flex;flex-direction:column;gap:2px"><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:34px;font-weight:600;line-height:1">Organizer hub</span><span style="font-size:14px;color:#8B6F47">Tap an event card to open it in the organizer detail view.</span></div>
+</header>
+
+<div style="display:flex;gap:56px;align-items:flex-start">
+
+<div style="display:flex;flex-direction:column;gap:16px">
+  <div style="display:flex;align-items:baseline;gap:10px;padding-left:12px"><span style="font-size:12px;font-weight:700;color:#6E7454;letter-spacing:.06em">01</span><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:22px;font-weight:600">Hub home</span></div>
+  <div style="width:390px;height:844px;margin:10px;flex:none;position:relative;overflow:hidden;border-radius:48px;background:#F5F3EE;box-shadow:0 0 0 1px rgba(59,47,34,.06),0 0 0 9px #fff,0 0 0 10px rgba(59,47,34,.08),0 40px 80px -30px rgba(90,70,40,.35)">
+    <div style="position:absolute;top:0;left:0;right:0;z-index:3;background:rgba(245,243,238,.95);backdrop-filter:blur(14px)">
+      <div style="height:47px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 36px;font-size:16px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px;align-items:center"><span style="font-size:17px;display:flex">{{ ic.wifi }}</span><span style="width:25px;height:12px;border:1.5px solid #3B2F22;border-radius:4px;padding:1.5px;display:flex;box-sizing:border-box"><span style="flex:1;background:#3B2F22;border-radius:1.5px"></span></span></span></div>
+      <div style="height:56px;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:0 8px"><span></span><span style="text-align:center;font-family:'Cormorant Garamond',Georgia,serif;font-size:21px;font-weight:600">Organizer Hub</span><button style="width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:#3B2F22;font-size:24px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:rgba(155,161,127,.18)">{{ ic.plus }}</button></div>
+    </div>
+    <div style="position:absolute;inset:0;overflow-y:auto;padding:111px 0 120px;box-sizing:border-box;display:flex;flex-direction:column;gap:24px">
+      <div style="padding:0 20px;flex:none;display:flex;flex-direction:column;gap:10px;align-items:flex-start">
+        <h1 style="margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:32px;font-weight:600;line-height:1.05">Your impact, Nour</h1>
+        <span style="display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;background:#FBEBD9;color:#8A5320;font-size:12.5px;font-weight:700;box-shadow:inset 0 0 0 1px rgba(232,160,85,.5)"><span style="color:#E8A055">✦</span>Verified Organizer</span>
+      </div>
+      <div style="display:flex;gap:10px;overflow-x:auto;padding:0 16px 4px;flex:none">
+        <sc-for list="{{ stats }}" as="s" hint-placeholder-count="4"><div style="flex:none;width:128px;padding:14px;border-radius:26px;box-shadow:0 1px 2px rgba(59,47,34,.04),0 10px 24px -16px rgba(90,70,40,.25);display:flex;flex-direction:column;gap:8px;background:{{ s.bg }}"><span style="width:36px;height:36px;border-radius:12px;background:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;color:{{ s.fg }}">{{ s.icon }}</span><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:34px;font-weight:600;line-height:1">{{ s.value }}</span><span style="font-size:12.5px;line-height:1.3;color:{{ s.fg }}">{{ s.label }}</span></div></sc-for>
+      </div>
+      <div style="display:flex;gap:10px;padding:0 16px;flex:none">
+        <button style="flex:1;height:52px;border-radius:999px;border:0;background:#E8A055;color:#3B2F22;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 10px 22px -12px rgba(232,160,85,.8)" style-active="background:#D98F43;transform:scale(.98)"><span style="font-size:18px;display:flex">{{ ic.plus }}</span>Create Event</button>
+        <button style="flex:1;height:52px;border-radius:999px;border:1.5px solid #9BA17F;background:#fff;color:#565B40;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px" style-active="background:#EDEEE4"><span style="font-size:18px;display:flex">{{ ic.plus }}</span>New Community</button>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:12px;padding:0 16px;flex:none">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:24px;font-weight:600">My Events</h2><a href="#" style="font-size:14px;font-weight:600">View all</a></div>
+        <sc-for list="{{ events }}" as="e" hint-placeholder-count="3">
+          <div onClick="{{ e.open }}" style="background:#fff;border-radius:28px;padding:12px;display:flex;flex-direction:column;gap:12px;cursor:pointer;box-shadow:{{ e.ring }}" style-active="transform:scale(.99)">
+            <div style="display:flex;gap:12px">
+              <div style="position:relative;width:88px;height:88px;flex:none;border-radius:20px;background:{{ e.cover }}"></div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                <div style="display:flex;gap:6px;flex-wrap:wrap"><span style="display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:700;background:{{ e.pill.bg }};color:{{ e.pill.fg }}"><span style="width:5px;height:5px;border-radius:50%;background:{{ e.pill.dot }}"></span>{{ e.status }}</span><span style="height:22px;padding:0 8px;border-radius:999px;background:#F5F3EE;box-shadow:inset 0 0 0 1px #E6DDD0;font-size:11px;font-weight:700;color:#6B5A45;display:flex;align-items:center;text-transform:uppercase;letter-spacing:.04em">{{ e.type }}</span></div>
+                <span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:19px;font-weight:600;line-height:1.15">{{ e.title }}</span>
+                <span style="display:flex;align-items:center;gap:5px;font-size:12.5px;color:#8B6F47"><span style="font-size:13px;display:flex">{{ ic.cal }}</span>{{ e.when }} · {{ e.city }}</span>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <div style="display:flex;justify-content:space-between;font-size:12.5px"><span style="color:#8B6F47"><strong style="color:#3B2F22">{{ e.reg }}/{{ e.cap }}</strong> registered</span><span style="color:#8B6F47">{{ e.left }}</span></div>
+              <div style="height:8px;border-radius:4px;background:#EDE6DB;overflow:hidden"><div style="height:100%;border-radius:4px;width:{{ e.pct }};background:{{ e.bar }}"></div></div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button onClick="{{ stop }}" style="flex:1;height:44px;border-radius:999px;border:1.5px solid #D4C4B0;background:#fff;color:#3B2F22;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px" style-active="background:#EDE6DB"><span style="font-size:15px;display:flex">{{ ic.edit }}</span>Edit</button>
+              <button onClick="{{ stop }}" style="flex:1.3;height:44px;border-radius:999px;border:0;background:#EDEEE4;color:#4A4F36;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px" style-active="background:#DDE2CC"><span style="font-size:16px;display:flex">{{ ic.msg }}</span>Message all</button>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:12px;flex:none">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;padding:0 16px"><h2 style="margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:24px;font-weight:600">My Communities</h2><a href="#" style="font-size:14px;font-weight:600">See all</a></div>
+        <div style="display:flex;gap:12px;overflow-x:auto;padding:0 16px 4px">
+          <sc-for list="{{ communities }}" as="c" hint-placeholder-count="3">
+            <div style="flex:none;width:190px;padding:14px;border-radius:28px;background:#fff;display:flex;flex-direction:column;gap:10px;box-shadow:0 1px 2px rgba(59,47,34,.04),0 10px 24px -16px rgba(90,70,40,.25)">
+              <span style="width:52px;height:52px;border-radius:18px;font-family:'Cormorant Garamond',Georgia,serif;font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center;background:{{ c.bg }};color:{{ c.fg }}">{{ c.init }}</span>
+              <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start"><span style="font-size:15px;font-weight:600;line-height:1.25">{{ c.name }}</span><span style="height:22px;padding:0 8px;border-radius:999px;background:#F5F3EE;box-shadow:inset 0 0 0 1px #E6DDD0;font-size:11px;font-weight:600;color:#6B5A45;display:flex;align-items:center">{{ c.cat }}</span></div>
+              <span style="display:flex;align-items:center;gap:5px;font-size:12.5px;color:#8B6F47"><span style="font-size:14px;display:flex">{{ ic.users }}</span>{{ c.members }} members</span>
+              <button style="height:40px;border-radius:999px;border:1.5px solid #9BA17F;background:#fff;color:#565B40;font-size:14px;font-weight:700;cursor:pointer" style-active="background:#EDEEE4">Manage</button>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+    <div style="position:absolute;left:0;right:0;bottom:0;z-index:4"><div style="display:flex;background:#fff;border-top:1px solid #E6DDD0;padding:4px 6px 30px"><sc-for list="{{ tabBar }}" as="t" hint-placeholder-count="5"><button style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:6px 0 4px;min-height:49px;cursor:pointer;color:{{ t.color }}"><span style="font-size:24px;display:flex">{{ t.icon }}</span><span style="font-size:10.5px;font-weight:{{ t.weight }}">{{ t.label }}</span></button></sc-for></div></div>
+    <div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#3B2F22;z-index:5"></div>
+  </div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:16px">
+  <div style="display:flex;align-items:baseline;gap:10px;padding-left:12px"><span style="font-size:12px;font-weight:700;color:#6E7454;letter-spacing:.06em">02</span><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:22px;font-weight:600">Event detail · organizer</span></div>
+  <div style="width:390px;height:844px;margin:10px;flex:none;position:relative;overflow:hidden;border-radius:48px;background:#F5F3EE;box-shadow:0 0 0 1px rgba(59,47,34,.06),0 0 0 9px #fff,0 0 0 10px rgba(59,47,34,.08),0 40px 80px -30px rgba(90,70,40,.35)">
+    <div style="position:absolute;top:0;left:0;right:0;z-index:3;background:#F5F3EE;border-bottom:1px solid #E6DDD0">
+      <div style="height:47px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 36px;font-size:16px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px;align-items:center"><span style="font-size:17px;display:flex">{{ ic.wifi }}</span><span style="width:25px;height:12px;border:1.5px solid #3B2F22;border-radius:4px;padding:1.5px;display:flex;box-sizing:border-box"><span style="flex:1;background:#3B2F22;border-radius:1.5px"></span></span></span></div>
+      <div style="height:56px;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;padding:0 8px;gap:4px"><button style="width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:#3B2F22;font-size:24px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:rgba(155,161,127,.18)">{{ ic.back }}</button><span style="text-align:center;font-family:'Cormorant Garamond',Georgia,serif;font-size:20px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ d.title }}</span><button onClick="{{ toggleMenu }}" style="width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:#3B2F22;font-size:22px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:rgba(155,161,127,.18)">{{ ic.more }}</button></div>
+    </div>
+    <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+      <div onClick="{{ toggleMenu }}" style="position:absolute;inset:0;z-index:6"></div>
+      <div style="position:absolute;top:98px;right:16px;z-index:7;width:220px;background:#fff;border-radius:22px;padding:6px;box-shadow:0 20px 40px -12px rgba(59,47,34,.3),0 0 0 1px rgba(59,47,34,.05)">
+        <button style="width:100%;height:46px;border:0;background:none;border-radius:16px;display:flex;align-items:center;gap:10px;padding:0 12px;font-size:15px;color:#3B2F22;cursor:pointer" style-active="background:#F5F3EE"><span style="font-size:18px;display:flex;color:#6E7454">{{ ic.share }}</span>Share event</button>
+        <button style="width:100%;height:46px;border:0;background:none;border-radius:16px;display:flex;align-items:center;gap:10px;padding:0 12px;font-size:15px;color:#3B2F22;cursor:pointer" style-active="background:#F5F3EE"><span style="font-size:18px;display:flex;color:#6E7454">{{ ic.copy }}</span>Duplicate</button>
+        <button style="width:100%;height:46px;border:0;background:none;border-radius:16px;display:flex;align-items:center;gap:10px;padding:0 12px;font-size:15px;color:#3B2F22;cursor:pointer" style-active="background:#F5F3EE"><span style="font-size:18px;display:flex;color:#6E7454">{{ ic.download }}</span>Export attendee list</button>
+      </div>
+    </sc-if>
+    <div style="position:absolute;inset:0;overflow-y:auto;padding:103px 0 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px">
+      <div style="flex:none;height:220px;display:flex;align-items:center;justify-content:center;background:{{ d.cover }}"><span style="font:500 10px ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:#6B6252">Event cover</span></div>
+      <div style="flex:none;margin:-44px 16px 0;padding:16px;border-radius:28px;background:#fff;box-shadow:0 1px 2px rgba(59,47,34,.04),0 14px 30px -18px rgba(90,70,40,.35);display:flex;flex-direction:column;gap:12px;position:relative">
+        <div style="display:flex;justify-content:space-between;align-items:center"><span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:700;background:{{ d.pill.bg }};color:{{ d.pill.fg }}"><span style="width:7px;height:7px;border-radius:50%;background:{{ d.pill.dot }}"></span>{{ d.status }}</span><span style="font-size:12px;color:#8B6F47">{{ d.statusNote }}</span></div>
+        <h1 style="margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:27px;font-weight:600;line-height:1.1">{{ d.title }}</h1>
+        <div style="display:flex;align-items:flex-end;gap:10px"><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:44px;font-weight:600;line-height:.9">{{ d.reg }}</span><span style="font-size:14px;color:#8B6F47;padding-bottom:4px">of {{ d.cap }} registered · {{ d.left }}</span></div>
+        <div style="height:10px;border-radius:5px;background:#EDE6DB;overflow:hidden"><div style="height:100%;border-radius:5px;width:{{ d.pct }};background:{{ d.bar }}"></div></div>
+      </div>
+      <div style="flex:none;margin:0 16px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <sc-for list="{{ d.facts }}" as="f" hint-placeholder-count="6"><div style="padding:12px 14px;border-radius:22px;background:#fff;box-shadow:inset 0 0 0 1px #E6DDD0;display:flex;flex-direction:column;gap:4px;grid-column:{{ f.span }}"><span style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#8B6F47"><span style="font-size:14px;display:flex;color:#6E7454">{{ f.icon }}</span>{{ f.k }}</span><span style="font-size:15px;font-weight:600">{{ f.v }}</span></div></sc-for>
+      </div>
+      <div style="flex:none;margin:0 16px;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:24px;font-weight:600">Attendees ({{ d.reg }})</h2><span style="font-size:13px;color:#8B6F47">{{ d.checked }} checked in</span></div>
+        <div style="background:#fff;border-radius:26px;padding:4px 14px;box-shadow:0 1px 2px rgba(59,47,34,.04),0 10px 24px -16px rgba(90,70,40,.25)">
+          <sc-for list="{{ attendees }}" as="a" hint-placeholder-count="5"><div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:{{ a.border }}"><span style="width:40px;height:40px;flex:none;border-radius:50%;font-family:'Cormorant Garamond',Georgia,serif;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;background:{{ a.bg }};color:{{ a.fg }}">{{ a.init }}</span><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600">{{ a.name }}</div><div style="font-size:12px;color:#8B6F47">{{ a.meta }}</div></div><button onClick="{{ a.toggle }}" style="flex:none;height:32px;padding:0 12px;border-radius:999px;border:0;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:4px;background:{{ a.btnBg }};color:{{ a.btnFg }};box-shadow:{{ a.btnRing }}">{{ a.btnIcon }}{{ a.btnLabel }}</button></div></sc-for>
+          <button onClick="{{ toggleAll }}" style="width:100%;height:48px;border:0;border-top:1px solid #E6DDD0;background:none;color:#6E7454;font-size:14px;font-weight:700;cursor:pointer">{{ allLabel }}</button>
+        </div>
+      </div>
+      <div style="flex:none;margin:0 16px;display:flex;flex-direction:column;gap:10px;padding-bottom:10px">
+        <button style="height:52px;width:100%;border-radius:999px;border:0;background:#E8A055;color:#3B2F22;font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 10px 22px -12px rgba(232,160,85,.8)" style-active="background:#D98F43;transform:scale(.98)"><span style="font-size:19px;display:flex">{{ ic.msg }}</span>Message all attendees</button>
+        <div style="display:flex;gap:10px">
+          <button style="flex:1;height:52px;border-radius:999px;border:1.5px solid #9BA17F;background:#fff;color:#565B40;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px" style-active="background:#EDEEE4"><span style="font-size:16px;display:flex">{{ ic.edit }}</span>Edit event</button>
+          <button style="flex:1;height:52px;border-radius:999px;border:1.5px solid #C4493D;background:#fff;color:#A63A30;font-size:15px;font-weight:700;cursor:pointer" style-active="background:#F7E4E1">Cancel event</button>
+        </div>
+      </div>
+    </div>
+    <div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#3B2F22;z-index:5"></div>
+  </div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;platform&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;iOS&quot;,&quot;Android&quot;],&quot;default&quot;:&quot;iOS&quot;,&quot;tsType&quot;:&quot;'iOS'|'Android'&quot;}}">
+const P = {
+  home: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",
+  search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",
+  msg: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z",
+  hub: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7M22 21a7 7 0 0 0-4-6.3",
+  users: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7M22 21a7 7 0 0 0-4-6.3",
+  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",
+  cal: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
+  back: "M15 18l-6-6 6-6", plus: "M12 5v14M5 12h14", check: "M5 12.5l4.5 4.5L19 7",
+  edit: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
+  wifi: "M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01",
+  pin: "M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+  star: "M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z",
+  spark: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z",
+  tag: "M3 12V3h9l9 9-9 9zM7.5 7.5h.01",
+  ticket: "M3 8a2 2 0 0 0 0 4v4h18v-4a2 2 0 0 1 0-4V4H3zM14 4v12",
+  clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
+  share: "M12 3v12M8 7l4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6",
+  copy: "M8 8h12v12H8zM4 16V4h12",
+  download: "M12 3v12M7 10l5 5 5-5M4 19h16"
+};
+const icon = (k, sw, fill) => React.createElement('svg', { width: '1em', height: '1em', viewBox: '0 0 24 24', fill: fill ? 'currentColor' : 'none', stroke: 'currentColor', strokeWidth: sw || 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', style: { display: 'block' } }, React.createElement('path', { d: P[k] }));
+const dots = () => React.createElement('svg', { width: '1em', height: '1em', viewBox: '0 0 24 24', fill: 'currentColor', style: { display: 'block' } }, [5, 12, 19].map(x => React.createElement('circle', { key: x, cx: x, cy: 12, r: 1.8 })));
+let mid = 0;
+const crescentEl = () => {
+  const id = 'mko' + (++mid);
+  return React.createElement('svg', { width: '1em', height: '1em', viewBox: '0 0 24 24', style: { display: 'block' } },
+    React.createElement('defs', null, React.createElement('mask', { id }, React.createElement('rect', { width: 24, height: 24, fill: '#fff' }), React.createElement('circle', { cx: 15.4, cy: 9.6, r: 6.4, fill: '#000' }))),
+    React.createElement('circle', { cx: 11.2, cy: 12.6, r: 7.6, fill: 'currentColor', mask: `url(#${id})` }),
+    React.createElement('path', { d: 'M18 4.6l.75 1.65 1.65.75-1.65.75L18 9.4l-.75-1.65-1.65-.75 1.65-.75z', fill: '#F6D9B5' }));
+};
+const stripe = (a, b) => `repeating-linear-gradient(135deg,${a} 0 12px,${b} 12px 24px)`;
+const PILL = {
+  'Live': { bg: '#DDE2CC', fg: '#4A4F36', dot: '#6E7454' },
+  'Pending review': { bg: '#FBEBD9', fg: '#8A5320', dot: '#E8A055' },
+  'Completed': { bg: '#E3EDF3', fg: '#3F5A6A', dot: '#7FA6BC' }
+};
+const EVENTS = [
+  { id: 1, status: 'Live', type: 'Halaqa', title: 'Sunday halaqa & tea', city: 'Fatih, Istanbul', when: 'Sun 5 Oct', time: '16:00 – 18:00', reg: 24, cap: 50, price: 'Free', cover: stripe('#DCE6EC', '#D0DDE5'), note: 'Registration open' },
+  { id: 2, status: 'Pending review', type: 'Walk', title: 'Bosphorus sunrise walk', city: 'Beşiktaş, Istanbul', when: 'Sat 11 Oct', time: '06:30 – 08:30', reg: 0, cap: 30, price: '£5', cover: stripe('#DDE2D0', '#D3D9C4'), note: 'Usually reviewed in 24h' },
+  { id: 3, status: 'Completed', type: 'Iftar', title: 'Sisters community iftar', city: 'Üsküdar, Istanbul', when: 'Fri 12 Sep', time: '18:45 – 21:00', reg: 48, cap: 50, price: '£8', cover: stripe('#F2DDC4', '#EDD3B5'), note: 'Ended 12 Sep' }
+];
+const PEOPLE = [
+  ['Amina Rahman', 'AR', 'London · traveler'], ['Salma Idrissi', 'SI', 'Casablanca · traveler'], ['Hafsa Malik', 'HM', 'Manchester · organizer'],
+  ['Zeynep Kaya', 'ZK', 'Istanbul · host'], ['Mariam Adel', 'MA', 'Cairo · traveler'], ['Aisyah Rahim', 'AR', 'Kuala Lumpur · traveler'],
+  ['Layla Hassan', 'LH', 'Istanbul · traveler'], ['Khadija Nour', 'KN', 'Istanbul · host']
+];
+const AV = [['#8B6F47', '#fff'], ['#A8C5D6', '#2F4450'], ['#E8A055', '#3B2F22'], ['#6E7454', '#fff']];
+
+class Component extends DCLogic {
+  state = { sel: 1, menu: false, all: false, checked: { 0: true, 3: true } };
+  renderVals() {
+    const s = this.state, p = this.props;
+    const ic = {}; Object.keys(P).forEach(k => ic[k] = icon(k));
+    ic.more = dots();
+    const android = (p.platform ?? 'iOS') === 'Android';
+    const SAGE = '#6E7454', G = '#A8977F';
+    const prog = e => { const r = e.reg / e.cap; return { pct: Math.max(r * 100, e.reg ? 3 : 0).toFixed(1) + '%', bar: r >= .9 ? '#E8A055' : '#9BA17F', left: e.status === 'Completed' ? 'Ended' : e.reg === 0 ? 'Opens after review' : `${e.cap - e.reg} spots left` }; };
+    const d = EVENTS.find(e => e.id === s.sel);
+    const TB = [['Home', 'home'], ['Search', 'search'], ['Inbox', 'msg'], ['Hub', 'hub'], ['Profile', 'user']];
+    const shown = d.reg === 0 ? [] : PEOPLE.slice(0, s.all ? Math.min(8, d.reg) : 5);
+    const checkedN = d.status === 'Live' ? Object.values(s.checked).filter(Boolean).length : d.status === 'Completed' ? 44 : 0;
+    return {
+      ic, crescent: crescentEl(),
+      sans: android ? "Roboto, 'Google Sans', system-ui, sans-serif" : "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', system-ui, sans-serif",
+      stats: [
+        { value: '12', label: 'Events created', icon: ic.cal, bg: '#fff', fg: '#6E7454' },
+        { value: '340', label: 'Total attendees', icon: ic.users, bg: '#EDEEE4', fg: '#4A4F36' },
+        { value: '3', label: 'Communities', icon: ic.hub, bg: '#E3EDF3', fg: '#3F5A6A' },
+        { value: '4.8', label: 'Rating', icon: icon('star', 1.5, true), bg: '#FBEBD9', fg: '#8A5320' }
+      ],
+      tabBar: TB.map(([label, k], i) => ({ label, icon: ic[k], color: i === 3 ? SAGE : G, weight: i === 3 ? 700 : 500 })),
+      events: EVENTS.map(e => ({ ...e, ...prog(e), pill: PILL[e.status], ring: e.id === s.sel ? `inset 0 0 0 2px ${SAGE}, 0 10px 24px -16px rgba(90,70,40,.3)` : '0 1px 2px rgba(59,47,34,.04),0 10px 24px -16px rgba(90,70,40,.25)', open: () => this.setState({ sel: e.id, all: false }) })),
+      stop: e => e.stopPropagation(),
+      communities: [
+        { init: 'IS', name: 'Istanbul Sisters Circle', cat: 'Local community', members: 186, bg: '#DDE2CC', fg: '#4A4F36' },
+        { init: 'QR', name: 'Quran Revision Group', cat: 'Study', members: 64, bg: '#E3EDF3', fg: '#3F5A6A' },
+        { init: 'WW', name: 'Weekend Walkers', cat: 'Outdoors', members: 92, bg: '#FBEBD9', fg: '#8A5320' }
+      ],
+      menuOpen: s.menu, toggleMenu: () => this.setState(st => ({ menu: !st.menu })),
+      d: {
+        ...d, ...prog(d), pill: PILL[d.status], statusNote: d.note, checked: checkedN,
+        facts: [
+          { k: 'Type', v: d.type, icon: ic.tag, span: 'auto' },
+          { k: 'Price', v: d.price, icon: ic.ticket, span: 'auto' },
+          { k: 'Date', v: d.when, icon: ic.cal, span: 'auto' },
+          { k: 'Time', v: d.time, icon: ic.clock, span: 'auto' },
+          { k: 'Location', v: d.city, icon: ic.pin, span: '1 / -1' },
+          { k: 'Capacity', v: `${d.cap} sisters · women only`, icon: ic.users, span: '1 / -1' }
+        ]
+      },
+      attendees: shown.map(([name, init, meta], i) => {
+        const done = d.status === 'Completed' || (d.status === 'Live' && !!s.checked[i]);
+        return { name, init, meta, bg: AV[i % 4][0], fg: AV[i % 4][1], border: i ? '1px solid #E6DDD0' : '0',
+          btnLabel: done ? 'Checked in' : 'Check in', btnIcon: done ? icon('check', 2.4) : null,
+          btnBg: done ? '#DDE2CC' : '#fff', btnFg: done ? '#4A4F36' : '#565B40', btnRing: done ? 'none' : 'inset 0 0 0 1.5px #9BA17F',
+          toggle: d.status === 'Live' ? () => this.setState(st => ({ checked: { ...st.checked, [i]: !st.checked[i] } })) : undefined };
+      }),
+      allLabel: d.reg === 0 ? 'No registrations yet' : s.all ? 'Show less' : `See all ${d.reg} attendees`,
+      toggleAll: () => this.setState(st => ({ all: !st.all }))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><meta name="design_doc_mode" content="canvas"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet"><style>*{scrollbar-width:none}*::-webkit-scrollbar{display:none}body{margin:0;background:#EAE5DC}a{color:#6E7454;text-decoration:none}a:hover{color:#565B40;text-decoration:underline}button,input,textarea{font-family:inherit}input::placeholder,textarea::placeholder{color:#A8977F}</style></helmet>
+<div style="min-height:100vh;background:#EAE5DC;color:#3B2F22;-webkit-font-smoothing:antialiased;padding:56px 60px 80px;box-sizing:border-box;width:max-content;font-family:{{ sans }}">
+
+<header style="display:flex;align-items:center;gap:16px;margin-bottom:40px">
+  <div style="width:48px;height:48px;border-radius:50%;background:#9BA17F;color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px">{{ crescent }}</div>
+  <div style="display:flex;flex-direction:column;gap:2px"><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:34px;font-weight:600;line-height:1">Profile &amp; settings</span><span style="font-size:14px;color:#8B6F47">Toggle “Dual role” in Tweaks to see a traveler who already hosts. All controls are live.</span></div>
+</header>
+
+<div style="display:flex;gap:56px;align-items:flex-start">
+
+<div style="display:flex;flex-direction:column;gap:16px">
+  <div style="display:flex;align-items:baseline;gap:10px;padding-left:12px"><span style="font-size:12px;font-weight:700;color:#6E7454;letter-spacing:.06em">01</span><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:22px;font-weight:600">Profile</span></div>
+  <div style="width:390px;height:844px;margin:10px;flex:none;position:relative;overflow:hidden;border-radius:48px;background:#F5F3EE;box-shadow:0 0 0 1px rgba(59,47,34,.06),0 0 0 9px #fff,0 0 0 10px rgba(59,47,34,.08),0 40px 80px -30px rgba(90,70,40,.35)">
+    <div style="position:absolute;top:0;left:0;right:0;z-index:3;background:rgba(245,243,238,.95);backdrop-filter:blur(14px)">
+      <div style="height:47px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 36px;font-size:16px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px;align-items:center"><span style="font-size:17px;display:flex">{{ ic.wifi }}</span><span style="width:25px;height:12px;border:1.5px solid #3B2F22;border-radius:4px;padding:1.5px;display:flex;box-sizing:border-box"><span style="flex:1;background:#3B2F22;border-radius:1.5px"></span></span></span></div>
+      <div style="height:56px;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:0 8px"><span></span><span style="text-align:center;font-family:'Cormorant Garamond',Georgia,serif;font-size:22px;font-weight:600">Profile</span><button style="width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:#3B2F22;font-size:22px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:rgba(155,161,127,.18)">{{ ic.gear }}</button></div>
+    </div>
+    <div style="position:absolute;inset:0;overflow-y:auto;padding:111px 16px 120px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px">
+      <div style="flex:none;display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:6px">
+        <span style="width:96px;height:96px;border-radius:50%;background:#6E7454;color:#fff;font-family:'Cormorant Garamond',Georgia,serif;font-size:40px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 5px #fff,0 14px 30px -14px rgba(59,47,34,.4)">{{ initials }}</span>
+        <h1 style="margin:6px 0 0;font-family:'Cormorant Garamond',Georgia,serif;font-size:28px;font-weight:600;line-height:1.1">{{ name }}</h1>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">
+          <span style="height:26px;padding:0 11px;border-radius:999px;background:#E6DDD0;color:#6B5A45;font-size:12px;font-weight:700;display:flex;align-items:center">Traveler</span>
+          <sc-if value="{{ dual }}"><span style="height:26px;padding:0 11px;border-radius:999px;background:#6E7454;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center">Host</span></sc-if>
+          <span style="height:26px;padding:0 11px;border-radius:999px;background:#DDE2CC;color:#4A4F36;font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px"><span style="font-size:13px;display:flex">{{ ic.checkBold }}</span>Verified</span>
+        </div>
+      </div>
+      <div style="flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#fff;border-radius:28px;padding:14px 6px;box-shadow:0 1px 2px rgba(59,47,34,.04),0 10px 24px -16px rgba(90,70,40,.25)">
+        <div style="text-align:center;display:flex;flex-direction:column;gap:2px"><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:28px;font-weight:600;line-height:1">7</span><span style="font-size:12px;color:#8B6F47">Stays booked</span></div>
+        <div style="text-align:center;display:flex;flex-direction:column;gap:2px;border-left:1px solid #E6DDD0;border-right:1px solid #E6DDD0"><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:28px;font-weight:600;line-height:1">5</span><span style="font-size:12px;color:#8B6F47">Reviews</span></div>
+        <div style="text-align:center;display:flex;flex-direction:column;gap:2px"><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:28px;font-weight:600;line-height:1">2024</span><span style="font-size:12px;color:#8B6F47">Member since</span></div>
+      </div>
+      <sc-if value="{{ notHost }}" hint-placeholder-val="{{ true }}">
+        <button style="flex:none;display:flex;align-items:center;gap:14px;padding:16px;border-radius:28px;border:0;background:#FBEBD9;cursor:pointer;text-align:left;box-shadow:inset 0 0 0 1px rgba(232,160,85,.45)" style-active="transform:scale(.99)">
+          <span style="width:48px;height:48px;border-radius:16px;background:#fff;color:#A5642A;font-size:24px;display:flex;align-items:center;justify-content:center;flex:none">{{ ic.home }}</span>
+          <span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:20px;font-weight:600;color:#3B2F22">Want to host sisters?</span><span style="font-size:13.5px;font-weight:700;color:#8A5320;display:flex;align-items:center;gap:4px">Become a Host<span style="font-size:15px;display:flex">{{ ic.arrow }}</span></span></span>
+        </button>
+      </sc-if>
+      <div style="flex:none;background:#fff;border-radius:28px;padding:4px 0;box-shadow:0 1px 2px rgba(59,47,34,.04),0 10px 24px -16px rgba(90,70,40,.25)">
+        <sc-for list="{{ menu1 }}" as="m" hint-placeholder-count="5"><button style="width:100%;min-height:54px;display:flex;align-items:center;gap:14px;padding:0 14px 0 16px;border:0;background:none;cursor:pointer;text-align:left" style-active="background:#F5F3EE"><span style="width:36px;height:36px;border-radius:12px;background:#EDEEE4;color:#6E7454;font-size:18px;display:flex;align-items:center;justify-content:center;flex:none">{{ m.icon }}</span><span style="flex:1;font-size:15.5px;color:#3B2F22;padding:16px 0;border-bottom:{{ m.border }}">{{ m.label }}</span><span style="font-size:18px;color:#A8977F;display:flex">{{ ic.right }}</span></button></sc-for>
+      </div>
+      <div style="flex:none;background:#fff;border-radius:28px;padding:4px 0;box-shadow:0 1px 2px rgba(59,47,34,.04),0 10px 24px -16px rgba(90,70,40,.25)">
+        <div style="min-height:58px;display:flex;align-items:center;gap:14px;padding:0 12px 0 16px;border-bottom:1px solid #EFE9E0"><span style="width:36px;height:36px;border-radius:12px;background:#E3EDF3;color:#3F5A6A;font-size:18px;display:flex;align-items:center;justify-content:center;flex:none">{{ ic.globe }}</span><span style="flex:1;font-size:15.5px">Language</span><div style="display:flex;background:#EDE6DB;border-radius:999px;padding:3px"><sc-for list="{{ langSeg }}" as="g" hint-placeholder-count="2"><button onClick="{{ g.onClick }}" style="height:32px;min-width:48px;padding:0 10px;border:0;border-radius:999px;cursor:pointer;font-size:14px;font-weight:700;background:{{ g.bg }};color:{{ g.color }};box-shadow:{{ g.shadow }};font-family:{{ g.font }}">{{ g.label }}</button></sc-for></div></div>
+        <div style="min-height:58px;display:flex;align-items:center;gap:14px;padding:0 12px 0 16px;border-bottom:1px solid #EFE9E0"><span style="width:36px;height:36px;border-radius:12px;background:#E3EDF3;color:#3F5A6A;font-size:18px;display:flex;align-items:center;justify-content:center;flex:none">{{ ic.bell }}</span><span style="flex:1;font-size:15.5px">Notifications</span><button onClick="{{ toggleNotif }}" style="flex:none;width:51px;height:31px;border-radius:999px;border:0;padding:2px;display:flex;cursor:pointer;transition:background .2s;background:{{ notifBg }}"><span style="width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s;transform:{{ notifTx }}"></span></button></div>
+        <sc-for list="{{ menu2 }}" as="m" hint-placeholder-count="2"><button style="width:100%;min-height:54px;display:flex;align-items:center;gap:14px;padding:0 14px 0 16px;border:0;background:none;cursor:pointer;text-align:left" style-active="background:#F5F3EE"><span style="width:36px;height:36px;border-radius:12px;background:#E3EDF3;color:#3F5A6A;font-size:18px;display:flex;align-items:center;justify-content:center;flex:none">{{ m.icon }}</span><span style="flex:1;font-size:15.5px;color:#3B2F22;padding:16px 0;border-bottom:{{ m.border }}">{{ m.label }}</span><span style="font-size:18px;color:#A8977F;display:flex">{{ ic.right }}</span></button></sc-for>
+      </div>
+      <button style="flex:none;height:52px;border-radius:999px;border:0;background:transparent;color:#A63A30;font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px" style-active="background:#F7E4E1"><span style="font-size:18px;display:flex">{{ ic.logout }}</span>Sign out</button>
+      <span style="flex:none;text-align:center;font-size:11.5px;color:#A8977F;margin-top:-10px">Maskan 1.0.4</span>
+    </div>
+    <div style="position:absolute;left:0;right:0;bottom:0;z-index:4"><div style="display:flex;background:#fff;border-top:1px solid #E6DDD0;padding:4px 6px 30px"><sc-for list="{{ tabBar }}" as="t" hint-placeholder-count="5"><button style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:6px 0 4px;min-height:49px;cursor:pointer;color:{{ t.color }}"><span style="font-size:24px;display:flex">{{ t.icon }}</span><span style="font-size:10.5px;font-weight:{{ t.weight }}">{{ t.label }}</span></button></sc-for></div></div>
+    <div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#3B2F22;z-index:5"></div>
+  </div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:16px">
+  <div style="display:flex;align-items:baseline;gap:10px;padding-left:12px"><span style="font-size:12px;font-weight:700;color:#6E7454;letter-spacing:.06em">02</span><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:22px;font-weight:600">Edit profile</span></div>
+  <div style="width:390px;height:844px;margin:10px;flex:none;position:relative;overflow:hidden;border-radius:48px;background:#F5F3EE;box-shadow:0 0 0 1px rgba(59,47,34,.06),0 0 0 9px #fff,0 0 0 10px rgba(59,47,34,.08),0 40px 80px -30px rgba(90,70,40,.35)">
+    <div style="position:absolute;top:0;left:0;right:0;z-index:3;background:#F5F3EE;border-bottom:1px solid #E6DDD0">
+      <div style="height:47px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 36px;font-size:16px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px;align-items:center"><span style="font-size:17px;display:flex">{{ ic.wifi }}</span><span style="width:25px;height:12px;border:1.5px solid #3B2F22;border-radius:4px;padding:1.5px;display:flex;box-sizing:border-box"><span style="flex:1;background:#3B2F22;border-radius:1.5px"></span></span></span></div>
+      <div style="height:56px;display:grid;grid-template-columns:72px 1fr 72px;align-items:center;padding:0 8px"><button onClick="{{ cancelEdit }}" style="justify-self:start;height:44px;padding:0 10px;border:0;background:none;color:#8B6F47;font-size:16px;cursor:pointer;border-radius:999px" style-active="background:rgba(155,161,127,.18)">Cancel</button><span style="text-align:center;font-family:'Cormorant Garamond',Georgia,serif;font-size:21px;font-weight:600">Edit Profile</span><button onClick="{{ save }}" style="justify-self:end;height:44px;padding:0 12px;border:0;background:none;font-size:16px;font-weight:700;cursor:pointer;border-radius:999px;color:{{ saveColor }}" style-active="background:rgba(155,161,127,.18)">{{ saveLabel }}</button></div>
+    </div>
+    <div style="position:absolute;inset:0;overflow-y:auto;padding:123px 20px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px">
+      <div style="flex:none;display:flex;flex-direction:column;align-items:center;gap:8px">
+        <button style="position:relative;width:96px;height:96px;border-radius:50%;border:0;padding:0;background:#6E7454;color:#fff;font-family:'Cormorant Garamond',Georgia,serif;font-size:40px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 0 0 5px #fff" style-active="transform:scale(.97)">{{ initials }}<span style="position:absolute;right:-2px;bottom:-2px;width:34px;height:34px;border-radius:50%;background:#E8A055;color:#3B2F22;font-size:17px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px #F5F3EE">{{ ic.camera }}</span></button>
+        <span style="font-size:13px;font-weight:600;color:#6E7454">Change photo</span>
+        <span style="font-size:11.5px;color:#A8977F;text-align:center;max-width:260px">Only verified sisters can see your photo. Initials are shown to everyone else.</span>
+      </div>
+      <label style="display:flex;flex-direction:column;gap:8px;flex:none"><span style="font-size:14px;font-weight:600">Full name</span><input value="{{ draftName }}" onChange="{{ onName }}" style="height:52px;border-radius:18px;border:1.5px solid transparent;background:#EDE6DB;padding:0 16px;font-size:16px;color:#3B2F22;outline:none;box-sizing:border-box" style-focus="border-color:#6E7454;background:#fff;box-shadow:0 0 0 4px rgba(110,116,84,.12)"></label>
+      <label style="display:flex;flex-direction:column;gap:8px;flex:none"><span style="display:flex;justify-content:space-between"><span style="font-size:14px;font-weight:600">Bio</span><span style="font-size:12px;color:#A8977F">{{ bioCount }}/160</span></span><textarea rows="3" maxLength="160" value="{{ bio }}" onChange="{{ onBio }}" style="min-height:96px;resize:none;border-radius:22px;border:1.5px solid transparent;background:#EDE6DB;padding:14px 16px;font-size:16px;line-height:1.45;color:#3B2F22;outline:none;box-sizing:border-box" style-focus="border-color:#6E7454;background:#fff;box-shadow:0 0 0 4px rgba(110,116,84,.12)"></textarea></label>
+      <div style="display:flex;flex-direction:column;gap:8px;flex:none"><span style="font-size:14px;font-weight:600">Nationality</span><button onClick="{{ cycleNat }}" style="height:52px;border-radius:18px;border:0;background:#EDE6DB;padding:0 12px 0 16px;font-size:16px;color:#3B2F22;display:flex;align-items:center;justify-content:space-between;cursor:pointer;text-align:left" style-active="background:#E6DDD0">{{ nat }}<span style="font-size:20px;color:#8B6F47;display:flex">{{ ic.down }}</span></button></div>
+      <div style="display:flex;flex-direction:column;gap:10px;flex:none"><span style="display:flex;justify-content:space-between"><span style="font-size:14px;font-weight:600">Languages spoken</span><span style="font-size:12px;color:#A8977F">{{ langCount }} selected</span></span>
+        <div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{ langChips }}" as="c" hint-placeholder-count="8"><button onClick="{{ c.onClick }}" style="height:40px;padding:0 14px;border-radius:999px;border:0;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;background:{{ c.bg }};color:{{ c.color }};box-shadow:{{ c.ring }}"><sc-if value="{{ c.on }}"><span style="font-size:14px;display:flex">{{ ic.checkBold }}</span></sc-if>{{ c.label }}</button></sc-for></div>
+      </div>
+      <div style="flex:none;padding:16px;border-radius:28px;display:flex;flex-direction:column;gap:12px;background:{{ id.bg }};box-shadow:{{ id.ring }}">
+        <div style="display:flex;align-items:flex-start;gap:12px">
+          <span style="width:40px;height:40px;border-radius:14px;background:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;flex:none;color:{{ id.fg }}">{{ id.icon }}</span>
+          <div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:700;color:#3B2F22">ID verification: <span style="color:{{ id.fg }}">{{ id.label }}</span></div><div style="font-size:13px;line-height:1.4;color:#5A4A36;margin-top:2px">{{ id.note }}</div></div>
+          <span style="font-size:18px;color:#8B6F47;display:flex;flex:none">{{ ic.info }}</span>
+        </div>
+        <sc-if value="{{ id.canUpload }}"><button onClick="{{ uploadId }}" style="height:48px;border-radius:999px;border:0;background:#E8A055;color:#3B2F22;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px" style-active="background:#D98F43"><span style="font-size:17px;display:flex">{{ ic.upload }}</span>Upload ID</button></sc-if>
+        <sc-if value="{{ id.canReset }}"><button onClick="{{ resetId }}" style="align-self:flex-start;height:32px;padding:0;border:0;background:none;color:#6E7454;font-size:13px;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px">Show “not started” state</button></sc-if>
+      </div>
+    </div>
+    <div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#3B2F22;z-index:5"></div>
+  </div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:16px">
+  <div style="display:flex;align-items:baseline;gap:10px;padding-left:12px"><span style="font-size:12px;font-weight:700;color:#6E7454;letter-spacing:.06em">03</span><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:22px;font-weight:600">Become a Host</span></div>
+  <div style="width:390px;height:844px;margin:10px;flex:none;position:relative;overflow:hidden;border-radius:48px;background:#F5F3EE;box-shadow:0 0 0 1px rgba(59,47,34,.06),0 0 0 9px #fff,0 0 0 10px rgba(59,47,34,.08),0 40px 80px -30px rgba(90,70,40,.35)">
+    <div style="position:absolute;top:0;left:0;right:0;z-index:3;background:#F5F3EE;border-bottom:1px solid #E6DDD0">
+      <div style="height:47px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 36px;font-size:16px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px;align-items:center"><span style="font-size:17px;display:flex">{{ ic.wifi }}</span><span style="width:25px;height:12px;border:1.5px solid #3B2F22;border-radius:4px;padding:1.5px;display:flex;box-sizing:border-box"><span style="flex:1;background:#3B2F22;border-radius:1.5px"></span></span></span></div>
+      <div style="height:56px;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:0 8px"><button style="width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:#3B2F22;font-size:24px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:rgba(155,161,127,.18)">{{ ic.back }}</button><span style="text-align:center;font-family:'Cormorant Garamond',Georgia,serif;font-size:21px;font-weight:600">Become a Host</span><span></span></div>
+    </div>
+    <div style="position:absolute;inset:0;overflow-y:auto;padding:115px 20px 130px;box-sizing:border-box;display:flex;flex-direction:column;gap:22px">
+      <div style="flex:none;height:150px;border-radius:28px;background:repeating-linear-gradient(135deg,#F2DDC4 0 12px,#EDD3B5 12px 24px);display:flex;align-items:center;justify-content:center"><span style="font:500 10px ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:#8A6A48">Illustration · open door</span></div>
+      <div style="flex:none"><h2 style="margin:0 0 6px;font-family:'Cormorant Garamond',Georgia,serif;font-size:28px;font-weight:600;line-height:1.1">Open your home to sisters</h2><p style="margin:0;font-size:14.5px;line-height:1.5;color:#5A4A36;text-wrap:pretty">Host verified Muslim women travelling alone or with family. You choose who stays, when, and on what terms.</p></div>
+
+      <div style="flex:none;display:flex;flex-direction:column;gap:10px"><span style="font-size:14px;font-weight:600">I'm hosting as</span>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><sc-for list="{{ hostTypes }}" as="h" hint-placeholder-count="3"><button onClick="{{ h.onClick }}" style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;border-radius:22px;border:0;cursor:pointer;background:{{ h.bg }};box-shadow:{{ h.ring }}"><span style="width:40px;height:40px;border-radius:14px;font-size:20px;display:flex;align-items:center;justify-content:center;background:{{ h.tileBg }};color:{{ h.tileFg }}">{{ h.icon }}</span><span style="font-size:13.5px;font-weight:700;color:#3B2F22">{{ h.label }}</span></button></sc-for></div>
+      </div>
+
+      <div style="flex:none;display:flex;flex-direction:column;gap:10px"><span style="font-size:14px;font-weight:600">Hosting style</span>
+        <div style="display:flex;background:#E6DDD0;border-radius:999px;padding:4px"><sc-for list="{{ styles }}" as="g" hint-placeholder-count="3"><button onClick="{{ g.onClick }}" style="flex:1;height:42px;border:0;border-radius:999px;font-size:14px;font-weight:700;cursor:pointer;background:{{ g.bg }};color:{{ g.color }};box-shadow:{{ g.shadow }}">{{ g.label }}</button></sc-for></div>
+        <span style="font-size:12.5px;color:#8B6F47">{{ styleNote }}</span>
+      </div>
+
+      <div style="flex:none;display:flex;flex-direction:column;gap:10px"><span style="font-size:14px;font-weight:600">Lifestyle</span>
+        <div style="background:#fff;border-radius:26px;padding:4px 14px;box-shadow:inset 0 0 0 1px #E6DDD0"><sc-for list="{{ lifestyle }}" as="l" hint-placeholder-count="3"><button onClick="{{ l.onClick }}" style="width:100%;min-height:52px;display:flex;align-items:center;gap:12px;border:0;background:none;cursor:pointer;text-align:left;padding:0;border-top:{{ l.border }}"><span style="width:24px;height:24px;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;font-size:15px;color:#fff;box-sizing:border-box;background:{{ l.boxBg }};box-shadow:{{ l.boxRing }}">{{ l.check }}</span><span style="flex:1;font-size:15px;color:#3B2F22">{{ l.label }}</span></button></sc-for></div>
+      </div>
+
+      <div style="flex:none;display:flex;flex-direction:column;gap:10px"><span style="font-size:14px;font-weight:600">Verify your identity</span>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><sc-for list="{{ captures }}" as="c" hint-placeholder-count="2"><button onClick="{{ c.onClick }}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:150px;border-radius:24px;border:0;cursor:pointer;padding:12px;background:{{ c.bg }};box-shadow:{{ c.ring }}"><span style="width:48px;height:48px;border-radius:50%;font-size:22px;display:flex;align-items:center;justify-content:center;background:{{ c.iconBg }};color:{{ c.iconFg }}">{{ c.icon }}</span><span style="font-size:14px;font-weight:700;color:#3B2F22">{{ c.label }}</span><span style="font-size:12px;color:{{ c.subColor }}">{{ c.sub }}</span></button></sc-for></div>
+        <span style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:#8B6F47"><span style="font-size:15px;display:flex">{{ ic.lock }}</span>Reviewed only by Maskan's women-led trust team, then deleted.</span>
+      </div>
+    </div>
+    <div style="position:absolute;left:0;right:0;bottom:0;z-index:4;background:#fff;border-top:1px solid #E6DDD0;padding:12px 20px 30px;border-radius:28px 28px 0 0;box-shadow:0 -10px 30px -18px rgba(90,70,40,.3);display:flex;flex-direction:column;gap:8px">
+      <button style="height:52px;width:100%;border-radius:999px;border:0;background:#E8A055;color:#3B2F22;font-size:16px;font-weight:700;cursor:pointer;transition:opacity .2s;box-shadow:0 10px 22px -12px rgba(232,160,85,.8);opacity:{{ submitOpacity }}" style-active="background:#D98F43;transform:scale(.98)">Submit for review</button>
+      <span style="text-align:center;font-size:12px;color:#8B6F47">Verification usually takes 1–2 days</span>
+    </div>
+    <div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#3B2F22;z-index:5"></div>
+  </div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;dualRole&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;platform&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;iOS&quot;,&quot;Android&quot;],&quot;default&quot;:&quot;iOS&quot;,&quot;tsType&quot;:&quot;'iOS'|'Android'&quot;}}">
+const P = {
+  home: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",
+  search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",
+  msg: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z",
+  cal: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
+  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",
+  gear: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
+  back: "M15 18l-6-6 6-6", right: "M9 6l6 6-6 6", down: "M6 9l6 6 6-6", arrow: "M5 12h14M13 6l6 6-6 6",
+  check: "M5 12.5l4.5 4.5L19 7",
+  wifi: "M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01",
+  edit: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
+  heart: "M12 20s-7-4.4-9-9a4.5 4.5 0 0 1 8-4l1 1.2L13 7a4.5 4.5 0 0 1 8 4c-2 4.6-9 9-9 9z",
+  star: "M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z",
+  card: "M3 6h18v12H3zM3 10h18M7 15h4",
+  globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18",
+  bell: "M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4",
+  help: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01",
+  flag: "M5 21V4M5 4h11l-2 4 2 4H5",
+  logout: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10",
+  camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01",
+  upload: "M12 16V4M7 9l5-5 5 5M4 20h16",
+  shield: "M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6zM9 12l2 2 4-4",
+  clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
+  id: "M3 5h18v14H3zM8 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5 16a3 3 0 0 1 6 0M14 9h4M14 13h4",
+  face: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9 10h.01M15 10h.01M8.5 14.5a4 4 0 0 0 7 0",
+  person: "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 21a7 7 0 0 1 14 0",
+  users: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7M22 21a7 7 0 0 0-4-6.3",
+  org: "M4 21V8l8-5 8 5v13M9 21v-6h6v6M4 21h16",
+  lock: "M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3"
+};
+const icon = (k, sw) => React.createElement('svg', { width: '1em', height: '1em', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: sw || 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', style: { display: 'block' } }, React.createElement('path', { d: P[k] }));
+let mid = 0;
+const crescentEl = () => {
+  const id = 'mkp' + (++mid);
+  return React.createElement('svg', { width: '1em', height: '1em', viewBox: '0 0 24 24', style: { display: 'block' } },
+    React.createElement('defs', null, React.createElement('mask', { id }, React.createElement('rect', { width: 24, height: 24, fill: '#fff' }), React.createElement('circle', { cx: 15.4, cy: 9.6, r: 6.4, fill: '#000' }))),
+    React.createElement('circle', { cx: 11.2, cy: 12.6, r: 7.6, fill: 'currentColor', mask: `url(#${id})` }),
+    React.createElement('path', { d: 'M18 4.6l.75 1.65 1.65.75-1.65.75L18 9.4l-.75-1.65-1.65-.75 1.65-.75z', fill: '#F6D9B5' }));
+};
+const NATS = ['British', 'Moroccan', 'Egyptian', 'Turkish', 'Malaysian', 'Pakistani'];
+const LANGS = ['English', 'Arabic', 'Urdu', 'Turkish', 'French', 'Malay', 'Bengali', 'Somali'];
+const INIT = { name: 'Amina Rahman', bio: 'Londoner, pharmacist and slow traveller. Always looking for the nearest masjid and the best simit.', nat: 0, langs: ['English', 'Arabic', 'Urdu'] };
+
+class Component extends DCLogic {
+  state = { lang: 'EN', notif: true, saved: INIT, draft: INIT, justSaved: false, idState: 'pending', hostType: 1, style: 2, life: { hijabi: true, women: true, pets: false }, front: false, selfie: false };
+  renderVals() {
+    const s = this.state, p = this.props;
+    const ic = {}; Object.keys(P).forEach(k => ic[k] = icon(k));
+    ic.checkBold = icon('check', 2.6);
+    const android = (p.platform ?? 'iOS') === 'Android';
+    const dual = !!(p.dualRole ?? false);
+    const SAGE = '#6E7454', G = '#A8977F';
+    const TB = dual ? [['Home', 'home'], ['Search', 'search'], ['Inbox', 'msg'], ['Dashboard', 'org'], ['Profile', 'user']] : [['Home', 'home'], ['Search', 'search'], ['Inbox', 'msg'], ['Bookings', 'cal'], ['Profile', 'user']];
+    const nm = s.saved.name.trim() || 'Sister';
+    const initials = nm.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+    const dirty = JSON.stringify(s.draft) !== JSON.stringify(s.saved);
+    const seg = (items, cur, set) => items.map((label, i) => { const on = i === cur; return { label, bg: on ? '#fff' : 'transparent', color: on ? '#3B2F22' : '#6B5A45', shadow: on ? '0 2px 6px rgba(59,47,34,.12)' : 'none', onClick: () => set(i) }; });
+    const menuRows = rows => rows.map(([label, k], i) => ({ label, icon: ic[k], border: i < rows.length - 1 ? '1px solid #EFE9E0' : '0' }));
+    const ID = {
+      none: { label: 'Not started', note: 'Verify once to book stays and message hosts.', icon: ic.id, fg: '#8A5320', bg: '#FBEBD9', ring: 'inset 0 0 0 1px rgba(232,160,85,.45)', canUpload: true, canReset: false },
+      pending: { label: 'Pending', note: 'Submitted 27 Sep. Our trust team usually reviews within 1–2 days.', icon: ic.clock, fg: '#8A5320', bg: '#FBEBD9', ring: 'inset 0 0 0 1px rgba(232,160,85,.45)', canUpload: false, canReset: true }
+    }[s.idState];
+    return {
+      ic, crescent: crescentEl(),
+      sans: android ? "Roboto, 'Google Sans', system-ui, sans-serif" : "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', system-ui, sans-serif",
+      dual, notHost: !dual,
+      name: nm, initials,
+      tabBar: TB.map(([label, k], i) => ({ label, icon: ic[k], color: i === 4 ? SAGE : G, weight: i === 4 ? 700 : 500 })),
+      menu1: menuRows([['Edit profile', 'edit'], ['My bookings', 'cal'], ['Saved listings', 'heart'], ['My reviews', 'star'], ['Payment methods', 'card']]),
+      menu2: menuRows([['Help & support', 'help'], ['Report a problem', 'flag']]),
+      langSeg: ['EN', 'عربي'].map((label, i) => { const on = (s.lang === 'EN') === (i === 0); return { label, font: i ? "'Amiri',serif" : 'inherit', bg: on ? '#fff' : 'transparent', color: on ? '#3B2F22' : '#6B5A45', shadow: on ? '0 2px 6px rgba(59,47,34,.12)' : 'none', onClick: () => this.setState({ lang: i ? 'AR' : 'EN' }) }; }),
+      notifBg: s.notif ? '#9BA17F' : '#E6DDD0', notifTx: s.notif ? 'translateX(20px)' : 'translateX(0)',
+      toggleNotif: () => this.setState(st => ({ notif: !st.notif })),
+      draftName: s.draft.name, onName: e => { const v = e.target.value; this.setState(st => ({ draft: { ...st.draft, name: v }, justSaved: false })); },
+      bio: s.draft.bio, bioCount: s.draft.bio.length, onBio: e => { const v = e.target.value; this.setState(st => ({ draft: { ...st.draft, bio: v }, justSaved: false })); },
+      nat: NATS[s.draft.nat], cycleNat: () => this.setState(st => ({ draft: { ...st.draft, nat: (st.draft.nat + 1) % NATS.length }, justSaved: false })),
+      langCount: s.draft.langs.length,
+      langChips: LANGS.map(l => { const on = s.draft.langs.includes(l); return { label: l, on, bg: on ? SAGE : '#fff', color: on ? '#fff' : '#3B2F22', ring: on ? 'none' : 'inset 0 0 0 1px #D4C4B0', onClick: () => this.setState(st => ({ draft: { ...st.draft, langs: on ? st.draft.langs.filter(x => x !== l) : [...st.draft.langs, l] }, justSaved: false })) }; }),
+      saveLabel: s.justSaved ? 'Saved' : 'Save', saveColor: dirty ? SAGE : '#C9BBA6',
+      save: () => { if (dirty) this.setState(st => ({ saved: st.draft, justSaved: true })); },
+      cancelEdit: () => this.setState(st => ({ draft: st.saved, justSaved: false })),
+      id: ID, uploadId: () => this.setState({ idState: 'pending' }), resetId: () => this.setState({ idState: 'none' }),
+      hostTypes: [['Individual', 'person'], ['Family', 'users'], ['Organisation', 'org']].map(([label, k], i) => { const on = s.hostType === i; return { label, icon: ic[k], bg: on ? '#fff' : 'rgba(255,255,255,.6)', ring: on ? `inset 0 0 0 2px ${SAGE}` : 'inset 0 0 0 1px #E6DDD0', tileBg: on ? '#EDEEE4' : '#F5F3EE', tileFg: on ? SAGE : '#8B6F47', onClick: () => this.setState({ hostType: i }) }; }),
+      styles: seg(['Free', 'Paid', 'Both'], s.style, i => this.setState({ style: i })),
+      styleNote: ['Host as sadaqah and earn hospitality credits.', 'Set a nightly price for each listing.', 'Offer some nights free and charge for others.'][s.style],
+      lifestyle: [['hijabi', 'Hijabi household'], ['women', 'Women-only home'], ['pets', 'No pets']].map(([k, label], i) => { const on = s.life[k]; return { label, border: i ? '1px solid #EFE9E0' : '0', boxBg: on ? SAGE : '#fff', boxRing: on ? 'none' : 'inset 0 0 0 1.5px #D4C4B0', check: on ? icon('check', 2.8) : null, onClick: () => this.setState(st => ({ life: { ...st.life, [k]: !st.life[k] } })) }; }),
+      captures: [['front', 'Front of ID', 'id'], ['selfie', 'Selfie', 'face']].map(([k, label, ik]) => { const done = s[k]; return { label, icon: done ? icon('check', 2.4) : ic.camera, sub: done ? 'Captured · tap to retake' : k === 'front' ? 'Passport or national ID' : 'Face only, no filters', subColor: done ? '#4A4F36' : '#8B6F47', bg: done ? '#DDE2CC' : '#fff', ring: done ? 'inset 0 0 0 1.5px #9BA17F' : 'inset 0 0 0 1.5px #D4C4B0', iconBg: done ? '#6E7454' : '#EDEEE4', iconFg: done ? '#fff' : SAGE, onClick: () => this.setState(st => ({ [k]: !st[k] })) }; }),
+      submitOpacity: s.front && s.selfie ? 1 : .45
+    };
+  }
+}
+</script>
+</body>
+</html>

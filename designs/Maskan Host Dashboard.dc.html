@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><meta name="design_doc_mode" content="canvas"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet"><style>*{scrollbar-width:none}*::-webkit-scrollbar{display:none}body{margin:0;background:#EAE5DC}a{color:#6E7454;text-decoration:none}a:hover{color:#565B40;text-decoration:underline}button,input,textarea{font-family:inherit}input::placeholder,textarea::placeholder{color:#A8977F}</style></helmet>
+<div style="min-height:100vh;background:#EAE5DC;color:#3B2F22;-webkit-font-smoothing:antialiased;padding:56px 60px 80px;box-sizing:border-box;width:max-content;font-family:{{ sans }}">
+
+<header style="display:flex;align-items:center;gap:16px;margin-bottom:40px">
+  <div style="width:48px;height:48px;border-radius:50%;background:#9BA17F;color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px">{{ crescent }}</div>
+  <div style="display:flex;flex-direction:column;gap:2px"><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:34px;font-weight:600;line-height:1">Host dashboard</span><span style="font-size:14px;color:#8B6F47">Accept / decline requests, and every form control in the listing flow, are live.</span></div>
+</header>
+
+<div style="display:flex;flex-direction:column;gap:64px">
+<div style="display:flex;gap:56px;align-items:flex-start">
+
+<div style="display:flex;flex-direction:column;gap:16px">
+  <div style="display:flex;align-items:baseline;gap:10px;padding-left:12px"><span style="font-size:12px;font-weight:700;color:#6E7454;letter-spacing:.06em">01</span><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:22px;font-weight:600">Dashboard home</span></div>
+  <div style="width:390px;height:844px;margin:10px;flex:none;position:relative;overflow:hidden;border-radius:48px;background:#F5F3EE;box-shadow:0 0 0 1px rgba(59,47,34,.06),0 0 0 9px #fff,0 0 0 10px rgba(59,47,34,.08),0 40px 80px -30px rgba(90,70,40,.35)">
+    <div style="position:absolute;top:0;left:0;right:0;z-index:3;background:rgba(245,243,238,.95);backdrop-filter:blur(14px)">
+      <div style="height:47px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 36px;font-size:16px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px;align-items:center"><span style="font-size:17px;display:flex">{{ ic.wifi }}</span><span style="width:25px;height:12px;border:1.5px solid #3B2F22;border-radius:4px;padding:1.5px;display:flex;box-sizing:border-box"><span style="flex:1;background:#3B2F22;border-radius:1.5px"></span></span></span></div>
+      <div style="height:56px;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:0 8px"><span></span><span style="text-align:center;font-family:'Cormorant Garamond',Georgia,serif;font-size:21px;font-weight:600">Host Dashboard</span><button style="width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:#3B2F22;font-size:24px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:rgba(155,161,127,.18)">{{ ic.plus }}</button></div>
+    </div>
+    <div style="position:absolute;inset:0;overflow-y:auto;padding:111px 0 120px;box-sizing:border-box;display:flex;flex-direction:column;gap:26px">
+      <div style="padding:0 20px;flex:none"><div style="font-size:13px;color:#8B6F47">Assalamu alaikum</div><h1 style="margin:2px 0 0;font-family:'Cormorant Garamond',Georgia,serif;font-size:32px;font-weight:600;line-height:1.05">Your hospitality, Amina</h1></div>
+      <div style="display:flex;gap:12px;overflow-x:auto;padding:0 16px 4px;flex:none">
+        <div style="flex:none;width:150px;padding:16px;border-radius:28px;background:#fff;box-shadow:0 1px 2px rgba(59,47,34,.04),0 10px 24px -16px rgba(90,70,40,.25);display:flex;flex-direction:column;gap:10px"><span style="width:40px;height:40px;border-radius:14px;background:#EDEEE4;color:#6E7454;font-size:20px;display:flex;align-items:center;justify-content:center">{{ ic.home }}</span><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:38px;font-weight:600;line-height:1">3</span><span style="font-size:13px;color:#8B6F47;line-height:1.3">Active listings</span></div>
+        <div style="flex:none;width:150px;padding:16px;border-radius:28px;background:#FBEBD9;box-shadow:0 1px 2px rgba(59,47,34,.04),0 10px 24px -16px rgba(90,70,40,.25);display:flex;flex-direction:column;gap:10px"><span style="width:40px;height:40px;border-radius:14px;background:#fff;color:#A5642A;font-size:20px;display:flex;align-items:center;justify-content:center">{{ ic.inbox }}</span><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:38px;font-weight:600;line-height:1">{{ pendingCount }}</span><span style="font-size:13px;color:#8A5320;line-height:1.3">Pending requests</span></div>
+        <div style="flex:none;width:150px;padding:16px;border-radius:28px;background:#E3EDF3;box-shadow:0 1px 2px rgba(59,47,34,.04),0 10px 24px -16px rgba(90,70,40,.25);display:flex;flex-direction:column;gap:10px"><span style="width:40px;height:40px;border-radius:14px;background:#fff;color:#3F5A6A;font-size:20px;display:flex;align-items:center;justify-content:center">{{ ic.heart }}</span><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:38px;font-weight:600;line-height:1">148</span><span style="font-size:13px;color:#3F5A6A;line-height:1.3">Hospitality credits</span></div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:12px;padding:0 16px;flex:none">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:24px;font-weight:600">My Listings</h2><a href="#" style="font-size:14px;font-weight:600">View all</a></div>
+        <sc-for list="{{ activeListings }}" as="l" hint-placeholder-count="3">
+          <div style="background:#fff;border-radius:28px;padding:12px;display:flex;gap:12px;box-shadow:0 1px 2px rgba(59,47,34,.04),0 10px 24px -16px rgba(90,70,40,.25)">
+            <div style="position:relative;width:96px;flex:none;border-radius:20px;min-height:112px;background:{{ l.photo }}"><span style="position:absolute;top:8px;left:8px;height:22px;padding:0 8px;border-radius:999px;font-size:10.5px;font-weight:700;display:flex;align-items:center;gap:4px;background:{{ l.badgeBg }};color:{{ l.badgeFg }}"><span style="width:5px;height:5px;border-radius:50%;background:{{ l.badgeDot }}"></span>{{ l.state }}</span></div>
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px">
+              <div style="display:flex;align-items:center;gap:4px;font-size:12px;color:#8B6F47"><span style="color:#E8A055;display:flex;font-size:13px">{{ ic.starFill }}</span><strong style="color:#3B2F22">{{ l.rating }}</strong>· {{ l.reviews }}</div>
+              <span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:19px;font-weight:600;line-height:1.15">{{ l.name }}</span>
+              <div style="display:flex;flex-wrap:wrap;gap:4px"><sc-for list="{{ l.tags }}" as="t" hint-placeholder-count="2"><span style="height:22px;padding:0 8px;border-radius:999px;background:#F5F3EE;box-shadow:inset 0 0 0 1px #E6DDD0;font-size:11px;font-weight:600;color:#6B5A45;display:flex;align-items:center">{{ t }}</span></sc-for></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-top:auto"><span style="font-size:13px;color:#8B6F47;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis"><strong style="color:#3B2F22">{{ l.price }}</strong>{{ l.per }}</span><button style="height:36px;padding:0 14px;border-radius:999px;border:0;background:transparent;color:#565B40;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:5px;margin-right:-6px;flex:none" style-active="background:rgba(110,116,84,.12)"><span style="font-size:15px;display:flex">{{ ic.edit }}</span>Edit</button></div>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:12px;padding:0 16px;flex:none">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:24px;font-weight:600">Recent requests</h2><a href="#" style="font-size:14px;font-weight:600">See all</a></div>
+        <sc-for list="{{ requests }}" as="r" hint-placeholder-count="3">
+          <div style="background:#fff;border-radius:28px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 1px 2px rgba(59,47,34,.04),0 10px 24px -16px rgba(90,70,40,.25)">
+            <div style="display:flex;gap:12px;align-items:center">
+              <span style="width:44px;height:44px;flex:none;border-radius:50%;background:#8B6F47;color:#fff;font-family:'Cormorant Garamond',Georgia,serif;font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center">{{ r.init }}</span>
+              <div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600">{{ r.name }}</div><div style="font-size:12.5px;color:#8B6F47">{{ r.meta }}</div></div>
+              <span style="flex:none;display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:{{ r.pill.bg }};color:{{ r.pill.fg }};box-shadow:{{ r.pill.ring }}"><span style="width:6px;height:6px;border-radius:50%;background:{{ r.pill.dot }}"></span>{{ r.status }}</span>
+            </div>
+            <p style="margin:0;padding:10px 14px;border-radius:18px;background:#F5F3EE;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:17px;line-height:1.35;color:#5A4A36;text-wrap:pretty">“{{ r.quote }}”</p>
+            <div style="font-size:12.5px;color:#8B6F47">For <strong style="color:#3B2F22">{{ r.listing }}</strong></div>
+            <sc-if value="{{ r.isPending }}"><div style="display:flex;gap:10px"><button onClick="{{ r.decline }}" style="flex:1;height:48px;border-radius:999px;border:1.5px solid #D4C4B0;background:#fff;color:#3B2F22;font-size:15px;font-weight:700;cursor:pointer" style-active="background:#EDE6DB">Decline</button><button onClick="{{ r.accept }}" style="flex:1;height:48px;border-radius:999px;border:0;background:#E8A055;color:#3B2F22;font-size:15px;font-weight:700;cursor:pointer" style-active="background:#D98F43;transform:scale(.98)">Accept</button></div></sc-if>
+            <sc-if value="{{ r.isConfirmed }}"><button style="height:48px;width:100%;border-radius:999px;border:0;background:#EDEEE4;color:#4A4F36;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px" style-active="background:#DDE2CC"><span style="font-size:18px;display:flex">{{ ic.msg }}</span>Message {{ r.first }}</button></sc-if>
+            <sc-if value="{{ r.isDeclined }}"><button onClick="{{ r.undo }}" style="height:40px;align-self:flex-start;padding:0 4px;border:0;background:none;color:#6E7454;font-size:14px;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px">Undo</button></sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <div style="position:absolute;left:0;right:0;bottom:0;z-index:4"><div style="display:flex;background:#fff;border-top:1px solid #E6DDD0;padding:4px 6px 30px"><sc-for list="{{ tabBar }}" as="t" hint-placeholder-count="5"><button style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:6px 0 4px;min-height:49px;cursor:pointer;color:{{ t.color }}"><span style="font-size:24px;display:flex;position:relative">{{ t.icon }}<sc-if value="{{ t.badge }}"><span style="position:absolute;top:-3px;right:-8px;min-width:16px;height:16px;border-radius:8px;background:#E8A055;color:#3B2F22;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px #fff">{{ pendingCount }}</span></sc-if></span><span style="font-size:10.5px;font-weight:{{ t.weight }}">{{ t.label }}</span></button></sc-for></div></div>
+    <div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#3B2F22;z-index:5"></div>
+  </div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:16px">
+  <div style="display:flex;align-items:baseline;gap:10px;padding-left:12px"><span style="font-size:12px;font-weight:700;color:#6E7454;letter-spacing:.06em">02</span><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:22px;font-weight:600">My Listings</span></div>
+  <div style="width:390px;height:844px;margin:10px;flex:none;position:relative;overflow:hidden;border-radius:48px;background:#F5F3EE;box-shadow:0 0 0 1px rgba(59,47,34,.06),0 0 0 9px #fff,0 0 0 10px rgba(59,47,34,.08),0 40px 80px -30px rgba(90,70,40,.35)">
+    <div style="position:absolute;top:0;left:0;right:0;z-index:3;background:#F5F3EE;border-bottom:1px solid #E6DDD0">
+      <div style="height:47px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 36px;font-size:16px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px;align-items:center"><span style="font-size:17px;display:flex">{{ ic.wifi }}</span><span style="width:25px;height:12px;border:1.5px solid #3B2F22;border-radius:4px;padding:1.5px;display:flex;box-sizing:border-box"><span style="flex:1;background:#3B2F22;border-radius:1.5px"></span></span></span></div>
+      <div style="height:56px;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:0 8px"><button style="width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:#3B2F22;font-size:24px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:rgba(155,161,127,.18)">{{ ic.back }}</button><span style="text-align:center;font-family:'Cormorant Garamond',Georgia,serif;font-size:21px;font-weight:600">My Listings</span><button style="width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:#3B2F22;font-size:24px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:rgba(155,161,127,.18)">{{ ic.plus }}</button></div>
+    </div>
+    <div style="position:absolute;inset:0;overflow-y:auto;padding:115px 16px 190px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px">
+      <div style="font-size:14px;color:#8B6F47;flex:none;padding:0 4px"><strong style="color:#3B2F22">4 listings</strong> · 3 active, 1 draft</div>
+      <sc-for list="{{ allListings }}" as="l" hint-placeholder-count="4">
+        <div style="flex:none;background:#fff;border-radius:28px;padding:12px;display:flex;gap:12px;box-shadow:0 1px 2px rgba(59,47,34,.04),0 10px 24px -16px rgba(90,70,40,.25)">
+          <div style="position:relative;width:96px;flex:none;border-radius:20px;min-height:112px;background:{{ l.photo }}"><span style="position:absolute;top:8px;left:8px;height:22px;padding:0 8px;border-radius:999px;font-size:10.5px;font-weight:700;display:flex;align-items:center;gap:4px;background:{{ l.badgeBg }};color:{{ l.badgeFg }}"><span style="width:5px;height:5px;border-radius:50%;background:{{ l.badgeDot }}"></span>{{ l.state }}</span></div>
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px">
+            <div style="display:flex;align-items:center;gap:4px;font-size:12px;color:#8B6F47"><span style="color:#E8A055;display:flex;font-size:13px">{{ ic.starFill }}</span><strong style="color:#3B2F22">{{ l.rating }}</strong>· {{ l.reviews }}</div>
+            <span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:19px;font-weight:600;line-height:1.15">{{ l.name }}</span>
+            <div style="display:flex;flex-wrap:wrap;gap:4px"><sc-for list="{{ l.tags }}" as="t" hint-placeholder-count="2"><span style="height:22px;padding:0 8px;border-radius:999px;background:#F5F3EE;box-shadow:inset 0 0 0 1px #E6DDD0;font-size:11px;font-weight:600;color:#6B5A45;display:flex;align-items:center">{{ t }}</span></sc-for></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-top:auto"><span style="font-size:13px;color:#8B6F47;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis"><strong style="color:#3B2F22">{{ l.price }}</strong>{{ l.per }}</span><button style="height:36px;padding:0 14px;border-radius:999px;border:0;background:transparent;color:#565B40;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:5px;margin-right:-6px;flex:none" style-active="background:rgba(110,116,84,.12)"><span style="font-size:15px;display:flex">{{ ic.edit }}</span>{{ l.editLabel }}</button></div>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+    <button style="position:absolute;right:20px;bottom:108px;z-index:4;width:60px;height:60px;border-radius:50%;border:0;background:#E8A055;color:#3B2F22;font-size:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 14px 28px -10px rgba(232,160,85,.9),0 4px 10px rgba(59,47,34,.12)" style-active="background:#D98F43;transform:scale(.94)">{{ ic.plusBold }}</button>
+    <div style="position:absolute;left:0;right:0;bottom:0;z-index:4"><div style="display:flex;background:#fff;border-top:1px solid #E6DDD0;padding:4px 6px 30px"><sc-for list="{{ tabBar }}" as="t" hint-placeholder-count="5"><button style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:6px 0 4px;min-height:49px;cursor:pointer;color:{{ t.color }}"><span style="font-size:24px;display:flex;position:relative">{{ t.icon }}<sc-if value="{{ t.badge }}"><span style="position:absolute;top:-3px;right:-8px;min-width:16px;height:16px;border-radius:8px;background:#E8A055;color:#3B2F22;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px #fff">{{ pendingCount }}</span></sc-if></span><span style="font-size:10.5px;font-weight:{{ t.weight }}">{{ t.label }}</span></button></sc-for></div></div>
+    <div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#3B2F22;z-index:5"></div>
+  </div>
+</div>
+
+</div>
+
+<div style="display:flex;flex-direction:column;gap:20px">
+  <div style="display:flex;align-items:baseline;gap:12px;padding-left:12px;border-top:1px solid #D4C4B0;padding-top:40px"><span style="font-size:12px;font-weight:700;color:#6E7454;letter-spacing:.06em">03</span><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:30px;font-weight:600">New listing · 5 steps</span><span style="font-size:14px;color:#8B6F47">Same chrome on every step; only the body changes.</span></div>
+  <div style="display:flex;gap:40px;align-items:flex-start">
+  <sc-for list="{{ steps }}" as="st" hint-placeholder-count="5">
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <div style="padding-left:12px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8B6F47">Step {{ st.n }} · {{ st.name }}</div>
+    <div style="width:390px;height:844px;margin:10px;flex:none;position:relative;overflow:hidden;border-radius:48px;background:#F5F3EE;box-shadow:0 0 0 1px rgba(59,47,34,.06),0 0 0 9px #fff,0 0 0 10px rgba(59,47,34,.08),0 40px 80px -30px rgba(90,70,40,.35)">
+      <div style="height:47px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 36px;font-size:16px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px;align-items:center"><span style="font-size:17px;display:flex">{{ ic.wifi }}</span><span style="width:25px;height:12px;border:1.5px solid #3B2F22;border-radius:4px;padding:1.5px;display:flex;box-sizing:border-box"><span style="flex:1;background:#3B2F22;border-radius:1.5px"></span></span></span></div>
+      <div style="height:56px;display:grid;grid-template-columns:64px 1fr 64px;align-items:center;padding:0 8px">
+        <button style="width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:#3B2F22;font-size:23px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:rgba(155,161,127,.18)">{{ st.leadIcon }}</button>
+        <span style="text-align:center;font-family:'Cormorant Garamond',Georgia,serif;font-size:21px;font-weight:600">New Listing</span>
+        <span style="justify-self:end;margin-right:8px;height:28px;padding:0 10px;border-radius:999px;background:#E6DDD0;font-size:12px;font-weight:700;color:#6B5A45;display:flex;align-items:center">{{ st.n }} of 5</span>
+      </div>
+      <div style="display:flex;gap:6px;padding:4px 20px 0"><sc-for list="{{ st.bars }}" as="b" hint-placeholder-count="5"><span style="flex:1;height:5px;border-radius:3px;background:{{ b }}"></span></sc-for></div>
+      <div style="position:absolute;top:120px;left:0;right:0;bottom:110px;overflow-y:auto;padding:20px 20px 24px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px">
+        <div style="flex:none"><h2 style="margin:0 0 4px;font-family:'Cormorant Garamond',Georgia,serif;font-size:30px;font-weight:600;line-height:1.08">{{ st.heading }}</h2><p style="margin:0;font-size:14px;line-height:1.45;color:#8B6F47;text-wrap:pretty">{{ st.sub }}</p></div>
+
+        <sc-if value="{{ st.is1 }}" hint-placeholder-val="{{ false }}">
+          <label style="display:flex;flex-direction:column;gap:8px;flex:none"><span style="font-size:14px;font-weight:600">Listing title</span><input defaultValue="Sunlit courtyard flat" style="height:52px;border-radius:18px;border:1.5px solid transparent;background:#EDE6DB;padding:0 16px;font-size:16px;color:#3B2F22;outline:none;box-sizing:border-box" style-focus="border-color:#6E7454;background:#fff;box-shadow:0 0 0 4px rgba(110,116,84,.12)"></label>
+          <label style="display:flex;flex-direction:column;gap:8px;flex:none"><span style="font-size:14px;font-weight:600">Description</span><textarea rows="4" placeholder="What makes your home peaceful for sisters?" style="min-height:112px;resize:none;border-radius:22px;border:1.5px solid transparent;background:#EDE6DB;padding:14px 16px;font-size:16px;line-height:1.45;color:#3B2F22;outline:none;box-sizing:border-box" style-focus="border-color:#6E7454;background:#fff;box-shadow:0 0 0 4px rgba(110,116,84,.12)">A calm flat around a shared courtyard, a short walk from Fatih Mosque.</textarea></label>
+          <div style="display:flex;flex-direction:column;gap:8px;flex:none"><span style="font-size:14px;font-weight:600">Room type</span>
+            <sc-for list="{{ roomTypes }}" as="r" hint-placeholder-count="3"><button onClick="{{ r.onClick }}" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:22px;border:0;cursor:pointer;text-align:left;background:{{ r.bg }};box-shadow:{{ r.ring }}"><span style="width:36px;height:36px;border-radius:12px;flex:none;font-size:18px;display:flex;align-items:center;justify-content:center;background:{{ r.tileBg }};color:{{ r.tileFg }}">{{ r.icon }}</span><span style="flex:1"><span style="display:block;font-size:15px;font-weight:600;color:#3B2F22">{{ r.label }}</span><span style="display:block;font-size:12.5px;color:#8B6F47">{{ r.sub }}</span></span><span style="width:22px;height:22px;border-radius:50%;flex:none;box-sizing:border-box;border:{{ r.radio }}"></span></button></sc-for>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 12px 12px 16px;border-radius:22px;background:#fff;box-shadow:inset 0 0 0 1px #E6DDD0;flex:none"><div><div style="font-size:15px;font-weight:600">Max guests</div><div style="font-size:12.5px;color:#8B6F47">Including children</div></div><div style="display:flex;align-items:center;gap:12px"><button onClick="{{ decG }}" style="width:44px;height:44px;border-radius:50%;border:1.5px solid #D4C4B0;background:#fff;color:#3B2F22;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:#EDE6DB">{{ ic.minus }}</button><span style="width:20px;text-align:center;font-size:18px;font-weight:700">{{ maxGuests }}</span><button onClick="{{ incG }}" style="width:44px;height:44px;border-radius:50%;border:1.5px solid #D4C4B0;background:#fff;color:#3B2F22;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:#EDE6DB">{{ ic.plus }}</button></div></div>
+        </sc-if>
+
+        <sc-if value="{{ st.is2 }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:8px;flex:none"><span style="font-size:14px;font-weight:600">City</span><button onClick="{{ cycleCity }}" style="height:52px;border-radius:18px;border:0;background:#EDE6DB;padding:0 12px 0 16px;font-size:16px;color:#3B2F22;display:flex;align-items:center;gap:10px;cursor:pointer;text-align:left" style-active="background:#E6DDD0"><span style="font-size:19px;display:flex;color:#6E7454">{{ ic.pin }}</span><span style="flex:1">{{ city }}</span><span style="font-size:20px;color:#8B6F47;display:flex">{{ ic.down }}</span></button></div>
+          <label style="display:flex;flex-direction:column;gap:8px;flex:none"><span style="font-size:14px;font-weight:600">Neighbourhood</span><input defaultValue="Fatih" style="height:52px;border-radius:18px;border:1.5px solid transparent;background:#EDE6DB;padding:0 16px;font-size:16px;color:#3B2F22;outline:none;box-sizing:border-box" style-focus="border-color:#6E7454;background:#fff;box-shadow:0 0 0 4px rgba(110,116,84,.12)"></label>
+          <label style="display:flex;flex-direction:column;gap:8px;flex:none"><span style="font-size:14px;font-weight:600">Street address</span><input placeholder="Street, building, flat" defaultValue="Kıztaşı Cd. 14, Daire 2" style="height:52px;border-radius:18px;border:1.5px solid transparent;background:#EDE6DB;padding:0 16px;font-size:16px;color:#3B2F22;outline:none;box-sizing:border-box" style-focus="border-color:#6E7454;background:#fff;box-shadow:0 0 0 4px rgba(110,116,84,.12)"></label>
+          <div style="flex:none;height:170px;border-radius:26px;background:repeating-linear-gradient(135deg,#DDE2D0 0 12px,#D3D9C4 12px 24px);position:relative;display:flex;align-items:center;justify-content:center"><span style="font:500 10px ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:#6B7458">Map preview</span><span style="position:absolute;width:88px;height:88px;border-radius:50%;background:rgba(110,116,84,.2);box-shadow:inset 0 0 0 2px #6E7454"></span></div>
+          <div style="flex:none;display:flex;gap:10px;padding:12px 14px;border-radius:20px;background:#E3EDF3;color:#3F5A6A;font-size:13px;line-height:1.4"><span style="font-size:18px;display:flex;flex:none">{{ ic.shield }}</span>Travelers see only the approximate area. Your exact address is shared once you confirm a booking.</div>
+        </sc-if>
+
+        <sc-if value="{{ st.is3 }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;flex:none;background:#fff;border-radius:26px;padding:4px 16px;box-shadow:inset 0 0 0 1px #E6DDD0">
+            <sc-for list="{{ amenities }}" as="w" hint-placeholder-count="5"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:{{ w.border }}"><div style="display:flex;align-items:center;gap:12px"><span style="width:38px;height:38px;border-radius:12px;background:#EDEEE4;color:#6E7454;font-size:19px;display:flex;align-items:center;justify-content:center">{{ w.icon }}</span><div><div style="font-size:15px;font-weight:600">{{ w.label }}</div><div style="font-size:12.5px;color:#8B6F47">{{ w.sub }}</div></div></div><button onClick="{{ w.onClick }}" style="flex:none;width:51px;height:31px;border-radius:999px;border:0;padding:2px;display:flex;cursor:pointer;transition:background .2s;background:{{ w.bg }}"><span style="width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s;transform:{{ w.tx }}"></span></button></div></sc-for>
+          </div>
+          <span style="font-size:13px;color:#8B6F47;flex:none">{{ amenCount }} of 5 selected · you can add more later</span>
+        </sc-if>
+
+        <sc-if value="{{ st.is4 }}" hint-placeholder-val="{{ false }}">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:none">
+            <sc-for list="{{ photos }}" as="ph" hint-placeholder-count="6"><button onClick="{{ ph.onClick }}" style="position:relative;border:0;padding:0;cursor:pointer;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:{{ ph.ratio }};grid-column:{{ ph.span }};background:{{ ph.bg }};box-shadow:{{ ph.ring }};color:#6E7454"><sc-if value="{{ ph.empty }}"><span style="width:40px;height:40px;border-radius:50%;background:#fff;font-size:20px;display:flex;align-items:center;justify-content:center">{{ ic.camera }}</span><span style="font-size:12px;font-weight:600;color:#6B5A45">{{ ph.hint }}</span></sc-if><sc-if value="{{ ph.cover }}"><span style="position:absolute;top:10px;left:10px;height:24px;padding:0 10px;border-radius:999px;background:#fff;font-size:11px;font-weight:700;color:#3B2F22;display:flex;align-items:center">Cover photo</span></sc-if><sc-if value="{{ ph.filled }}"><span style="position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.94);color:#3B2F22;font-size:14px;display:flex;align-items:center;justify-content:center">{{ ic.x }}</span></sc-if></button></sc-for>
+          </div>
+          <div style="flex:none;display:flex;gap:10px"><button onClick="{{ addPhoto }}" style="flex:1;height:48px;border-radius:999px;border:1.5px solid #9BA17F;background:#fff;color:#565B40;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px" style-active="background:#EDEEE4"><span style="font-size:17px;display:flex">{{ ic.camera }}</span>Camera</button><button onClick="{{ addPhoto }}" style="flex:1;height:48px;border-radius:999px;border:1.5px solid #9BA17F;background:#fff;color:#565B40;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px" style-active="background:#EDEEE4"><span style="font-size:17px;display:flex">{{ ic.image }}</span>Gallery</button></div>
+          <span style="font-size:13px;color:#8B6F47;flex:none">{{ photoCount }} of 6 added · no people or faces, please</span>
+        </sc-if>
+
+        <sc-if value="{{ st.is5 }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;background:#E6DDD0;border-radius:999px;padding:4px;flex:none"><sc-for list="{{ priceSeg }}" as="g" hint-placeholder-count="2"><button onClick="{{ g.onClick }}" style="flex:1;height:44px;border:0;border-radius:999px;font-size:15px;font-weight:700;cursor:pointer;background:{{ g.bg }};color:{{ g.color }};box-shadow:{{ g.shadow }}">{{ g.label }}</button></sc-for></div>
+          <sc-if value="{{ isPaid }}">
+            <label style="display:flex;flex-direction:column;gap:8px;flex:none"><span style="font-size:14px;font-weight:600">Price per night</span><span style="position:relative;display:flex"><span style="position:absolute;left:18px;top:0;bottom:0;display:flex;align-items:center;font-family:'Cormorant Garamond',Georgia,serif;font-size:30px;font-weight:600;color:#8B6F47">£</span><input type="number" inputmode="numeric" value="{{ price }}" onChange="{{ onPrice }}" style="flex:1;min-width:0;height:72px;border-radius:22px;border:1.5px solid #6E7454;background:#fff;padding:0 16px 0 44px;font-family:'Cormorant Garamond',Georgia,serif;font-size:34px;font-weight:600;color:#3B2F22;outline:none;box-sizing:border-box;box-shadow:0 0 0 4px rgba(110,116,84,.12)"></span></label>
+            <div style="flex:none;padding:16px;border-radius:24px;background:#fff;box-shadow:inset 0 0 0 1px #E6DDD0;display:flex;flex-direction:column;gap:10px;font-size:14px">
+              <div style="display:flex;justify-content:space-between"><span style="color:#5A4A36">Guest pays per night</span><span>{{ priceFmt }}</span></div>
+              <div style="display:flex;justify-content:space-between"><span style="color:#5A4A36">Maskan community fee (5%)</span><span>−{{ feeFmt }}</span></div>
+              <div style="display:flex;justify-content:space-between;padding-top:10px;border-top:1px solid #E6DDD0;font-weight:700;font-size:15px"><span>You earn</span><span>{{ earnFmt }}</span></div>
+            </div>
+            <span style="font-size:13px;color:#8B6F47;flex:none">Similar stays in Fatih: £60–£110</span>
+          </sc-if>
+          <sc-if value="{{ isFree }}">
+            <div style="flex:none;padding:20px;border-radius:26px;background:#E3EDF3;display:flex;flex-direction:column;gap:10px;align-items:flex-start">
+              <span style="width:44px;height:44px;border-radius:50%;background:#fff;color:#3F5A6A;font-size:22px;display:flex;align-items:center;justify-content:center">{{ ic.heart }}</span>
+              <span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:22px;font-weight:600;color:#2F4450">Host as sadaqah</span>
+              <span style="font-size:14px;line-height:1.45;color:#3F5A6A">Sisters stay free. You earn 20 hospitality credits per night, which you can use on your own travels.</span>
+            </div>
+          </sc-if>
+        </sc-if>
+      </div>
+      <div style="position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #E6DDD0;padding:14px 20px 34px;border-radius:28px 28px 0 0;box-shadow:0 -10px 30px -18px rgba(90,70,40,.3);display:flex;gap:10px;align-items:center">
+        <sc-if value="{{ st.hasBack }}" hint-placeholder-val="{{ true }}"><button style="height:52px;padding:0 20px;border-radius:999px;border:0;background:transparent;color:#565B40;font-size:16px;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px" style-active="background:rgba(110,116,84,.12)">Back</button></sc-if>
+        <button style="flex:1;height:52px;border-radius:999px;border:0;background:#E8A055;color:#3B2F22;font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 10px 22px -12px rgba(232,160,85,.8)" style-active="background:#D98F43;transform:scale(.98)">{{ st.cta }}<span style="font-size:19px;display:flex">{{ st.ctaIcon }}</span></button>
+      </div>
+      <div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#3B2F22;z-index:5"></div>
+    </div>
+  </div>
+  </sc-for>
+  </div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;platform&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;iOS&quot;,&quot;Android&quot;],&quot;default&quot;:&quot;iOS&quot;,&quot;tsType&quot;:&quot;'iOS'|'Android'&quot;}}">
+const P = {
+  home: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",
+  search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",
+  msg: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z",
+  dash: "M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z",
+  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",
+  inbox: "M3 13l3-8h12l3 8v6H3zM3 13h5l1 2h6l1-2h5",
+  heart: "M12 20s-7-4.4-9-9a4.5 4.5 0 0 1 8-4l1 1.2L13 7a4.5 4.5 0 0 1 8 4c-2 4.6-9 9-9 9z",
+  back: "M15 18l-6-6 6-6", down: "M6 9l6 6 6-6", arrow: "M5 12h14M13 6l6 6-6 6",
+  plus: "M12 5v14M5 12h14", minus: "M5 12h14", x: "M6 6l12 12M18 6 6 18", check: "M5 12.5l4.5 4.5L19 7",
+  edit: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
+  wifi: "M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01",
+  kitchen: "M7 3v18M4 3v5a3 3 0 0 0 6 0V3M18 3c-2 0-3 2-3 5v5h3v8",
+  prayer: "M4 21V11l8-6 8 6v10M9 21v-5a3 3 0 0 1 6 0v5M12 2v3",
+  tram: "M6 3h12v13H6zM6 11h12M9 16l-2 5M15 16l2 5",
+  plane: "M2 16l20-6-3-3-7 2-5-5-2 1 3 6-4 1-2-2-1 1z",
+  pin: "M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+  star: "M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z",
+  shield: "M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6zM9 12l2 2 4-4",
+  camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  image: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9.5h.01",
+  door: "M6 21V3h12v18M3 21h18M14.5 12h.01",
+  bed: "M3 18V8M3 14h18v4M21 14v-3a3 3 0 0 0-3-3h-7v6M7 11.5h.01",
+  users: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7M22 21a7 7 0 0 0-4-6.3",
+  wifi2: ""
+};
+const icon = (k, sw, fill) => React.createElement('svg', { width: '1em', height: '1em', viewBox: '0 0 24 24', fill: fill ? 'currentColor' : 'none', stroke: 'currentColor', strokeWidth: sw || 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', style: { display: 'block' } }, React.createElement('path', { d: P[k] }));
+let mid = 0;
+const crescentEl = () => {
+  const id = 'mkd' + (++mid);
+  return React.createElement('svg', { width: '1em', height: '1em', viewBox: '0 0 24 24', style: { display: 'block' } },
+    React.createElement('defs', null, React.createElement('mask', { id }, React.createElement('rect', { width: 24, height: 24, fill: '#fff' }), React.createElement('circle', { cx: 15.4, cy: 9.6, r: 6.4, fill: '#000' }))),
+    React.createElement('circle', { cx: 11.2, cy: 12.6, r: 7.6, fill: 'currentColor', mask: `url(#${id})` }),
+    React.createElement('path', { d: 'M18 4.6l.75 1.65 1.65.75-1.65.75L18 9.4l-.75-1.65-1.65-.75 1.65-.75z', fill: '#F6D9B5' }));
+};
+const stripe = (a, b) => `repeating-linear-gradient(135deg,${a} 0 10px,${b} 10px 20px)`;
+const PILL = {
+  Pending: { bg: '#FBEBD9', fg: '#8A5320', dot: '#E8A055', ring: 'none' },
+  Confirmed: { bg: '#DDE2CC', fg: '#4A4F36', dot: '#6E7454', ring: 'none' },
+  Declined: { bg: '#fff', fg: '#A63A30', dot: '#C4493D', ring: 'inset 0 0 0 1.5px #C4493D' }
+};
+const LISTINGS = [
+  { name: 'Sunlit courtyard flat', state: 'Active', rating: '4.96', reviews: '24 reviews', tags: ['Entire home', 'Women-only'], price: '£84', per: ' / night', photo: stripe('#E6DDD0', '#DDD2C2') },
+  { name: 'Garden room with host', state: 'Active', rating: '4.92', reviews: '11 reviews', tags: ['Private room', 'Free stay'], price: 'Free', per: ' · sadaqah', photo: stripe('#DDE2D0', '#D3D9C4') },
+  { name: 'Family suite near Eyüp', state: 'Active', rating: '4.88', reviews: '7 reviews', tags: ['Entire home', 'Family'], price: '£110', per: ' / night', photo: stripe('#DCE6EC', '#D0DDE5') },
+  { name: 'Rooftop studio, Balat', state: 'Draft', rating: '—', reviews: 'Not published', tags: ['Studio'], price: 'Step 4 of 5', per: '', photo: stripe('#EEE8DE', '#E6DDD0') }
+];
+const REQ = [
+  { id: 1, name: 'Salma Idrissi', init: 'SI', meta: 'Casablanca · 3–6 Nov · 1 guest', quote: "Visiting for a conference and would love a quiet place close to the masjid.", listing: 'Sunlit courtyard flat', status: 'Pending' },
+  { id: 2, name: 'Hafsa Malik', init: 'HM', meta: 'Manchester · 14–18 Nov · 2 guests', quote: "Travelling with my mum for the first time since Hajj — we'd be so grateful.", listing: 'Garden room with host', status: 'Pending' },
+  { id: 3, name: 'Amina Rahman', init: 'AR', meta: 'London · 12–16 Oct · 1 guest', quote: 'Solo trip for my birthday — your courtyard looks perfect.', listing: 'Sunlit courtyard flat', status: 'Confirmed' }
+];
+const CITIES = ['Istanbul', 'Cairo', 'Makkah', 'Kuala Lumpur', 'Marrakech'];
+const STEPS = [
+  ['Basics', 'Tell sisters about your home', 'A clear title and honest description help travelers feel at ease.'],
+  ['Location', 'Where is it?', 'Only the neighbourhood is shown until you confirm a booking.'],
+  ['Amenities', 'What do you offer?', 'Turn on everything guests can use during their stay.'],
+  ['Photos', 'Add a few photos', 'Bright, tidy rooms work best. Add at least three.'],
+  ['Pricing', 'Set your price', 'Charge per night, or open your home for free as sadaqah.']
+];
+
+class Component extends DCLogic {
+  state = { req: Object.fromEntries(REQ.map(r => [r.id, r.status])), room: 0, maxGuests: 2, city: 0, amen: { wifi: true, prayer: true, halal: true, transport: false, airport: false }, photos: 3, paid: true, price: 84 };
+  renderVals() {
+    const s = this.state, p = this.props;
+    const ic = {}; Object.keys(P).forEach(k => { if (P[k]) ic[k] = icon(k); });
+    ic.starFill = icon('star', 1.5, true); ic.plusBold = icon('plus', 2.4);
+    const android = (p.platform ?? 'iOS') === 'Android';
+    const SAGE = '#6E7454', G = '#A8977F';
+    const pendingBase = 2; // 2 more pending not shown in preview
+    const pendingCount = pendingBase + Object.values(s.req).filter(v => v === 'Pending').length;
+    const badge = st => st === 'Active' ? { badgeBg: '#DDE2CC', badgeFg: '#4A4F36', badgeDot: SAGE } : { badgeBg: '#fff', badgeFg: '#6B5A45', badgeDot: '#A8977F' };
+    const listings = LISTINGS.map(l => ({ ...l, ...badge(l.state), editLabel: l.state === 'Draft' ? 'Continue' : 'Edit' }));
+    const setReq = (id, v) => this.setState(st => ({ req: { ...st.req, [id]: v } }));
+    const TB = [['Home', 'home'], ['Search', 'search'], ['Inbox', 'msg'], ['Dashboard', 'dash'], ['Profile', 'user']];
+    const AM = [['wifi', 'WiFi', 'Reliable connection', 'wifi'], ['prayer', 'Prayer space', 'Clean, quiet, qibla marked', 'prayer'], ['halal', 'Halal kitchen', 'Halal-only cooking', 'kitchen'], ['transport', 'Transport nearby', 'Tram, metro or bus within 10 min', 'tram'], ['airport', 'Airport pickup', 'You or a trusted sister driver', 'plane']];
+    const fee = Math.round(s.price * 0.05 * 100) / 100;
+    const fmt = n => '£' + (Number.isInteger(n) ? n : n.toFixed(2));
+    return {
+      ic, crescent: crescentEl(),
+      sans: android ? "Roboto, 'Google Sans', system-ui, sans-serif" : "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', system-ui, sans-serif",
+      pendingCount,
+      tabBar: TB.map(([label, k], i) => ({ label, icon: ic[k], color: i === 3 ? SAGE : G, weight: i === 3 ? 700 : 500, badge: label === 'Inbox' })),
+      activeListings: listings.slice(0, 3), allListings: listings,
+      requests: REQ.map(r => { const st = s.req[r.id]; return { ...r, status: st, pill: PILL[st], first: r.name.split(' ')[0], isPending: st === 'Pending', isConfirmed: st === 'Confirmed', isDeclined: st === 'Declined', accept: () => setReq(r.id, 'Confirmed'), decline: () => setReq(r.id, 'Declined'), undo: () => setReq(r.id, 'Pending') }; }),
+      steps: STEPS.map(([name, heading, sub], i) => ({
+        n: i + 1, name, heading, sub,
+        bars: STEPS.map((_, j) => j <= i ? SAGE : '#E6DDD0'),
+        leadIcon: i === 0 ? ic.x : ic.back,
+        hasBack: i > 0,
+        cta: i === 4 ? 'Publish listing' : 'Next',
+        ctaIcon: i === 4 ? ic.check : ic.arrow,
+        is1: i === 0, is2: i === 1, is3: i === 2, is4: i === 3, is5: i === 4
+      })),
+      roomTypes: [['Entire home', 'Guests have the place to themselves', 'door'], ['Private room', 'Own room, shared common areas', 'bed'], ['Shared with host', 'Stay alongside you and your family', 'users']].map(([label, sub, k], i) => { const on = s.room === i; return { label, sub, icon: icon(k), bg: on ? '#fff' : 'rgba(255,255,255,.6)', ring: on ? `inset 0 0 0 2px ${SAGE}` : 'inset 0 0 0 1px #E6DDD0', tileBg: on ? '#EDEEE4' : '#F5F3EE', tileFg: on ? SAGE : '#8B6F47', radio: on ? `7px solid ${SAGE}` : '1.5px solid #D4C4B0', onClick: () => this.setState({ room: i }) }; }),
+      maxGuests: s.maxGuests,
+      decG: () => this.setState(st => ({ maxGuests: Math.max(1, st.maxGuests - 1) })),
+      incG: () => this.setState(st => ({ maxGuests: Math.min(10, st.maxGuests + 1) })),
+      city: CITIES[s.city],
+      cycleCity: () => this.setState(st => ({ city: (st.city + 1) % CITIES.length })),
+      amenities: AM.map(([k, label, sub, ik], i) => ({ label, sub, icon: icon(ik), border: i ? '1px solid #E6DDD0' : '0', bg: s.amen[k] ? '#9BA17F' : '#E6DDD0', tx: s.amen[k] ? 'translateX(20px)' : 'translateX(0)', onClick: () => this.setState(st => ({ amen: { ...st.amen, [k]: !st.amen[k] } })) })),
+      amenCount: Object.values(s.amen).filter(Boolean).length,
+      photos: Array.from({ length: 6 }, (_, i) => { const filled = i < s.photos; return { filled, empty: !filled, cover: i === 0 && filled, span: i === 0 ? '1 / -1' : 'auto', ratio: i === 0 ? '16/9' : '1/1', bg: filled ? [stripe('#E6DDD0', '#DDD2C2'), stripe('#DDE2D0', '#D3D9C4'), stripe('#DCE6EC', '#D0DDE5'), stripe('#F2DDC4', '#EDD3B5')][i % 4] : '#F5F3EE', ring: filled ? 'none' : 'inset 0 0 0 1.5px #D4C4B0', hint: i === 0 ? 'Add cover photo' : 'Add photo', onClick: filled ? () => this.setState(st => ({ photos: Math.max(0, st.photos - 1) })) : () => this.setState(st => ({ photos: Math.min(6, st.photos + 1) })) }; }),
+      photoCount: s.photos,
+      addPhoto: () => this.setState(st => ({ photos: Math.min(6, st.photos + 1) })),
+      priceSeg: [['Paid', true], ['Free (sadaqah)', false]].map(([label, v]) => { const on = s.paid === v; return { label, bg: on ? '#fff' : 'transparent', color: on ? '#3B2F22' : '#6B5A45', shadow: on ? '0 2px 6px rgba(59,47,34,.12)' : 'none', onClick: () => this.setState({ paid: v }) }; }),
+      isPaid: s.paid, isFree: !s.paid,
+      price: s.price, onPrice: e => this.setState({ price: Math.max(0, +e.target.value || 0) }),
+      priceFmt: fmt(s.price), feeFmt: fmt(fee), earnFmt: fmt(Math.round((s.price - fee) * 100) / 100)
+    };
+  }
+}
+</script>
+</body>
+</html>

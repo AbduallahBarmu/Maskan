@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><meta name="design_doc_mode" content="canvas"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet"><style>*{scrollbar-width:none}*::-webkit-scrollbar{display:none}body{margin:0;background:#EAE5DC}a{color:#6E7454;text-decoration:none}a:hover{color:#565B40;text-decoration:underline}button,input,textarea{font-family:inherit}textarea::placeholder{color:#A8977F}</style></helmet>
+<div style="min-height:100vh;background:#EAE5DC;color:#3B2F22;-webkit-font-smoothing:antialiased;padding:56px 60px 80px;box-sizing:border-box;width:max-content;font-family:{{ sans }}">
+
+<header style="display:flex;align-items:center;gap:16px;margin-bottom:40px">
+  <div style="width:48px;height:48px;border-radius:50%;background:#9BA17F;color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px">{{ crescent }}</div>
+  <div style="display:flex;flex-direction:column;gap:2px"><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:34px;font-weight:600;line-height:1">Listing detail &amp; booking</span><span style="font-size:14px;color:#8B6F47">Detail → request → sent. Dates, guests and price are live across all three screens.</span></div>
+</header>
+
+<div style="display:flex;gap:56px;align-items:flex-start">
+
+<div style="display:flex;flex-direction:column;gap:16px">
+  <div style="display:flex;align-items:baseline;gap:10px;padding-left:12px"><span style="font-size:12px;font-weight:700;color:#6E7454;letter-spacing:.06em">01</span><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:22px;font-weight:600">Listing detail</span></div>
+  <div style="width:390px;height:844px;margin:10px;flex:none;position:relative;overflow:hidden;border-radius:48px;background:#F5F3EE;box-shadow:0 0 0 1px rgba(59,47,34,.06),0 0 0 9px #fff,0 0 0 10px rgba(59,47,34,.08),0 40px 80px -30px rgba(90,70,40,.35)">
+    <div style="position:absolute;inset:0;overflow-y:auto;padding-bottom:120px;box-sizing:border-box">
+      <div style="position:relative;height:340px;display:flex;align-items:center;justify-content:center;background:{{ photoBg }}">
+        <span style="font:500 10px ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:#7D6A52">Listing photo {{ photoNum }} / 5</span>
+        <div style="position:absolute;bottom:40px;left:50%;transform:translateX(-50%);display:flex;gap:6px"><sc-for list="{{ dots }}" as="d" hint-placeholder-count="5"><button onClick="{{ d.onClick }}" style="height:7px;border-radius:4px;border:0;padding:0;cursor:pointer;transition:width .2s;width:{{ d.w }};background:{{ d.bg }}"></button></sc-for></div>
+        <button onClick="{{ nextPhoto }}" style="position:absolute;top:0;right:0;bottom:0;width:40%;border:0;background:transparent;cursor:pointer"></button>
+      </div>
+      <div style="position:relative;margin-top:-28px;background:#F5F3EE;border-radius:32px 32px 0 0;padding:24px 20px 0;display:flex;flex-direction:column;gap:24px">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <h1 style="margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:30px;font-weight:600;line-height:1.08">Sunlit courtyard flat</h1>
+          <div style="display:flex;align-items:center;gap:6px;font-size:15px;color:#8B6F47"><span style="font-size:16px;display:flex">{{ ic.pin }}</span>Fatih, Istanbul</div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:15px"><span style="color:#E8A055;display:flex;font-size:16px">{{ ic.starFill }}</span><strong>4.96</strong><span style="color:#8B6F47">· 24 reviews</span></div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">
+            <span style="display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;background:#DDE2CC;color:#4A4F36;font-size:13px;font-weight:700"><span style="font-size:15px;display:flex">{{ ic.check }}</span>Verified host</span>
+            <span style="display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;background:#E3EDF3;color:#3F5A6A;font-size:13px;font-weight:700"><span style="font-size:15px;display:flex">{{ ic.shield }}</span>Women-only</span>
+            <span style="display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;background:#FBEBD9;color:#8A5320;font-size:13px;font-weight:700">£84 / night</span>
+          </div>
+        </div>
+        <button style="display:flex;align-items:center;gap:14px;padding:14px 12px 14px 14px;border-radius:26px;border:0;background:#fff;cursor:pointer;text-align:left;box-shadow:0 1px 2px rgba(59,47,34,.04),0 10px 24px -16px rgba(90,70,40,.25)" style-active="transform:scale(.99)">
+          <span style="position:relative;width:52px;height:52px;flex:none;border-radius:50%;background:#6E7454;color:#fff;font-family:'Cormorant Garamond',Georgia,serif;font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center">NH<span style="position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:#fff;color:#6E7454;font-size:13px;display:flex;align-items:center;justify-content:center">{{ ic.shield }}</span></span>
+          <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;color:#8B6F47">Hosted by</span><span style="font-size:17px;font-weight:600;color:#3B2F22">Nour Haddad</span><span style="font-size:13px;color:#8B6F47">Host since 2023 · replies in ~2 hrs</span></span>
+          <span style="width:36px;height:36px;border-radius:50%;background:#F5F3EE;color:#3B2F22;font-size:18px;display:flex;align-items:center;justify-content:center">{{ ic.right }}</span>
+        </button>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <h2 style="margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:24px;font-weight:600">What this home offers</h2>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <sc-for list="{{ amenities }}" as="a" hint-placeholder-count="6"><div style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:20px;background:#fff;box-shadow:inset 0 0 0 1px #E6DDD0"><span style="width:36px;height:36px;flex:none;border-radius:12px;background:#EDEEE4;color:#6E7454;font-size:19px;display:flex;align-items:center;justify-content:center">{{ a.icon }}</span><span style="display:flex;flex-direction:column;min-width:0"><span style="font-size:14px;font-weight:600;line-height:1.2">{{ a.label }}</span><span style="font-size:12px;color:#8B6F47">{{ a.sub }}</span></span></div></sc-for>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <h2 style="margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:24px;font-weight:600">About this stay</h2>
+          <p style="margin:0;font-size:15px;line-height:1.55;color:#5A4A36;text-wrap:pretty">A calm, light-filled flat on a quiet lane off Fevzi Paşa, set around a shared courtyard with a lemon tree. I live on the floor above with my mother and love welcoming sisters travelling alone.</p>
+          <sc-if value="{{ expanded }}"><p style="margin:0;font-size:15px;line-height:1.55;color:#5A4A36;text-wrap:pretty">The flat has its own entrance, a dedicated prayer corner with qibla marked, and a fully halal kitchen. Fatih Mosque is a five-minute walk, and the tram to Sultanahmet stops at the end of the street. Breakfast on the courtyard is on me the first morning.</p></sc-if>
+          <button onClick="{{ toggleMore }}" style="align-self:flex-start;height:44px;padding:0;border:0;background:none;color:#6E7454;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:4px;text-decoration:underline;text-underline-offset:3px">{{ moreLabel }}</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:24px;font-weight:600">Reviews</h2><span style="display:flex;align-items:center;gap:4px;font-size:15px;font-weight:700"><span style="color:#E8A055;display:flex">{{ ic.starFill }}</span>4.96</span></div>
+          <sc-for list="{{ reviews }}" as="r" hint-placeholder-count="3">
+            <div style="padding:16px;border-radius:26px;background:#fff;display:flex;flex-direction:column;gap:10px;box-shadow:0 1px 2px rgba(59,47,34,.04),0 8px 20px -16px rgba(90,70,40,.25)">
+              <div style="display:flex;align-items:center;gap:10px"><span style="width:40px;height:40px;border-radius:50%;flex:none;font-family:'Cormorant Garamond',Georgia,serif;font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;background:{{ r.bg }};color:{{ r.fg }}">{{ r.initials }}</span><div style="flex:1"><div style="font-size:15px;font-weight:600">{{ r.name }}</div><div style="font-size:12px;color:#8B6F47">{{ r.meta }}</div></div><span style="font-size:13px;color:#E8A055;letter-spacing:1px">★★★★★</span></div>
+              <p style="margin:0;font-size:14px;line-height:1.5;color:#5A4A36;text-wrap:pretty">{{ r.text }}</p>
+            </div>
+          </sc-for>
+          <button style="height:52px;border-radius:999px;border:1.5px solid #9BA17F;background:transparent;color:#565B40;font-size:15px;font-weight:700;cursor:pointer" style-active="background:#EDEEE4">See all 24 reviews</button>
+        </div>
+      </div>
+    </div>
+    <div style="position:absolute;top:0;left:0;right:0;height:47px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 36px;font-size:16px;font-weight:600;z-index:3;pointer-events:none"><span>9:41</span><span style="display:flex;gap:6px;align-items:center"><span style="font-size:17px;display:flex">{{ ic.wifi }}</span><span style="width:25px;height:12px;border:1.5px solid #3B2F22;border-radius:4px;padding:1.5px;display:flex;box-sizing:border-box"><span style="flex:1;background:#3B2F22;border-radius:1.5px"></span></span></span></div>
+    <div style="position:absolute;top:51px;left:16px;right:16px;display:flex;justify-content:space-between;z-index:3">
+      <button style="width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#3B2F22;font-size:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px rgba(59,47,34,.12)" style-active="transform:scale(.94)">{{ ic.back }}</button>
+      <div style="display:flex;gap:10px">
+        <button style="width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:#3B2F22;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px rgba(59,47,34,.12)" style-active="transform:scale(.94)">{{ ic.share }}</button>
+        <button onClick="{{ toggleSaved }}" style="width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.94);font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px rgba(59,47,34,.12);color:{{ heartColor }}" style-active="transform:scale(.94)">{{ heartIcon }}</button>
+      </div>
+    </div>
+    <div style="position:absolute;left:0;right:0;bottom:0;z-index:4;background:#fff;border-top:1px solid #E6DDD0;padding:14px 20px 34px;display:flex;align-items:center;gap:16px;border-radius:28px 28px 0 0;box-shadow:0 -10px 30px -18px rgba(90,70,40,.3)">
+      <div style="flex:1;display:flex;flex-direction:column"><span style="font-size:14px;color:#8B6F47"><strong style="font-size:20px;color:#3B2F22">£84</strong> / night</span><span style="font-size:13px;font-weight:600;color:#6E7454;text-decoration:underline;text-underline-offset:2px">{{ datesShort }}</span></div>
+      <button style="height:52px;padding:0 26px;border-radius:999px;border:0;background:#E8A055;color:#3B2F22;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 10px 22px -12px rgba(232,160,85,.8)" style-active="background:#D98F43;transform:scale(.98)">Request to book</button>
+    </div>
+    <div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#3B2F22;z-index:5"></div>
+  </div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:16px">
+  <div style="display:flex;align-items:baseline;gap:10px;padding-left:12px"><span style="font-size:12px;font-weight:700;color:#6E7454;letter-spacing:.06em">02</span><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:22px;font-weight:600">Request booking</span></div>
+  <div style="width:390px;height:844px;margin:10px;flex:none;position:relative;overflow:hidden;border-radius:48px;background:#F5F3EE;box-shadow:0 0 0 1px rgba(59,47,34,.06),0 0 0 9px #fff,0 0 0 10px rgba(59,47,34,.08),0 40px 80px -30px rgba(90,70,40,.35)">
+    <div style="position:absolute;top:0;left:0;right:0;z-index:3;background:#F5F3EE;border-bottom:1px solid #E6DDD0">
+      <div style="height:47px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 36px;font-size:16px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px;align-items:center"><span style="font-size:17px;display:flex">{{ ic.wifi }}</span><span style="width:25px;height:12px;border:1.5px solid #3B2F22;border-radius:4px;padding:1.5px;display:flex;box-sizing:border-box"><span style="flex:1;background:#3B2F22;border-radius:1.5px"></span></span></span></div>
+      <div style="height:56px;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:0 8px"><button style="width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:#3B2F22;font-size:24px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:rgba(155,161,127,.18)">{{ ic.back }}</button><span style="text-align:center;font-family:'Cormorant Garamond',Georgia,serif;font-size:21px;font-weight:600">Request booking</span><span></span></div>
+    </div>
+    <div style="position:absolute;inset:0;overflow-y:auto;padding:115px 16px 124px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px">
+      <div style="display:flex;gap:12px;align-items:center;padding:12px;border-radius:26px;background:#fff;flex:none;box-shadow:0 1px 2px rgba(59,47,34,.04),0 10px 24px -16px rgba(90,70,40,.25)">
+        <div style="width:72px;height:72px;border-radius:18px;flex:none;background:repeating-linear-gradient(135deg,#E6DDD0 0 8px,#DDD2C2 8px 16px)"></div>
+        <div style="min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:20px;font-weight:600;line-height:1.15">Sunlit courtyard flat</span><span style="font-size:13px;color:#8B6F47">Hosted by Nour · Fatih, Istanbul</span><span style="display:flex;align-items:center;gap:4px;font-size:13px;font-weight:600"><span style="color:#E8A055;display:flex">{{ ic.starFill }}</span>4.96 · 24 reviews</span></div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px;flex:none">
+        <span style="font-size:14px;font-weight:600">Dates</span>
+        <div style="display:grid;grid-template-columns:1fr 1fr;border-radius:22px;background:#fff;box-shadow:inset 0 0 0 1px #E6DDD0;overflow:hidden">
+          <button onClick="{{ pickIn }}" style="height:64px;border:0;padding:0 16px;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:2px;background:{{ inBg }};box-shadow:{{ inRing }};border-radius:22px"><span style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8B6F47">Check-in</span><span style="font-size:16px;font-weight:600;color:#3B2F22">{{ inLabel }}</span></button>
+          <button onClick="{{ pickOut }}" style="height:64px;border:0;padding:0 16px;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:2px;background:{{ outBg }};box-shadow:{{ outRing }};border-radius:22px"><span style="font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8B6F47">Check-out</span><span style="font-size:16px;font-weight:600;color:#3B2F22">{{ outLabel }}</span></button>
+        </div>
+        <div style="padding:14px 12px 10px;border-radius:26px;background:#fff;box-shadow:0 1px 2px rgba(59,47,34,.04),0 10px 24px -16px rgba(90,70,40,.25)">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:0 4px 8px"><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:19px;font-weight:600">October 2026</span><span style="font-size:12px;color:#8B6F47">{{ pickHint }}</span></div>
+          <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:2px;font-size:11px;font-weight:700;color:#A8977F;text-align:center;padding-bottom:4px"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+          <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:2px">
+            <sc-for list="{{ days }}" as="d" hint-placeholder-count="35"><div style="height:42px;display:flex;align-items:center;justify-content:center;background:{{ d.band }};border-radius:{{ d.bandR }}"><button onClick="{{ d.onClick }}" style="width:40px;height:40px;border-radius:50%;border:0;font-size:15px;font-variant-numeric:tabular-nums;cursor:pointer;padding:0;background:{{ d.bg }};color:{{ d.color }};font-weight:{{ d.weight }};text-decoration:{{ d.strike }}">{{ d.label }}</button></div></sc-for>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 14px 14px 18px;border-radius:26px;background:#fff;flex:none;box-shadow:inset 0 0 0 1px #E6DDD0">
+        <div><div style="font-size:16px;font-weight:600">Guests</div><div style="font-size:13px;color:#8B6F47">Women and children under 12</div></div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <button onClick="{{ decGuests }}" style="width:44px;height:44px;border-radius:50%;border:1.5px solid #D4C4B0;background:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:{{ decColor }}" style-active="background:#EDE6DB">{{ ic.minus }}</button>
+          <span style="width:20px;text-align:center;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums">{{ guests }}</span>
+          <button onClick="{{ incGuests }}" style="width:44px;height:44px;border-radius:50%;border:1.5px solid #D4C4B0;background:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:{{ incColor }}" style-active="background:#EDE6DB">{{ ic.plus }}</button>
+        </div>
+      </div>
+
+      <label style="display:flex;flex-direction:column;gap:8px;flex:none"><span style="font-size:14px;font-weight:600">Message to Nour</span><textarea rows="4" placeholder="Tell the host about your trip — who's travelling, why you're visiting, what time you'll arrive…" style="min-height:120px;resize:none;border-radius:22px;border:1.5px solid transparent;background:#EDE6DB;padding:14px 16px;font-size:16px;line-height:1.45;color:#3B2F22;outline:none;box-sizing:border-box" style-focus="border-color:#6E7454;background:#fff;box-shadow:0 0 0 4px rgba(110,116,84,.12)"></textarea><span style="font-size:12px;color:#8B6F47">Hosts are 3× more likely to accept when you introduce yourself.</span></label>
+
+      <div style="padding:18px;border-radius:26px;background:#fff;display:flex;flex-direction:column;gap:12px;flex:none;box-shadow:0 1px 2px rgba(59,47,34,.04),0 10px 24px -16px rgba(90,70,40,.25)">
+        <span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:20px;font-weight:600">Price details</span>
+        <div style="display:flex;justify-content:space-between;font-size:15px"><span style="color:#5A4A36">£84 × {{ nightsLabel }}</span><span style="font-variant-numeric:tabular-nums">{{ subtotal }}</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:15px"><span style="color:#5A4A36">Cleaning</span><span style="font-variant-numeric:tabular-nums">£15</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:16px;font-weight:700;padding-top:12px;border-top:1px solid #E6DDD0"><span>Total (GBP)</span><span style="font-variant-numeric:tabular-nums">{{ total }}</span></div>
+        <span style="font-size:12px;color:#8B6F47">You won't be charged until Nour accepts.</span>
+      </div>
+    </div>
+    <div style="position:absolute;left:0;right:0;bottom:0;z-index:4;background:#fff;border-top:1px solid #E6DDD0;padding:14px 20px 34px;border-radius:28px 28px 0 0;box-shadow:0 -10px 30px -18px rgba(90,70,40,.3)">
+      <button style="height:52px;width:100%;border-radius:999px;border:0;background:#E8A055;color:#3B2F22;font-size:16px;font-weight:700;cursor:pointer;transition:opacity .2s;box-shadow:0 10px 22px -12px rgba(232,160,85,.8);opacity:{{ sendOpacity }}" style-active="background:#D98F43;transform:scale(.98)">Send request</button>
+    </div>
+    <div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#3B2F22;z-index:5"></div>
+  </div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:16px">
+  <div style="display:flex;align-items:baseline;gap:10px;padding-left:12px"><span style="font-size:12px;font-weight:700;color:#6E7454;letter-spacing:.06em">03</span><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:22px;font-weight:600">Request sent</span></div>
+  <div style="width:390px;height:844px;margin:10px;flex:none;position:relative;overflow:hidden;border-radius:48px;background:#F5F3EE;box-shadow:0 0 0 1px rgba(59,47,34,.06),0 0 0 9px #fff,0 0 0 10px rgba(59,47,34,.08),0 40px 80px -30px rgba(90,70,40,.35)">
+    <div style="position:absolute;inset:0;background-image:{{ patternBg }}"></div>
+    <div style="position:absolute;top:60px;left:50%;transform:translateX(-50%);width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(155,161,127,.22),rgba(155,161,127,0) 62%)"></div>
+    <div style="position:relative;height:47px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 36px;font-size:16px;font-weight:600"><span>9:41</span><span style="display:flex;gap:6px;align-items:center"><span style="font-size:17px;display:flex">{{ ic.wifi }}</span><span style="width:25px;height:12px;border:1.5px solid #3B2F22;border-radius:4px;padding:1.5px;display:flex;box-sizing:border-box"><span style="flex:1;background:#3B2F22;border-radius:1.5px"></span></span></span></div>
+    <div style="position:relative;padding:72px 20px 0;display:flex;flex-direction:column;align-items:center;text-align:center">
+      <div style="width:80px;height:80px;border-radius:50%;background:#9BA17F;color:#fff;font-size:40px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 10px rgba(155,161,127,.18),0 16px 30px -12px rgba(110,116,84,.5)">{{ ic.checkBold }}</div>
+      <h1 style="margin:32px 0 8px;font-family:'Cormorant Garamond',Georgia,serif;font-size:38px;font-weight:600;line-height:1.05">Request sent!</h1>
+      <p style="margin:0;font-size:15px;line-height:1.5;color:#8B6F47;max-width:280px;text-wrap:pretty">Nour will respond within 24 hours. We'll notify you the moment she does.</p>
+      <div style="width:100%;margin-top:28px;padding:16px;border-radius:28px;background:#fff;text-align:left;display:flex;flex-direction:column;gap:14px;box-sizing:border-box;box-shadow:0 1px 2px rgba(59,47,34,.04),0 14px 30px -18px rgba(90,70,40,.3)">
+        <div style="display:flex;gap:12px;align-items:center">
+          <div style="width:60px;height:60px;border-radius:18px;flex:none;background:repeating-linear-gradient(135deg,#E6DDD0 0 8px,#DDD2C2 8px 16px)"></div>
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:19px;font-weight:600;line-height:1.15">Sunlit courtyard flat</span><span style="font-size:13px;color:#8B6F47">Hosted by Nour · Fatih, Istanbul</span></div>
+          <span style="display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:999px;font-size:12px;font-weight:700;background:#FBEBD9;color:#8A5320;flex:none"><span style="width:6px;height:6px;border-radius:50%;background:#E8A055"></span>Pending</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:#F5F3EE;border-radius:18px;padding:12px 14px">
+          <div><div style="font-size:11px;color:#8B6F47">Check-in</div><div style="font-size:14px;font-weight:600">{{ inShort }}</div></div>
+          <div><div style="font-size:11px;color:#8B6F47">Check-out</div><div style="font-size:14px;font-weight:600">{{ outShort }}</div></div>
+          <div><div style="font-size:11px;color:#8B6F47">Guests</div><div style="font-size:14px;font-weight:600">{{ guests }}</div></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:14px"><span style="color:#8B6F47">Ref MSK-2841</span><span style="color:#8B6F47">Total <strong style="font-size:16px;color:#3B2F22">{{ total }}</strong></span></div>
+      </div>
+    </div>
+    <div style="position:absolute;left:20px;right:20px;bottom:40px;display:flex;flex-direction:column;gap:6px">
+      <button style="height:52px;width:100%;border-radius:999px;border:0;background:#E8A055;color:#3B2F22;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 10px 22px -12px rgba(232,160,85,.8)" style-active="background:#D98F43;transform:scale(.98)">View my bookings</button>
+      <button style="height:52px;width:100%;border-radius:999px;border:0;background:transparent;color:#565B40;font-size:16px;font-weight:700;cursor:pointer" style-active="background:rgba(110,116,84,.12)">Back to search</button>
+    </div>
+    <div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#3B2F22"></div>
+  </div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;platform&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;iOS&quot;,&quot;Android&quot;],&quot;default&quot;:&quot;iOS&quot;,&quot;tsType&quot;:&quot;'iOS'|'Android'&quot;},&quot;patternOpacity&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;min&quot;:2,&quot;max&quot;:12,&quot;step&quot;:1,&quot;unit&quot;:&quot;%&quot;,&quot;default&quot;:4,&quot;tsType&quot;:&quot;number&quot;}}">
+const P = {
+  back: "M15 18l-6-6 6-6", right: "M9 6l6 6-6 6",
+  heart: "M12 20s-7-4.4-9-9a4.5 4.5 0 0 1 8-4l1 1.2L13 7a4.5 4.5 0 0 1 8 4c-2 4.6-9 9-9 9z",
+  share: "M12 3v12M8 7l4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6",
+  wifi: "M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01",
+  kitchen: "M7 3v18M4 3v5a3 3 0 0 0 6 0V3M18 3c-2 0-3 2-3 5v5h3v8",
+  pin: "M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+  star: "M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z",
+  shield: "M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6zM9 12l2 2 4-4",
+  check: "M5 12.5l4.5 4.5L19 7",
+  prayer: "M4 21V11l8-6 8 6v10M9 21v-5a3 3 0 0 1 6 0v5M12 2v3",
+  tram: "M6 3h12v13H6zM6 11h12M9 16l-2 5M15 16l2 5M9.5 13.5h.01M14.5 13.5h.01",
+  mosque: "M3 21h18M5 21v-8a7 7 0 0 1 14 0v8M12 3v3M10 21v-4a2 2 0 0 1 4 0v4",
+  door: "M6 21V3h12v18M3 21h18M14.5 12h.01",
+  minus: "M5 12h14", plus: "M12 5v14M5 12h14"
+};
+const icon = (k, sw, fill) => React.createElement('svg', { width: '1em', height: '1em', viewBox: '0 0 24 24', fill: fill ? 'currentColor' : 'none', stroke: 'currentColor', strokeWidth: sw || 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', style: { display: 'block' } }, React.createElement('path', { d: P[k] }));
+let mid = 0;
+const crescentEl = () => {
+  const id = 'mkl' + (++mid);
+  return React.createElement('svg', { width: '1em', height: '1em', viewBox: '0 0 24 24', style: { display: 'block' } },
+    React.createElement('defs', null, React.createElement('mask', { id }, React.createElement('rect', { width: 24, height: 24, fill: '#fff' }), React.createElement('circle', { cx: 15.4, cy: 9.6, r: 6.4, fill: '#000' }))),
+    React.createElement('circle', { cx: 11.2, cy: 12.6, r: 7.6, fill: 'currentColor', mask: `url(#${id})` }),
+    React.createElement('path', { d: 'M18 4.6l.75 1.65 1.65.75-1.65.75L18 9.4l-.75-1.65-1.65-.75 1.65-.75z', fill: '#F6D9B5' }));
+};
+const stripe = (a, b) => `repeating-linear-gradient(135deg,${a} 0 12px,${b} 12px 24px)`;
+const PHOTOS = [stripe('#E6DDD0', '#DDD2C2'), stripe('#DDE2D0', '#D3D9C4'), stripe('#DCE6EC', '#D0DDE5'), stripe('#F2DDC4', '#EDD3B5'), stripe('#E6DDD0', '#DDD2C2')];
+const pattern = (op) => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60"><g fill="none" stroke="#6E7454" stroke-opacity="${op}" stroke-width="1.2"><path d="M14 14h32v32H14z"/><path d="M30 7 53 30 30 53 7 30z"/><path d="M0 0 14 14M60 0 46 14M0 60 14 46M60 60 46 46M30 0v7M30 53v7M0 30h7M53 30h7"/><circle cx="30" cy="30" r="7"/></g></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+};
+const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const OFFSET = 3; // 1 Oct 2026 is a Thursday
+const BOOKED = [6, 7, 22, 23, 24];
+const TODAY = 1;
+const dow = d => DOW[(d - 1 + OFFSET) % 7];
+
+class Component extends DCLogic {
+  state = { photo: 0, saved: false, expanded: false, ci: 12, co: 16, picking: 'in', guests: 1 };
+
+  renderVals() {
+    const s = this.state, p = this.props;
+    const ic = {}; Object.keys(P).forEach(k => ic[k] = icon(k));
+    ic.starFill = icon('star', 1.5, true); ic.checkBold = icon('check', 2.8);
+    const android = (p.platform ?? 'iOS') === 'Android';
+    const nights = s.co ? s.co - s.ci : 0;
+    const sub = 84 * nights;
+    const fmt = n => '£' + n.toLocaleString('en-GB');
+    const days = [];
+    for (let i = 0; i < OFFSET; i++) days.push({ label: '', bg: 'transparent', color: 'transparent', weight: 400, band: 'transparent', bandR: '0', strike: 'none' });
+    for (let d = 1; d <= 31; d++) {
+      const booked = BOOKED.includes(d), past = d < TODAY;
+      const isIn = d === s.ci, isOut = d === s.co, inRange = s.co && d > s.ci && d < s.co;
+      const end = isIn || isOut;
+      const col = (d - 1 + OFFSET) % 7;
+      const bandOn = s.co && (inRange || (isIn && s.co) || isOut);
+      let bandR = '0';
+      if (bandOn) { const L = isIn || col === 0, Rr = isOut || col === 6; bandR = `${L ? 21 : 0}px ${Rr ? 21 : 0}px ${Rr ? 21 : 0}px ${L ? 21 : 0}px`; }
+      days.push({
+        label: String(d),
+        bg: end ? '#6E7454' : 'transparent',
+        color: end ? '#fff' : (booked || past) ? '#C9BBA6' : '#3B2F22',
+        weight: end ? 700 : 500,
+        strike: booked ? 'line-through' : 'none',
+        band: bandOn ? '#EDEEE4' : 'transparent', bandR,
+        onClick: booked ? undefined : () => this.setState(st => {
+          if (st.picking === 'in' || d <= st.ci) return { ci: d, co: null, picking: 'out' };
+          const blocked = BOOKED.some(b => b > st.ci && b < d);
+          return blocked ? { ci: d, co: null, picking: 'out' } : { co: d, picking: 'in' };
+        })
+      });
+    }
+    return {
+      ic, crescent: crescentEl(),
+      sans: android ? "Roboto, 'Google Sans', system-ui, sans-serif" : "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', system-ui, sans-serif",
+      patternBg: pattern((p.patternOpacity ?? 4) / 100),
+      photoBg: PHOTOS[s.photo], photoNum: s.photo + 1,
+      dots: PHOTOS.map((_, i) => ({ w: i === s.photo ? '20px' : '7px', bg: i === s.photo ? '#fff' : 'rgba(255,255,255,.6)', onClick: () => this.setState({ photo: i }) })),
+      nextPhoto: () => this.setState(st => ({ photo: (st.photo + 1) % PHOTOS.length })),
+      heartIcon: s.saved ? icon('heart', 1.8, true) : ic.heart,
+      heartColor: s.saved ? '#C4493D' : '#3B2F22',
+      toggleSaved: () => this.setState(st => ({ saved: !st.saved })),
+      amenities: [
+        { icon: ic.wifi, label: 'WiFi', sub: 'Fibre, 200 Mbps' },
+        { icon: ic.prayer, label: 'Prayer space', sub: 'Qibla marked' },
+        { icon: ic.kitchen, label: 'Halal kitchen', sub: 'Halal only' },
+        { icon: ic.tram, label: 'Transport', sub: 'T1 tram · 3 min' },
+        { icon: ic.mosque, label: 'Masjid', sub: '450 m · 5 min walk' },
+        { icon: ic.door, label: 'Own entrance', sub: 'Keypad lock' }
+      ],
+      expanded: s.expanded,
+      moreLabel: s.expanded ? 'Show less' : 'Read more',
+      toggleMore: () => this.setState(st => ({ expanded: !st.expanded })),
+      reviews: [
+        { initials: 'AR', name: 'Amina', meta: 'London · September 2026', bg: '#8B6F47', fg: '#fff', text: 'Nour made me feel like family from the first evening. Spotless, peaceful, and the courtyard breakfast was a gift.' },
+        { initials: 'SF', name: 'Salma', meta: 'Casablanca · August 2026', bg: '#A8C5D6', fg: '#2F4450', text: 'Perfect for a solo trip. Walking to Fatih Mosque for fajr felt completely safe.' },
+        { initials: 'HM', name: 'Hafsa', meta: 'Manchester · July 2026', bg: '#E8A055', fg: '#3B2F22', text: 'Came with my daughter — the prayer corner and halal kitchen meant we never had to worry.' }
+      ],
+      datesShort: s.co ? `${s.ci}–${s.co} Oct · ${nights} night${nights > 1 ? 's' : ''}` : `${s.ci} Oct · add check-out`,
+      inLabel: `${dow(s.ci)}, ${s.ci} Oct`,
+      outLabel: s.co ? `${dow(s.co)}, ${s.co} Oct` : 'Add date',
+      inShort: `${s.ci} Oct`, outShort: s.co ? `${s.co} Oct` : '—',
+      inBg: s.picking === 'in' ? '#fff' : 'transparent', inRing: s.picking === 'in' ? 'inset 0 0 0 2px #6E7454' : 'none',
+      outBg: s.picking === 'out' ? '#fff' : 'transparent', outRing: s.picking === 'out' ? 'inset 0 0 0 2px #6E7454' : 'none',
+      pickIn: () => this.setState({ picking: 'in' }),
+      pickOut: () => this.setState({ picking: 'out' }),
+      pickHint: s.picking === 'in' ? 'Select check-in' : 'Select check-out',
+      days,
+      guests: s.guests,
+      decColor: s.guests > 1 ? '#3B2F22' : '#D4C4B0', incColor: s.guests < 4 ? '#3B2F22' : '#D4C4B0',
+      decGuests: () => this.setState(st => ({ guests: Math.max(1, st.guests - 1) })),
+      incGuests: () => this.setState(st => ({ guests: Math.min(4, st.guests + 1) })),
+      nightsLabel: `${nights} night${nights === 1 ? '' : 's'}`,
+      subtotal: fmt(sub), total: fmt(nights ? sub + 15 : 0),
+      sendOpacity: nights ? 1 : .45
+    };
+  }
+}
+</script>
+</body>
+</html>
