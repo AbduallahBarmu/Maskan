@@ -1,0 +1,125 @@
+import { describe, expect, it } from 'vitest';
+import type { BookingRequestInput } from '@/lib/booking-rules';
+import { members } from '@/server/mock/members';
+import { answerQuestion, book, cancel, getStay, getStays, withdraw } from '@/server/services/stays';
+
+const layla = members.find((m) => m.id === 'member-layla')!;
+const now = new Date();
+
+const input: BookingRequestInput = {
+  listingId: 'room-near-university',
+  checkIn: '2027-04-12',
+  checkOut: '2027-06-12',
+  guests: 1,
+  message: 'Salam!',
+  shareWithContacts: true,
+  acceptRules: true,
+};
+
+describe('book', () => {
+  it('sends a request with a 24-hour clock and lists it in her stays', async () => {
+    const result = await book(layla, input, now);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.reference).toMatch(/^MSK-\d{4}$/);
+    const hours = (Date.parse(result.expiresAt!) - now.getTime()) / 3_600_000;
+    expect(hours).toBeCloseTo(24, 5);
+    const view = await getStay(layla.id, result.stayId, now);
+    expect(view?.status).toBe('requested');
+    expect(view?.address).toBeUndefined();
+  });
+
+  it('confirms an instant booking at once and shows the address', async () => {
+    const result = await book(
+      layla,
+      {
+        ...input,
+        listingId: 'guesthouse-sultanahmet',
+        checkIn: '2027-05-01',
+        checkOut: '2027-05-03',
+        message: '',
+      },
+      now,
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.expiresAt).toBeUndefined();
+    const view = await getStay(layla.id, result.stayId, now);
+    expect(view?.status).toBe('confirmed');
+    expect(view?.address).toContain('Sultanahmet');
+  });
+
+  it('offers other dates when someone booked first', async () => {
+    const result = await book(
+      layla,
+      {
+        ...input,
+        listingId: 'guesthouse-sultanahmet',
+        checkIn: '2027-04-02',
+        checkOut: '2027-04-04',
+      },
+      now,
+    );
+    expect(result).toEqual({
+      ok: false,
+      reason: 'datesTaken',
+      freeDates: { checkIn: '2027-04-04', checkOut: '2027-04-06' },
+    });
+  });
+
+  it('refuses a member who is not verified yet', async () => {
+    expect(await book({ ...layla, tier: 'pending' }, input, now)).toEqual({
+      ok: false,
+      reason: 'notVerified',
+    });
+  });
+
+  it('needs a message for a request, not for an instant booking', async () => {
+    const result = await book(layla, { ...input, message: ' ' }, now);
+    expect(result).toEqual({ ok: false, reason: 'invalid', errors: { message: 'required' } });
+  });
+});
+
+describe('changing a stay', () => {
+  it('lets her withdraw a waiting request, once', async () => {
+    expect(await withdraw(layla.id, 'stay-1057', now)).toEqual({ ok: true });
+    expect((await getStay(layla.id, 'stay-1057', now))?.status).toBe('withdrawn');
+    expect(await withdraw(layla.id, 'stay-1057', now)).toEqual({ ok: false, reason: 'notAllowed' });
+  });
+
+  it('restarts the clock once when she answers a question', async () => {
+    expect(await answerQuestion(layla.id, 'stay-1063', '  ', now)).toEqual({
+      ok: false,
+      reason: 'empty',
+    });
+    expect(await answerQuestion(layla.id, 'stay-1063', 'Yes, at 20:00.', now)).toEqual({
+      ok: true,
+    });
+    const view = await getStay(layla.id, 'stay-1063', now);
+    expect(view?.status).toBe('requested');
+    expect(view?.stay.clockRestarted).toBe(true);
+    expect(view?.stay.question?.answer).toBe('Yes, at 20:00.');
+  });
+
+  it('cancels a confirmed stay but not a past one', async () => {
+    expect(await cancel(layla.id, 'stay-0988', '', now)).toEqual({
+      ok: false,
+      reason: 'notAllowed',
+    });
+    expect(await cancel(layla.id, 'stay-1042', 'Sorry Maryam.', now)).toEqual({ ok: true });
+    expect((await getStay(layla.id, 'stay-1042', now))?.status).toBe('cancelledByGuest');
+  });
+
+  it('never shows another member her stays', async () => {
+    expect(await getStay('member-zeynep', 'stay-1071', now)).toBeNull();
+    expect(await withdraw('member-zeynep', 'stay-1063', now)).toEqual({
+      ok: false,
+      reason: 'notFound',
+    });
+    expect(await getStays('member-zeynep', now)).toEqual([]);
+  });
+
+  it('expires the old unanswered request', async () => {
+    expect((await getStay(layla.id, 'stay-1009', now))?.status).toBe('expired');
+  });
+});

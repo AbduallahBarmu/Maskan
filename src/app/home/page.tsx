@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
+import { Suspense } from 'react';
 import { SiteShell } from '@/components/SiteShell';
+import { NextStay } from '@/features/stays/NextStay';
 import { routes } from '@/lib/routes';
 import { getCurrentMember } from '@/server/services/session';
 
@@ -36,10 +38,9 @@ export default async function MemberHomePage() {
         <div className="g2">
           <section className="card">
             <h2 className="h3">{t('staysTitle')}</h2>
-            <p className="muted">{t('staysEmpty')}</p>
-            <Link className="btn btn-line" href={routes.search} style={{ alignSelf: 'flex-start' }}>
-              {t('firstStay')}
-            </Link>
+            <Suspense fallback={<div className="skel" style={{ height: 124 }} />}>
+              <NextStay memberId={member.id} />
+            </Suspense>
           </section>
           <section className="card">
             <h2 className="h3">{t('eventsTitle', { city: member.city })}</h2>

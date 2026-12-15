@@ -5,7 +5,7 @@
     "stays": "Stays",
     "stay": "Stay",
     "request": "Request to book",
-    "trips": "My trips",
+    "trips": "My stays",
     "plans": "Travel plans",
     "events": "Events",
     "messages": "Messages",
@@ -24,7 +24,8 @@
     "accountPrivacy": "Privacy and data",
     "accountContacts": "Trusted contacts",
     "accountReviews": "Reviews",
-    "member": "Profile"
+    "member": "Profile",
+    "stayPage": "Your stay"
   },
   "shell": {
     "homeLabel": "Maskan home",
@@ -384,7 +385,7 @@
       "reference": "Reference {reference}",
       "message": "Message {host}",
       "myStays": "See my stays",
-      "withdraw": "Withdraw request"
+      "openRequest": "Open request"
     },
     "eyebrow": "Step 1 of 1 · takes 2 minutes",
     "title": "Request to stay with {host}",
@@ -417,7 +418,20 @@
     "maskanFee": "Maskan fee",
     "none": "None",
     "totalPaidTo": "Total, paid to {host}",
-    "pickDates": "Pick your dates to see the total."
+    "pickDates": "Pick your dates to see the total.",
+    "instant": {
+      "eyebrow": "Instant book",
+      "title": "Book your stay with {host}",
+      "confirm": "Confirm booking",
+      "note": "Instant book: it is confirmed at once. You pay your host directly.",
+      "messageHint": "Optional. Say salam and when you plan to arrive."
+    },
+    "taken": {
+      "title": "Someone just booked those dates",
+      "body": "Nothing was booked for you. The room is free on {dates}.",
+      "choose": "Choose {dates}",
+      "search": "Search again"
+    }
   },
   "placeholders": {
     "notFound": {
@@ -425,7 +439,7 @@
       "body": "It may have moved, or the stay is no longer listed."
     },
     "trips": {
-      "title": "My trips",
+      "title": "My stays",
       "body": "Your stays, travel plans and events will appear here."
     },
     "plans": {
@@ -647,7 +661,8 @@
     "firstStay": "Find a first stay",
     "eventsTitle": "This week in {city}",
     "eventsEmpty": "Events near you appear here.",
-    "seeEvents": "See events"
+    "seeEvents": "See events",
+    "seeAll": "See my stays"
   },
   "account": {
     "title": "Your account",
@@ -720,5 +735,139 @@
     "herRooms": "{count, plural, one {Her room} other {Her rooms}}",
     "roomMeta": "{price} {unit} · {homeType}",
     "view": "View"
+  },
+  "stays": {
+    "title": "My stays",
+    "upcoming": "Coming up",
+    "past": "Past",
+    "noneUpcoming": "Nothing coming up.",
+    "emptyTitle": "No stays yet",
+    "emptyBody": "Requests and confirmed stays appear here.",
+    "search": "Search stays",
+    "loading": "Loading…",
+    "errorTitle": "We could not load your stays",
+    "errorBody": "Check your connection and try again.",
+    "tryAgain": "Try again",
+    "rows": {
+      "dates": "Dates",
+      "guests": "Guests",
+      "host": "Host",
+      "reference": "Reference"
+    },
+    "today": "today",
+    "status": {
+      "requested": "{hours, plural, one {Requested · # hour left} other {Requested · # hours left}}",
+      "question": "{hours, plural, one {Question from {host} · # hour left} other {Question from {host} · # hours left}}",
+      "accepted": "Accepted · {host}, {when}",
+      "instant": "Booked instantly · {when}",
+      "completed": "Closed · Completed",
+      "declined": "Closed · Declined",
+      "expired": "Closed · No answer in 24 hours",
+      "withdrawn": "Closed · Withdrawn",
+      "cancelledByGuest": "Closed · Cancelled by you",
+      "cancelledByHost": "Closed · Cancelled by host"
+    },
+    "open": {
+      "stay": "Open stay",
+      "request": "Open request",
+      "answer": "Answer {host}",
+      "review": "Review your stay",
+      "details": "Details"
+    },
+    "back": "My stays",
+    "waiting": {
+      "title": "Waiting for {host}",
+      "deadline": "She has until {when}. Withdrawing now costs nothing.",
+      "tomorrow": "tomorrow {time}",
+      "todayAt": "today {time}",
+      "answered": "You answered {host}'s question. The 24 hour clock restarted once.",
+      "message": "Message {host}",
+      "withdraw": "Withdraw request"
+    },
+    "question": {
+      "title": "{host} has a question",
+      "answerLabel": "Your answer",
+      "placeholder": "Write your answer",
+      "send": "Send answer",
+      "empty": "Write an answer.",
+      "clock": "When you answer, the 24 hour clock restarts once."
+    },
+    "withdrawn": {
+      "title": "You withdrew this request",
+      "body": "Nothing was booked. {host} was told."
+    },
+    "confirmed": {
+      "title": "Your stay is confirmed",
+      "address": "Address",
+      "addressNote": "Only you and {host} can see this.",
+      "openMaps": "Open in maps",
+      "message": "Message {host}",
+      "payment": "Payment",
+      "paymentBody": "Pay {host} directly: bank transfer, cash on arrival or a local app. Maskan does not take payment.",
+      "staySafe": "Stay safe",
+      "share": "Share with trusted contacts",
+      "sharing": "Your trusted contacts can see this stay.",
+      "report": "Report a problem",
+      "cancel": "Cancel stay"
+    },
+    "arrival": {
+      "dayBeforeTitle": "You arrive tomorrow",
+      "arrivalDayTitle": "You arrive today",
+      "tellHost": "Tell {host} your arrival time",
+      "keepChat": "Keep her chat open",
+      "emergency": "Emergency in Türkiye: 112",
+      "sendTime": "Send arrival time",
+      "arrived": "I have arrived",
+      "arrivedTitle": "Glad you arrived",
+      "contactsTold": "Your trusted contacts were told.",
+      "enjoy": "Enjoy your stay.",
+      "reportNote": "If anything feels wrong, report it. Urgent reports get an answer within 4 hours.",
+      "reportUrgent": "Report urgently"
+    },
+    "cancel": {
+      "title": "Cancel this stay?",
+      "free": "{policy} policy: free until {date}. You are inside the free window.",
+      "late": "{policy} policy: free until {date}. That has passed, so this cancellation shows on your reviews.",
+      "refund": "If you paid {host} anything, ask her for it in chat. Maskan cannot refund money.",
+      "noteLabel": "Message to {host}",
+      "confirm": "Cancel stay",
+      "keep": "Keep stay",
+      "policy": {
+        "flexible": "Flexible",
+        "moderate": "Moderate",
+        "strict": "Strict"
+      }
+    },
+    "cancelledByGuest": {
+      "title": "Stay cancelled",
+      "body": "{host} was told. Nothing more to do.",
+      "searchAgain": "Search again"
+    },
+    "cancelledByHost": {
+      "title": "{host} had to cancel",
+      "body": "We are sorry. If you paid her and get no refund, report it.",
+      "report": "Report"
+    },
+    "declined": {
+      "title": "{host} cannot host these dates",
+      "body": "It happens. Here are other rooms."
+    },
+    "expired": {
+      "title": "Your request expired",
+      "body": "{host} did not answer in 24 hours. Nothing was booked.",
+      "askAgain": "Ask again"
+    },
+    "completed": {
+      "title": "Your stay with {host}",
+      "body": "Reviews open after a completed stay.",
+      "review": "Review your stay"
+    },
+    "similar": {
+      "title": "Similar stays for your dates",
+      "instant": "instant book",
+      "view": "View",
+      "meta": "{area} · {price} · {homeType}"
+    },
+    "failed": "That did not go through. Check your connection and try again."
   }
 }

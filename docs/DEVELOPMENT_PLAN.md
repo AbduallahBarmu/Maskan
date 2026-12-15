@@ -383,13 +383,23 @@ Notes for your review:
 - **Public profiles** show the age range, never the date of birth or contact. The listing's "View profile" now opens the host's profile.
 - **Later:** privacy and data, trusted contacts and reviews open placeholder pages until Stage 1.7.
 
-**Stage 1.3, stays for travelers**
+**Stage 1.3, stays for travelers** — built on branch `phase-1/stays`, waiting for your review
 
-- [ ] My stays: requested, confirmed, completed, declined, expired, cancelled
-- [ ] Stay details with the exact address after confirmation
-- [ ] Cancel a stay
-- [ ] Instant book path
-- [ ] "Not verified yet" gate returns her to the listing after verifying
+- [x] My stays: requested, confirmed, completed, declined, expired, cancelled
+- [x] Stay details with the exact address after confirmation
+- [x] Cancel a stay
+- [x] Instant book path
+- [x] "Not verified yet" gate returns her to the listing after verifying
+
+Notes for your review:
+
+- **Where it lives.** "My stays" is the Trips tab (`/trips`), each stay at `/trips/<id>`. The member home shows her next stay.
+- **Also built from the design:** withdraw a waiting request, answer a host's question (the 24-hour clock restarts once), "Someone just booked those dates" with the next free dates, similar stays after a decline or expiry, the day-before reminder and "I have arrived".
+- **Cancellation windows** follow the listing page: flexible 1 day, moderate 5 days, strict 14 days before check in. Late cancellations will show on reviews (Stage 1.6).
+- **Instant book** no longer needs a message; requests still do.
+- **Exact addresses** are kept apart from listings and only reach a guest whose stay is confirmed.
+- **Not built (design proposals):** staying with a friend, multi-city trips and Trip Share. They are marked "Proposal: not in the doc" in the design, so they wait for your decision.
+- **Pages read per request** (`/trips`, `/trips/<id>`), because time-left and expiry depend on the clock. They will need the signed-in member's cookie in Phase 2 anyway.
 
 **Stage 1.4, hosting**
 
@@ -795,3 +805,4 @@ These are the design's open questions and proposals. Each one changes something 
 | 15 Dec 2026 | Phase 1 and D-2 (`next-intl`) confirmed; Stage 1.1 built    | Claude |
 | 15 Dec 2026 | D-32: local database runs in Docker; Phase 2 stages updated | Claude |
 | 15 Dec 2026 | Stage 1.2 built (account, ID check, profiles)               | Claude |
+| 15 Dec 2026 | Stage 1.3 built (my stays, stay page, instant book, cancel) | Claude |

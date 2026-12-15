@@ -29,10 +29,11 @@ export interface BookingRequestErrors {
  */
 export function validateBookingRequest(
   input: BookingRequestInput,
-  listing: Pick<Listing, 'availableFrom' | 'maxGuests'>,
+  listing: Pick<Listing, 'availableFrom' | 'maxGuests'> & { instantBook?: boolean },
 ): BookingRequestErrors {
   const errors: BookingRequestErrors = {};
-  if (!input.message.trim()) errors.message = 'required';
+  // A request needs a message so the host can decide; an instant booking does not.
+  if (!listing.instantBook && !input.message.trim()) errors.message = 'required';
   if (!input.acceptRules) errors.rules = 'required';
   if (nightsBetween(input.checkIn, input.checkOut) === 0) errors.dates = 'order';
   else if (input.checkIn < listing.availableFrom) errors.dates = 'beforeAvailable';
