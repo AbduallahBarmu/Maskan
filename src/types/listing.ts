@@ -1,0 +1,78 @@
+import type { IconName } from '@/components/Icon';
+
+export type Locale = 'en' | 'ar';
+
+/** Who may be in the home during a stay. */
+export type HomeType = 'women-only' | 'women-only-scheduled';
+
+export type VerificationTier = 'pending' | 'verified' | 'trusted';
+
+export type PricePeriod = 'night' | 'week' | 'month';
+
+export interface Price {
+  /** null means the stay is free (hosted for reward). */
+  amount: number | null;
+  currency: 'USD' | 'TRY';
+  period: PricePeriod;
+}
+
+export interface Host {
+  firstName: string;
+  photo?: string;
+  tier: VerificationTier;
+  /** ISO date of the last ID check, shown as "Checked 12 Nov". */
+  checkedOn: string;
+}
+
+export interface Feature {
+  icon: IconName;
+  label: string;
+}
+
+export interface Photo {
+  src: string;
+  alt: string;
+}
+
+/** Copy that is shown on the listing page, per language. */
+export interface ListingDetailsCopy {
+  title: string;
+  area: string;
+  hostSummary: string;
+  hostBio: string;
+  roomDescription: string;
+  room: Feature[];
+  nearby: Feature[];
+  rules: Feature[];
+  gallery: Photo[];
+  shortStayNote?: string;
+  guestsHint: string;
+  mapCaption: string;
+}
+
+export interface Listing {
+  id: string;
+  title: string;
+  city: string;
+  neighbourhood: string;
+  /** e.g. "Private room · shared bathroom" */
+  roomSummary: string;
+  homeType: HomeType;
+  instantBook: boolean;
+  price: Price;
+  host: Host;
+  photo: Photo;
+  /** Short facts on a search result card. */
+  keys: Feature[];
+  hostLanguages: Array<'Arabic' | 'English' | 'Turkish' | 'French'>;
+  masjidMinutes: number;
+  prayerSpace: boolean;
+  halalKitchen: boolean;
+  pets: boolean;
+  /** Approximate area on the search map, in percent of its width and height. */
+  mapArea: { x: number; y: number };
+  availableFrom: string;
+  maxGuests: number;
+  cancellation: 'flexible' | 'moderate' | 'strict';
+  details?: Partial<Record<Locale, ListingDetailsCopy>>;
+}
