@@ -1,17 +1,16 @@
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { Avatar } from '@/components/Avatar';
 import { HomeTypeTag } from '@/components/HomeTypeTag';
 import { Photo } from '@/components/Photo';
-import { listingCopyByLocale } from '@/i18n/listing';
 import { priceParts } from '@/lib/listings';
 import { routes } from '@/lib/routes';
 import type { Listing } from '@/types/listing';
 
-const t = listingCopyByLocale.en;
-
 /** Compact photo-first card used on the landing page. */
 export function ListingCard({ listing }: { listing: Listing }) {
-  const price = priceParts(listing.price);
+  const t = useTranslations();
+  const price = priceParts(listing.price, t);
   return (
     <Link className="lcard" href={routes.listing(listing.id)}>
       <Photo
@@ -20,8 +19,8 @@ export function ListingCard({ listing }: { listing: Listing }) {
         sizes="(max-width: 639px) 100vw, (max-width: 959px) 50vw, 300px"
       >
         <div className="over">
-          <HomeTypeTag homeType={listing.homeType} labels={t.homeType} overPhoto />
-          {listing.instantBook && <span className="tag tag-gold">Instant book</span>}
+          <HomeTypeTag label={t(`common.homeType.${listing.homeType}`)} overPhoto />
+          {listing.instantBook && <span className="tag tag-gold">{t('common.instantBook')}</span>}
         </div>
       </Photo>
       <div className="col-s" style={{ gap: 4 }}>
@@ -34,7 +33,9 @@ export function ListingCard({ listing }: { listing: Listing }) {
         </span>
         <span className="row" style={{ gap: 8, marginTop: 4 }}>
           <Avatar name={listing.host.firstName} photo={listing.host.photo} size="sm" />
-          <span className="small">Hosted by {listing.host.firstName} · [rating]</span>
+          <span className="small">
+            {t('common.hostedBy', { name: listing.host.firstName })} · {t('common.ratingSlot')}
+          </span>
         </span>
       </div>
     </Link>

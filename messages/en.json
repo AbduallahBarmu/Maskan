@@ -1,0 +1,419 @@
+{
+  "metadata": {
+    "title": "Maskan · Stay with sisters who feel like home",
+    "description": "A trusted hosting network for Muslim women travelers: verified hosts, halal-friendly homes and safe spaces.",
+    "stays": "Stays",
+    "stay": "Stay",
+    "request": "Request to book",
+    "trips": "My trips",
+    "plans": "Travel plans",
+    "events": "Events",
+    "messages": "Messages",
+    "account": "Your account",
+    "hosting": "Open your home",
+    "join": "Join Maskan",
+    "report": "Report a problem"
+  },
+  "shell": {
+    "homeLabel": "Maskan home",
+    "mainNav": "Main",
+    "nav": {
+      "home": "Home",
+      "stays": "Stays",
+      "trips": "Trips",
+      "messages": "Messages",
+      "account": "Account"
+    },
+    "public": {
+      "stays": "Stays",
+      "plans": "Travel plans",
+      "events": "Events",
+      "signIn": "Sign in",
+      "join": "Join"
+    },
+    "hosting": "Hosting",
+    "footer": {
+      "tagline": "Verified homes, travel companions and local events, for women only.",
+      "explore": "Explore",
+      "findStay": "Find a stay",
+      "travelPlans": "Travel plans",
+      "events": "Events",
+      "hosting": "Hosting",
+      "openHome": "Open your home",
+      "howTrust": "How trust works",
+      "report": "Report a problem",
+      "maskan": "Maskan",
+      "guidelines": "Community guidelines",
+      "privacy": "Privacy",
+      "payment": "Payment is arranged directly between guest and host.",
+      "danger": "In danger now? Call 112, then report to us."
+    }
+  },
+  "common": {
+    "homeType": {
+      "women-only": "Fully women-only home",
+      "women-only-scheduled": "Women-only when scheduled"
+    },
+    "verified": "Verified",
+    "checked": "Checked {date}",
+    "verifiedHost": "Verified host",
+    "trustedHost": "Trusted host",
+    "trustedDetail": "3+ stays",
+    "instantBook": "Instant book",
+    "bookNow": "Book now",
+    "requestToBook": "Request to book",
+    "report": "Report",
+    "reportListing": "Report this listing",
+    "hostedBy": "Hosted by {name}",
+    "checkIn": "Check in",
+    "checkOut": "Check out",
+    "guests": "Guests",
+    "guestCount": "{count, plural, one {# guest} other {# guests}}",
+    "stayCount": "{count, plural, one {# stay} other {# stays}}",
+    "dateRange": "{from} to {to}",
+    "payDirect": "You pay your host directly. Maskan never takes payment.",
+    "payDirectWarning": "You pay your host directly. Maskan never takes payment. Do not pay before she accepts.",
+    "findStay": "Find a stay",
+    "close": "Close",
+    "tryAgain": "Try again",
+    "ratingSlot": "[rating]",
+    "reviewsSlot": "[rating] · [n] reviews",
+    "languages": {
+      "Arabic": "Arabic",
+      "English": "English",
+      "Turkish": "Turkish",
+      "French": "French"
+    },
+    "listJoin": "{first} and {last}"
+  },
+  "price": {
+    "free": "Free",
+    "freeUnit": "stay",
+    "period": {
+      "night": "a night",
+      "week": "a week",
+      "month": "a month"
+    },
+    "money": {
+      "USD": "${amount}",
+      "TRY": "₺{amount}"
+    },
+    "units": "{count} {unit} × {amount}",
+    "nights": "{count, plural, one {# night} other {# nights}}",
+    "unit": {
+      "night": "{count, plural, one {night} other {nights}}",
+      "week": "{count, plural, one {week} other {weeks}}",
+      "month": "{count, plural, one {month} other {months}}"
+    }
+  },
+  "landing": {
+    "eyebrow": "For women only · every member verified",
+    "title": "Stay with sisters <em>who feel like home</em>",
+    "lead": "A trusted hosting network for Muslim women travelers, verified hosts, halal-friendly homes, and safe spaces",
+    "search": {
+      "where": "Where to?",
+      "submit": "Search"
+    },
+    "trustline": {
+      "id": "ID and live selfie for everyone",
+      "address": "Exact address only after you are accepted",
+      "reports": "Urgent reports answered in 4 hours"
+    },
+    "heroAlt": "Women laughing over breakfast",
+    "heroHost": "Maryam, host in Fatih",
+    "heroHostMeta": "Checked 12 Nov · replies in [time]",
+    "waysEyebrow": "Three ways to use Maskan",
+    "waysTitle": "Stay, travel and belong",
+    "ways": {
+      "stay": {
+        "eyebrow": "Stay",
+        "title": "A room in a woman's home",
+        "body": "Free or paid rooms with hosts who passed the same ID check as you.",
+        "cta": "Find a stay"
+      },
+      "travel": {
+        "eyebrow": "Travel together",
+        "title": "Companions on your route",
+        "body": "Share your route city by city and ask to join women heading the same way.",
+        "cta": "See travel plans"
+      },
+      "belong": {
+        "eyebrow": "Belong",
+        "title": "Meet women in your city",
+        "body": "Study circles, food walks, workshops and shared meals.",
+        "cta": "See events"
+      }
+    },
+    "listingsEyebrow": "Istanbul",
+    "listingsTitle": "Sisters who open their homes",
+    "seeAll": "See all stays",
+    "trust": {
+      "eyebrow": "How trust works",
+      "title": "Every woman here has been checked",
+      "body": "Not just hosts. Every guest, companion and organizer passes the same check before she can book, host or message.",
+      "steps": {
+        "check": {
+          "title": "Check once",
+          "body": "Your ID and a live selfie. Hosts and guests never see them."
+        },
+        "choose": {
+          "title": "Choose with care",
+          "body": "See who she is, her reviews and her house rules before you ask."
+        },
+        "support": {
+          "title": "Stay supported",
+          "body": "Report at any time. Urgent reports get an answer within 4 hours."
+        },
+        "family": {
+          "title": "Keep family informed",
+          "body": "Share your city, dates and arrival with up to 3 people you trust."
+        }
+      },
+      "verifiedDetail": "ID and selfie matched",
+      "trusted": "Trusted",
+      "trustedDetail": "3 good stays, no upheld report"
+    },
+    "hosts": {
+      "photoAlt": "A host smiling in her living room",
+      "eyebrow": "For hosts",
+      "title": "Open your home, on your terms",
+      "lead": "Host for reward or for income. You read every request and choose who stays.",
+      "perks": {
+        "price": "Free or paid, per night, week or month",
+        "verified": "Only verified women can ask",
+        "address": "Your address stays hidden until you accept",
+        "prayer": "Show prayer space, halal kitchen and house rules"
+      },
+      "create": "Create a listing",
+      "guidelines": "Read host guidelines"
+    },
+    "welcome": {
+      "eyebrow": "Our community",
+      "title": "Every woman is welcome",
+      "body": "Muslim or not, every member agrees to keep Maskan women-only and to respect each home, such as quiet at prayer times or no alcohol.",
+      "join": "Join Maskan"
+    }
+  },
+  "search": {
+    "title": "Stays in {city}",
+    "where": "Where",
+    "dates": "Dates",
+    "guests": "Guests",
+    "change": "Change",
+    "allFilters": "All filters",
+    "quickFilters": "Quick filters",
+    "quick": {
+      "womenOnly": "Fully women-only",
+      "free": "Free",
+      "paid": "Paid",
+      "masjid": "Masjid within 10 min",
+      "prayer": "Prayer space",
+      "halal": "Halal kitchen",
+      "arabic": "Speaks Arabic",
+      "noPets": "No pets",
+      "instant": "Instant book"
+    },
+    "empty": {
+      "title": "No stays match these dates yet",
+      "body": "Try nearby dates, a wider area or fewer filters. We can tell you when a new stay matches.",
+      "clear": "Clear filters",
+      "notify": "Tell me when one is added",
+      "notifyDone": "We will tell you",
+      "notifyStatus": "We will email you when a stay in {city} matches.",
+      "postPlan": "Post a travel plan"
+    },
+    "loading": {
+      "eyebrow": "Stays",
+      "title": "Finding stays",
+      "status": "Looking for stays…"
+    },
+    "error": {
+      "title": "We could not load stays",
+      "body": "Check your connection. Your city, dates and filters are saved."
+    },
+    "map": {
+      "label": "Map of approximate areas",
+      "note": "Circles show an area, never an address."
+    },
+    "card": {
+      "viewAndRequest": "View and request",
+      "meta": "[rating] · [n] reviews · replies in [time]"
+    },
+    "filters": {
+      "whoIsHome": "Who is in the home",
+      "womenOnly": "Fully women-only homes only",
+      "trustedOnly": "Trusted hosts only",
+      "area": "Area",
+      "anyArea": "Any area",
+      "hostSpeaks": "Host speaks",
+      "anyLanguage": "Any language",
+      "faithFood": "Faith and food",
+      "prayer": "Prayer space in the home",
+      "halal": "Halal kitchen",
+      "masjid": "Masjid within 10 minutes on foot",
+      "show": "Show {count, plural, one {# stay} other {# stays}}"
+    }
+  },
+  "listing": {
+    "backToResults": "Back to results",
+    "approximateArea": "approximate area",
+    "save": "Save",
+    "share": "Share",
+    "showAllPhotos": "Show all {count} photos",
+    "homeTypeBanner": {
+      "women-only": "No men live in or visit this home. The host declared this; report it if it is not true.",
+      "women-only-scheduled": "Men live here or visit, and stay away for the whole of your stay. The host declared this; report it if it is not true."
+    },
+    "yourHost": "Your host",
+    "tierVerified": "Tier 2 verified",
+    "responseRate": "Response rate [rate]",
+    "repliesIn": "Replies in [time]",
+    "ask": "Ask {name}",
+    "viewProfile": "View profile",
+    "reportHost": "Report host",
+    "theRoom": "The room",
+    "prayerFoodNearby": "Prayer, food and nearby",
+    "rules": "House rules and who lives here",
+    "freeFrom": "Free from {date}",
+    "weekdays": {
+      "mo": "Mo",
+      "tu": "Tu",
+      "we": "We",
+      "th": "Th",
+      "fr": "Fr",
+      "sa": "Sa",
+      "su": "Su"
+    },
+    "calendarLabel": "Availability",
+    "calendarHint": "Green days are free. Crossed days are taken.",
+    "cancellationTitle": {
+      "flexible": "Cancellation: flexible",
+      "moderate": "Cancellation: moderate",
+      "strict": "Cancellation: strict"
+    },
+    "proposedDefinition": "Proposed definition",
+    "cancellationBody": {
+      "flexible": "Free to cancel until 1 day before check in. Later than that, it shows on your reviews.",
+      "moderate": "Free to cancel until 5 days before check in. Later than that, it shows on your reviews.",
+      "strict": "Free to cancel until 14 days before check in. Later than that, it shows on your reviews."
+    },
+    "reviews": "Reviews",
+    "reviewsSummary": "[rating] from [n] guests",
+    "guestSlot": "[Guest first name]",
+    "stayedSlot": "stayed [month]",
+    "reviewSlot": "[A past guest's words appear here after a completed stay.]",
+    "reportReview": "Report this review",
+    "whereYouWillBe": "Where you will be",
+    "addressHidden": "The exact address is shared after {name} accepts your request.",
+    "oneGuest": "1 guest",
+    "hostHasDay": "{name} has 24 hours to accept, decline or ask a question. You need to be verified.",
+    "paidToHost": "Paid directly to the host",
+    "cancellationNote": {
+      "flexible": "Flexible cancellation: free until 1 day before check in.",
+      "moderate": "Moderate cancellation: free until 5 days before check in.",
+      "strict": "Strict cancellation: free until 14 days before check in."
+    },
+    "fallback": {
+      "speaks": "Speaks {languages}",
+      "guestsHint": "{count, plural, one {This room is for one guest} other {Up to # guests in this room}}",
+      "mapCaption": "{area}. Masjid {minutes} min."
+    }
+  },
+  "request": {
+    "loading": "Loading your request…",
+    "gate": {
+      "title": "Check your identity first",
+      "body": "Hosts open their homes only to verified women. It takes a few minutes, and we bring you back to this room.",
+      "start": "Start the check"
+    },
+    "backToRoom": "Back to the room",
+    "sending": "Sending your request…",
+    "failed": {
+      "title": "Your request was not sent",
+      "body": "Your dates and message are saved. Check your connection and send again.",
+      "retry": "Send again",
+      "edit": "Edit request"
+    },
+    "sent": {
+      "badge": "Request sent",
+      "title": "Waiting for {host}",
+      "deadline": "She has until tomorrow, {time}, to answer. We will email and text you.",
+      "summary": "{dates} · {guests} · {host}",
+      "status": "Requested · 24 hours left",
+      "reference": "Reference {reference}",
+      "message": "Message {host}",
+      "myStays": "See my stays",
+      "withdraw": "Withdraw request"
+    },
+    "eyebrow": "Step 1 of 1 · takes 2 minutes",
+    "title": "Request to stay with {host}",
+    "yourStay": "Your stay",
+    "oneGuestOnly": "One guest only in this room",
+    "salam": "Say salam",
+    "messageLabel": "Message to {host}",
+    "messagePlaceholder": "Salam, I am starting a Turkish course in January…",
+    "messageHint": "Say who you are, why you are coming and when you arrive.",
+    "hostWillSee": "What {host} will see",
+    "memberMeta": "Age {age} · {languages}",
+    "hostWillSeeNote": "Also your reviews and past stays. Never your ID.",
+    "beforeSend": "Before you send",
+    "cancellationSummary": {
+      "flexible": "Free until 1 day before check in.",
+      "moderate": "Free until 5 days before check in.",
+      "strict": "Free until 14 days before check in."
+    },
+    "acceptRules": "I accept the house rules and the cancellation policy",
+    "shareContacts": "Share this stay with my trusted contacts (they see city and dates)",
+    "send": "Send request",
+    "expiryNote": "The request expires if she does not answer in 24 hours. Cancelling before she accepts costs nothing.",
+    "errors": {
+      "message": "Write a short message. {host} reads it before she answers.",
+      "rules": "Tick the box to accept the rules.",
+      "dates": "Check out must be after check in.",
+      "beforeAvailable": "This room is free from {date}. Pick a later check in.",
+      "guests": "{count, plural, one {This room is for one guest.} other {This room takes up to # guests.}}"
+    },
+    "maskanFee": "Maskan fee",
+    "none": "None",
+    "totalPaidTo": "Total, paid to {host}",
+    "pickDates": "Pick your dates to see the total."
+  },
+  "placeholders": {
+    "notFound": {
+      "title": "We could not find that page",
+      "body": "It may have moved, or the stay is no longer listed."
+    },
+    "trips": {
+      "title": "My trips",
+      "body": "Your stays, travel plans and events will appear here."
+    },
+    "plans": {
+      "title": "Travel plans",
+      "body": "Share your route and find companions. This page is coming soon."
+    },
+    "events": {
+      "title": "Events",
+      "body": "Study circles, food walks and shared meals. This page is coming soon."
+    },
+    "messages": {
+      "title": "Messages",
+      "body": "Your conversations with hosts will appear here."
+    },
+    "account": {
+      "title": "Your account",
+      "body": "Profile, verification and privacy settings are coming soon."
+    },
+    "hosting": {
+      "title": "Open your home",
+      "body": "Creating a listing is coming soon."
+    },
+    "join": {
+      "title": "Join Maskan",
+      "body": "Sign up and verification are coming soon."
+    },
+    "report": {
+      "title": "Report a problem",
+      "body": "In danger now? Call 112, then report to us. Reporting is coming soon."
+    }
+  }
+}

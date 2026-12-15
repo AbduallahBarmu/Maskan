@@ -1,6 +1,6 @@
 import { SiteShell } from '@/components/SiteShell';
-import { ARABIC_SAMPLE_LISTING, routes } from '@/lib/routes';
-import type { Locale } from '@/types/listing';
+import { languageNames, type Locale } from '@/i18n/locales';
+import { routes } from '@/lib/routes';
 
 /** Shown while a listing streams in. Mirrors the page layout; the chrome stays real. */
 export function ListingPageSkeleton({ locale = 'en' }: { locale?: Locale }) {
@@ -10,9 +10,7 @@ export function ListingPageSkeleton({ locale = 'en' }: { locale?: Locale }) {
       locale={locale}
       activeTab="stays"
       languageLink={
-        locale === 'ar'
-          ? { href: routes.search, label: 'English', lang: 'en' }
-          : { href: routes.listingAr(ARABIC_SAMPLE_LISTING), label: 'العربية', lang: 'ar' }
+        locale === 'ar' ? { href: routes.search, label: languageNames.en, lang: 'en' } : undefined
       }
     >
       <main className="wrap main tight" aria-busy="true">

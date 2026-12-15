@@ -17,3 +17,8 @@ next-env.d.ts
 
 # TypeScript
 *.tsbuildinfo
+
+# tests
+/test-results/
+/playwright-report/
+/blob-report/

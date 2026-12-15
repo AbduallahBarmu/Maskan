@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
@@ -9,47 +10,48 @@ import { Note } from '@/components/Note';
 import { Pattern } from '@/components/Pattern';
 import { Photo } from '@/components/Photo';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
-import type { Member } from '@/data/session';
-import { sendBookingRequest, type BookingRequestReceipt } from '@/lib/bookings';
-import { formatDayMonth, nightsBetween, stayCost } from '@/lib/listings';
+import {
+  canRequestToBook,
+  hasErrors,
+  validateBookingRequest,
+  type BookingRequestErrors,
+  type BookingRequestInput,
+} from '@/lib/booking-rules';
+import { formatDayMonth, stayCost } from '@/lib/listings';
+import { timeZone } from '@/i18n/locales';
 import { routes } from '@/lib/routes';
+import { sendBookingRequest } from '@/server/actions/bookings';
+import type { BookingRequestReceipt } from '@/server/services/bookings';
 import type { Listing } from '@/types/listing';
+import type { Member } from '@/types/member';
 
 type Step = 'form' | 'sending' | 'sent' | 'failed';
-
-interface FieldErrors {
-  message?: string;
-  rules?: string;
-  dates?: string;
-}
 
 export interface RequestFormProps {
   listing: Listing;
   member: Member;
-  homeTypeLabel: string;
-  cancellationTitle: string;
-  cancellationSummary: string;
   defaultCheckIn: string;
   defaultCheckOut: string;
 }
 
-function answerDeadline(expiresAt: string): string {
-  const time = new Date(expiresAt).toLocaleTimeString('en-GB', {
+/** "14:05", in Istanbul time. */
+function answerTime(expiresAt: string): string {
+  return new Date(expiresAt).toLocaleTimeString('en-GB', {
     hour: '2-digit',
     minute: '2-digit',
+    timeZone,
   });
-  return `tomorrow, ${time}`;
 }
 
 export function RequestForm({
   listing,
   member,
-  homeTypeLabel,
-  cancellationTitle,
-  cancellationSummary,
   defaultCheckIn,
   defaultCheckOut,
 }: RequestFormProps) {
+  const t = useTranslations('request');
+  const tc = useTranslations('common');
+  const root = useTranslations();
   const params = useSearchParams();
   const host = listing.host.firstName;
   const listingHref = routes.listing(listing.id);
@@ -60,24 +62,34 @@ export function RequestForm({
   const [message, setMessage] = useState('');
   const [acceptRules, setAcceptRules] = useState(false);
   const [shareWithContacts, setShareWithContacts] = useState(false);
-  const [errors, setErrors] = useState<FieldErrors>({});
+  const [errors, setErrors] = useState<BookingRequestErrors>({});
   const [receipt, setReceipt] = useState<BookingRequestReceipt | null>(null);
 
-  const cost = stayCost(listing.price, checkIn, checkOut);
+  const cost = stayCost(listing.price, checkIn, checkOut, root);
+
+  const input: BookingRequestInput = {
+    listingId: listing.id,
+    checkIn,
+    checkOut,
+    guests: 1,
+    message,
+    shareWithContacts,
+    acceptRules,
+  };
 
   async function send() {
     setStep('sending');
     try {
-      const result = await sendBookingRequest({
-        listingId: listing.id,
-        checkIn,
-        checkOut,
-        guests: 1,
-        message,
-        shareWithContacts,
-      });
-      setReceipt(result);
-      setStep('sent');
+      const result = await sendBookingRequest(input);
+      if (result.ok) {
+        setReceipt(result.receipt);
+        setStep('sent');
+      } else if (result.reason === 'invalid') {
+        setErrors(result.errors);
+        setStep('form');
+      } else {
+        setStep('failed');
+      }
     } catch {
       setStep('failed');
     }
@@ -85,16 +97,23 @@ export function RequestForm({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const next: FieldErrors = {};
-    if (!message.trim())
-      next.message = `Write a short message. ${host} reads it before she answers.`;
-    if (!acceptRules) next.rules = 'Tick the box to accept the rules.';
-    if (nightsBetween(checkIn, checkOut) === 0) next.dates = 'Check out must be after check in.';
+    const next = validateBookingRequest(input, listing);
     setErrors(next);
-    if (Object.keys(next).length === 0) void send();
+    if (!hasErrors(next)) void send();
   }
 
-  if (member.tier === 'pending') {
+  const errorText = {
+    message: errors.message && t('errors.message', { host }),
+    rules: errors.rules && t('errors.rules'),
+    dates:
+      errors.dates &&
+      (errors.dates === 'order'
+        ? t('errors.dates')
+        : t('errors.beforeAvailable', { date: formatDayMonth(listing.availableFrom) })),
+    guests: errors.guests && t('errors.guests', { count: listing.maxGuests }),
+  };
+
+  if (!canRequestToBook(member)) {
     return (
       <div className="col-l">
         <div className="panel ivory narrow">
@@ -103,17 +122,14 @@ export function RequestForm({
             <span style={{ color: 'var(--teal)' }}>
               <Icon name="shield" size={44} />
             </span>
-            <h1 className="h3">Check your identity first</h1>
-            <p className="meta">
-              Hosts open their homes only to verified women. It takes a few minutes, and we bring
-              you back to this room.
-            </p>
+            <h1 className="h3">{t('gate.title')}</h1>
+            <p className="meta">{t('gate.body')}</p>
             <div className="row">
               <Link className="btn btn-teal" href={routes.verify}>
-                Start the check
+                {t('gate.start')}
               </Link>
               <Link className="btn btn-ghost" href={listingHref}>
-                Back to the room
+                {t('backToRoom')}
               </Link>
             </div>
           </div>
@@ -126,7 +142,7 @@ export function RequestForm({
     return (
       <div className="col-l">
         <div className="card narrow" role="status">
-          <h1 className="h3">Sending your request…</h1>
+          <h1 className="h3">{t('sending')}</h1>
           <div className="skel" />
           <div className="skel" style={{ width: '60%' }} />
         </div>
@@ -138,16 +154,14 @@ export function RequestForm({
     return (
       <div className="col-l">
         <div className="card narrow" role="alert">
-          <h1 className="h3">Your request was not sent</h1>
-          <p className="meta">
-            Your dates and message are saved. Check your connection and send again.
-          </p>
+          <h1 className="h3">{t('failed.title')}</h1>
+          <p className="meta">{t('failed.body')}</p>
           <div className="row">
             <button type="button" className="btn btn-teal" onClick={() => void send()}>
-              Send again
+              {t('failed.retry')}
             </button>
             <button type="button" className="btn btn-line" onClick={() => setStep('form')}>
-              Edit request
+              {t('failed.edit')}
             </button>
           </div>
         </div>
@@ -161,11 +175,10 @@ export function RequestForm({
         <div className="panel ivory narrow center">
           <Pattern fade />
           <div className="col center" style={{ gap: 18 }}>
-            <VerifiedBadge label="Request sent" />
-            <h1 className="h2">Waiting for {host}</h1>
+            <VerifiedBadge label={t('sent.badge')} />
+            <h1 className="h2">{t('sent.title', { host })}</h1>
             <p className="lead" style={{ textAlign: 'center' }}>
-              She has until {answerDeadline(receipt.expiresAt)}, to answer. We will email and text
-              you.
+              {t('sent.deadline', { time: answerTime(receipt.expiresAt) })}
             </p>
             <div className="card" style={{ width: '100%', textAlign: 'start' }}>
               <div className="row" style={{ gap: 16, flexWrap: 'nowrap' }}>
@@ -181,25 +194,30 @@ export function RequestForm({
                     {listing.title}, {listing.neighbourhood}
                   </span>
                   <span className="small">
-                    {formatDayMonth(checkIn)} to {formatDayMonth(checkOut)} · 1 guest · {host}
+                    {t('sent.summary', {
+                      dates: tc('dateRange', {
+                        from: formatDayMonth(checkIn),
+                        to: formatDayMonth(checkOut),
+                      }),
+                      guests: tc('guestCount', { count: 1 }),
+                      host,
+                    })}
                   </span>
                   <span className="tag tag-gold" style={{ alignSelf: 'flex-start' }}>
-                    Requested · 24 hours left
+                    {t('sent.status')}
                   </span>
                 </div>
               </div>
-              <span className="small">Reference {receipt.reference}</span>
+              <span className="small">{t('sent.reference', { reference: receipt.reference })}</span>
             </div>
-            <Note icon="coin">
-              You pay your host directly. Maskan never takes payment. Do not pay before she accepts.
-            </Note>
+            <Note icon="coin">{tc('payDirectWarning')}</Note>
             <div className="row" style={{ justifyContent: 'center' }}>
               <Link className="btn btn-teal" href={routes.messages}>
                 <Icon name="chat" />
-                Message {host}
+                {t('sent.message', { host })}
               </Link>
               <Link className="btn btn-line" href={routes.trips}>
-                See my stays
+                {t('sent.myStays')}
               </Link>
               <button
                 type="button"
@@ -209,7 +227,7 @@ export function RequestForm({
                   setStep('form');
                 }}
               >
-                Withdraw request
+                {t('sent.withdraw')}
               </button>
             </div>
           </div>
@@ -225,17 +243,17 @@ export function RequestForm({
           <div className="col-s">
             <Link className="quiet link" href={listingHref}>
               <Icon name="arrowLeft" size={16} />
-              Back to the room
+              {t('backToRoom')}
             </Link>
-            <span className="eyebrow">Step 1 of 1 · takes 2 minutes</span>
-            <h1 className="h2">Request to stay with {host}</h1>
+            <span className="eyebrow">{t('eyebrow')}</span>
+            <h1 className="h2">{t('title', { host })}</h1>
           </div>
 
           <section className="card">
-            <h2 className="h4">Your stay</h2>
+            <h2 className="h4">{t('yourStay')}</h2>
             <div className="g2" style={{ gap: 16 }}>
               <div className={errors.dates ? 'fld bad' : 'fld'}>
-                <label htmlFor="rci">Check in</label>
+                <label htmlFor="rci">{tc('checkIn')}</label>
                 <input
                   id="rci"
                   type="date"
@@ -245,7 +263,7 @@ export function RequestForm({
                 />
               </div>
               <div className={errors.dates ? 'fld bad' : 'fld'}>
-                <label htmlFor="rco">Check out</label>
+                <label htmlFor="rco">{tc('checkOut')}</label>
                 <input
                   id="rco"
                   type="date"
@@ -259,66 +277,75 @@ export function RequestForm({
             </div>
             {errors.dates && (
               <div className="err" id="dates-err">
-                {errors.dates}
+                {errorText.dates}
               </div>
             )}
             <div className="fld">
-              <label htmlFor="rg">Guests</label>
+              <label htmlFor="rg">{tc('guests')}</label>
               <select id="rg" aria-describedby="rg-hint">
-                <option>1 guest</option>
+                <option>{tc('guestCount', { count: 1 })}</option>
               </select>
-              <div className="hint" id="rg-hint">
-                One guest only in this room
-              </div>
-            </div>
-          </section>
-
-          <section className="card">
-            <h2 className="h4">Say salam</h2>
-            <div className={errors.message ? 'fld bad' : 'fld'}>
-              <label htmlFor="msg">Message to {host}</label>
-              <textarea
-                id="msg"
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                placeholder="Salam, I am starting a Turkish course in January…"
-                aria-describedby="msg-n"
-                aria-invalid={errors.message ? true : undefined}
-              />
-              {errors.message ? (
-                <div className="err" id="msg-n">
-                  {errors.message}
+              {errorText.guests ? (
+                <div className="err" id="rg-hint">
+                  {errorText.guests}
                 </div>
               ) : (
-                <div className="hint" id="msg-n">
-                  Say who you are, why you are coming and when you arrive.
+                <div className="hint" id="rg-hint">
+                  {t('oneGuestOnly')}
                 </div>
               )}
             </div>
           </section>
 
           <section className="card">
-            <h2 className="h4">What {host} will see</h2>
+            <h2 className="h4">{t('salam')}</h2>
+            <div className={errors.message ? 'fld bad' : 'fld'}>
+              <label htmlFor="msg">{t('messageLabel', { host })}</label>
+              <textarea
+                id="msg"
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder={t('messagePlaceholder')}
+                aria-describedby="msg-n"
+                aria-invalid={errors.message ? true : undefined}
+              />
+              {errors.message ? (
+                <div className="err" id="msg-n">
+                  {errorText.message}
+                </div>
+              ) : (
+                <div className="hint" id="msg-n">
+                  {t('messageHint')}
+                </div>
+              )}
+            </div>
+          </section>
+
+          <section className="card">
+            <h2 className="h4">{t('hostWillSee', { host })}</h2>
             <div className="row" style={{ gap: 14 }}>
               <Avatar name={member.firstName} verified />
               <div className="col-s" style={{ gap: 0, flex: 1, minWidth: 170 }}>
                 <span className="b">{member.firstName}</span>
                 <span className="small">
-                  Age {member.ageRange} · {member.languages}
+                  {t('memberMeta', { age: member.ageRange, languages: member.languages })}
                 </span>
               </div>
               <VerifiedBadge
-                label="Verified"
-                detail={`Checked ${formatDayMonth(member.checkedOn)}`}
+                label={tc('verified')}
+                detail={tc('checked', { date: formatDayMonth(member.checkedOn) })}
               />
             </div>
-            <p className="small">Also your reviews and past stays. Never your ID.</p>
+            <p className="small">{t('hostWillSeeNote')}</p>
           </section>
 
           <section className="card">
-            <h2 className="h4">Before you send</h2>
+            <h2 className="h4">{t('beforeSend')}</h2>
             <p className="meta">
-              <span className="b">{cancellationTitle}.</span> {cancellationSummary}
+              <span className="b">
+                {root(`listing.cancellationTitle.${listing.cancellation}`)}.
+              </span>{' '}
+              {t(`cancellationSummary.${listing.cancellation}`)}
             </p>
             <label className="chk">
               <input
@@ -327,11 +354,11 @@ export function RequestForm({
                 onChange={(e) => setAcceptRules(e.target.checked)}
                 aria-invalid={errors.rules ? true : undefined}
               />
-              <span>I accept the house rules and the cancellation policy</span>
+              <span>{t('acceptRules')}</span>
             </label>
             {errors.rules && (
               <div className="err" role="alert">
-                {errors.rules}
+                {errorText.rules}
               </div>
             )}
             <label className="chk">
@@ -340,15 +367,12 @@ export function RequestForm({
                 checked={shareWithContacts}
                 onChange={(e) => setShareWithContacts(e.target.checked)}
               />
-              <span>Share this stay with my trusted contacts (they see city and dates)</span>
+              <span>{t('shareContacts')}</span>
             </label>
             <button type="submit" className="btn btn-teal btn-full">
-              Send request
+              {t('send')}
             </button>
-            <p className="small">
-              The request expires if she does not answer in 24 hours. Cancelling before she accepts
-              costs nothing.
-            </p>
+            <p className="small">{t('expiryNote')}</p>
           </section>
         </form>
 
@@ -367,9 +391,11 @@ export function RequestForm({
               <h2 className="h3">{listing.title}</h2>
               <div className="row" style={{ gap: 8 }}>
                 <Avatar name={host} photo={listing.host.photo} size="sm" verified />
-                <span className="meta">Hosted by {host}</span>
+                <span className="meta">{tc('hostedBy', { name: host })}</span>
               </div>
-              <span className="small">[rating] · [n] reviews · {homeTypeLabel}</span>
+              <span className="small">
+                {tc('reviewsSlot')} · {tc(`homeType.${listing.homeType}`)}
+              </span>
             </div>
             <div className="divider" />
             {cost ? (
@@ -379,24 +405,22 @@ export function RequestForm({
                   <span className="b">{cost.total}</span>
                 </div>
                 <div className="between">
-                  <span className="meta">Maskan fee</span>
-                  <span className="b">None</span>
+                  <span className="meta">{t('maskanFee')}</span>
+                  <span className="b">{t('none')}</span>
                 </div>
                 <div className="divider" />
                 <div className="between">
-                  <span className="b">Total, paid to {host}</span>
+                  <span className="b">{t('totalPaidTo', { host })}</span>
                   <span className="price">{cost.total}</span>
                 </div>
               </>
             ) : (
-              <span className="small">Pick your dates to see the total.</span>
+              <span className="small">{t('pickDates')}</span>
             )}
-            <Note icon="coin">
-              You pay your host directly. Maskan never takes payment. Do not pay before she accepts.
-            </Note>
+            <Note icon="coin">{tc('payDirectWarning')}</Note>
             <Link className="quiet link" href={routes.report}>
               <Icon name="flag" size={16} />
-              Report this listing
+              {tc('reportListing')}
             </Link>
           </div>
         </aside>

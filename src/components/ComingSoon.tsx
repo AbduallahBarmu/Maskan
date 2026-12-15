@@ -1,41 +1,38 @@
 import Link from 'next/link';
-import { Icon } from './Icon';
-import { Pattern } from './Pattern';
+import { getTranslations } from 'next-intl/server';
+import type messages from '../../messages/en.json';
+import { routes } from '@/lib/routes';
+import { EmptyState } from './EmptyState';
 import { SiteShell, type MemberTab } from './SiteShell';
-import { ARABIC_SAMPLE_LISTING, routes } from '@/lib/routes';
+
+export type PlaceholderPage = keyof (typeof messages)['placeholders'];
 
 export interface ComingSoonProps {
-  title: string;
-  body: string;
+  page: PlaceholderPage;
   activeTab?: MemberTab;
 }
 
 /**
  * Placeholder for screens designed in the prototype but not built yet
  * (sign up, hosting, messaging, travel plans, events, profiles, reporting).
- * TODO: replace each with the real screen from the design canvas.
+ * TODO: replace each with the real screen from the design canvas (Phase 1 stages 1.2 to 1.8).
  */
-export function ComingSoon({ title, body, activeTab }: ComingSoonProps) {
+export async function ComingSoon({ page, activeTab }: ComingSoonProps) {
+  const t = await getTranslations('placeholders');
+  const tc = await getTranslations('common');
   return (
-    <SiteShell
-      variant="member"
-      activeTab={activeTab}
-      languageLink={{ href: routes.listingAr(ARABIC_SAMPLE_LISTING), label: 'العربية', lang: 'ar' }}
-    >
+    <SiteShell variant="member" activeTab={activeTab}>
       <main className="wrap main tight">
-        <div className="panel ivory narrow center">
-          <Pattern fade />
-          <div className="col center" style={{ gap: 16 }}>
-            <span style={{ color: 'var(--gold)' }}>
-              <Icon name="moon" size={44} />
-            </span>
-            <h1 className="h3">{title}</h1>
-            <p className="meta">{body}</p>
+        <EmptyState
+          headingLevel={1}
+          title={t(`${page}.title`)}
+          body={t(`${page}.body`)}
+          actions={
             <Link className="btn btn-teal" href={routes.search}>
-              Find a stay
+              {tc('findStay')}
             </Link>
-          </div>
-        </div>
+          }
+        />
       </main>
     </SiteShell>
   );
