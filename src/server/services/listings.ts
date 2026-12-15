@@ -1,5 +1,6 @@
 import 'server-only';
 import type { Listing } from '@/types/listing';
+import { hostListings } from '../mock/hosting';
 import { listings } from '../mock/listings';
 
 /**
@@ -16,4 +17,26 @@ export async function getListing(id: string): Promise<Listing | undefined> {
 
 export async function getListingIds(): Promise<string[]> {
   return listings.map((listing) => listing.id);
+}
+
+/** A host paused it: hidden from search and closed to new bookings. */
+export async function isPaused(listingId: string): Promise<boolean> {
+  return hostListings.some((l) => l.listingId === listingId && l.state === 'paused');
+}
+
+/** Listings guests can find and book: every listing that is not paused. */
+export async function getSearchableListings(): Promise<Listing[]> {
+  const paused = new Set(hostListings.filter((l) => l.state === 'paused').map((l) => l.listingId));
+  return listings.filter((listing) => !paused.has(listing.id));
+}
+
+/** Days a host closed on her calendar, as one-night ranges. */
+export async function getClosedNights(
+  listingId: string,
+): Promise<Array<{ checkIn: string; checkOut: string }>> {
+  const closed = hostListings.find((l) => l.listingId === listingId)?.draft.closedDates ?? [];
+  return closed.map((date) => ({
+    checkIn: date,
+    checkOut: new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10),
+  }));
 }

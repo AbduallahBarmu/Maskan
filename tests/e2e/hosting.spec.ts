@@ -1,0 +1,155 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * Hosting shows Maryam's home. Tests that change data first make their own request
+ * from Layla, on dates no other run will pick, then answer it as Maryam.
+ */
+function freshDates(nights: number) {
+  const start = new Date(Date.UTC(2030, 0, 1) + Math.floor(Math.random() * 3000) * 86_400_000);
+  const end = new Date(start.getTime() + nights * 86_400_000);
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  return { in: iso(start), out: iso(end) };
+}
+
+/** Layla asks to stay at Maryam's; returns the host's page for that request. */
+async function requestFromLayla(page: Page) {
+  const dates = freshDates(30);
+  await page.goto(`/listing/room-near-university/request?in=${dates.in}&out=${dates.out}`);
+  await page.getByLabel(/I accept the house rules/).check();
+  await page.getByLabel('Message to Maryam').fill('Salam Maryam, I study here this term.');
+  await page.getByRole('button', { name: 'Send request' }).click();
+  await page.getByRole('link', { name: 'Open request' }).click();
+  await expect(page).toHaveURL(/\/trips\/stay-/);
+  const id = new URL(page.url()).pathname.split('/').pop();
+  await page.goto(`/hosting/stays/${id}`);
+  await expect(page.getByRole('heading', { name: 'Layla asks to stay', level: 1 })).toBeVisible();
+}
+
+test('today shows requests to answer and arrivals', async ({ page }) => {
+  await page.goto('/hosting');
+  await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
+  await expect(page.getByText('Hosting mode')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
+  const needs = page.getByRole('region', { name: 'Needs your answer' });
+  await expect(needs.getByRole('link', { name: 'Open request: Fatima' })).toBeVisible();
+  const arrivals = page.getByRole('region', { name: 'Arrivals' });
+  await expect(arrivals.getByText('Aisha')).toBeVisible();
+  await expect(arrivals.getByText('Noor')).toBeVisible();
+});
+
+test('the request screen shows who she is', async ({ page }) => {
+  await page.goto('/hosting/stays/stay-1080');
+  await expect(page.getByRole('heading', { name: 'Fatima asks to stay', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Who she is' })).toBeVisible();
+  await expect(page.getByText(/Malay, English/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Her message' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Accept' })).toBeVisible();
+});
+
+test('accepting a request confirms it for the guest', async ({ page }) => {
+  await requestFromLayla(page);
+  await page.getByRole('button', { name: 'Accept' }).click();
+  await expect(page.getByRole('heading', { name: 'Layla is coming' })).toBeVisible();
+  await expect(page.getByText('Accepted. Layla now has your address.')).toBeVisible();
+  await expect(page.getByText(/^Accepted · You, today$/)).toBeVisible();
+});
+
+test('declining needs a reason and keeps it from the guest', async ({ page }) => {
+  await requestFromLayla(page);
+  await page.getByRole('button', { name: 'Decline' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Decline with care' });
+  await sheet.getByRole('button', { name: 'Decline request' }).click();
+  await expect(sheet.getByText('Choose a reason.')).toBeVisible();
+  await sheet.getByRole('radio', { name: 'Not the right fit' }).click();
+  await expect(
+    sheet.getByText('Layla sees a kind standard message, not this reason.'),
+  ).toBeVisible();
+  await sheet.getByRole('button', { name: 'Decline request' }).click();
+  await expect(page.getByRole('heading', { name: 'Request declined' })).toBeVisible();
+  await expect(page.getByText('We showed Layla similar rooms.')).toBeVisible();
+});
+
+test('asking a question waits for her answer', async ({ page }) => {
+  await requestFromLayla(page);
+  await page.getByRole('button', { name: 'Ask a question' }).click();
+  await page.getByRole('button', { name: 'Send question' }).click();
+  await expect(page.getByText('Write your question.')).toBeVisible();
+  await page.getByLabel('Your question to Layla').fill('Do you arrive before 22:00?');
+  await page.getByRole('button', { name: 'Send question' }).click();
+  await expect(page.getByRole('heading', { name: "Waiting for Layla's answer" })).toBeVisible();
+  await expect(page.getByText('Do you arrive before 22:00?')).toBeVisible();
+});
+
+test('a new listing goes through six steps to review', async ({ page }) => {
+  await page.goto('/hosting/listings');
+  await page.getByRole('button', { name: 'Create listing' }).click();
+  await expect(page.getByRole('heading', { name: 'Tell us about the room' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByText('Write a title.')).toBeVisible();
+  await page.getByRole('radio', { name: 'Private room' }).click();
+  await page.getByRole('radio', { name: 'Shared', exact: true }).click();
+  await page.getByRole('radio', { name: 'Fully women-only home' }).click();
+  await page.getByLabel('Title').fill('Garden room by the park');
+  await page.getByLabel('Description').fill('A calm room with a window on the garden.');
+  await page.getByRole('button', { name: 'Continue' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Add photos' })).toBeVisible();
+  const photo = (n: number) => ({
+    name: `room-${n}.png`,
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=',
+      'base64',
+    ),
+  });
+  await page.locator('input[type=file]').setInputFiles([1, 2, 3].map(photo));
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByText('3 of 5 photos added. Add 2 more to continue.')).toBeVisible();
+  await page.locator('input[type=file]').setInputFiles([4, 5].map(photo));
+  await page.getByRole('button', { name: 'Continue' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Free or paid?' })).toBeVisible();
+  await page.getByRole('radio', { name: 'Free' }).click();
+  await page.getByRole('radio', { name: /For reward/ }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+
+  await expect(page.getByRole('heading', { name: 'When can guests stay?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Continue' }).click();
+
+  await expect(page.getByRole('heading', { name: /House rules/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Prayer space' }).click();
+  await page.getByRole('radio', { name: 'Moderate' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Check and send' })).toBeVisible();
+  await expect(page.getByText('5 added')).toBeVisible();
+  await page.getByRole('button', { name: 'Submit for review' }).click();
+  await expect(page.getByRole('heading', { name: 'We are checking your listing' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Ask for changes' }).click();
+  await expect(page.getByRole('heading', { name: /things? to fix/ })).toBeVisible();
+});
+
+test('save draft and leave keeps the work', async ({ page }) => {
+  const title = `Draft left for later ${Math.random().toString(36).slice(2, 8)}`;
+  await page.goto('/hosting/listings');
+  await page.getByRole('button', { name: 'Create listing' }).click();
+  await page.getByLabel('Title').fill(title);
+  await page.getByRole('button', { name: 'Save draft and leave' }).click();
+  await expect(page.getByRole('heading', { name: 'Listings', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: title })).toBeVisible();
+});
+
+test('the calendar closes and opens a free day', async ({ page }) => {
+  const from = freshDates(1).in;
+  await page.goto(`/hosting/calendar?from=${from}`);
+  await expect(page.getByRole('heading', { name: 'Calendar', level: 1 })).toBeVisible();
+  const day = page.getByRole('button', { name: /^Room near the university, .*, Free$/ }).first();
+  const label = (await day.getAttribute('aria-label'))!.replace(/, Free$/, '');
+  await day.click();
+  const closed = page.getByRole('button', { name: `${label}, Closed` });
+  await expect(closed).toHaveAttribute('aria-pressed', 'true');
+  await closed.click();
+  await expect(page.getByRole('button', { name: `${label}, Free` })).toBeVisible();
+});

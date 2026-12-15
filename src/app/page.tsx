@@ -10,7 +10,7 @@ import { SiteShell } from '@/components/SiteShell';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { HeroSearch } from '@/features/landing/HeroSearch';
 import { ListingCard } from '@/features/listings/ListingCard';
-import { getListings } from '@/server/services/listings';
+import { getSearchableListings } from '@/server/services/listings';
 import { routes } from '@/lib/routes';
 
 const ways = [
@@ -29,7 +29,7 @@ const hostPerks = [
 ] as const satisfies ReadonlyArray<{ id: string; icon: IconName }>;
 
 export default async function LandingPage() {
-  const listings = await getListings();
+  const listings = await getSearchableListings();
   const t = await getTranslations('landing');
   const tc = await getTranslations('common');
 

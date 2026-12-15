@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { ComingSoon } from '@/components/ComingSoon';
+import { Suspense } from 'react';
+import { Today, TodaySkeleton } from '@/features/hosting/Today';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('metadata');
@@ -8,5 +9,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function HostingPage() {
-  return <ComingSoon page="hosting" />;
+  return (
+    <Suspense fallback={<TodaySkeleton />}>
+      <Today />
+    </Suspense>
+  );
 }

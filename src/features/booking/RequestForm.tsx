@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { Avatar } from '@/components/Avatar';
@@ -20,16 +20,22 @@ import {
 import { formatDayMonth, stayCost } from '@/lib/listings';
 import { timeZone } from '@/i18n/locales';
 import { routes } from '@/lib/routes';
-import { sendBookingRequest } from '@/server/actions/bookings';
-import type { BookingRequestReceipt } from '@/server/services/bookings';
+import { bookAction } from '@/server/actions/stays';
 import type { Listing } from '@/types/listing';
-import type { Member } from '@/types/member';
+import type { PublicProfile } from '@/types/member';
 
-type Step = 'form' | 'sending' | 'sent' | 'failed';
+type Step = 'form' | 'sending' | 'sent' | 'taken' | 'failed';
+
+interface Receipt {
+  stayId: string;
+  reference: string;
+  expiresAt: string;
+}
 
 export interface RequestFormProps {
   listing: Listing;
-  member: Member;
+  /** What the host will see about her: her public profile, never her ID or contact. */
+  member: PublicProfile;
   defaultCheckIn: string;
   defaultCheckOut: string;
 }
@@ -53,6 +59,8 @@ export function RequestForm({
   const tc = useTranslations('common');
   const root = useTranslations();
   const params = useSearchParams();
+  const router = useRouter();
+  const instant = listing.instantBook;
   const host = listing.host.firstName;
   const listingHref = routes.listing(listing.id);
 
@@ -63,7 +71,8 @@ export function RequestForm({
   const [acceptRules, setAcceptRules] = useState(false);
   const [shareWithContacts, setShareWithContacts] = useState(false);
   const [errors, setErrors] = useState<BookingRequestErrors>({});
-  const [receipt, setReceipt] = useState<BookingRequestReceipt | null>(null);
+  const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const [freeDates, setFreeDates] = useState<{ checkIn: string; checkOut: string } | null>(null);
 
   const cost = stayCost(listing.price, checkIn, checkOut, root);
 
@@ -80,10 +89,18 @@ export function RequestForm({
   async function send() {
     setStep('sending');
     try {
-      const result = await sendBookingRequest(input);
+      const result = await bookAction(input);
       if (result.ok) {
-        setReceipt(result.receipt);
-        setStep('sent');
+        if (result.expiresAt) {
+          setReceipt({ ...result, expiresAt: result.expiresAt });
+          setStep('sent');
+        } else {
+          // Instant book: the stay is confirmed, so open it.
+          router.push(routes.stay(result.stayId));
+        }
+      } else if (result.reason === 'datesTaken') {
+        setFreeDates(result.freeDates);
+        setStep('taken');
       } else if (result.reason === 'invalid') {
         setErrors(result.errors);
         setStep('form');
@@ -125,7 +142,7 @@ export function RequestForm({
             <h1 className="h3">{t('gate.title')}</h1>
             <p className="meta">{t('gate.body')}</p>
             <div className="row">
-              <Link className="btn btn-teal" href={routes.verify}>
+              <Link className="btn btn-teal" href={routes.verify(routes.request(listing.id))}>
                 {t('gate.start')}
               </Link>
               <Link className="btn btn-ghost" href={listingHref}>
@@ -164,6 +181,40 @@ export function RequestForm({
               {t('failed.edit')}
             </button>
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (step === 'taken' && freeDates) {
+    const dates = tc('dateRange', {
+      from: formatDayMonth(freeDates.checkIn),
+      to: formatDayMonth(freeDates.checkOut),
+    });
+    return (
+      <div className="col-l">
+        <div className="narrow col">
+          <h1 className="d2">{t('taken.title')}</h1>
+          <section className="card" role="alert">
+            <p>{t('taken.body', { dates })}</p>
+            <div className="row">
+              <button
+                type="button"
+                className="btn btn-teal"
+                onClick={() => {
+                  setCheckIn(freeDates.checkIn);
+                  setCheckOut(freeDates.checkOut);
+                  setFreeDates(null);
+                  setStep('form');
+                }}
+              >
+                {t('taken.choose', { dates })}
+              </button>
+              <Link className="btn btn-line" href={routes.search}>
+                {t('taken.search')}
+              </Link>
+            </div>
+          </section>
         </div>
       </div>
     );
@@ -216,19 +267,12 @@ export function RequestForm({
                 <Icon name="chat" />
                 {t('sent.message', { host })}
               </Link>
-              <Link className="btn btn-line" href={routes.trips}>
+              <Link className="btn btn-line" href={routes.stay(receipt.stayId)}>
+                {t('sent.openRequest')}
+              </Link>
+              <Link className="btn btn-ghost" href={routes.trips}>
                 {t('sent.myStays')}
               </Link>
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => {
-                  setReceipt(null);
-                  setStep('form');
-                }}
-              >
-                {t('sent.withdraw')}
-              </button>
             </div>
           </div>
         </div>
@@ -245,8 +289,8 @@ export function RequestForm({
               <Icon name="arrowLeft" size={16} />
               {t('backToRoom')}
             </Link>
-            <span className="eyebrow">{t('eyebrow')}</span>
-            <h1 className="h2">{t('title', { host })}</h1>
+            <span className="eyebrow">{instant ? t('instant.eyebrow') : t('eyebrow')}</span>
+            <h1 className="h2">{instant ? t('instant.title', { host }) : t('title', { host })}</h1>
           </div>
 
           <section className="card">
@@ -315,7 +359,7 @@ export function RequestForm({
                 </div>
               ) : (
                 <div className="hint" id="msg-n">
-                  {t('messageHint')}
+                  {instant ? t('instant.messageHint') : t('messageHint')}
                 </div>
               )}
             </div>
@@ -328,12 +372,19 @@ export function RequestForm({
               <div className="col-s" style={{ gap: 0, flex: 1, minWidth: 170 }}>
                 <span className="b">{member.firstName}</span>
                 <span className="small">
-                  {t('memberMeta', { age: member.ageRange, languages: member.languages })}
+                  {t('memberMeta', {
+                    age: tc(`ageRange.${member.ageRange}`),
+                    languages: member.languages.join(', '),
+                  })}
                 </span>
               </div>
               <VerifiedBadge
                 label={tc('verified')}
-                detail={tc('checked', { date: formatDayMonth(member.checkedOn) })}
+                detail={
+                  member.checkedOn
+                    ? tc('checked', { date: formatDayMonth(member.checkedOn) })
+                    : undefined
+                }
               />
             </div>
             <p className="small">{t('hostWillSeeNote')}</p>
@@ -370,9 +421,15 @@ export function RequestForm({
               <span>{t('shareContacts')}</span>
             </label>
             <button type="submit" className="btn btn-teal btn-full">
-              {t('send')}
+              {instant ? t('instant.confirm') : t('send')}
             </button>
-            <p className="small">{t('expiryNote')}</p>
+            {instant ? (
+              <Note icon="check" tone="teal">
+                {t('instant.note')}
+              </Note>
+            ) : (
+              <p className="small">{t('expiryNote')}</p>
+            )}
           </section>
         </form>
 

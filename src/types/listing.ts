@@ -10,14 +10,18 @@ export type VerificationTier = 'pending' | 'verified' | 'trusted';
 
 export type PricePeriod = 'night' | 'week' | 'month';
 
+export type Currency = 'USD' | 'TRY' | 'EUR';
+
 export interface Price {
   /** null means the stay is free (hosted for reward). */
   amount: number | null;
-  currency: 'USD' | 'TRY';
+  currency: Currency;
   period: PricePeriod;
 }
 
 export interface Host {
+  /** Her member profile, /members/[id]. */
+  memberId: string;
   firstName: string;
   /** Her name as written in other languages, e.g. { ar: 'مريم' }. */
   names?: Partial<Record<Locale, string>>;

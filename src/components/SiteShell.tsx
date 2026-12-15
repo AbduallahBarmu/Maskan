@@ -10,7 +10,7 @@ import { Pattern } from './Pattern';
 export type MemberTab = 'home' | 'stays' | 'trips' | 'messages' | 'account';
 
 const tabs: Array<{ id: MemberTab; href: string; icon: IconName }> = [
-  { id: 'home', href: routes.home, icon: 'home' },
+  { id: 'home', href: routes.memberHome, icon: 'home' },
   { id: 'stays', href: routes.search, icon: 'search' },
   { id: 'trips', href: routes.trips, icon: 'map' },
   { id: 'messages', href: routes.messages, icon: 'chat' },

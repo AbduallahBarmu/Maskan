@@ -73,7 +73,8 @@
     },
     "money": {
       "USD": "{amount} دولارًا",
-      "TRY": "{amount} ليرة"
+      "TRY": "{amount} ليرة",
+      "EUR": "{amount} يورو"
     }
   },
   "listing": {

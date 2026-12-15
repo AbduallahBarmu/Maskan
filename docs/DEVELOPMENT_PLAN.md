@@ -102,26 +102,26 @@ One codebase, one deployable web app (a "modular monolith"). The Next.js app ser
 
 Everything marked `Proposed` needs your confirmation (decisions D-1 to D-9).
 
-| Layer               | Proposal                                                                      | Why                                                                                    | Alternatives                                       | Status                   |
-| ------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------ |
-| Frontend            | Next.js 16 App Router, React 19, TypeScript, plain CSS from the design tokens | Already built and working                                                              |                                                    | `Done`                   |
-| Translations        | `next-intl` with English and Arabic message files                             | Arabic is designed; right to left already works                                        | Keep hand-made dictionaries                        | `Proposed`               |
-| Backend             | Next.js Server Actions and Route Handlers, domain services in `src/server/`   | One codebase, typed end to end                                                         | Separate NestJS or Express server                  | `Proposed`               |
-| Database            | PostgreSQL with PostGIS, hosted on Neon (EU, Frankfurt)                       | Relational data, geo search on areas, branching databases for testing                  | Supabase Postgres; AWS RDS                         | `Proposed`               |
-| Database toolkit    | Drizzle ORM and Drizzle migrations                                            | Close to SQL, good PostGIS support, light                                              | Prisma                                             | `Proposed`               |
-| Sign-in             | Better Auth: email or phone, one-time codes, sessions in our own database     | Data stays with us; supports phone OTP                                                 | Clerk (fastest, paid, data held by Clerk); Auth.js | `Proposed`               |
-| ID and selfie check | Veriff or Sumsub (document + liveness + face match)                           | Strong coverage of Türkiye and the Middle East; ID images stay with the vendor, not us | Persona, Onfido                                    | `Proposed`, compare both |
-| Photo storage       | Cloudflare R2 with signed uploads; Next.js Image for resizing                 | Cheap, no egress fees                                                                  | AWS S3; Vercel Blob                                | `Proposed`               |
-| Realtime chat       | Ably (or Pusher Channels)                                                     | Managed websockets, no server to run                                                   | Supabase Realtime; polling at first                | `Proposed`               |
-| Scheduled jobs      | Inngest                                                                       | The 24-hour request clock, reminders, missed check-ins, review windows                 | Trigger.dev; Vercel Cron plus a queue              | `Proposed`               |
-| Email               | Resend                                                                        | Simple, good deliverability                                                            | Postmark; AWS SES                                  | `Proposed`               |
-| SMS and phone codes | Twilio (Verify for codes, Messaging for alerts)                               | Reliable in Türkiye                                                                    | Vonage; MessageBird                                | `Proposed`               |
-| Maps                | MapLibre with MapTiler tiles, showing circles only                            | No exact addresses ever drawn                                                          | Mapbox; Google Maps                                | `Proposed`               |
-| Hosting             | Vercel, functions in the Frankfurt region                                     | Made for Next.js; previews on every pull request                                       | Fly.io; AWS                                        | `Proposed`               |
-| Errors and logs     | Sentry                                                                        | Errors with context, privacy controls                                                  |                                                    | `Proposed`               |
-| Product analytics   | PostHog (EU cloud), no ad trackers                                            | Privacy-friendly                                                                       | Plausible                                          | `Proposed`               |
-| Tests               | Vitest + Testing Library (units), Playwright (end to end)                     | Standard for this stack                                                                |                                                    | `Proposed`               |
-| CI                  | GitHub Actions: typecheck, lint, test, build on every pull request            |                                                                                        |                                                    | `Proposed`               |
+| Layer               | Proposal                                                                       | Why                                                                                    | Alternatives                                       | Status                   |
+| ------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------ |
+| Frontend            | Next.js 16 App Router, React 19, TypeScript, plain CSS from the design tokens  | Already built and working                                                              |                                                    | `Done`                   |
+| Translations        | `next-intl` with English and Arabic message files                              | Arabic is designed; right to left already works                                        | Keep hand-made dictionaries                        | `Proposed`               |
+| Backend             | Next.js Server Actions and Route Handlers, domain services in `src/server/`    | One codebase, typed end to end                                                         | Separate NestJS or Express server                  | `Proposed`               |
+| Database            | PostgreSQL with PostGIS, hosted on Neon (EU, Frankfurt); Docker on your laptop | Relational data, geo search on areas, branching databases for testing                  | Supabase Postgres; AWS RDS                         | `Proposed`               |
+| Database toolkit    | Drizzle ORM and Drizzle migrations                                             | Close to SQL, good PostGIS support, light                                              | Prisma                                             | `Proposed`               |
+| Sign-in             | Better Auth: email or phone, one-time codes, sessions in our own database      | Data stays with us; supports phone OTP                                                 | Clerk (fastest, paid, data held by Clerk); Auth.js | `Proposed`               |
+| ID and selfie check | Veriff or Sumsub (document + liveness + face match)                            | Strong coverage of Türkiye and the Middle East; ID images stay with the vendor, not us | Persona, Onfido                                    | `Proposed`, compare both |
+| Photo storage       | Cloudflare R2 with signed uploads; Next.js Image for resizing                  | Cheap, no egress fees                                                                  | AWS S3; Vercel Blob                                | `Proposed`               |
+| Realtime chat       | Ably (or Pusher Channels)                                                      | Managed websockets, no server to run                                                   | Supabase Realtime; polling at first                | `Proposed`               |
+| Scheduled jobs      | Inngest                                                                        | The 24-hour request clock, reminders, missed check-ins, review windows                 | Trigger.dev; Vercel Cron plus a queue              | `Proposed`               |
+| Email               | Resend                                                                         | Simple, good deliverability                                                            | Postmark; AWS SES                                  | `Proposed`               |
+| SMS and phone codes | Twilio (Verify for codes, Messaging for alerts)                                | Reliable in Türkiye                                                                    | Vonage; MessageBird                                | `Proposed`               |
+| Maps                | MapLibre with MapTiler tiles, showing circles only                             | No exact addresses ever drawn                                                          | Mapbox; Google Maps                                | `Proposed`               |
+| Hosting             | Vercel, functions in the Frankfurt region                                      | Made for Next.js; previews on every pull request                                       | Fly.io; AWS                                        | `Proposed`               |
+| Errors and logs     | Sentry                                                                         | Errors with context, privacy controls                                                  |                                                    | `Proposed`               |
+| Product analytics   | PostHog (EU cloud), no ad trackers                                             | Privacy-friendly                                                                       | Plausible                                          | `Proposed`               |
+| Tests               | Vitest + Testing Library (units), Playwright (end to end)                      | Standard for this stack                                                                |                                                    | `Proposed`               |
+| CI                  | GitHub Actions: typecheck, lint, test, build on every pull request             |                                                                                        |                                                    | `Proposed`               |
 
 ### 3.3 Folder structure as the app grows
 
@@ -365,30 +365,63 @@ How the code is organised from now on:
 - **Rules:** product rules that both the screen and the server need (for example booking request checks) live in `src/lib/*-rules.ts` and have unit tests.
 - **Checks:** `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e` and `npm run build` must pass. GitHub runs all of them on every pull request.
 
-**Stage 1.2, account**
+**Stage 1.2, account** — built on branch `phase-1/account`, waiting for your review
 
-- [ ] Sign up: email or phone, password, display name, roles
-- [ ] One-time code: wrong, expired, 5-tries lock
-- [ ] Community guidelines agreement
-- [ ] ID and selfie check screens: start, pending, verified, rejected, appeal
-- [ ] Sign in, forgot password
-- [ ] Profile and edit; verification and tiers page
+- [x] Sign up: email or phone, password, display name, roles
+- [x] One-time code: wrong, expired, 5-tries lock
+- [x] Community guidelines agreement
+- [x] ID and selfie check screens: start, pending, verified, rejected, appeal
+- [x] Sign in, forgot password
+- [x] Profile and edit; verification and tiers page
 
-**Stage 1.3, stays for travelers**
+Notes for your review:
 
-- [ ] My stays: requested, confirmed, completed, declined, expired, cancelled
-- [ ] Stay details with the exact address after confirmation
-- [ ] Cancel a stay
-- [ ] Instant book path
-- [ ] "Not verified yet" gate returns her to the listing after verifying
+- **Steps renumbered.** The design shows both the selfie and "A few words about you" as "Step 6 of 6". Now: 1 account, 2 role, 3 code, 4 guidelines, 5 ID and selfie, 6 profile.
+- **Trying it out.** While the backend is sample data, a dashed "Testing" note shows how: the code is always `123456`; sign in as `layla@example.com` with the password `salam-istanbul`; name the ID photo with `blur`, `unsure` or `expired` to see the other outcomes. These notes disappear when `MOCK_MODE` is turned off.
+- **Nothing is stored yet.** New accounts, roles and the ID decision are checked but not saved, because sign-in sessions arrive in Phase 2. Every visitor is the sample member Layla, so edits to her profile are shared and reset when the server restarts.
+- **Photos never leave the phone.** The mock check reads only the photo's name, size and type. In Phase 3 photos go straight to the ID vendor (D-6), never to Maskan.
+- **Public profiles** show the age range, never the date of birth or contact. The listing's "View profile" now opens the host's profile.
+- **Later:** privacy and data, trusted contacts and reviews open placeholder pages until Stage 1.7.
 
-**Stage 1.4, hosting**
+**Stage 1.3, stays for travelers** — built on branch `phase-1/stays`, waiting for your review
 
-- [ ] Create or edit a listing: steps, draft, 5-photo rule, review status
-- [ ] Today dashboard: arrivals, requests, messages needing a reply
-- [ ] Request screen: guest profile, tier, reviews, accept, decline with reason, ask
-- [ ] Calendar with rooms
-- [ ] Hosting reviews and response rate
+- [x] My stays: requested, confirmed, completed, declined, expired, cancelled
+- [x] Stay details with the exact address after confirmation
+- [x] Cancel a stay
+- [x] Instant book path
+- [x] "Not verified yet" gate returns her to the listing after verifying
+
+Notes for your review:
+
+- **Where it lives.** "My stays" is the Trips tab (`/trips`), each stay at `/trips/<id>`. The member home shows her next stay.
+- **Also built from the design:** withdraw a waiting request, answer a host's question (the 24-hour clock restarts once), "Someone just booked those dates" with the next free dates, similar stays after a decline or expiry, the day-before reminder and "I have arrived".
+- **Cancellation windows** follow the listing page: flexible 1 day, moderate 5 days, strict 14 days before check in. Late cancellations will show on reviews (Stage 1.6).
+- **Instant book** no longer needs a message; requests still do.
+- **Exact addresses** are kept apart from listings and only reach a guest whose stay is confirmed.
+- **Not built (design proposals):** staying with a friend, multi-city trips and Trip Share. They are marked "Proposal: not in the doc" in the design, so they wait for your decision.
+- **Pages read per request** (`/trips`, `/trips/<id>`), because time-left and expiry depend on the clock. They will need the signed-in member's cookie in Phase 2 anyway.
+
+**Stage 1.4, hosting** — built on branch `phase-1/hosting`, waiting for your review
+
+- [x] Create or edit a listing: steps, draft, 5-photo rule, review status
+- [x] Today dashboard: arrivals, requests, messages needing a reply
+- [x] Request screen: guest profile, tier, reviews, accept, decline with reason, ask
+- [x] Calendar with rooms
+- [x] Hosting reviews and response rate (layout and slots; numbers arrive with reviews in Stage 1.7)
+
+Notes for your review:
+
+- **Whose home.** Until sign-in is real (Phase 2), hosting pages show the sample host Maryam, so there are requests to answer. A "Testing" note says so.
+- **Where it lives.** Today at `/hosting`, then Calendar, Listings and Reviews. A request opens at `/hosting/stays/<id>`; the listing editor at `/hosting/listings/<id>/edit?step=1..6`.
+- **Accepting** confirms the stay, gives the guest the address, and closes other waiting requests for the same nights (their guests see similar rooms).
+- **Declining** needs a reason. The guest only sees a kind standard message; "Safety concern" offers a report instead.
+- **Asking a question** restarts the 24-hour clock once, as in Stage 1.3.
+- **The host can cancel** a confirmed stay with a reason (ill, home not available, safety).
+- **Listing editor:** six steps, saved on every step, "Save draft and leave" on each. At least 5 photos. Under review it cannot change. In testing, the review page has Approve / Ask for changes / Reject buttons, since moderators come in Phase 9.
+- **Pausing** hides the listing from search and stops new bookings; confirmed stays still happen.
+- **Calendar:** 7 days at a time, a row per listing; tap a free day to close it. Closed days also block booking. "A calendar per room" stays a proposal, as marked in the design.
+- **Response rate and time** show as `[rate] · [time]` placeholders until there is real history to count (Phase 2).
+- **Photos** are only names and local previews; uploading to storage is Phase 3.
 
 **Stage 1.5, messages**
 
@@ -420,23 +453,26 @@ How the code is organised from now on:
 
 ### Phase 2. Backend foundations: database, sign-in, environments
 
-|                 |                                                                             |
-| --------------- | --------------------------------------------------------------------------- |
-| **Goal**        | A real database and real accounts behind the screens                        |
-| **Plan status** | Proposed                                                                    |
-| **Progress**    | `Not started`                                                               |
-| **Estimate**    | 2 to 3 weeks                                                                |
-| **Needs**       | D-1, D-3, D-4, D-5, D-9 answered; accounts for Neon, Vercel, Twilio, Resend |
+|                 |                                                                                                     |
+| --------------- | --------------------------------------------------------------------------------------------------- |
+| **Goal**        | A real database and real accounts behind the screens                                                |
+| **Plan status** | Proposed                                                                                            |
+| **Progress**    | `Not started`                                                                                       |
+| **Estimate**    | 2 to 3 weeks                                                                                        |
+| **Needs**       | D-1, D-3, D-4, D-5, D-9 answered; Docker Desktop running; accounts for Neon, Vercel, Twilio, Resend |
 
 **Stage 2.1, environments**
 
-- [ ] Three environments: local, preview (one per pull request), production
+- [ ] Three environments: local (Docker), preview (one per pull request), production
 - [ ] Secrets in Vercel environment variables, never in the repo
 - [ ] Sentry wired in
 
 **Stage 2.2, database**
 
-- [ ] PostgreSQL with PostGIS on Neon (EU)
+- [ ] Local database in Docker: `docker-compose.yml` with PostgreSQL 17 and PostGIS, data kept in a Docker volume (D-32)
+- [ ] `npm run db:up`, `db:down`, `db:reset` (wipe, migrate and seed in one step), and a `.env.example` with the local connection link
+- [ ] Hosted PostgreSQL with PostGIS on Neon (EU) for preview and production
+- [ ] CI runs database tests against a throwaway PostgreSQL + PostGIS container (GitHub Actions service container)
 - [ ] Drizzle schema for users, profiles, roles, verifications, listings, rooms, prices, photos, availability, booking requests, stays
 - [ ] Migrations run automatically on deploy
 - [ ] Seed script with the design's sample stays (Maryam, Zeynep, Hatice, Sena) and test members
@@ -717,19 +753,20 @@ Edit the target dates when we agree them.
 
 ### 11.1 Technical decisions
 
-| #    | Decision                                      | My proposal                                             | Needed by                        | Your answer                         |
-| ---- | --------------------------------------------- | ------------------------------------------------------- | -------------------------------- | ----------------------------------- |
-| D-1  | Backend inside Next.js, or a separate server? | Inside Next.js (modular monolith)                       | Phase 2                          |                                     |
-| D-2  | Translations library                          | `next-intl`                                             | Phase 1                          | `next-intl` (confirmed 15 Dec 2026) |
-| D-3  | Database host                                 | Neon PostgreSQL, EU (Frankfurt)                         | Phase 2                          |                                     |
-| D-4  | Database toolkit                              | Drizzle                                                 | Phase 2                          |                                     |
-| D-5  | Sign-in                                       | Better Auth with phone and email codes                  | Phase 2                          |                                     |
-| D-6  | ID and selfie vendor                          | Compare Veriff and Sumsub on price and Türkiye coverage | Phase 3 (start talks in Phase 1) |                                     |
-| D-7  | Photo storage                                 | Cloudflare R2                                           | Phase 4                          |                                     |
-| D-8  | Maps and realtime                             | MapLibre + MapTiler; Ably                               | Phases 4 and 5                   |                                     |
-| D-9  | Hosting                                       | Vercel, Frankfurt functions                             | Phase 2                          |                                     |
-| D-10 | Where data may live under KVKK                | EU region, with a lawyer's check                        | Phase 2                          |                                     |
-| D-12 | Moderator console design                      | Ask the designer for a minimal console                  | Phase 1                          |                                     |
+| #    | Decision                                      | My proposal                                             | Needed by                        | Your answer                                                      |
+| ---- | --------------------------------------------- | ------------------------------------------------------- | -------------------------------- | ---------------------------------------------------------------- |
+| D-1  | Backend inside Next.js, or a separate server? | Inside Next.js (modular monolith)                       | Phase 2                          |                                                                  |
+| D-2  | Translations library                          | `next-intl`                                             | Phase 1                          | `next-intl` (confirmed 15 Dec 2026)                              |
+| D-3  | Database host                                 | Neon PostgreSQL, EU (Frankfurt)                         | Phase 2                          |                                                                  |
+| D-4  | Database toolkit                              | Drizzle                                                 | Phase 2                          |                                                                  |
+| D-5  | Sign-in                                       | Better Auth with phone and email codes                  | Phase 2                          |                                                                  |
+| D-6  | ID and selfie vendor                          | Compare Veriff and Sumsub on price and Türkiye coverage | Phase 3 (start talks in Phase 1) |                                                                  |
+| D-7  | Photo storage                                 | Cloudflare R2                                           | Phase 4                          |                                                                  |
+| D-8  | Maps and realtime                             | MapLibre + MapTiler; Ably                               | Phases 4 and 5                   |                                                                  |
+| D-9  | Hosting                                       | Vercel, Frankfurt functions                             | Phase 2                          |                                                                  |
+| D-10 | Where data may live under KVKK                | EU region, with a lawyer's check                        | Phase 2                          |                                                                  |
+| D-32 | Local database while developing               | Docker: PostgreSQL + PostGIS in `docker-compose.yml`    | Phase 2                          | Docker (confirmed 15 Dec 2026, Docker Desktop already installed) |
+| D-12 | Moderator console design                      | Ask the designer for a minimal console                  | Phase 1                          |                                                                  |
 
 ### 11.2 Product questions from the design
 
@@ -776,7 +813,11 @@ These are the design's open questions and proposals. Each one changes something 
 
 ## 13. Change log
 
-| Date        | Change                                                   | By     |
-| ----------- | -------------------------------------------------------- | ------ |
-| 15 Dec 2026 | First draft of the plan                                  | Claude |
-| 15 Dec 2026 | Phase 1 and D-2 (`next-intl`) confirmed; Stage 1.1 built | Claude |
+| Date        | Change                                                         | By     |
+| ----------- | -------------------------------------------------------------- | ------ |
+| 15 Dec 2026 | First draft of the plan                                        | Claude |
+| 15 Dec 2026 | Phase 1 and D-2 (`next-intl`) confirmed; Stage 1.1 built       | Claude |
+| 15 Dec 2026 | D-32: local database runs in Docker; Phase 2 stages updated    | Claude |
+| 15 Dec 2026 | Stage 1.2 built (account, ID check, profiles)                  | Claude |
+| 15 Dec 2026 | Stage 1.3 built (my stays, stay page, instant book, cancel)    | Claude |
+| 15 Dec 2026 | Stage 1.4 built (hosting: today, requests, listings, calendar) | Claude |
