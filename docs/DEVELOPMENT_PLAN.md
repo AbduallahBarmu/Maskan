@@ -1,0 +1,773 @@
+# Maskan: development plan, from first screens to launch
+
+|                   |                                                                                                                         |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Status**        | Draft for review: nothing past Phase 0 is confirmed yet                                                                 |
+| **Last updated**  | 15 December 2026                                                                                                        |
+| **Current phase** | Phase 1, Frontend with mock data                                                                                        |
+| **Source design** | "Maskan web app" design canvas (flows, sitemap, page list, proposals, open questions, key screens, clickable prototype) |
+
+---
+
+## How to use this document
+
+This is the single plan we both work from. You edit it; I build from it.
+
+- **To change the plan:** edit any section directly. Strike out what you drop and write what you want instead.
+- **To confirm a phase:** change its `Plan status` from `Proposed` to `Confirmed`. I start a phase only after it is confirmed.
+- **To answer a decision:** fill the `Your answer` column in [Decisions needed from you](#11-decisions-needed-from-you).
+- **To follow progress:** check the [milestone tracker](#10-milestone-tracker). Each phase also has its own checklist. I tick items as they land, and note the commit or pull request.
+
+Status words used everywhere:
+
+| Word          | Meaning                                   |
+| ------------- | ----------------------------------------- |
+| `Done`        | Built, checked and merged                 |
+| `In progress` | Being built now                           |
+| `Not started` | Planned, not begun                        |
+| `Blocked`     | Waiting on a decision or an outside party |
+| `Later`       | Agreed to be after launch                 |
+
+---
+
+## 1. Where we are now
+
+- **Built:** a Next.js 16 + TypeScript web app with the four key screens from the design: Landing, Search results, Listing details (English and Arabic, right to left) and Booking request. All of them are responsive (desktop, tablet, phone).
+- **Data:** everything runs on mock data in `src/data/`. There is no database, no sign-in and no real API yet.
+- **Placeholders:** the other screens (sign up, hosting, messages, plans, events, account, report) show a "coming soon" page so every link works.
+- **Code:** on branch `web-key-screens`, commit `a83827d`. Typecheck, lint and build pass.
+
+---
+
+## 2. What Maskan is, in one page
+
+A web app for Muslim women. Every member is a woman whose ID and live selfie are checked. Three pillars:
+
+1. **Stays:** women host other women in their homes, free (for reward) or paid. Maskan never takes or holds money; guests pay hosts directly.
+2. **Travel plans:** women share routes and dates, and find companions.
+3. **Events:** women organize and attend local women-only events.
+
+Under all three sits a **safety layer**: verification tiers, two-way reviews, reporting with a 4-hour target for urgent reports, and Trip Share for family.
+
+**Roles:** one account can be a traveler, a host and an organizer. Moderators and admins run the back office.
+
+### 2.1 Launch scope (MVP) vs Later
+
+Taken from the design's page list. Change anything here and the phases below follow.
+
+| Area         | MVP (at launch)                                                                                                                                     | Later                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Public       | Landing, search (list and map), listing details, how trust works, community guidelines, help                                                        |                                                                                   |
+| Account      | Sign up, one-time code, sign in, recovery; ID and selfie check (pending, verified, rejected, appeal); profile; privacy, data export, delete account | Arabic interface for every page                                                   |
+| Stays        | Booking request and instant book; my stays with every status; cancel a stay                                                                         | Friends on one booking; several cities in one trip; saved searches and favourites |
+| Hosting      | Create or edit listing, review by moderator; today dashboard and requests; calendar with rooms; reviews and response rate                           | Bulk room tools; calendar sync with other sites                                   |
+| Messages     | Inbox and thread; report and block                                                                                                                  | Translation inside a thread                                                       |
+| Travel plans | Feed, plan details, post, join, approve                                                                                                             | Co-hosts                                                                          |
+| Events       | List, details, RSVP; create, attendees, check-in, reviews                                                                                           | Paid tickets; waitlist automation                                                 |
+| Safety       | Two-way reviews; report, status, appeal; Trip Share and emergency contacts                                                                          | Home video check for the Trusted tier                                             |
+| Platform     | Web app that works well on phones                                                                                                                   | Native mobile app                                                                 |
+
+> **Note:** the design marks Events as MVP because they are one of the three pillars, and suggests moving them to Later if we need to ship sooner. See decision D-11.
+
+---
+
+## 3. Architecture
+
+### 3.1 The shape of the system
+
+One codebase, one deployable web app (a "modular monolith"). The Next.js app serves the pages _and_ runs the backend logic. Outside services handle the jobs we should not build ourselves: ID checks, SMS, email, file storage, realtime chat and scheduled jobs.
+
+```
+                    ┌─────────────────────────────────────────────┐
+  Browser ─────────▶│  Next.js app (Vercel, EU region)             │
+  (phone/desktop)   │                                              │
+                    │  Frontend: pages, components (src/app,       │
+                    │            src/components, src/features)     │
+                    │                                              │
+                    │  Backend:  Server Actions  (forms, buttons)  │
+                    │            Route Handlers  (/api/v1, hooks)  │
+                    │            Domain services (src/server/*)    │
+                    └──────┬──────────┬──────────┬────────────────┘
+                           │          │          │
+              ┌────────────▼──┐  ┌────▼─────┐  ┌─▼───────────────────────┐
+              │ PostgreSQL     │  │ File     │  │ Outside services         │
+              │ + PostGIS      │  │ storage  │  │ ID check · SMS · email · │
+              │ (EU region)    │  │ (photos) │  │ realtime · jobs · maps   │
+              └────────────────┘  └──────────┘  └──────────────────────────┘
+```
+
+**Why one app and not a separate backend server:** one person plus Claude can move much faster with one codebase, one deploy and one set of types. The domain services in `src/server/` are kept free of page code, so a public REST API for the native app (Later) can sit on top of the same services without a rewrite.
+
+### 3.2 Proposed stack
+
+Everything marked `Proposed` needs your confirmation (decisions D-1 to D-9).
+
+| Layer               | Proposal                                                                      | Why                                                                                    | Alternatives                                       | Status                   |
+| ------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------ |
+| Frontend            | Next.js 16 App Router, React 19, TypeScript, plain CSS from the design tokens | Already built and working                                                              |                                                    | `Done`                   |
+| Translations        | `next-intl` with English and Arabic message files                             | Arabic is designed; right to left already works                                        | Keep hand-made dictionaries                        | `Proposed`               |
+| Backend             | Next.js Server Actions and Route Handlers, domain services in `src/server/`   | One codebase, typed end to end                                                         | Separate NestJS or Express server                  | `Proposed`               |
+| Database            | PostgreSQL with PostGIS, hosted on Neon (EU, Frankfurt)                       | Relational data, geo search on areas, branching databases for testing                  | Supabase Postgres; AWS RDS                         | `Proposed`               |
+| Database toolkit    | Drizzle ORM and Drizzle migrations                                            | Close to SQL, good PostGIS support, light                                              | Prisma                                             | `Proposed`               |
+| Sign-in             | Better Auth: email or phone, one-time codes, sessions in our own database     | Data stays with us; supports phone OTP                                                 | Clerk (fastest, paid, data held by Clerk); Auth.js | `Proposed`               |
+| ID and selfie check | Veriff or Sumsub (document + liveness + face match)                           | Strong coverage of Türkiye and the Middle East; ID images stay with the vendor, not us | Persona, Onfido                                    | `Proposed`, compare both |
+| Photo storage       | Cloudflare R2 with signed uploads; Next.js Image for resizing                 | Cheap, no egress fees                                                                  | AWS S3; Vercel Blob                                | `Proposed`               |
+| Realtime chat       | Ably (or Pusher Channels)                                                     | Managed websockets, no server to run                                                   | Supabase Realtime; polling at first                | `Proposed`               |
+| Scheduled jobs      | Inngest                                                                       | The 24-hour request clock, reminders, missed check-ins, review windows                 | Trigger.dev; Vercel Cron plus a queue              | `Proposed`               |
+| Email               | Resend                                                                        | Simple, good deliverability                                                            | Postmark; AWS SES                                  | `Proposed`               |
+| SMS and phone codes | Twilio (Verify for codes, Messaging for alerts)                               | Reliable in Türkiye                                                                    | Vonage; MessageBird                                | `Proposed`               |
+| Maps                | MapLibre with MapTiler tiles, showing circles only                            | No exact addresses ever drawn                                                          | Mapbox; Google Maps                                | `Proposed`               |
+| Hosting             | Vercel, functions in the Frankfurt region                                     | Made for Next.js; previews on every pull request                                       | Fly.io; AWS                                        | `Proposed`               |
+| Errors and logs     | Sentry                                                                        | Errors with context, privacy controls                                                  |                                                    | `Proposed`               |
+| Product analytics   | PostHog (EU cloud), no ad trackers                                            | Privacy-friendly                                                                       | Plausible                                          | `Proposed`               |
+| Tests               | Vitest + Testing Library (units), Playwright (end to end)                     | Standard for this stack                                                                |                                                    | `Proposed`               |
+| CI                  | GitHub Actions: typecheck, lint, test, build on every pull request            |                                                                                        |                                                    | `Proposed`               |
+
+### 3.3 Folder structure as the app grows
+
+```
+src/
+  app/                 Routes only: thin pages, layouts, route handlers (/api/v1/...)
+  components/          Shared UI from the design system (Avatar, Photo, SiteShell, ...)
+  features/            Screen pieces grouped by feature (search, listing, booking, hosting, ...)
+  server/              Backend, never imported by client components
+    db/                Drizzle schema, migrations, seed
+    auth/              Sign-in, sessions, role checks
+    services/          Business rules per domain (listings, bookings, messages, reports, ...)
+    jobs/              Scheduled and background jobs (Inngest functions)
+    integrations/      Wrappers for ID check, SMS, email, storage, realtime
+  i18n/                English and Arabic messages
+  lib/                 Small shared helpers (dates, money, routes)
+  types/               Shared TypeScript types
+docs/                  This plan, decisions, API notes
+tests/                 Playwright end-to-end tests
+```
+
+---
+
+## 4. Database
+
+### 4.1 Main tables
+
+| Table                     | What it holds                                                            | Key fields                                                                                                                                                                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `users`                   | One row per woman                                                        | id, email, phone, display name, locale, status (active, on hold, banned), created at                                                                                                                                                             |
+| `profiles`                | What others see                                                          | user, first name, age range, languages, home city, bio, photo (visible to verified women only), prayer and food needs, pet allergy                                                                                                               |
+| `user_roles`              | Traveler, host, organizer, moderator, admin                              | user, role                                                                                                                                                                                                                                       |
+| `verifications`           | Each ID and selfie attempt                                               | user, vendor, vendor reference, status (pending, verified, rejected, needs review), reason, decided at, expires at. **No ID images stored**                                                                                                      |
+| `tiers` (column on users) | Contact confirmed, Verified, Trusted                                     | tier, tier since, granted by                                                                                                                                                                                                                     |
+| `appeals`                 | Appeals against rejections, holds and bans                               | user, subject, reason, status, moderator, outcome                                                                                                                                                                                                |
+| `listings`                | A home or guesthouse                                                     | host, title, description, room summary, home type (fully women-only, women-only when scheduled), who lives here, rules, cancellation policy, instant book, trusted guests only, status (draft, in review, changes needed, live, paused, removed) |
+| `listing_locations`       | Where the listing is                                                     | listing, **exact address (private)**, exact point (private), public area point (offset), neighbourhood, city                                                                                                                                     |
+| `rooms`                   | Rooms inside a listing (one for a single room, several for a guesthouse) | listing, name, beds, max guests, bathroom (private or shared)                                                                                                                                                                                    |
+| `prices`                  | Price per room                                                           | room, amount or free, currency, period (night, week, month)                                                                                                                                                                                      |
+| `listing_photos`          | Photos, at least 5                                                       | listing, storage key, order, alt text, moderation status                                                                                                                                                                                         |
+| `listing_features`        | Prayer space, halal kitchen, masjid minutes, transport, WiFi, ...        | listing, feature, value                                                                                                                                                                                                                          |
+| `availability`            | Free and blocked days per room                                           | room, date range, reason (booked, host blocked)                                                                                                                                                                                                  |
+| `booking_requests`        | A request or instant booking                                             | guest, listing, room, dates, guests, message, status (see 6.1), expires at, clock restarted, decline reason, reference `MSK-####`                                                                                                                |
+| `stays`                   | A confirmed booking                                                      | request, arrival check-in time, checked out, cancelled by, cancel reason                                                                                                                                                                         |
+| `threads`                 | A conversation                                                           | kind (stay, plan, event), subject id                                                                                                                                                                                                             |
+| `thread_members`          | Who is in a thread                                                       | thread, user, last read at, muted                                                                                                                                                                                                                |
+| `messages`                | Messages                                                                 | thread, sender, body, sent at, flagged by scan, deleted                                                                                                                                                                                          |
+| `blocks`                  | Who blocked whom                                                         | blocker, blocked                                                                                                                                                                                                                                 |
+| `travel_plans`            | A posted plan                                                            | poster, cities and dates (route), purpose, transport, open to companions or meetups, visibility, status                                                                                                                                          |
+| `plan_members`            | Join requests and members                                                | plan, user, status (requested, accepted, declined, left, removed), role (member, co-host)                                                                                                                                                        |
+| `events`                  | An event                                                                 | organizer, title, city, area, venue (hidden until RSVP), starts at, language, capacity, free or price, RSVP or approval, status                                                                                                                  |
+| `event_rsvps`             | Going, waitlist, checked in                                              | event, user, status, checked in at, no-show                                                                                                                                                                                                      |
+| `reviews`                 | Two-way reviews for stays, plans and events                              | subject kind and id, author, target user, stars, text, would stay again, status (hidden, published, locked, removed), reply                                                                                                                      |
+| `reports`                 | Reports on anything                                                      | reporter, target kind and id, category, urgent, details, attachments, status (open, investigating, resolved, dismissed), reference code, moderator                                                                                               |
+| `moderation_actions`      | Every action a moderator takes                                           | moderator, target, action, reason, at                                                                                                                                                                                                            |
+| `trusted_contacts`        | Up to 3 per woman                                                        | user, name, phone or email, verified contact                                                                                                                                                                                                     |
+| `trip_shares`             | A share link for a stay or plan                                          | user, subject, token, active from and until                                                                                                                                                                                                      |
+| `notifications`           | Email, SMS and in-app notices                                            | user, kind, channel, payload, sent at, read at                                                                                                                                                                                                   |
+| `audit_log`               | Sensitive actions (sign-ins, data export, deletion)                      | user, action, at, ip hash                                                                                                                                                                                                                        |
+
+### 4.2 Rules the database protects
+
+- **Privacy of place:** the exact address and point live only in `listing_locations` and are returned only to a guest with a confirmed stay, and to the host.
+- **No double booking:** an exclusion constraint on `availability` stops two confirmed stays overlapping in one room.
+- **No money tables:** Maskan takes no payment, so there are no card, payout or balance tables.
+- **ID images never stored:** we keep only the vendor's reference and decision.
+- **Soft delete for safety records:** reports, moderation actions and the audit log survive account deletion (anonymised), as the law allows.
+
+---
+
+## 5. API
+
+### 5.1 How the frontend talks to the backend
+
+| Use                            | Mechanism                                                 | Example                                                        |
+| ------------------------------ | --------------------------------------------------------- | -------------------------------------------------------------- |
+| Reading data for a page        | Server Components call domain services directly           | Listing page loads the listing                                 |
+| Forms and buttons              | Server Actions that call domain services                  | Send booking request, accept request                           |
+| Outside services calling us    | Route Handlers under `/api/webhooks/*`, signature checked | ID check result, SMS delivery status                           |
+| Future native app and partners | Versioned REST under `/api/v1/*`                          | Built in Phase 9 on the same services, documented with OpenAPI |
+
+Every action checks three things before it runs: **who is signed in, her tier, and whether she may touch this item.**
+
+### 5.2 Main operations by area
+
+Written as REST so they read clearly. In Phases 2 to 8 most are Server Actions; the same names become `/api/v1` routes later.
+
+**Account and verification**
+
+- `POST /auth/sign-up`, `POST /auth/code`, `POST /auth/verify-code`, `POST /auth/sign-in`, `POST /auth/recover`
+- `GET /me`, `PATCH /me/profile`, `POST /me/roles`
+- `POST /verification/start` (returns the vendor session), `POST /webhooks/verification` (vendor result)
+- `POST /appeals`, `GET /me/export`, `DELETE /me`
+
+**Stays**
+
+- `GET /listings?city&dates&filters&bbox`, `GET /listings/:id`
+- `POST /listings`, `PATCH /listings/:id`, `POST /listings/:id/submit`, `POST /listings/:id/pause`
+- `POST /listings/:id/photos` (signed upload), `PUT /rooms/:id/availability`
+- `POST /booking-requests`, `POST /booking-requests/:id/accept | decline | ask | withdraw`
+- `GET /me/stays`, `POST /stays/:id/cancel`, `POST /stays/:id/arrived`
+
+**Messages**
+
+- `GET /threads`, `GET /threads/:id/messages`, `POST /threads/:id/messages`, `POST /threads/:id/read`
+- `POST /blocks`, `DELETE /blocks/:userId`
+
+**Travel plans**
+
+- `GET /plans?from&to&dates`, `POST /plans`, `PATCH /plans/:id`, `POST /plans/:id/join`, `POST /plans/:id/members/:userId/accept | decline | remove`
+
+**Events**
+
+- `GET /events?city&dates`, `POST /events`, `PATCH /events/:id`, `POST /events/:id/rsvp`, `DELETE /events/:id/rsvp`, `POST /events/:id/check-in/:userId`, `POST /events/:id/finish`
+
+**Safety**
+
+- `POST /reviews`, `PATCH /reviews/:id` (within 48 hours), `POST /reviews/:id/reply`
+- `POST /reports`, `GET /me/reports`
+- `PUT /me/trusted-contacts`, `POST /trip-shares`, `GET /share/:token` (public, view-only)
+
+**Moderation (staff only)**
+
+- `GET /mod/queue?kind=listings|verifications|reports|events`, `POST /mod/actions`
+
+---
+
+## 6. Business rules to build exactly
+
+These come from the design's flow boards. Each becomes code with tests.
+
+### 6.1 Booking request
+
+```
+requested ──accept──▶ confirmed ──check-out──▶ completed ──▶ review window (14 days)
+    │  ├──decline──▶ declined   (guest sees a kind message and similar stays)
+    │  ├──ask──────▶ requested  (clock restarts once, 24 hours)  [proposal, Q16]
+    │  ├──24h pass─▶ expired    (host's response rate drops)
+    │  └──withdraw─▶ withdrawn  (no penalty before acceptance)
+confirmed ──cancel──▶ cancelled (follows the policy; shows on reviews or profile)
+instant book: requested is skipped, straight to confirmed
+```
+
+- A guest must be **Verified** (Tier 2) to request. A host can choose **Trusted guests only**.
+- Accepting one request closes other requests for the same room and dates.
+- The exact address and a message thread open on confirmation.
+- Reminder to both 24 hours before check-in. "I have arrived" check-in; if missed by next morning, remind her, then alert her trusted contacts.
+
+### 6.2 Listing
+
+`draft → in review (24 to 48 hours) → live`, or `changes needed → resubmit`, or `rejected → appeal`. At least 5 photos to submit. Price or rule changes never touch confirmed stays. Pausing needs every booked stay honoured or cancelled first.
+
+### 6.3 Verification tiers
+
+| Tier                 | How she gets it                                                                                           | What she can do                                 |
+| -------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| 1. Contact confirmed | Email or phone code                                                                                       | Browse, save                                    |
+| 2. Verified          | ID and live selfie match                                                                                  | Book, host, post plans, join, message, organize |
+| Trusted              | Tier 2 plus 3 good completed stays or events, and no upheld report in 6 months; or granted by a moderator | Hosts may limit their listing to Trusted guests |
+
+Unclear match: pending, a person reviews within 24 hours. Rejected: reason if safe to share, one appeal to a different moderator.
+
+### 6.4 Reviews, reports and Trip Share
+
+- Reviews are hidden until both sides submit, or 14 days pass. Editable or deletable for 48 hours, then locked. The reviewed woman may reply once or report; never delete.
+- Reports get a reference code. Safety reports and a suspected man are **urgent**: 4-hour target and a temporary hold. Reporters stay anonymous to the reported side.
+- Trip Share: up to 3 contacts, who need no account. They get a view-only link with city, dates and the host's first name. The link closes the day after the stay.
+
+### 6.5 Messaging safety
+
+A safety scan flags risky words (payment before acceptance, off-platform contact, threats). Flagged threads can be read by moderators. A confirmed stay cannot be blocked away until it is cancelled. Any request to pay before acceptance is reportable as possible fraud.
+
+---
+
+## 7. Security, privacy and law
+
+- **Data location:** database, storage and functions in the EU (Frankfurt). Check Türkiye's KVKK rules on sending data abroad (decision D-10).
+- **Least data:** no ID images kept; profile photos visible only to verified women; exact addresses only after acceptance.
+- **Sign-in:** one-time codes, rate limits (5 tries then 15 minutes), session expiry, sign-out everywhere.
+- **Access checks** in every service, with tests for "she may not see this".
+- **Your rights:** data export and account deletion in-app, as the design specifies.
+- **Legal before launch** (from the design's question 19): home hosting and paid stays in Türkiye may need permits and guest ID reporting. A lawyer must check this before launch. Also needed: terms of use, privacy notice, community guidelines, cookie notice.
+- **Security review** of the whole app before beta (Phase 9).
+
+---
+
+## 8. Phases and stages
+
+Each phase ends with something you can open and try. Estimates assume one developer working with Claude, full time; they are rough and we will update them as we go.
+
+---
+
+### Phase 0. Foundations and key screens
+
+|                 |                                                                              |
+| --------------- | ---------------------------------------------------------------------------- |
+| **Goal**        | Turn the design into a working web app shell with the most important screens |
+| **Plan status** | Confirmed                                                                    |
+| **Progress**    | `Done`                                                                       |
+| **Estimate**    | Done                                                                         |
+
+- [x] Read the design canvas: flows, sitemap, page list, proposals, questions
+- [x] Choose the web stack (Next.js + TypeScript), set up the project, Prettier, ESLint
+- [x] Port the design system: colours, fonts, spacing, components
+- [x] Landing page
+- [x] Search results with quick filters, all filters, map, loading, empty and error states
+- [x] Listing details in English
+- [x] Listing details in Arabic, right to left
+- [x] Booking request with validation, sending, sent and failed states
+- [x] Responsive layouts for desktop, tablet and phone
+- [x] Placeholder pages so every link works
+- [x] Committed: `a83827d` on `web-key-screens`
+
+**Exit check:** you ran the app and confirmed it looks right. ✔
+
+---
+
+### Phase 1. Every MVP screen, on mock data
+
+|                 |                                                                                                                                                       |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Goal**        | All screens from the design's clickable prototype exist and work on mock data, so you can click through the whole product before we build any backend |
+| **Plan status** | Proposed                                                                                                                                              |
+| **Progress**    | `Not started`                                                                                                                                         |
+| **Estimate**    | 3 to 4 weeks                                                                                                                                          |
+
+**Stage 1.1, foundations for the remaining screens**
+
+- [ ] Move all copy into `next-intl` message files (English now, Arabic structure ready) (D-2)
+- [ ] Add the prototype-screen styles from the design (`.d2`, `.msg`, `.slipcard`, ...)
+- [ ] Mock data layer shaped like the future API (`src/server/services` with mock implementations)
+- [ ] Shared pieces: tabs, stepper, toast, status pills, empty state, bottom sheet on phones
+- [ ] Set up Vitest and Playwright; first tests on search filters and booking request rules
+- [ ] GitHub Actions: typecheck, lint, test, build on every pull request
+
+**Stage 1.2, account**
+
+- [ ] Sign up: email or phone, password, display name, roles
+- [ ] One-time code: wrong, expired, 5-tries lock
+- [ ] Community guidelines agreement
+- [ ] ID and selfie check screens: start, pending, verified, rejected, appeal
+- [ ] Sign in, forgot password
+- [ ] Profile and edit; verification and tiers page
+
+**Stage 1.3, stays for travelers**
+
+- [ ] My stays: requested, confirmed, completed, declined, expired, cancelled
+- [ ] Stay details with the exact address after confirmation
+- [ ] Cancel a stay
+- [ ] Instant book path
+- [ ] "Not verified yet" gate returns her to the listing after verifying
+
+**Stage 1.4, hosting**
+
+- [ ] Create or edit a listing: steps, draft, 5-photo rule, review status
+- [ ] Today dashboard: arrivals, requests, messages needing a reply
+- [ ] Request screen: guest profile, tier, reviews, accept, decline with reason, ask
+- [ ] Calendar with rooms
+- [ ] Hosting reviews and response rate
+
+**Stage 1.5, messages**
+
+- [ ] Inbox and thread, payment banner, quick replies
+- [ ] Report a message, block a person
+
+**Stage 1.6, travel plans and events**
+
+- [ ] Plans feed, details, post a plan, join, approve members
+- [ ] Events list, details, RSVP, waitlist
+- [ ] Create event, attendee list, check-in, finish
+
+**Stage 1.7, safety and account settings**
+
+- [ ] Write a review, read reviews, reply once
+- [ ] Report anything, report status, appeal
+- [ ] Trusted contacts, Trip Share, "I have arrived"
+- [ ] How trust works, community guidelines, help pages
+- [ ] Privacy: export data, delete account
+
+**Stage 1.8, moderation screens (not in the design yet)**
+
+- [ ] Get designs for a minimal moderator console (D-12)
+- [ ] Queues: verifications needing review, listings in review, reports (urgent first), first events
+
+**Exit check:** you can click through every flow on the design's flow boards, including the failure paths, on a phone and on a desktop.
+
+---
+
+### Phase 2. Backend foundations: database, sign-in, environments
+
+|                 |                                                                             |
+| --------------- | --------------------------------------------------------------------------- |
+| **Goal**        | A real database and real accounts behind the screens                        |
+| **Plan status** | Proposed                                                                    |
+| **Progress**    | `Not started`                                                               |
+| **Estimate**    | 2 to 3 weeks                                                                |
+| **Needs**       | D-1, D-3, D-4, D-5, D-9 answered; accounts for Neon, Vercel, Twilio, Resend |
+
+**Stage 2.1, environments**
+
+- [ ] Three environments: local, preview (one per pull request), production
+- [ ] Secrets in Vercel environment variables, never in the repo
+- [ ] Sentry wired in
+
+**Stage 2.2, database**
+
+- [ ] PostgreSQL with PostGIS on Neon (EU)
+- [ ] Drizzle schema for users, profiles, roles, verifications, listings, rooms, prices, photos, availability, booking requests, stays
+- [ ] Migrations run automatically on deploy
+- [ ] Seed script with the design's sample stays (Maryam, Zeynep, Hatice, Sena) and test members
+- [ ] Database backups and point-in-time restore switched on
+
+**Stage 2.3, sign-in**
+
+- [ ] Better Auth with email and phone one-time codes (Twilio Verify, Resend)
+- [ ] Sessions, sign-out, recovery, rate limits
+- [ ] Role and tier checks as shared helpers, with tests
+- [ ] Replace the mock "current member" with the real session
+
+**Exit check:** you can sign up with a real phone or email, sign in and out, and see your own profile, on the preview link.
+
+---
+
+### Phase 3. Identity verification and trust tiers
+
+|                 |                                                            |
+| --------------- | ---------------------------------------------------------- |
+| **Goal**        | Only checked women can book, host, post or message         |
+| **Plan status** | Proposed                                                   |
+| **Progress**    | `Not started`                                              |
+| **Estimate**    | 2 weeks, plus vendor onboarding time                       |
+| **Needs**       | D-6 (vendor chosen and contract signed); D-13 (tier rules) |
+
+- [ ] Vendor integration: start a check, receive the result by webhook, store only the decision
+- [ ] Unclear matches go to the moderator queue; decision within 24 hours
+- [ ] Rejection with reason and one appeal to another moderator
+- [ ] ID expiry handling (D-13)
+- [ ] Tier calculation job for Trusted
+- [ ] Email and SMS when a decision is made
+- [ ] Gates on every protected action, with tests
+
+**Exit check:** a test member completes a real ID and selfie check in the vendor's test mode and reaches Verified.
+
+---
+
+### Phase 4. Stays, end to end
+
+|                 |                                                                           |
+| --------------- | ------------------------------------------------------------------------- |
+| **Goal**        | Hosts list homes; travelers find, request and stay                        |
+| **Plan status** | Proposed                                                                  |
+| **Progress**    | `Not started`                                                             |
+| **Estimate**    | 4 to 5 weeks                                                              |
+| **Needs**       | D-7 (storage), D-8 (maps), D-14 (cancellation days), D-16 (request clock) |
+
+**Stage 4.1, listings**
+
+- [ ] Create, edit and submit listings; drafts saved
+- [ ] Photo upload to storage, resizing, at least 5
+- [ ] Moderator review of listings; changes needed; appeal
+- [ ] Exact address stored privately; public area circle offset from it
+- [ ] Rooms, prices (free or per night, week, month), calendar
+
+**Stage 4.2, search**
+
+- [ ] Search by city and dates, with every filter from the design
+- [ ] Map of approximate areas (PostGIS)
+- [ ] Visitors without an account see the limited listing (D-15)
+
+**Stage 4.3, booking**
+
+- [ ] Booking request with the 24-hour clock (scheduled job)
+- [ ] Accept, decline with reason, ask a question (clock restarts once)
+- [ ] Instant book, with "Trusted guests only" option (D-17)
+- [ ] Accepting closes overlapping requests; no double booking
+- [ ] Withdraw, cancel by guest, cancel by host, with the policy rules
+- [ ] Reminders 24 hours before check-in; "I have arrived"
+- [ ] Email and SMS for every step in the flow board
+
+**Stage 4.4, hosting dashboard**
+
+- [ ] Today: arrivals, requests, replies needed
+- [ ] Response rate and response time
+- [ ] Guesthouse: a calendar per room
+
+**Exit check:** two test members, one host and one guest, complete a full stay on the preview link: list, review, search, request, accept, arrive, check out.
+
+---
+
+### Phase 5. Messaging
+
+|                 |                                                       |
+| --------------- | ----------------------------------------------------- |
+| **Goal**        | Safe in-app conversations for stays, plans and events |
+| **Plan status** | Proposed                                              |
+| **Progress**    | `Not started`                                         |
+| **Estimate**    | 2 weeks                                               |
+| **Needs**       | D-8 (realtime service)                                |
+
+- [ ] Threads open from a request, an accepted plan or an event RSVP
+- [ ] Realtime delivery, read state, unread count on the tab
+- [ ] Failed and offline messages kept and retried
+- [ ] Email or SMS when she is away
+- [ ] Safety scan with a word list; flagged threads to moderators
+- [ ] Payment banner and "terms agreed" for paid stays
+- [ ] Report a message, block a person (with the confirmed-stay rule)
+
+**Exit check:** two test members chat in real time on two phones; a flagged phrase reaches the moderator queue.
+
+---
+
+### Phase 6. Travel plans and events
+
+|                 |                                                |
+| --------------- | ---------------------------------------------- |
+| **Goal**        | The second and third pillars                   |
+| **Plan status** | Proposed                                       |
+| **Progress**    | `Not started`                                  |
+| **Estimate**    | 3 to 4 weeks (2 if Events move to Later)       |
+| **Needs**       | D-11 (Events in MVP?), D-18 (who may organize) |
+
+**Stage 6.1, travel plans**
+
+- [ ] Post a plan: route, dates, purpose, transport, companions, meetups, visibility
+- [ ] Block addresses and phone numbers in plan text
+- [ ] Feed by origin, destination and dates
+- [ ] Join requests; accept, decline, ask; 7-day expiry
+- [ ] Group thread, leave, remove, cancel, archive after end date
+
+**Stage 6.2, events**
+
+- [ ] Create event; women-only venue confirmation; first 2 events reviewed
+- [ ] Browse by city and date; RSVP or approval; venue address after RSVP
+- [ ] Capacity and waitlist; cancel frees a place
+- [ ] Reminder the day before; changes and cancellations notify everyone
+- [ ] Attendee list, check-in by name, no-shows (3 limits new RSVPs)
+
+**Exit check:** a test plan gets a companion, and a test event runs from creation to check-in.
+
+---
+
+### Phase 7. Safety layer and moderation
+
+|                 |                                                            |
+| --------------- | ---------------------------------------------------------- |
+| **Goal**        | Reviews, reports, Trip Share and the tools moderators need |
+| **Plan status** | Proposed                                                   |
+| **Progress**    | `Not started`                                              |
+| **Estimate**    | 3 weeks                                                    |
+| **Needs**       | D-12 (moderator console design), D-19 (urgent report rota) |
+
+- [ ] Two-way reviews: hidden until both submit or 14 days; 48-hour edit; reply once
+- [ ] Reports on any item, with categories, screenshots and a reference code
+- [ ] Urgent queue with the 4-hour target, temporary holds and alerts to the on-call moderator
+- [ ] Outcomes told to the reporter; the reported side told what, never who
+- [ ] Appeals; permanent bans for confirmed men, fraud or safety incidents
+- [ ] Trusted contacts, Trip Share links, missed check-in alerts
+- [ ] Moderator console: queues, history, actions log
+
+**Exit check:** an urgent test report reaches the on-call moderator within minutes, and the whole cycle from report to outcome works.
+
+---
+
+### Phase 8. Account, privacy and content pages
+
+|                 |                                                                              |
+| --------------- | ---------------------------------------------------------------------------- |
+| **Goal**        | Everything a woman needs to control her account, and the pages the law needs |
+| **Plan status** | Proposed                                                                     |
+| **Progress**    | `Not started`                                                                |
+| **Estimate**    | 1 to 2 weeks                                                                 |
+
+- [ ] Profile edit, languages, photo visible to verified women only
+- [ ] Data export (file emailed or downloaded)
+- [ ] Account deletion with the upcoming-stay rule and code confirmation
+- [ ] Terms of use, privacy notice, community guidelines, cookie notice (texts from a lawyer)
+- [ ] How trust works, help centre, contact
+
+**Exit check:** a test member exports her data and deletes her account; safety records stay anonymised.
+
+---
+
+### Phase 9. Hardening
+
+|                 |                                                 |
+| --------------- | ----------------------------------------------- |
+| **Goal**        | Safe, fast, accessible and ready for real women |
+| **Plan status** | Proposed                                        |
+| **Progress**    | `Not started`                                   |
+| **Estimate**    | 2 to 3 weeks                                    |
+
+- [ ] Security review: access checks, rate limits, uploads, webhooks, secrets
+- [ ] Accessibility check against WCAG 2.2 AA (contrast, keyboard, screen readers, 44px targets)
+- [ ] Performance: Core Web Vitals on a mid-range phone on 4G
+- [ ] End-to-end tests for every flow board's main path and key failure paths
+- [ ] Load test of search and messaging
+- [ ] Backups restored once as a drill
+- [ ] Monitoring and alerts: errors, failed jobs, SMS failures, urgent queue age
+- [ ] Public REST API `/api/v1` documented with OpenAPI (only if the native app is planned soon)
+
+**Exit check:** no open high-severity issues; all checks green.
+
+---
+
+### Phase 10. Closed beta in Istanbul
+
+|                 |                                                               |
+| --------------- | ------------------------------------------------------------- |
+| **Goal**        | Real women use Maskan in one city before it opens to everyone |
+| **Plan status** | Proposed                                                      |
+| **Progress**    | `Not started`                                                 |
+| **Estimate**    | 4 to 6 weeks                                                  |
+
+- [ ] Invite-only sign-up
+- [ ] Recruit 10 to 20 hosts and 30 to 50 travelers, matching the six personas (Layla, Fatima, Aisha, Zeynep, Sena, Hatice)
+- [ ] Usability sessions with the personas the design flagged at risk: Aisha (little English) and Layla (basic English)
+- [ ] Moderator rota tested for real, including nights (D-19)
+- [ ] Weekly fixes; feedback log in `docs/`
+- [ ] Decide what moves from Later to launch (for example Arabic everywhere, D-20)
+
+**Exit check:** at least 10 completed stays with reviews, no unresolved safety incident, and you are happy to open it.
+
+---
+
+### Phase 11. Launch
+
+|                 |                            |
+| --------------- | -------------------------- |
+| **Goal**        | Maskan opens to the public |
+| **Plan status** | Proposed                   |
+| **Progress**    | `Not started`              |
+| **Estimate**    | 1 to 2 weeks               |
+
+- [ ] Lawyer sign-off on hosting rules, guest ID reporting, terms and privacy in Türkiye (D-10)
+- [ ] Production domain, email sending domain, SMS sender name
+- [ ] Remove invite-only; turn on public sign-up
+- [ ] Support and moderation rota live, with the 4-hour urgent promise
+- [ ] Launch-day monitoring and a rollback plan
+- [ ] Announce
+
+**Exit check:** Maskan is live, and the first week has no critical incident.
+
+---
+
+### After launch (Later)
+
+Arabic interface for every page · friends on one booking · several cities in one trip · saved searches and favourites · calendar sync with other sites · bulk room tools · translation inside threads · plan co-hosts · paid event tickets and waitlist automation · home video check for Trusted · native mobile app (React Native, reusing `/api/v1`).
+
+---
+
+## 9. How we work on each phase
+
+1. You confirm the phase here (`Plan status: Confirmed`) and answer the decisions it needs.
+2. I work on a branch per stage, for example `phase-1/account`.
+3. Each stage ends with a pull request, typecheck, lint, tests and build green, and a preview link to try.
+4. You try it and confirm, or ask for changes.
+5. I merge, tick the checklist here with the commit, and update the tracker.
+
+---
+
+## 10. Milestone tracker
+
+Edit the target dates when we agree them.
+
+| Phase | Name                            | Plan status | Progress      | Target end | Done on     | Notes                             |
+| ----- | ------------------------------- | ----------- | ------------- | ---------- | ----------- | --------------------------------- |
+| 0     | Foundations and key screens     | Confirmed   | `Done`        |            | 15 Dec 2026 | Commit `a83827d`                  |
+| 1     | Every MVP screen, mock data     | Proposed    | `Not started` |            |             |                                   |
+| 2     | Database, sign-in, environments | Proposed    | `Not started` |            |             |                                   |
+| 3     | Identity verification and tiers | Proposed    | `Not started` |            |             | Vendor onboarding can start early |
+| 4     | Stays end to end                | Proposed    | `Not started` |            |             |                                   |
+| 5     | Messaging                       | Proposed    | `Not started` |            |             |                                   |
+| 6     | Travel plans and events         | Proposed    | `Not started` |            |             |                                   |
+| 7     | Safety layer and moderation     | Proposed    | `Not started` |            |             |                                   |
+| 8     | Account, privacy, content pages | Proposed    | `Not started` |            |             |                                   |
+| 9     | Hardening                       | Proposed    | `Not started` |            |             |                                   |
+| 10    | Closed beta, Istanbul           | Proposed    | `Not started` |            |             |                                   |
+| 11    | Launch                          | Proposed    | `Not started` |            |             |                                   |
+
+**Rough total:** about 6 to 8 months from now to public launch, most of it before the beta. Phases 5 to 8 can partly overlap once Phase 4 is in place.
+
+---
+
+## 11. Decisions needed from you
+
+### 11.1 Technical decisions
+
+| #    | Decision                                      | My proposal                                             | Needed by                        | Your answer |
+| ---- | --------------------------------------------- | ------------------------------------------------------- | -------------------------------- | ----------- |
+| D-1  | Backend inside Next.js, or a separate server? | Inside Next.js (modular monolith)                       | Phase 2                          |             |
+| D-2  | Translations library                          | `next-intl`                                             | Phase 1                          |             |
+| D-3  | Database host                                 | Neon PostgreSQL, EU (Frankfurt)                         | Phase 2                          |             |
+| D-4  | Database toolkit                              | Drizzle                                                 | Phase 2                          |             |
+| D-5  | Sign-in                                       | Better Auth with phone and email codes                  | Phase 2                          |             |
+| D-6  | ID and selfie vendor                          | Compare Veriff and Sumsub on price and Türkiye coverage | Phase 3 (start talks in Phase 1) |             |
+| D-7  | Photo storage                                 | Cloudflare R2                                           | Phase 4                          |             |
+| D-8  | Maps and realtime                             | MapLibre + MapTiler; Ably                               | Phases 4 and 5                   |             |
+| D-9  | Hosting                                       | Vercel, Frankfurt functions                             | Phase 2                          |             |
+| D-10 | Where data may live under KVKK                | EU region, with a lawyer's check                        | Phase 2                          |             |
+| D-12 | Moderator console design                      | Ask the designer for a minimal console                  | Phase 1                          |             |
+
+### 11.2 Product questions from the design
+
+These are the design's open questions and proposals. Each one changes something we build.
+
+| #    | Question                                                                      | Design's proposal                                                                      | Affects         | Your answer |
+| ---- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | --------------- | ----------- |
+| D-11 | Keep Events in MVP?                                                           | Yes, as one of three pillars; cut to Later to ship sooner                              | Phase 6         |             |
+| D-13 | Are the tier bars right? Does an expired ID drop her to Tier 1? (Q1)          | Tiers as in section 6.3                                                                | Phase 3         |             |
+| D-14 | Days for each cancellation policy (Q9)                                        | Flexible 1 day, moderate 5, strict 14                                                  | Phase 4         |             |
+| D-15 | May visitors without an account browse? A man could be a visitor. (Q10)       | Yes, limited: room photos, area, price, rules; no host face, reviewer names or address | Phase 4         |             |
+| D-16 | Does the 24-hour clock restart once when the host asks a question? (Q16)      | Yes, once                                                                              | Phase 4         |             |
+| D-17 | Limit instant book to Trusted guests when the host wants? (Q17)               | Yes                                                                                    | Phase 4         |             |
+| D-18 | Who may organize events; paid events at launch? (Q3)                          | Any verified woman, first 2 reviewed; free or paid directly to organizer               | Phase 6         |             |
+| D-19 | Who answers urgent reports within 4 hours at night, in which languages? (Q18) | Needs a rota                                                                           | Phase 7         |             |
+| D-20 | Launch languages: can Arabic, then Turkish, move up? (Q14)                    | English first; Arabic designed                                                         | Phases 1 and 10 |             |
+| D-21 | Is a guest's photo required, as for hosts? (Q2)                               | Optional for guests                                                                    | Phase 2         |             |
+| D-22 | May a trusted contact be a man, for example her father? (Q4)                  | Yes, he sees only the share link                                                       | Phase 7         |             |
+| D-23 | Can a mother verify for a daughter under 18? Are minors allowed? (Q5)         | Undecided                                                                              | Phase 3         |             |
+| D-24 | Is a grouped request page enough for several cities at launch? (Q6)           | Several cities is Later                                                                | Later           |             |
+| D-25 | Friends or follow feature later? (Q7)                                         | "Only people with my link" for now                                                     | Later           |             |
+| D-26 | Review deletion rules (Q8)                                                    | Edit or delete for 48 hours, then locked                                               | Phase 7         |             |
+| D-27 | Who may be in a "fully women-only" home; what age for a son? (Q11)            | Needs a rule                                                                           | Phase 4         |             |
+| D-28 | "Women-only when scheduled" means men stay away for the whole stay? (Q12)     | Yes, shown in those words                                                              | Phase 4         |             |
+| D-29 | Can a helper prepare a request that the traveler confirms? (Q13)              | Undecided                                                                              | Later           |             |
+| D-30 | Show price on listing cards? The design system says no. (Q15)                 | Show it, change the design system                                                      | Done in Phase 0 |             |
+| D-31 | Legal checks for home hosting and paid stays in Türkiye (Q19)                 | Ask a lawyer before launch                                                             | Phase 11        |             |
+
+---
+
+## 12. Risks
+
+| Risk                                      | Effect                        | What we do                                                                  |
+| ----------------------------------------- | ----------------------------- | --------------------------------------------------------------------------- |
+| ID vendor onboarding is slow              | Phase 3 slips                 | Start talks during Phase 1                                                  |
+| Legal rules for home hosting in Türkiye   | Could block paid stays        | Lawyer review before beta, not after                                        |
+| A man gets through verification           | Trust is broken               | Vendor liveness plus gender on ID, urgent reports, permanent bans           |
+| Night-time urgent reports                 | 4-hour promise missed         | Rota and alerts tested in beta                                              |
+| English-only launch                       | Aisha and Layla struggle      | Arabic is designed; decide in beta (D-20)                                   |
+| Payment disputes off-platform             | Bad experience with no remedy | Clear banners, "do not pay before acceptance", reviews record cancellations |
+| Double bookings with other sites (Hatice) | Lost trust for guesthouses    | Manual calendar blocking at launch; sync is Later                           |
+
+---
+
+## 13. Change log
+
+| Date        | Change                  | By     |
+| ----------- | ----------------------- | ------ |
+| 15 Dec 2026 | First draft of the plan | Claude |
