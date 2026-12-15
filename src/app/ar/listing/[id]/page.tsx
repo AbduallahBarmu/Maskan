@@ -1,18 +1,21 @@
 import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 import { ListingPage } from '@/features/listing/ListingPage';
 import { ListingPageSkeleton } from '@/features/listing/ListingPageSkeleton';
-import { getListing, listingCopy, listingIds } from '@/lib/listings';
+import { listingTitle } from '@/lib/listings';
+import { getListing, getListingIds } from '@/server/services/listings';
 
-export function generateStaticParams() {
-  return listingIds().map((id) => ({ id }));
+export async function generateStaticParams() {
+  return (await getListingIds()).map((id) => ({ id }));
 }
 
 export async function generateMetadata({
   params,
 }: PageProps<'/ar/listing/[id]'>): Promise<Metadata> {
   const listing = await getListing((await params).id);
-  return { title: listing ? listingCopy(listing, 'ar').title : 'إقامة' };
+  const t = await getTranslations({ locale: 'ar', namespace: 'metadata' });
+  return { title: listing ? listingTitle(listing, 'ar') : t('stay') };
 }
 
 /** The listing page in Arabic, right to left. */

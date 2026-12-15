@@ -17,16 +17,17 @@ export const emptyFilters: SearchFilters = {
   language: '',
 };
 
-export const quickFilterLabels: Array<{ id: QuickFilter; label: string }> = [
-  { id: 'womenOnly', label: 'Fully women-only' },
-  { id: 'free', label: 'Free' },
-  { id: 'paid', label: 'Paid' },
-  { id: 'masjid', label: 'Masjid within 10 min' },
-  { id: 'prayer', label: 'Prayer space' },
-  { id: 'halal', label: 'Halal kitchen' },
-  { id: 'arabic', label: 'Speaks Arabic' },
-  { id: 'noPets', label: 'No pets' },
-  { id: 'instant', label: 'Instant book' },
+/** Chips above the results, in order. Labels live in messages under `search.quick`. */
+export const quickFilters: readonly QuickFilter[] = [
+  'womenOnly',
+  'free',
+  'paid',
+  'masjid',
+  'prayer',
+  'halal',
+  'arabic',
+  'noPets',
+  'instant',
 ];
 
 export function applyFilters(listings: Listing[], filters: SearchFilters): Listing[] {

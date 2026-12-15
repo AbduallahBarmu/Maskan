@@ -2,22 +2,17 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Icon } from '@/components/Icon';
-import { Pattern } from '@/components/Pattern';
+import { EmptyState } from '@/components/EmptyState';
 import { ResultCard, ResultCardSkeleton } from '@/features/listings/ResultCard';
 import { SearchMap } from '@/features/listings/SearchMap';
 import { formatDayMonth } from '@/lib/listings';
 import { routes } from '@/lib/routes';
 import type { Listing } from '@/types/listing';
 import { FiltersPanel } from './FiltersPanel';
-import {
-  applyFilters,
-  emptyFilters,
-  quickFilterLabels,
-  toggle,
-  type SearchFilters,
-} from './filters';
+import { applyFilters, emptyFilters, quickFilters, toggle, type SearchFilters } from './filters';
 
 const DEFAULT_CITY = 'Istanbul';
 const DEFAULT_IN = '2027-01-12';
@@ -32,6 +27,8 @@ export function SearchResults({ listings }: { listings: Listing[] }) {
   const [filters, setFilters] = useState<SearchFilters>(emptyFilters);
   const [showFilters, setShowFilters] = useState(false);
   const [notifyRequested, setNotifyRequested] = useState(false);
+  const t = useTranslations('search');
+  const tc = useTranslations('common');
 
   const inCity = listings.filter((listing) => listing.city.toLowerCase() === city.toLowerCase());
   const results = applyFilters(inCity, filters);
@@ -55,29 +52,27 @@ export function SearchResults({ listings }: { listings: Listing[] }) {
       <div className="col" style={{ gap: 20 }}>
         <div className="between">
           <div className="col-s">
-            <span className="eyebrow">
-              {results.length} {results.length === 1 ? 'stay' : 'stays'}
-            </span>
-            <h1 className="h2">Stays in {city}</h1>
+            <span className="eyebrow">{tc('stayCount', { count: results.length })}</span>
+            <h1 className="h2">{t('title', { city })}</h1>
           </div>
           <div className="sumbar">
             <div className="part">
-              <small>Where</small>
+              <small>{t('where')}</small>
               <span className="b">{city}</span>
             </div>
             <div className="part">
-              <small>Dates</small>
+              <small>{t('dates')}</small>
               <span className="b">
-                {formatDayMonth(checkIn)} to {formatDayMonth(checkOut)}
+                {tc('dateRange', { from: formatDayMonth(checkIn), to: formatDayMonth(checkOut) })}
               </span>
             </div>
             <div className="part">
-              <small>Guests</small>
+              <small>{t('guests')}</small>
               <span className="b">1</span>
             </div>
             <Link className="btn btn-teal btn-sm" href={routes.home}>
               <Icon name="search" />
-              Change
+              {t('change')}
             </Link>
           </div>
         </div>
@@ -89,20 +84,20 @@ export function SearchResults({ listings }: { listings: Listing[] }) {
             onClick={() => setShowFilters(true)}
           >
             <Icon name="filter" />
-            All filters
+            {t('allFilters')}
           </button>
-          <div className="filters" role="group" aria-label="Quick filters">
-            {quickFilterLabels.map((chip) => {
-              const on = filters.quick.has(chip.id);
+          <div className="filters" role="group" aria-label={t('quickFilters')}>
+            {quickFilters.map((id) => {
+              const on = filters.quick.has(id);
               return (
                 <button
-                  key={chip.id}
+                  key={id}
                   type="button"
                   className={on ? 'chip on' : 'chip'}
                   aria-pressed={on}
-                  onClick={() => setFilters({ ...filters, quick: toggle(filters.quick, chip.id) })}
+                  onClick={() => setFilters({ ...filters, quick: toggle(filters.quick, id) })}
                 >
-                  {chip.label}
+                  {t(`quick.${id}`)}
                 </button>
               );
             })}
@@ -120,24 +115,17 @@ export function SearchResults({ listings }: { listings: Listing[] }) {
           <SearchMap listings={results} activeId={results[0]?.id} />
         </div>
       ) : (
-        <div className="panel ivory center narrow">
-          <Pattern fade />
-          <div className="col center" style={{ gap: 14 }}>
-            <span style={{ color: 'var(--gold)' }}>
-              <Icon name="moon" size={44} />
-            </span>
-            <h2 className="h3">No stays match these dates yet</h2>
-            <p className="meta">
-              Try nearby dates, a wider area or fewer filters. We can tell you when a new stay
-              matches.
-            </p>
-            <div className="row" style={{ justifyContent: 'center' }}>
+        <EmptyState
+          title={t('empty.title')}
+          body={t('empty.body')}
+          actions={
+            <>
               <button
                 type="button"
                 className="btn btn-teal"
                 onClick={() => setFilters(emptyFilters)}
               >
-                Clear filters
+                {t('empty.clear')}
               </button>
               <button
                 type="button"
@@ -145,17 +133,15 @@ export function SearchResults({ listings }: { listings: Listing[] }) {
                 onClick={() => setNotifyRequested(true)}
                 disabled={notifyRequested}
               >
-                {notifyRequested ? 'We will tell you' : 'Tell me when one is added'}
+                {notifyRequested ? t('empty.notifyDone') : t('empty.notify')}
               </button>
               <Link className="btn btn-ghost" href={routes.plans}>
-                Post a travel plan
+                {t('empty.postPlan')}
               </Link>
-            </div>
-            <p className="small" role="status">
-              {notifyRequested ? `We will email you when a stay in ${city} matches.` : ''}
-            </p>
-          </div>
-        </div>
+            </>
+          }
+          status={notifyRequested ? t('empty.notifyStatus', { city }) : ''}
+        />
       )}
     </div>
   );
@@ -163,14 +149,15 @@ export function SearchResults({ listings }: { listings: Listing[] }) {
 
 /** Shown while results load. Mirrors the real cards; the page chrome stays real. */
 export function SearchResultsSkeleton() {
+  const t = useTranslations('search.loading');
   return (
     <div className="col-l">
       <div className="col-s">
-        <span className="eyebrow">Stays</span>
-        <h1 className="h2">Finding stays</h1>
+        <span className="eyebrow">{t('eyebrow')}</span>
+        <h1 className="h2">{t('title')}</h1>
       </div>
       <p role="status" className="meta">
-        Looking for stays…
+        {t('status')}
       </p>
       <div className="col">
         {[0, 1, 2].map((i) => (

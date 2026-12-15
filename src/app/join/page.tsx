@@ -1,8 +1,12 @@
 import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 import { ComingSoon } from '@/components/ComingSoon';
 
-export const metadata: Metadata = { title: 'Join Maskan' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('metadata');
+  return { title: t('join') };
+}
 
 export default function JoinPage() {
-  return <ComingSoon title="Join Maskan" body="Sign up and verification are coming soon." />;
+  return <ComingSoon page="join" />;
 }

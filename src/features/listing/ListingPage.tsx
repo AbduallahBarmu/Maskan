@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
 import { Avatar } from '@/components/Avatar';
 import { FeatureList } from '@/components/FeatureList';
 import { HomeTypeTag } from '@/components/HomeTypeTag';
@@ -10,10 +11,10 @@ import { SiteShell } from '@/components/SiteShell';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { AreaMap } from '@/features/listings/AreaMap';
 import { AvailabilityCalendar } from '@/features/listings/AvailabilityCalendar';
-import { arabicNames, listingCopyByLocale } from '@/i18n/listing';
-import { addMonths, formatDayMonth, getListing, listingCopy, priceParts } from '@/lib/listings';
+import { languageNames, type Locale } from '@/i18n/locales';
+import { addMonths, formatDayMonth, listingCopy, priceParts } from '@/lib/listings';
+import { getListing } from '@/server/services/listings';
 import { arabicListingHref, routes } from '@/lib/routes';
-import type { Locale } from '@/types/listing';
 import { BookingPanel } from './BookingPanel';
 
 export interface ListingPageProps {
@@ -26,16 +27,21 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
   const listing = await getListing((await params).id);
   if (!listing) notFound();
 
-  const t = listingCopyByLocale[locale];
-  const copy = listingCopy(listing, locale);
-  const price = priceParts(listing.price, locale);
+  const root = await getTranslations({ locale });
+  const t = await getTranslations({ locale, namespace: 'listing' });
+  const tc = await getTranslations({ locale, namespace: 'common' });
+  const copy = listingCopy(listing, locale, root);
+  const price = priceParts(listing.price, root);
   const host = listing.host;
-  const hostName =
-    locale === 'ar' ? (arabicNames[host.firstName] ?? host.firstName) : host.firstName;
+  const hostName = host.names?.[locale] ?? host.firstName;
   const languageLink =
     locale === 'ar'
-      ? { href: routes.listing(listing.id), label: 'English', lang: 'en' as const }
-      : { href: arabicListingHref(listing), label: 'العربية', lang: 'ar' as const };
+      ? { href: routes.listing(listing.id), label: languageNames.en, lang: 'en' as const }
+      : { href: arabicListingHref(listing), label: languageNames.ar, lang: 'ar' as const };
+  const ctaLabel = listing.instantBook ? tc('bookNow') : tc('requestToBook');
+  const weekdays = (['mo', 'tu', 'we', 'th', 'fr', 'sa', 'su'] as const).map((day) =>
+    t(`weekdays.${day}`),
+  );
   const checkIn = listing.availableFrom;
   const checkOut = addMonths(listing.availableFrom, 2);
   const [mainPhoto, ...sidePhotos] = copy.gallery;
@@ -52,13 +58,13 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
             <span className="price">
               {price.amount} <small>{price.unit}</small>
             </span>
-            <span className="small">{t.paidToHost}</span>
+            <span className="small">{t('paidToHost')}</span>
           </div>
           <Link
             className="btn btn-teal"
             href={`${routes.request(listing.id)}?${new URLSearchParams({ in: checkIn, out: checkOut })}`}
           >
-            {listing.instantBook ? t.bookNow : t.requestToBook}
+            {ctaLabel}
           </Link>
         </div>
       }
@@ -67,26 +73,26 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
         <div className="col" style={{ gap: 14 }}>
           <Link className="quiet link" href={routes.search}>
             <Icon name={locale === 'ar' ? 'arrowRight' : 'arrowLeft'} size={16} />
-            {t.backToResults}
+            {t('backToResults')}
           </Link>
           <div className="between" style={{ alignItems: 'flex-end' }}>
             <div className="col-s" style={{ gap: 8 }}>
               <span className="eyebrow">
-                {copy.area} · {t.approximateArea}
+                {copy.area} · {t('approximateArea')}
               </span>
               <h1 className="h2">{copy.title}</h1>
               <div className="row" style={{ gap: 8 }}>
-                <HomeTypeTag homeType={listing.homeType} labels={t.homeType} />
-                <span className="tag">{t.ratingSlot}</span>
+                <HomeTypeTag label={tc(`homeType.${listing.homeType}`)} />
+                <span className="tag">{tc('reviewsSlot')}</span>
               </div>
             </div>
             <div className="row" style={{ gap: 4 }}>
               <button type="button" className="btn btn-line btn-sm">
                 <Icon name="heart" />
-                {t.save}
+                {t('save')}
               </button>
               <button type="button" className="btn btn-ghost btn-sm">
-                {t.share}
+                {t('share')}
               </button>
             </div>
           </div>
@@ -110,7 +116,7 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
           {copy.gallery.length > 3 && (
             <span className="more">
               <button type="button" className="btn btn-line btn-sm">
-                {t.showAllPhotos(copy.gallery.length)}
+                {t('showAllPhotos', { count: copy.gallery.length })}
               </button>
             </span>
           )}
@@ -121,8 +127,8 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
             <div className="banner">
               <Icon name="shield" size={28} />
               <div className="col-s">
-                <h3>{t.homeType[listing.homeType]}</h3>
-                <p>{t.homeTypeBanner[listing.homeType]}</p>
+                <h3>{tc(`homeType.${listing.homeType}`)}</h3>
+                <p>{t(`homeTypeBanner.${listing.homeType}`)}</p>
               </div>
             </div>
 
@@ -130,109 +136,113 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
               <div className="row" style={{ gap: 18, alignItems: 'flex-start' }}>
                 <Avatar name={hostName} photo={host.photo} size="lg" verified />
                 <div className="col-s" style={{ flex: 1, minWidth: 200, gap: 4 }}>
-                  <span className="eyebrow gold">{t.yourHost}</span>
+                  <span className="eyebrow gold">{t('yourHost')}</span>
                   <h2 className="h3">{hostName}</h2>
                   <span className="meta">{copy.hostSummary}</span>
                 </div>
                 <VerifiedBadge
                   tier={host.tier}
-                  label={t.verified}
-                  detail={t.checked(
-                    formatDayMonth(host.checkedOn, locale, locale === 'ar' ? 'long' : 'short'),
-                  )}
+                  label={tc('verified')}
+                  detail={tc('checked', {
+                    date: formatDayMonth(
+                      host.checkedOn,
+                      locale,
+                      locale === 'ar' ? 'long' : 'short',
+                    ),
+                  })}
                 />
               </div>
               <div className="row" style={{ gap: 8 }}>
-                <span className="tag tag-teal">{t.tierVerified}</span>
-                <span className="tag">{t.responseRate}</span>
-                <span className="tag">{t.repliesIn}</span>
+                <span className="tag tag-teal">{t('tierVerified')}</span>
+                <span className="tag">{t('responseRate')}</span>
+                <span className="tag">{t('repliesIn')}</span>
               </div>
               {copy.hostBio && <p className="meta">{copy.hostBio}</p>}
               <div className="row" style={{ gap: 4 }}>
                 <Link className="btn btn-line btn-sm" href={routes.messages}>
                   <Icon name="chat" />
-                  {t.ask(hostName)}
+                  {t('ask', { name: hostName })}
                 </Link>
                 <Link className="link" href={routes.account}>
-                  {t.viewProfile}
+                  {t('viewProfile')}
                 </Link>
                 <Link className="quiet link" href={routes.report}>
-                  {t.reportHost}
+                  {t('reportHost')}
                 </Link>
               </div>
             </section>
 
             <section className="col">
-              <h2 className="h3">{t.theRoom}</h2>
+              <h2 className="h3">{t('theRoom')}</h2>
               {copy.roomDescription && <p className="meta">{copy.roomDescription}</p>}
               <FeatureList items={copy.room} />
             </section>
 
             {copy.nearby.length > 0 && (
               <section className="sec">
-                <h2 className="h3">{t.prayerFoodNearby}</h2>
+                <h2 className="h3">{t('prayerFoodNearby')}</h2>
                 <FeatureList items={copy.nearby} tone="gold" />
               </section>
             )}
 
             {copy.rules.length > 0 && (
               <section className="sec">
-                <h2 className="h3">{t.rules}</h2>
+                <h2 className="h3">{t('rules')}</h2>
                 <FeatureList items={copy.rules} />
               </section>
             )}
 
             <section className="sec">
               <h2 className="h3">
-                {t.freeFrom(formatDayMonth(listing.availableFrom, locale, 'long'))}
+                {t('freeFrom', { date: formatDayMonth(listing.availableFrom, locale, 'long') })}
               </h2>
               <AvailabilityCalendar
                 availableFrom={listing.availableFrom}
-                weekdays={t.weekdays}
-                label={t.calendarLabel}
+                weekdays={weekdays}
+                label={t('calendarLabel')}
               />
-              <span className="small">{t.calendarHint}</span>
+              <span className="small">{t('calendarHint')}</span>
             </section>
 
             <section className="sec">
               <div className="row">
-                <h2 className="h3">{t.cancellationTitle[listing.cancellation]}</h2>
-                <span className="tag tag-prop">{t.proposedDefinition}</span>
+                <h2 className="h3">{t(`cancellationTitle.${listing.cancellation}`)}</h2>
+                <span className="tag tag-prop">{t('proposedDefinition')}</span>
               </div>
-              <p className="meta">{t.cancellationBody[listing.cancellation]}</p>
+              <p className="meta">{t(`cancellationBody.${listing.cancellation}`)}</p>
             </section>
 
             <section className="sec">
               <div className="between">
-                <h2 className="h3">{t.reviews}</h2>
-                <span className="meta">{t.reviewsSummary}</span>
+                <h2 className="h3">{t('reviews')}</h2>
+                <span className="meta">{t('reviewsSummary')}</span>
               </div>
               <article className="card soft">
                 <div className="row">
                   <Avatar name="G" size="sm" />
-                  <span className="b">{t.guestSlot}</span>
-                  <span className="small">{t.stayedSlot}</span>
+                  <span className="b">{t('guestSlot')}</span>
+                  <span className="small">{t('stayedSlot')}</span>
                 </div>
-                <p className="meta">{t.reviewSlot}</p>
+                <p className="meta">{t('reviewSlot')}</p>
                 <Link className="quiet link" href={routes.report}>
-                  {t.reportReview}
+                  {t('reportReview')}
                 </Link>
               </article>
             </section>
 
             <section className="sec">
-              <h2 className="h3">{t.whereYouWillBe}</h2>
+              <h2 className="h3">{t('whereYouWillBe')}</h2>
               <AreaMap />
               <p className="meta">{copy.mapCaption}</p>
               <Note icon="lock" tone="teal">
-                {t.addressHidden(hostName)}
+                {t('addressHidden', { name: hostName })}
               </Note>
             </section>
 
             <div>
               <Link className="quiet link" href={routes.report}>
                 <Icon name="flag" size={16} />
-                {t.reportListing}
+                {tc('reportListing')}
               </Link>
             </div>
           </div>
@@ -240,14 +250,14 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
           <BookingPanel
             listing={listing}
             labels={{
-              checkIn: t.checkIn,
-              checkOut: t.checkOut,
-              guests: t.guests,
-              oneGuest: t.oneGuest,
-              cta: listing.instantBook ? t.bookNow : t.requestToBook,
-              hostHasDay: t.hostHasDay(hostName),
-              payDirect: t.payDirect,
-              cancellationNote: t.cancellationNote[listing.cancellation],
+              checkIn: tc('checkIn'),
+              checkOut: tc('checkOut'),
+              guests: tc('guests'),
+              oneGuest: t('oneGuest'),
+              cta: ctaLabel,
+              hostHasDay: t('hostHasDay', { name: hostName }),
+              payDirect: tc('payDirect'),
+              cancellationNote: t(`cancellationNote.${listing.cancellation}`),
             }}
             price={price}
             shortStayNote={copy.shortStayNote}

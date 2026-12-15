@@ -2,7 +2,7 @@
 
 |                   |                                                                                                                         |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| **Status**        | Draft for review: nothing past Phase 0 is confirmed yet                                                                 |
+| **Status**        | Phases 0 and 1 confirmed; later phases still proposed                                                                   |
 | **Last updated**  | 15 December 2026                                                                                                        |
 | **Current phase** | Phase 1, Frontend with mock data                                                                                        |
 | **Source design** | "Maskan web app" design canvas (flows, sitemap, page list, proposals, open questions, key screens, clickable prototype) |
@@ -344,18 +344,26 @@ Each phase ends with something you can open and try. Estimates assume one develo
 |                 |                                                                                                                                                       |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Goal**        | All screens from the design's clickable prototype exist and work on mock data, so you can click through the whole product before we build any backend |
-| **Plan status** | Proposed                                                                                                                                              |
-| **Progress**    | `Not started`                                                                                                                                         |
+| **Plan status** | Confirmed                                                                                                                                             |
+| **Progress**    | `In progress`                                                                                                                                         |
 | **Estimate**    | 3 to 4 weeks                                                                                                                                          |
 
-**Stage 1.1, foundations for the remaining screens**
+**Stage 1.1, foundations for the remaining screens** — built on branch `phase-1/foundations`, waiting for your review
 
-- [ ] Move all copy into `next-intl` message files (English now, Arabic structure ready) (D-2)
-- [ ] Add the prototype-screen styles from the design (`.d2`, `.msg`, `.slipcard`, ...)
-- [ ] Mock data layer shaped like the future API (`src/server/services` with mock implementations)
-- [ ] Shared pieces: tabs, stepper, toast, status pills, empty state, bottom sheet on phones
-- [ ] Set up Vitest and Playwright; first tests on search filters and booking request rules
-- [ ] GitHub Actions: typecheck, lint, test, build on every pull request
+- [x] Move all copy into `next-intl` message files (English now, Arabic structure ready) (D-2)
+- [x] Add the prototype-screen styles from the design (`.d2`, `.msg`, `.slipcard`, ...)
+- [x] Mock data layer shaped like the future API (`src/server/services` with mock implementations)
+- [x] Shared pieces: tabs, stepper, toast, status pills, empty state, bottom sheet on phones
+- [x] Set up Vitest and Playwright; first tests on search filters and booking request rules
+- [x] GitHub Actions: typecheck, lint, test, build on every pull request
+
+How the code is organised from now on:
+
+- **Text:** every word on screen lives in `messages/en.json` (and `messages/ar.json` where translated). Missing Arabic text falls back to English.
+- **Data:** pages read data only through `src/server/services/*`. Today these return sample data from `src/server/mock/`; in Phase 2 and later the same functions query the database.
+- **Actions:** buttons that change something call Server Actions in `src/server/actions/*`. They check every rule again on the server.
+- **Rules:** product rules that both the screen and the server need (for example booking request checks) live in `src/lib/*-rules.ts` and have unit tests.
+- **Checks:** `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e` and `npm run build` must pass. GitHub runs all of them on every pull request.
 
 **Stage 1.2, account**
 
@@ -689,7 +697,7 @@ Edit the target dates when we agree them.
 | Phase | Name                            | Plan status | Progress      | Target end | Done on     | Notes                             |
 | ----- | ------------------------------- | ----------- | ------------- | ---------- | ----------- | --------------------------------- |
 | 0     | Foundations and key screens     | Confirmed   | `Done`        |            | 15 Dec 2026 | Commit `a83827d`                  |
-| 1     | Every MVP screen, mock data     | Proposed    | `Not started` |            |             |                                   |
+| 1     | Every MVP screen, mock data     | Confirmed   | `In progress` |            |             |                                   |
 | 2     | Database, sign-in, environments | Proposed    | `Not started` |            |             |                                   |
 | 3     | Identity verification and tiers | Proposed    | `Not started` |            |             | Vendor onboarding can start early |
 | 4     | Stays end to end                | Proposed    | `Not started` |            |             |                                   |
@@ -709,19 +717,19 @@ Edit the target dates when we agree them.
 
 ### 11.1 Technical decisions
 
-| #    | Decision                                      | My proposal                                             | Needed by                        | Your answer |
-| ---- | --------------------------------------------- | ------------------------------------------------------- | -------------------------------- | ----------- |
-| D-1  | Backend inside Next.js, or a separate server? | Inside Next.js (modular monolith)                       | Phase 2                          |             |
-| D-2  | Translations library                          | `next-intl`                                             | Phase 1                          |             |
-| D-3  | Database host                                 | Neon PostgreSQL, EU (Frankfurt)                         | Phase 2                          |             |
-| D-4  | Database toolkit                              | Drizzle                                                 | Phase 2                          |             |
-| D-5  | Sign-in                                       | Better Auth with phone and email codes                  | Phase 2                          |             |
-| D-6  | ID and selfie vendor                          | Compare Veriff and Sumsub on price and Türkiye coverage | Phase 3 (start talks in Phase 1) |             |
-| D-7  | Photo storage                                 | Cloudflare R2                                           | Phase 4                          |             |
-| D-8  | Maps and realtime                             | MapLibre + MapTiler; Ably                               | Phases 4 and 5                   |             |
-| D-9  | Hosting                                       | Vercel, Frankfurt functions                             | Phase 2                          |             |
-| D-10 | Where data may live under KVKK                | EU region, with a lawyer's check                        | Phase 2                          |             |
-| D-12 | Moderator console design                      | Ask the designer for a minimal console                  | Phase 1                          |             |
+| #    | Decision                                      | My proposal                                             | Needed by                        | Your answer                         |
+| ---- | --------------------------------------------- | ------------------------------------------------------- | -------------------------------- | ----------------------------------- |
+| D-1  | Backend inside Next.js, or a separate server? | Inside Next.js (modular monolith)                       | Phase 2                          |                                     |
+| D-2  | Translations library                          | `next-intl`                                             | Phase 1                          | `next-intl` (confirmed 15 Dec 2026) |
+| D-3  | Database host                                 | Neon PostgreSQL, EU (Frankfurt)                         | Phase 2                          |                                     |
+| D-4  | Database toolkit                              | Drizzle                                                 | Phase 2                          |                                     |
+| D-5  | Sign-in                                       | Better Auth with phone and email codes                  | Phase 2                          |                                     |
+| D-6  | ID and selfie vendor                          | Compare Veriff and Sumsub on price and Türkiye coverage | Phase 3 (start talks in Phase 1) |                                     |
+| D-7  | Photo storage                                 | Cloudflare R2                                           | Phase 4                          |                                     |
+| D-8  | Maps and realtime                             | MapLibre + MapTiler; Ably                               | Phases 4 and 5                   |                                     |
+| D-9  | Hosting                                       | Vercel, Frankfurt functions                             | Phase 2                          |                                     |
+| D-10 | Where data may live under KVKK                | EU region, with a lawyer's check                        | Phase 2                          |                                     |
+| D-12 | Moderator console design                      | Ask the designer for a minimal console                  | Phase 1                          |                                     |
 
 ### 11.2 Product questions from the design
 
@@ -768,6 +776,7 @@ These are the design's open questions and proposals. Each one changes something 
 
 ## 13. Change log
 
-| Date        | Change                  | By     |
-| ----------- | ----------------------- | ------ |
-| 15 Dec 2026 | First draft of the plan | Claude |
+| Date        | Change                                                   | By     |
+| ----------- | -------------------------------------------------------- | ------ |
+| 15 Dec 2026 | First draft of the plan                                  | Claude |
+| 15 Dec 2026 | Phase 1 and D-2 (`next-intl`) confirmed; Stage 1.1 built | Claude |

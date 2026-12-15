@@ -1,19 +1,18 @@
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { Avatar } from '@/components/Avatar';
 import { HomeTypeTag } from '@/components/HomeTypeTag';
 import { Icon } from '@/components/Icon';
 import { Photo } from '@/components/Photo';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
-import { listingCopyByLocale } from '@/i18n/listing';
 import { formatDayMonth, priceParts } from '@/lib/listings';
 import { routes } from '@/lib/routes';
 import type { Listing } from '@/types/listing';
 
-const t = listingCopyByLocale.en;
-
 /** Wide search result: photo, home type, key facts, host and price. */
 export function ResultCard({ listing, eager = false }: { listing: Listing; eager?: boolean }) {
-  const price = priceParts(listing.price);
+  const t = useTranslations();
+  const price = priceParts(listing.price, t);
   const href = routes.listing(listing.id);
   const trusted = listing.host.tier === 'trusted';
   return (
@@ -26,8 +25,8 @@ export function ResultCard({ listing, eager = false }: { listing: Listing; eager
       />
       <div className="body">
         <div className="row" style={{ gap: 8 }}>
-          <HomeTypeTag homeType={listing.homeType} labels={t.homeType} />
-          {listing.instantBook && <span className="tag tag-gold">Instant book</span>}
+          <HomeTypeTag label={t(`common.homeType.${listing.homeType}`)} />
+          {listing.instantBook && <span className="tag tag-gold">{t('common.instantBook')}</span>}
         </div>
         <h3 className="h3" style={{ fontSize: 28 }}>
           <Link className="ttl" href={href}>
@@ -50,8 +49,12 @@ export function ResultCard({ listing, eager = false }: { listing: Listing; eager
           <span className="small">{listing.host.firstName}</span>
           <VerifiedBadge
             tier={listing.host.tier}
-            label={trusted ? 'Trusted host' : 'Verified host'}
-            detail={trusted ? '3+ stays' : `Checked ${formatDayMonth(listing.host.checkedOn)}`}
+            label={trusted ? t('common.trustedHost') : t('common.verifiedHost')}
+            detail={
+              trusted
+                ? t('common.trustedDetail')
+                : t('common.checked', { date: formatDayMonth(listing.host.checkedOn) })
+            }
           />
         </div>
         <div
@@ -63,14 +66,14 @@ export function ResultCard({ listing, eager = false }: { listing: Listing; eager
           </span>
           <span className="row" style={{ gap: 4 }}>
             <Link className="quiet link" href={routes.report}>
-              Report
+              {t('common.report')}
             </Link>
             <Link className="btn btn-teal btn-sm" href={href}>
-              {listing.instantBook ? 'Book now' : 'View and request'}
+              {listing.instantBook ? t('common.bookNow') : t('search.card.viewAndRequest')}
             </Link>
           </span>
         </div>
-        <span className="small">[rating] · [n] reviews · replies in [time]</span>
+        <span className="small">{t('search.card.meta')}</span>
       </div>
     </article>
   );

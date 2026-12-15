@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { QuickFilter } from '@/lib/listings';
 import type { Listing } from '@/types/listing';
@@ -12,14 +13,13 @@ export interface FiltersPanelProps {
   onClose: () => void;
 }
 
-const faithAndFood: Array<{ id: QuickFilter; label: string }> = [
-  { id: 'prayer', label: 'Prayer space in the home' },
-  { id: 'halal', label: 'Halal kitchen' },
-  { id: 'masjid', label: 'Masjid within 10 minutes on foot' },
-];
+const faithAndFood = ['prayer', 'halal', 'masjid'] as const satisfies readonly QuickFilter[];
 
 /** Every filter in one card. Edits a draft; nothing changes until she applies it. */
 export function FiltersPanel({ listings, initial, onApply, onClose }: FiltersPanelProps) {
+  const t = useTranslations('search.filters');
+  const ts = useTranslations('search');
+  const tc = useTranslations('common');
   const [draft, setDraft] = useState<SearchFilters>(initial);
   const areas = [...new Set(listings.map((listing) => listing.neighbourhood))];
   const languages = [...new Set(listings.flatMap((listing) => listing.hostLanguages))].sort();
@@ -32,22 +32,22 @@ export function FiltersPanel({ listings, initial, onApply, onClose }: FiltersPan
       <div className="card narrow lift" role="dialog" aria-labelledby="filters-title">
         <div className="between">
           <h2 className="h3" id="filters-title">
-            All filters
+            {ts('allFilters')}
           </h2>
           <button type="button" className="btn btn-ghost" onClick={onClose}>
-            Close
+            {tc('close')}
           </button>
         </div>
 
         <div className="col">
-          <span className="lbl">Who is in the home</span>
+          <span className="lbl">{t('whoIsHome')}</span>
           <label className="chk">
             <input
               type="checkbox"
               checked={draft.quick.has('womenOnly')}
               onChange={() => toggleQuick('womenOnly')}
             />
-            <span>Fully women-only homes only</span>
+            <span>{t('womenOnly')}</span>
           </label>
           <label className="chk">
             <input
@@ -55,55 +55,57 @@ export function FiltersPanel({ listings, initial, onApply, onClose }: FiltersPan
               checked={draft.trustedOnly}
               onChange={() => setDraft({ ...draft, trustedOnly: !draft.trustedOnly })}
             />
-            <span>Trusted hosts only</span>
+            <span>{t('trustedOnly')}</span>
           </label>
         </div>
 
         <div className="g2" style={{ gap: 16 }}>
           <div className="fld">
-            <label htmlFor="nb">Area</label>
+            <label htmlFor="nb">{t('area')}</label>
             <select
               id="nb"
               value={draft.area}
               onChange={(e) => setDraft({ ...draft, area: e.target.value })}
             >
-              <option value="">Any area</option>
+              <option value="">{t('anyArea')}</option>
               {areas.map((area) => (
                 <option key={area}>{area}</option>
               ))}
             </select>
           </div>
           <div className="fld">
-            <label htmlFor="lg">Host speaks</label>
+            <label htmlFor="lg">{t('hostSpeaks')}</label>
             <select
               id="lg"
               value={draft.language}
               onChange={(e) => setDraft({ ...draft, language: e.target.value })}
             >
-              <option value="">Any language</option>
+              <option value="">{t('anyLanguage')}</option>
               {languages.map((language) => (
-                <option key={language}>{language}</option>
+                <option key={language} value={language}>
+                  {tc(`languages.${language}`)}
+                </option>
               ))}
             </select>
           </div>
         </div>
 
         <div className="col">
-          <span className="lbl">Faith and food</span>
-          {faithAndFood.map((item) => (
-            <label key={item.id} className="chk">
+          <span className="lbl">{t('faithFood')}</span>
+          {faithAndFood.map((id) => (
+            <label key={id} className="chk">
               <input
                 type="checkbox"
-                checked={draft.quick.has(item.id)}
-                onChange={() => toggleQuick(item.id)}
+                checked={draft.quick.has(id)}
+                onChange={() => toggleQuick(id)}
               />
-              <span>{item.label}</span>
+              <span>{t(id)}</span>
             </label>
           ))}
         </div>
 
         <button type="button" className="btn btn-teal btn-full" onClick={() => onApply(draft)}>
-          Show {count} {count === 1 ? 'stay' : 'stays'}
+          {t('show', { count })}
         </button>
       </div>
     </div>

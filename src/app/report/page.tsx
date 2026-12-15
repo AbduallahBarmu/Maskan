@@ -1,13 +1,12 @@
 import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 import { ComingSoon } from '@/components/ComingSoon';
 
-export const metadata: Metadata = { title: 'Report a problem' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('metadata');
+  return { title: t('report') };
+}
 
 export default function ReportPage() {
-  return (
-    <ComingSoon
-      title="Report a problem"
-      body="In danger now? Call 112, then report to us. Reporting is coming soon."
-    />
-  );
+  return <ComingSoon page="report" />;
 }

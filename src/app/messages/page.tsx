@@ -1,14 +1,12 @@
 import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 import { ComingSoon } from '@/components/ComingSoon';
 
-export const metadata: Metadata = { title: 'Messages' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('metadata');
+  return { title: t('messages') };
+}
 
 export default function MessagesPage() {
-  return (
-    <ComingSoon
-      title="Messages"
-      body="Your conversations with hosts will appear here."
-      activeTab="messages"
-    />
-  );
+  return <ComingSoon page="messages" activeTab="messages" />;
 }

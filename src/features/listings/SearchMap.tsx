@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { MapArt } from '@/components/MapArt';
 import { Note } from '@/components/Note';
 import { pinLabel } from '@/lib/listings';
@@ -13,8 +14,9 @@ export interface SearchMapProps {
 
 /** Map of approximate areas. Circles show an area, never an address. */
 export function SearchMap({ listings, activeId }: SearchMapProps) {
+  const t = useTranslations();
   return (
-    <div className="map" role="region" aria-label="Map of approximate areas">
+    <div className="map" role="region" aria-label={t('search.map.label')}>
       <MapArt />
       {listings.map((listing) => (
         <div
@@ -25,14 +27,14 @@ export function SearchMap({ listings, activeId }: SearchMapProps) {
           <div className="zone" />
           <Link
             href={routes.listing(listing.id)}
-            aria-label={`${listing.title}, ${pinLabel(listing.price)}`}
+            aria-label={`${listing.title}, ${pinLabel(listing.price, t)}`}
           >
-            {pinLabel(listing.price)}
+            {pinLabel(listing.price, t)}
           </Link>
         </div>
       ))}
       <Note icon="lock" tone="teal">
-        Circles show an area, never an address.
+        {t('search.map.note')}
       </Note>
     </div>
   );

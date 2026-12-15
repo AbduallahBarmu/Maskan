@@ -1,16 +1,19 @@
 import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 import { ListingPage } from '@/features/listing/ListingPage';
 import { ListingPageSkeleton } from '@/features/listing/ListingPageSkeleton';
-import { getListing, listingIds } from '@/lib/listings';
+import { listingTitle } from '@/lib/listings';
+import { getListing, getListingIds } from '@/server/services/listings';
 
-export function generateStaticParams() {
-  return listingIds().map((id) => ({ id }));
+export async function generateStaticParams() {
+  return (await getListingIds()).map((id) => ({ id }));
 }
 
 export async function generateMetadata({ params }: PageProps<'/listing/[id]'>): Promise<Metadata> {
   const listing = await getListing((await params).id);
-  return { title: listing?.title ?? 'Stay' };
+  const t = await getTranslations('metadata');
+  return { title: listing ? listingTitle(listing, 'en') : t('stay') };
 }
 
 export default function Page({ params }: PageProps<'/listing/[id]'>) {

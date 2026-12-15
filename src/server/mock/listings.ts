@@ -1,8 +1,8 @@
 import type { Listing } from '@/types/listing';
 
 /**
- * Sample stays from the design. Names, prices and dates are sample content.
- * Ratings, review counts and reply times are deliberately left as [slots] in the UI,
+ * Sample stays from the design, served by `src/server/services/listings.ts`.
+ * Names, prices and dates are sample content. Ratings, review counts and reply times are deliberately left as [slots] in the UI,
  * so no reviews are invented.
  */
 export const listings: Listing[] = [
@@ -17,6 +17,7 @@ export const listings: Listing[] = [
     price: { amount: 260, currency: 'USD', period: 'month' },
     host: {
       firstName: 'Maryam',
+      names: { ar: 'مريم' },
       photo: '/images/host-maryam.jpg',
       tier: 'verified',
       checkedOn: '2026-11-12',

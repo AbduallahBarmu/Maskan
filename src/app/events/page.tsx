@@ -1,14 +1,12 @@
 import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
 import { ComingSoon } from '@/components/ComingSoon';
 
-export const metadata: Metadata = { title: 'Events' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('metadata');
+  return { title: t('events') };
+}
 
 export default function EventsPage() {
-  return (
-    <ComingSoon
-      title="Events"
-      body="Study circles, food walks and shared meals. This page is coming soon."
-      activeTab="trips"
-    />
-  );
+  return <ComingSoon page="events" activeTab="trips" />;
 }

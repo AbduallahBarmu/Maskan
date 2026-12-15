@@ -1,6 +1,7 @@
 import type { IconName } from '@/components/Icon';
+import type { Locale } from '@/i18n/locales';
 
-export type Locale = 'en' | 'ar';
+export type { Locale };
 
 /** Who may be in the home during a stay. */
 export type HomeType = 'women-only' | 'women-only-scheduled';
@@ -18,6 +19,8 @@ export interface Price {
 
 export interface Host {
   firstName: string;
+  /** Her name as written in other languages, e.g. { ar: 'مريم' }. */
+  names?: Partial<Record<Locale, string>>;
   photo?: string;
   tier: VerificationTier;
   /** ISO date of the last ID check, shown as "Checked 12 Nov". */

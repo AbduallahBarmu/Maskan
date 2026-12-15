@@ -1,23 +1,5 @@
-import { listings } from '@/data/listings';
-import type { Listing, ListingDetailsCopy, Locale, Price, PricePeriod } from '@/types/listing';
-
-/** Mock data layer. Swap these for API calls once the backend exists. */
-export async function getListings(): Promise<Listing[]> {
-  return listings;
-}
-
-export async function getListing(id: string): Promise<Listing | undefined> {
-  return listings.find((listing) => listing.id === id);
-}
-
-export function listingIds(): string[] {
-  return listings.map((listing) => listing.id);
-}
-
-const periodWords: Record<Locale, Record<PricePeriod, string>> = {
-  en: { night: 'a night', week: 'a week', month: 'a month' },
-  ar: { night: 'في الليلة', week: 'في الأسبوع', month: 'في الشهر' },
-};
+import type { Translator } from '@/i18n/types';
+import type { Listing, ListingDetailsCopy, Locale, Price } from '@/types/listing';
 
 export interface PriceParts {
   /** "$260", "₺11,000" or "Free". */
@@ -26,51 +8,61 @@ export interface PriceParts {
   unit: string;
 }
 
-export function formatMoney(amount: number, currency: Price['currency'], locale: Locale = 'en') {
-  if (locale === 'ar') {
-    const n = amount.toLocaleString('en-US');
-    return currency === 'USD' ? `${n} دولارًا` : `${n} ليرة`;
-  }
-  return `${currency === 'USD' ? '$' : '₺'}${amount.toLocaleString('en-US')}`;
+/** "$260" in English, "260 دولارًا" in Arabic. Digits stay Latin, as in the design. */
+export function formatMoney(amount: number, currency: Price['currency'], t: Translator<never>) {
+  return t(`price.money.${currency}`, { amount: amount.toLocaleString('en-US') });
 }
 
-export function priceParts(price: Price, locale: Locale = 'en'): PriceParts {
-  if (price.amount === null) {
-    return locale === 'ar' ? { amount: 'مجانًا', unit: 'إقامة' } : { amount: 'Free', unit: 'stay' };
-  }
+export function priceParts(price: Price, t: Translator<never>): PriceParts {
+  if (price.amount === null) return { amount: t('price.free'), unit: t('price.freeUnit') };
   return {
-    amount: formatMoney(price.amount, price.currency, locale),
-    unit: periodWords[locale][price.period],
+    amount: formatMoney(price.amount, price.currency, t),
+    unit: t(`price.period.${price.period}`),
   };
 }
 
 /** Short price for a map pin. */
-export function pinLabel(price: Price): string {
-  return priceParts(price).amount;
+export function pinLabel(price: Price, t: Translator<never>): string {
+  return priceParts(price, t).amount;
+}
+
+/** The listing title in a language, for page titles. */
+export function listingTitle(listing: Listing, locale: Locale): string {
+  return listing.details?.[locale]?.title ?? listing.title;
 }
 
 /**
  * Page copy for a listing in a language. Listings without written details get a
  * plain version built from their card facts; sections with nothing to say stay hidden.
  */
-export function listingCopy(listing: Listing, locale: Locale): ListingDetailsCopy {
+export function listingCopy(
+  listing: Listing,
+  locale: Locale,
+  t: Translator<never>,
+): ListingDetailsCopy {
   const written = listing.details?.[locale] ?? listing.details?.en;
   if (written) return written;
+  const area = `${listing.neighbourhood}, ${listing.city}`;
+  const languages = listing.hostLanguages.map((language) => t(`common.languages.${language}`));
+  const spoken =
+    languages.length > 1
+      ? t('common.listJoin', {
+          first: languages.slice(0, -1).join(', '),
+          last: languages[languages.length - 1],
+        })
+      : (languages[0] ?? '');
   return {
     title: listing.title,
-    area: `${listing.neighbourhood}, ${listing.city}`,
-    hostSummary: `Speaks ${listing.hostLanguages.join(' and ')}`,
+    area,
+    hostSummary: t('listing.fallback.speaks', { languages: spoken }),
     hostBio: '',
     roomDescription: '',
     room: [{ icon: 'door', label: listing.roomSummary }],
     nearby: listing.keys.filter((key) => key.icon !== 'globe'),
     rules: [],
     gallery: [listing.photo],
-    guestsHint:
-      listing.maxGuests === 1
-        ? 'This room is for one guest'
-        : `Up to ${listing.maxGuests} guests in this room`,
-    mapCaption: `${listing.neighbourhood}, ${listing.city}. Masjid ${listing.masjidMinutes} min.`,
+    guestsHint: t('listing.fallback.guestsHint', { count: listing.maxGuests }),
+    mapCaption: t('listing.fallback.mapCaption', { area, minutes: listing.masjidMinutes }),
   };
 }
 
@@ -115,16 +107,26 @@ export interface StayCost {
 }
 
 /** Total for a stay. Maskan takes no fee and never takes payment. */
-export function stayCost(price: Price, checkIn: string, checkOut: string): StayCost | null {
+export function stayCost(
+  price: Price,
+  checkIn: string,
+  checkOut: string,
+  t: Translator<never>,
+): StayCost | null {
   const nights = nightsBetween(checkIn, checkOut);
   if (nights === 0) return null;
-  if (price.amount === null) return { label: `${nights} nights`, total: 'Free' };
+  if (price.amount === null) {
+    return { label: t('price.nights', { count: nights }), total: t('price.free') };
+  }
   const perPeriod = { night: 1, week: 7, month: 30 }[price.period];
   const units = Math.max(1, Math.round(nights / perPeriod));
-  const word = units === 1 ? price.period : `${price.period}s`;
   return {
-    label: `${units} ${word} × ${formatMoney(price.amount, price.currency)}`,
-    total: formatMoney(price.amount * units, price.currency),
+    label: t('price.units', {
+      count: units,
+      unit: t(`price.unit.${price.period}`, { count: units }),
+      amount: formatMoney(price.amount, price.currency, t),
+    }),
+    total: formatMoney(price.amount * units, price.currency, t),
   };
 }
 

@@ -1,100 +1,59 @@
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { Avatar } from '@/components/Avatar';
 import { FeatureList } from '@/components/FeatureList';
 import { GoldDivider } from '@/components/GoldDivider';
-import { Icon } from '@/components/Icon';
+import { Icon, type IconName } from '@/components/Icon';
 import { Pattern } from '@/components/Pattern';
 import { Photo } from '@/components/Photo';
 import { SiteShell } from '@/components/SiteShell';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { HeroSearch } from '@/features/landing/HeroSearch';
 import { ListingCard } from '@/features/listings/ListingCard';
-import { getListings } from '@/lib/listings';
-import { ARABIC_SAMPLE_LISTING, routes } from '@/lib/routes';
-import type { Feature } from '@/types/listing';
+import { getListings } from '@/server/services/listings';
+import { routes } from '@/lib/routes';
 
 const ways = [
-  {
-    photo: { src: '/images/room-university.jpg', alt: "A room in a woman's home" },
-    eyebrow: 'Stay',
-    title: "A room in a woman's home",
-    body: 'Free or paid rooms with hosts who passed the same ID check as you.',
-    cta: 'Find a stay',
-    href: routes.search,
-  },
-  {
-    photo: { src: '/images/istanbul.jpg', alt: 'Companions on your route' },
-    eyebrow: 'Travel together',
-    title: 'Companions on your route',
-    body: 'Share your route city by city and ask to join women heading the same way.',
-    cta: 'See travel plans',
-    href: routes.plans,
-  },
-  {
-    photo: { src: '/images/belong-meal.jpg', alt: 'Meet women in your city' },
-    eyebrow: 'Belong',
-    title: 'Meet women in your city',
-    body: 'Study circles, food walks, workshops and shared meals.',
-    cta: 'See events',
-    href: routes.events,
-  },
-];
+  { id: 'stay', photo: '/images/room-university.jpg', href: routes.search },
+  { id: 'travel', photo: '/images/istanbul.jpg', href: routes.plans },
+  { id: 'belong', photo: '/images/belong-meal.jpg', href: routes.events },
+] as const;
 
-const trustSteps = [
-  { title: 'Check once', body: 'Your ID and a live selfie. Hosts and guests never see them.' },
-  {
-    title: 'Choose with care',
-    body: 'See who she is, her reviews and her house rules before you ask.',
-  },
-  {
-    title: 'Stay supported',
-    body: 'Report at any time. Urgent reports get an answer within 4 hours.',
-  },
-  {
-    title: 'Keep family informed',
-    body: 'Share your city, dates and arrival with up to 3 people you trust.',
-  },
-];
+const trustSteps = ['check', 'choose', 'support', 'family'] as const;
 
-const hostPerks: Feature[] = [
-  { icon: 'coin', label: 'Free or paid, per night, week or month' },
-  { icon: 'users', label: 'Only verified women can ask' },
-  { icon: 'lock', label: 'Your address stays hidden until you accept' },
-  { icon: 'moon', label: 'Show prayer space, halal kitchen and house rules' },
-];
+const hostPerks = [
+  { id: 'price', icon: 'coin' },
+  { id: 'verified', icon: 'users' },
+  { id: 'address', icon: 'lock' },
+  { id: 'prayer', icon: 'moon' },
+] as const satisfies ReadonlyArray<{ id: string; icon: IconName }>;
 
 export default async function LandingPage() {
   const listings = await getListings();
+  const t = await getTranslations('landing');
+  const tc = await getTranslations('common');
 
   return (
-    <SiteShell
-      variant="public"
-      languageLink={{ href: routes.listingAr(ARABIC_SAMPLE_LISTING), label: 'العربية', lang: 'ar' }}
-    >
+    <SiteShell variant="public">
       <main className="wrap main">
         <section className="hero">
           <div className="col" style={{ gap: 28 }}>
-            <span className="eyebrow">For women only · every member verified</span>
-            <h1 className="h1">
-              Stay with sisters <em>who feel like home</em>
-            </h1>
-            <p className="lead">
-              A trusted hosting network for Muslim women travelers, verified hosts, halal-friendly
-              homes, and safe spaces
-            </p>
+            <span className="eyebrow">{t('eyebrow')}</span>
+            <h1 className="h1">{t.rich('title', { em: (chunks) => <em>{chunks}</em> })}</h1>
+            <p className="lead">{t('lead')}</p>
             <HeroSearch />
             <div className="trustline">
               <span>
                 <Icon name="shield" size={20} />
-                ID and live selfie for everyone
+                {t('trustline.id')}
               </span>
               <span>
                 <Icon name="lock" size={20} />
-                Exact address only after you are accepted
+                {t('trustline.address')}
               </span>
               <span>
                 <Icon name="flag" size={20} />
-                Urgent reports answered in 4 hours
+                {t('trustline.reports')}
               </span>
             </div>
           </div>
@@ -102,21 +61,21 @@ export default async function LandingPage() {
             <Photo
               className="arch"
               src="/images/hero-breakfast.jpg"
-              alt="Women laughing over breakfast"
+              alt={t('heroAlt')}
               sizes="(max-width: 959px) 100vw, 600px"
               eager
             />
             <div className="float" style={{ left: 0, bottom: 0 }}>
               <Avatar name="Maryam" photo="/images/host-maryam.jpg" verified />
               <div className="col-s" style={{ gap: 0 }}>
-                <span className="b">Maryam, host in Fatih</span>
-                <span className="small">Checked 12 Nov · replies in [time]</span>
+                <span className="b">{t('heroHost')}</span>
+                <span className="small">{t('heroHostMeta')}</span>
               </div>
             </div>
             <div className="float f2" style={{ right: -16, top: 72 }}>
               <span className="tag tag-teal">
                 <Icon name="shield" size={16} />
-                Fully women-only home
+                {tc('homeType.women-only')}
               </span>
             </div>
           </div>
@@ -126,23 +85,23 @@ export default async function LandingPage() {
 
         <section className="col" style={{ gap: 40 }}>
           <div className="col center" style={{ gap: 12 }}>
-            <span className="eyebrow">Three ways to use Maskan</span>
-            <h2 className="h2">Stay, travel and belong</h2>
+            <span className="eyebrow">{t('waysEyebrow')}</span>
+            <h2 className="h2">{t('waysTitle')}</h2>
           </div>
           <div className="g3">
             {ways.map((way) => (
-              <article key={way.eyebrow} className="way">
+              <article key={way.id} className="way">
                 <Photo
                   className="arch"
-                  src={way.photo.src}
-                  alt={way.photo.alt}
+                  src={way.photo}
+                  alt={t(`ways.${way.id}.title`)}
                   sizes="(max-width: 959px) 100vw, 400px"
                 />
-                <span className="eyebrow gold">{way.eyebrow}</span>
-                <h3 className="h3">{way.title}</h3>
-                <p className="meta">{way.body}</p>
+                <span className="eyebrow gold">{t(`ways.${way.id}.eyebrow`)}</span>
+                <h3 className="h3">{t(`ways.${way.id}.title`)}</h3>
+                <p className="meta">{t(`ways.${way.id}.body`)}</p>
                 <Link className="link" href={way.href}>
-                  {way.cta}
+                  {t(`ways.${way.id}.cta`)}
                   <Icon name="arrowRight" />
                 </Link>
               </article>
@@ -153,11 +112,11 @@ export default async function LandingPage() {
         <section className="col" style={{ gap: 28 }}>
           <div className="between">
             <div className="col-s">
-              <span className="eyebrow">Istanbul</span>
-              <h2 className="h2">Sisters who open their homes</h2>
+              <span className="eyebrow">{t('listingsEyebrow')}</span>
+              <h2 className="h2">{t('listingsTitle')}</h2>
             </div>
             <Link className="btn btn-line" href={routes.search}>
-              See all stays
+              {t('seeAll')}
               <Icon name="arrowRight" />
             </Link>
           </div>
@@ -172,28 +131,25 @@ export default async function LandingPage() {
           <Pattern tone="gold" />
           <div className="col" style={{ gap: 40 }}>
             <div className="col" style={{ gap: 12, maxWidth: 640 }}>
-              <span className="eyebrow">How trust works</span>
-              <h2 className="h2">Every woman here has been checked</h2>
-              <p>
-                Not just hosts. Every guest, companion and organizer passes the same check before
-                she can book, host or message.
-              </p>
+              <span className="eyebrow">{t('trust.eyebrow')}</span>
+              <h2 className="h2">{t('trust.title')}</h2>
+              <p>{t('trust.body')}</p>
             </div>
             <div className="g4">
               {trustSteps.map((step, i) => (
-                <div key={step.title} className="step">
+                <div key={step} className="step">
                   <b>{i + 1}</b>
-                  <h3>{step.title}</h3>
-                  <p>{step.body}</p>
+                  <h3>{t(`trust.steps.${step}.title`)}</h3>
+                  <p>{t(`trust.steps.${step}.body`)}</p>
                 </div>
               ))}
             </div>
             <div className="row" style={{ gap: '16px 28px' }}>
-              <VerifiedBadge label="Verified" detail="ID and selfie matched" />
+              <VerifiedBadge label={tc('verified')} detail={t('trust.verifiedDetail')} />
               <VerifiedBadge
                 tier="trusted"
-                label="Trusted"
-                detail="3 good stays, no upheld report"
+                label={t('trust.trusted')}
+                detail={t('trust.trustedDetail')}
               />
             </div>
           </div>
@@ -203,22 +159,26 @@ export default async function LandingPage() {
           <Photo
             className="arch ratio-34"
             src="/images/host-portrait.jpg"
-            alt="A host smiling in her living room"
+            alt={t('hosts.photoAlt')}
             sizes="(max-width: 639px) 100vw, 600px"
           />
           <div className="col" style={{ gap: 20 }}>
-            <span className="eyebrow gold">For hosts</span>
-            <h2 className="h2">Open your home, on your terms</h2>
-            <p className="lead">
-              Host for reward or for income. You read every request and choose who stays.
-            </p>
-            <FeatureList items={hostPerks} tone="gold" />
+            <span className="eyebrow gold">{t('hosts.eyebrow')}</span>
+            <h2 className="h2">{t('hosts.title')}</h2>
+            <p className="lead">{t('hosts.lead')}</p>
+            <FeatureList
+              items={hostPerks.map((perk) => ({
+                icon: perk.icon,
+                label: t(`hosts.perks.${perk.id}`),
+              }))}
+              tone="gold"
+            />
             <div className="row">
               <Link className="btn btn-gold" href={routes.hosting}>
-                Create a listing
+                {t('hosts.create')}
               </Link>
               <Link className="btn btn-ghost" href={routes.hosting}>
-                Read host guidelines
+                {t('hosts.guidelines')}
               </Link>
             </div>
           </div>
@@ -227,15 +187,14 @@ export default async function LandingPage() {
         <section className="panel ivory center" id="welcome">
           <Pattern fade />
           <div className="col center" style={{ gap: 16, maxWidth: 680, marginInline: 'auto' }}>
-            <span className="eyebrow">Our community</span>
-            <h2 className="h2">Every woman is welcome</h2>
+            <span className="eyebrow">{t('welcome.eyebrow')}</span>
+            <h2 className="h2">{t('welcome.title')}</h2>
             <GoldDivider short />
             <p className="lead" style={{ textAlign: 'center' }}>
-              Muslim or not, every member agrees to keep Maskan women-only and to respect each home,
-              such as quiet at prayer times or no alcohol.
+              {t('welcome.body')}
             </p>
             <Link className="btn btn-teal" href={routes.join}>
-              Join Maskan
+              {t('welcome.join')}
             </Link>
           </div>
         </section>

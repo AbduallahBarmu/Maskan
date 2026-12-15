@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { NextIntlClientProvider } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import { Amiri, Cormorant_Garamond, Manrope } from 'next/font/google';
 import './globals.css';
 
@@ -21,19 +23,20 @@ const amiri = Amiri({
   weight: ['400', '700'],
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: 'Maskan · Stay with sisters who feel like home',
-    template: '%s · Maskan',
-  },
-  description:
-    'A trusted hosting network for Muslim women travelers: verified hosts, halal-friendly homes and safe spaces.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('metadata');
+  return {
+    title: { default: t('title'), template: '%s · Maskan' },
+    description: t('description'),
+  };
+}
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="en" className={`${cormorant.variable} ${manrope.variable} ${amiri.variable}`}>
-      <body>{children}</body>
+      <body>
+        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+      </body>
     </html>
   );
 }
