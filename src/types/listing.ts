@@ -10,10 +10,12 @@ export type VerificationTier = 'pending' | 'verified' | 'trusted';
 
 export type PricePeriod = 'night' | 'week' | 'month';
 
+export type Currency = 'USD' | 'TRY' | 'EUR';
+
 export interface Price {
   /** null means the stay is free (hosted for reward). */
   amount: number | null;
-  currency: 'USD' | 'TRY';
+  currency: Currency;
   period: PricePeriod;
 }
 

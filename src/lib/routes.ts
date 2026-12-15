@@ -14,6 +14,15 @@ export const routes = {
   events: '/events',
   messages: '/messages',
   hosting: '/hosting',
+  hostingCalendar: '/hosting/calendar',
+  hostingListings: '/hosting/listings',
+  hostingReviews: '/hosting/reviews',
+  /** A listing's state: under review, changes needed, live. */
+  hostingListing: (id: string) => `/hosting/listings/${id}`,
+  hostingEdit: (id: string, step?: number) =>
+    step ? `/hosting/listings/${id}/edit?step=${step}` : `/hosting/listings/${id}/edit`,
+  /** A request or stay, from the host's side. */
+  hostingStay: (id: string) => `/hosting/stays/${id}`,
   report: '/report',
 
   // Account (Stage 1.2)

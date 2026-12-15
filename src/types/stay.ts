@@ -46,5 +46,11 @@ export interface Stay {
   clockRestarted?: boolean;
   question?: HostQuestion;
   arrivedAt?: string;
+  /** Host side. Never shown to the guest, who sees a kind standard message. */
+  declineReason?: DeclineReason;
+  hostCancelReason?: HostCancelReason;
   shareWithContacts: boolean;
 }
+
+export type DeclineReason = 'datesTaken' | 'tooLong' | 'notFit' | 'safety';
+export type HostCancelReason = 'ill' | 'unavailable' | 'safety';

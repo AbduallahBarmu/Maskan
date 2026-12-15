@@ -88,10 +88,80 @@ export const members: Member[] = [
     completedStays: 0,
     hostingNote: 'Hosts for income',
   },
+  {
+    id: 'member-fatima',
+    firstName: 'Fatima',
+    contact: 'fatima@example.com',
+    roles: ['traveler'],
+    tier: 'verified',
+    verification: 'verified',
+    checkedOn: '2026-11-20',
+    birthDate: '2001-02-14',
+    city: 'Istanbul',
+    homeCity: 'Kuala Lumpur',
+    bio: 'I am a nurse on a short course in Istanbul.',
+    languages: ['Malay', 'English'],
+    memberSince: '2026-11-01',
+    completedStays: 0,
+  },
+  {
+    id: 'member-aisha',
+    firstName: 'Aisha',
+    contact: 'aisha@example.com',
+    roles: ['traveler'],
+    tier: 'verified',
+    verification: 'verified',
+    checkedOn: '2026-11-20',
+    birthDate: '1997-07-03',
+    city: 'Istanbul',
+    homeCity: 'Cairo',
+    bio: 'Architect visiting old mosques.',
+    languages: ['Arabic', 'English'],
+    memberSince: '2026-11-01',
+    completedStays: 1,
+  },
+  {
+    id: 'member-noor',
+    firstName: 'Noor',
+    contact: 'noor@example.com',
+    roles: ['traveler'],
+    tier: 'verified',
+    verification: 'verified',
+    checkedOn: '2026-11-20',
+    birthDate: '2003-11-23',
+    city: 'Istanbul',
+    homeCity: 'Amman',
+    bio: 'Student, here for a language exchange.',
+    languages: ['Arabic'],
+    memberSince: '2026-11-01',
+    completedStays: 0,
+  },
+  {
+    id: 'member-sara',
+    firstName: 'Sara',
+    contact: 'sara@example.com',
+    roles: ['traveler'],
+    tier: 'verified',
+    verification: 'verified',
+    checkedOn: '2026-11-20',
+    birthDate: '1999-04-30',
+    city: 'Istanbul',
+    homeCity: 'Sarajevo',
+    bio: 'I travel for work and like calm homes.',
+    languages: ['Bosnian', 'English', 'Turkish'],
+    memberSince: '2026-11-01',
+    completedStays: 0,
+  },
 ];
 
 /** The member every page treats as signed in. */
 export const SIGNED_IN_MEMBER_ID = 'member-layla';
+
+/**
+ * Hosting pages show this host's home until sign-in exists (Phase 2), so the host side
+ * has requests to answer. Layla is a traveler; Maryam hosts the room Layla booked.
+ */
+export const HOSTING_MEMBER_ID = 'member-maryam';
 
 /** Sample passwords, keyed by contact. Mock only: real passwords are hashed (Phase 2). */
 export const samplePasswords: Record<string, string> = {

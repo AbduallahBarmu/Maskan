@@ -9,16 +9,21 @@ export async function StaySlip({
   view,
   now,
   headingLevel = 3,
+  tag: tagOverride,
+  hostLabel,
 }: {
   view: StayView;
   now: Date;
   headingLevel?: 2 | 3;
+  /** The host's side words it differently, e.g. "Accepted · You, today". */
+  tag?: { label: string; tone: 'teal' | 'gold' | 'plain' };
+  hostLabel?: string;
 }) {
   const t = await getTranslations('stays');
   const tc = await getTranslations('common');
   const root = await getTranslations();
   const { stay, listing } = view;
-  const tag = statusTag(view, now, root);
+  const tag = tagOverride ?? statusTag(view, now, root);
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   return (
     <article className="slipcard">
@@ -51,7 +56,7 @@ export async function StaySlip({
           </div>
           <div className="slip-row">
             <dt>{t('rows.host')}</dt>
-            <dd>{listing.host.firstName}</dd>
+            <dd>{hostLabel ?? listing.host.firstName}</dd>
           </div>
         </dl>
       </div>

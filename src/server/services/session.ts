@@ -1,6 +1,6 @@
 import 'server-only';
 import type { Member } from '@/types/member';
-import { SIGNED_IN_MEMBER_ID } from '../mock/members';
+import { HOSTING_MEMBER_ID, SIGNED_IN_MEMBER_ID } from '../mock/members';
 import { getMember } from './members';
 
 /**
@@ -10,5 +10,15 @@ import { getMember } from './members';
 export async function getCurrentMember(): Promise<Member> {
   const member = await getMember(SIGNED_IN_MEMBER_ID);
   if (!member) throw new Error('The sample signed-in member is missing.');
+  return member;
+}
+
+/**
+ * The host whose hosting pages are shown. Until sign-in exists this is a sample host,
+ * so the dashboard has requests to answer. TODO(Phase 2): the signed-in member.
+ */
+export async function getHostingMember(): Promise<Member> {
+  const member = await getMember(HOSTING_MEMBER_ID);
+  if (!member) throw new Error('The sample host is missing.');
   return member;
 }

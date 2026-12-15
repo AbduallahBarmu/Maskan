@@ -21,7 +21,13 @@ import type { Listing } from '@/types/listing';
 import type { Member } from '@/types/member';
 import type { Stay, StayStatus } from '@/types/stay';
 import { addresses, otherGuestsDates, stays } from '../mock/stays';
-import { getListing, getListings } from './listings';
+import {
+  getClosedNights,
+  getListing,
+  getListings,
+  getSearchableListings,
+  isPaused,
+} from './listings';
 
 /**
  * Stays and booking requests. Mock until Phase 4, when they live in the database and
@@ -40,7 +46,16 @@ export interface StayView {
 function view(stay: Stay, listing: Listing, now: Date): StayView {
   const status = currentStatus(stay, now);
   const showAddress = status === 'confirmed' || status === 'completed';
-  return { stay, status, listing, address: showAddress ? addresses[listing.id] : undefined };
+  // The host's reasons stay with the host: the guest sees a kind standard message.
+  const { declineReason, hostCancelReason, ...guestSide } = stay;
+  void declineReason;
+  void hostCancelReason;
+  return {
+    stay: guestSide,
+    status,
+    listing,
+    address: showAddress ? addresses[listing.id] : undefined,
+  };
 }
 
 export async function getStays(memberId: string, now: Date): Promise<StayView[]> {
@@ -93,12 +108,12 @@ export async function book(
 ): Promise<BookResult> {
   if (!canRequestToBook(member)) return { ok: false, reason: 'notVerified' };
   const listing = await getListing(input.listingId);
-  if (!listing) return { ok: false, reason: 'notFound' };
+  if (!listing || (await isPaused(listing.id))) return { ok: false, reason: 'notFound' };
   const errors = validateBookingRequest(input, listing);
   if (hasErrors(errors)) return { ok: false, reason: 'invalid', errors };
 
   if (listing.instantBook) {
-    const taken = takenDates(listing.id, now);
+    const taken = [...takenDates(listing.id, now), ...(await getClosedNights(listing.id))];
     if (taken.some((range) => overlaps(input, range))) {
       return { ok: false, reason: 'datesTaken', freeDates: nextFreeDates(input, taken) };
     }
@@ -194,7 +209,7 @@ export async function markArrived(
 
 /** Other rooms in the same city, open on her dates, for declined and expired requests. */
 export async function similarStays(stay: Stay, limit = 2): Promise<Listing[]> {
-  const listings = await getListings();
+  const listings = await getSearchableListings();
   const city = listings.find((l) => l.id === stay.listingId)?.city;
   return listings
     .filter((l) => l.id !== stay.listingId && l.city === city && l.availableFrom <= stay.checkIn)

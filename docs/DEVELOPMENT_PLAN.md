@@ -401,13 +401,27 @@ Notes for your review:
 - **Not built (design proposals):** staying with a friend, multi-city trips and Trip Share. They are marked "Proposal: not in the doc" in the design, so they wait for your decision.
 - **Pages read per request** (`/trips`, `/trips/<id>`), because time-left and expiry depend on the clock. They will need the signed-in member's cookie in Phase 2 anyway.
 
-**Stage 1.4, hosting**
+**Stage 1.4, hosting** — built on branch `phase-1/hosting`, waiting for your review
 
-- [ ] Create or edit a listing: steps, draft, 5-photo rule, review status
-- [ ] Today dashboard: arrivals, requests, messages needing a reply
-- [ ] Request screen: guest profile, tier, reviews, accept, decline with reason, ask
-- [ ] Calendar with rooms
-- [ ] Hosting reviews and response rate
+- [x] Create or edit a listing: steps, draft, 5-photo rule, review status
+- [x] Today dashboard: arrivals, requests, messages needing a reply
+- [x] Request screen: guest profile, tier, reviews, accept, decline with reason, ask
+- [x] Calendar with rooms
+- [x] Hosting reviews and response rate (layout and slots; numbers arrive with reviews in Stage 1.7)
+
+Notes for your review:
+
+- **Whose home.** Until sign-in is real (Phase 2), hosting pages show the sample host Maryam, so there are requests to answer. A "Testing" note says so.
+- **Where it lives.** Today at `/hosting`, then Calendar, Listings and Reviews. A request opens at `/hosting/stays/<id>`; the listing editor at `/hosting/listings/<id>/edit?step=1..6`.
+- **Accepting** confirms the stay, gives the guest the address, and closes other waiting requests for the same nights (their guests see similar rooms).
+- **Declining** needs a reason. The guest only sees a kind standard message; "Safety concern" offers a report instead.
+- **Asking a question** restarts the 24-hour clock once, as in Stage 1.3.
+- **The host can cancel** a confirmed stay with a reason (ill, home not available, safety).
+- **Listing editor:** six steps, saved on every step, "Save draft and leave" on each. At least 5 photos. Under review it cannot change. In testing, the review page has Approve / Ask for changes / Reject buttons, since moderators come in Phase 9.
+- **Pausing** hides the listing from search and stops new bookings; confirmed stays still happen.
+- **Calendar:** 7 days at a time, a row per listing; tap a free day to close it. Closed days also block booking. "A calendar per room" stays a proposal, as marked in the design.
+- **Response rate and time** show as `[rate] · [time]` placeholders until there is real history to count (Phase 2).
+- **Photos** are only names and local previews; uploading to storage is Phase 3.
 
 **Stage 1.5, messages**
 
@@ -799,10 +813,11 @@ These are the design's open questions and proposals. Each one changes something 
 
 ## 13. Change log
 
-| Date        | Change                                                      | By     |
-| ----------- | ----------------------------------------------------------- | ------ |
-| 15 Dec 2026 | First draft of the plan                                     | Claude |
-| 15 Dec 2026 | Phase 1 and D-2 (`next-intl`) confirmed; Stage 1.1 built    | Claude |
-| 15 Dec 2026 | D-32: local database runs in Docker; Phase 2 stages updated | Claude |
-| 15 Dec 2026 | Stage 1.2 built (account, ID check, profiles)               | Claude |
-| 15 Dec 2026 | Stage 1.3 built (my stays, stay page, instant book, cancel) | Claude |
+| Date        | Change                                                         | By     |
+| ----------- | -------------------------------------------------------------- | ------ |
+| 15 Dec 2026 | First draft of the plan                                        | Claude |
+| 15 Dec 2026 | Phase 1 and D-2 (`next-intl`) confirmed; Stage 1.1 built       | Claude |
+| 15 Dec 2026 | D-32: local database runs in Docker; Phase 2 stages updated    | Claude |
+| 15 Dec 2026 | Stage 1.2 built (account, ID check, profiles)                  | Claude |
+| 15 Dec 2026 | Stage 1.3 built (my stays, stay page, instant book, cancel)    | Claude |
+| 15 Dec 2026 | Stage 1.4 built (hosting: today, requests, listings, calendar) | Claude |

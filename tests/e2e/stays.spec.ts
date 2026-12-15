@@ -22,11 +22,11 @@ test('my stays lists what is coming up and what is past', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'My stays', level: 1 })).toBeVisible();
   const upcoming = page.getByRole('region', { name: 'Coming up' });
   await expect(upcoming.getByText(/^Requested · \d+ hours? left$/).first()).toBeVisible();
-  await expect(upcoming.getByText('Accepted · Maryam, today')).toBeVisible();
+  await expect(upcoming.getByText('Accepted · Maryam, today').first()).toBeVisible();
   const past = page.getByRole('region', { name: 'Past' });
-  await expect(past.getByText('Closed · Completed')).toBeVisible();
-  await expect(past.getByText('Closed · Declined')).toBeVisible();
-  await expect(past.getByText('Closed · No answer in 24 hours')).toBeVisible();
+  await expect(past.getByText('Closed · Completed').first()).toBeVisible();
+  await expect(past.getByText('Closed · Declined').first()).toBeVisible();
+  await expect(past.getByText('Closed · No answer in 24 hours').first()).toBeVisible();
 });
 
 test('a confirmed stay shows the address, payment and cancellation terms', async ({ page }) => {

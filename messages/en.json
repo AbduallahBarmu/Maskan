@@ -10,7 +10,7 @@
     "events": "Events",
     "messages": "Messages",
     "account": "Your account",
-    "hosting": "Open your home",
+    "hosting": "Hosting · Today",
     "join": "Join Maskan",
     "report": "Report a problem",
     "signUp": "Create your account",
@@ -25,7 +25,13 @@
     "accountContacts": "Trusted contacts",
     "accountReviews": "Reviews",
     "member": "Profile",
-    "stayPage": "Your stay"
+    "stayPage": "Your stay",
+    "hostingCalendar": "Calendar",
+    "hostingListings": "Your listings",
+    "hostingReviews": "Hosting reviews",
+    "hostingListing": "Your listing",
+    "hostingEdit": "Edit listing",
+    "hostingStay": "Request"
   },
   "shell": {
     "homeLabel": "Maskan home",
@@ -126,7 +132,9 @@
     },
     "mockHint": "Testing: {hint}",
     "pending": "Pending",
-    "block": "Block"
+    "block": "Block",
+    "today": "Today",
+    "saveFailed": "We could not save. Your changes are still here. Try again."
   },
   "price": {
     "free": "Free",
@@ -138,7 +146,8 @@
     },
     "money": {
       "USD": "${amount}",
-      "TRY": "₺{amount}"
+      "TRY": "₺{amount}",
+      "EUR": "€{amount}"
     },
     "units": "{count} {unit} × {amount}",
     "nights": "{count, plural, one {# night} other {# nights}}",
@@ -869,5 +878,317 @@
       "meta": "{area} · {price} · {homeType}"
     },
     "failed": "That did not go through. Check your connection and try again."
+  },
+  "hosting": {
+    "mode": "Hosting mode",
+    "nav": {
+      "label": "Hosting",
+      "today": "Today",
+      "calendar": "Calendar",
+      "listings": "Listings",
+      "reviews": "Reviews"
+    },
+    "mockHost": "hosting shows Maryam's home, so there are requests to answer.",
+    "today": {
+      "title": "Today",
+      "arrivalsWeek": "{count, plural, one {arrival this week} other {arrivals this week}}",
+      "waiting": "{count, plural, one {request waiting} other {requests waiting}}",
+      "hosted": "{count, plural, one {stay hosted} other {stays hosted}}",
+      "rate": "[rate] · [time]",
+      "rateLabel": "response rate and time",
+      "needsAnswer": "Needs your answer",
+      "nothingWaiting": "No requests waiting.",
+      "requestLine": "{dates} · {hours, plural, one {# hour left} other {# hours left}}",
+      "questionLine": "You asked a question · {hours, plural, one {# hour left} other {# hours left}}",
+      "openRequest": "Open request",
+      "arrivals": "Arrivals",
+      "noArrivals": "No arrivals this week.",
+      "arrivalLine": "{date} · {nights, plural, one {# night} other {# nights}}",
+      "message": "Message",
+      "cancelStay": "Cancel stay",
+      "emptyTitle": "Start with your room",
+      "emptyBody": "Nothing here yet. Create a listing and requests from verified women will show on this page.",
+      "create": "Create listing",
+      "loading": "Loading…",
+      "errorTitle": "We could not load your dashboard",
+      "errorBody": "Your bookings are safe. Try again in a moment.",
+      "tryAgain": "Try again"
+    },
+    "request": {
+      "title": "{guest} asks to stay",
+      "whoSheIs": "Who she is",
+      "meta": "Age {age} · {languages} · member since {since}",
+      "facts": "Tier 2 verified · [rating] from [n] hosts · {stays, plural, one {# completed stay} other {# completed stays}}",
+      "viewProfile": "View profile",
+      "report": "Report guest",
+      "herMessage": "Her message",
+      "accept": "Accept",
+      "ask": "Ask a question",
+      "decline": "Decline",
+      "noAnswer": "If you do not answer, the request closes and your response rate drops.",
+      "askLabel": "Your question to {guest}",
+      "askPlaceholder": "Do you arrive before 22:00?",
+      "askSend": "Send question",
+      "askEmpty": "Write your question.",
+      "askNote": "The clock restarts once, for 24 hours, when she answers.",
+      "clockProposal": "Proposal: clock restarts once",
+      "waitingAnswer": "Waiting for {guest}'s answer",
+      "yourQuestion": "Your question",
+      "herAnswer": "Her answer",
+      "openChat": "Open chat",
+      "back": "Back to today",
+      "acceptedTitle": "{guest} is coming",
+      "acceptedBody": "Accepted. {guest} now has your address.",
+      "closedOthers": "{count, plural, one {Another request for these nights was closed. That guest is shown similar rooms.} other {# other requests for these nights were closed. Those guests are shown similar rooms.}}",
+      "payInChat": "Agree how she pays in chat. Maskan does not take payment.",
+      "messageGuest": "Message {guest}",
+      "declineTitle": "Decline with care",
+      "reason": "Reason",
+      "reasons": {
+        "datesTaken": "Dates no longer free",
+        "tooLong": "Stay too long for us",
+        "notFit": "Not the right fit",
+        "safety": "Safety concern"
+      },
+      "reasonRequired": "Choose a reason.",
+      "declineNote": "{guest} sees a kind standard message, not this reason.",
+      "safetyNote": "A safety concern opens a report instead of counting against you.",
+      "declineSend": "Decline request",
+      "goBack": "Go back",
+      "declinedTitle": "Request declined",
+      "declinedBody": "We showed {guest} similar rooms.",
+      "openReport": "Open a report",
+      "expiredTitle": "This request expired",
+      "expiredBody": "{guest} was shown other rooms. You can pause your listing if you are away.",
+      "pause": "Pause listing",
+      "withdrawnTitle": "{guest} withdrew her request",
+      "stayTitle": "{guest}'s stay",
+      "cancelledTitle": "Stay cancelled",
+      "cancelledBody": "{guest} was told and shown other rooms.",
+      "completedTitle": "{guest} stayed with you",
+      "guestCancelledTitle": "{guest} cancelled",
+      "cancelTitle": "Cancel {guest}'s stay?",
+      "cancelBody": "She arrives on {date}. Late cancellations show on your profile.",
+      "cancelReasons": {
+        "ill": "I am ill",
+        "unavailable": "Home no longer available",
+        "safety": "Safety concern"
+      },
+      "cancelSafety": "A safety concern opens a report instead of showing on your profile.",
+      "cancelNote": "Message to {guest}",
+      "cancelSend": "Cancel the stay",
+      "keep": "Keep the stay",
+      "you": "You",
+      "failed": "That did not go through. Check your connection and try again.",
+      "tags": {
+        "accepted": "Accepted · You, {when}",
+        "declined": "Closed · Declined by you",
+        "cancelledByHost": "Closed · Cancelled by you",
+        "cancelledByGuest": "Closed · Cancelled by guest"
+      }
+    },
+    "calendar": {
+      "title": "Calendar",
+      "range": "Your rooms, {from} to {to}",
+      "hint": "Tap a free day to close it, a closed day to open it.",
+      "free": "Free",
+      "closed": "Closed",
+      "dayLabel": "{room}, {date}, {state}",
+      "earlier": "Earlier",
+      "later": "Later",
+      "proposal": "Proposal: one listing, a calendar per room",
+      "empty": "Your calendar appears once a listing is live."
+    },
+    "listings": {
+      "title": "Listings",
+      "create": "Create listing",
+      "states": {
+        "draft": "Draft · {done} of {total} steps done",
+        "underReview": "Under review · 24 to 48 hours",
+        "changesNeeded": "Changes needed",
+        "rejected": "Not approved",
+        "live": "Live · {price}",
+        "paused": "Paused · Hidden from search"
+      },
+      "free": "free",
+      "continue": "Continue",
+      "edit": "Edit",
+      "open": "Open",
+      "pause": "Pause",
+      "resume": "Turn back on",
+      "pausedNote": "Confirmed stays still happen. Cancel each one if you cannot host.",
+      "notVerified": "Check your identity before you create a listing.",
+      "verify": "Start the check"
+    },
+    "state": {
+      "underReviewTitle": "We are checking your listing",
+      "underReviewBadge": "Under review",
+      "underReviewWhen": "24 to 48 hours",
+      "underReviewBody": "A moderator reads every new listing. We will email and text you.",
+      "mockModerate": "play the moderator:",
+      "approve": "Approve",
+      "askChanges": "Ask for changes",
+      "reject": "Reject",
+      "changesTitle": "{count, plural, one {One thing to fix} other {# things to fix}}",
+      "fix": "Fix and send again",
+      "rejectedTitle": "This listing was not approved",
+      "reasonLabel": "Reason:",
+      "rejectedBody": "Change the women-only setting and send again, or appeal.",
+      "editListing": "Edit listing",
+      "appeal": "Appeal",
+      "liveTitle": "Your listing is live",
+      "liveBadge": "Guests can find your room now",
+      "liveBody": "No requests yet. Response time starts counting with the first one.",
+      "goToday": "Go to today",
+      "viewAsGuest": "View as a guest",
+      "pausedTitle": "Your listing is paused",
+      "draftTitle": "Finish your listing"
+    },
+    "editor": {
+      "continue": "Continue",
+      "back": "Back",
+      "saveLeave": "Save draft and leave",
+      "saved": "Draft saved.",
+      "step1": {
+        "title": "Tell us about the room",
+        "roomType": "Room type",
+        "roomTypes": {
+          "private": "Private room",
+          "shared": "Shared room",
+          "entire": "Entire home"
+        },
+        "bathroom": "Bathroom",
+        "bathrooms": {
+          "private": "Private",
+          "shared": "Shared"
+        },
+        "womenOnly": "Who is in the home",
+        "womenOnlyOptions": {
+          "full": "Fully women-only home",
+          "scheduled": "Women-only when scheduled"
+        },
+        "womenOnlyHint": "Fully women-only means no men live in or visit this home. When scheduled means men live or visit here and stay away for the whole stay.",
+        "titleLabel": "Title",
+        "titlePlaceholder": "Quiet room near the tram",
+        "description": "Description",
+        "descriptionPlaceholder": "The room, the home and who lives in it"
+      },
+      "step2": {
+        "title": "Add photos",
+        "body": "Add at least {min}. 8 to 12 works best. Do not show faces, door numbers or the street name.",
+        "photo": "Photo {n}",
+        "add": "Add photos",
+        "remove": "Remove photo {n}",
+        "missing": "{count} of {min} photos added. Add {left} more to continue."
+      },
+      "step3": {
+        "title": "Free or paid?",
+        "type": "Hosting type",
+        "free": "Free",
+        "paid": "Paid",
+        "amount": "Price",
+        "period": "Per",
+        "periods": {
+          "night": "Per night",
+          "week": "Per week",
+          "month": "Per month"
+        },
+        "currency": "Currency",
+        "currencies": {
+          "TRY": "TRY ₺",
+          "USD": "USD $",
+          "EUR": "EUR €"
+        },
+        "why": "Why you host (shown to guests)",
+        "whys": {
+          "reward": "For reward (ḥusn al-ḍiyāfah)",
+          "income": "For income",
+          "both": "Both"
+        },
+        "note": "Guests pay you directly. Maskan takes no payment and holds no deposit."
+      },
+      "step4": {
+        "title": "When can guests stay?",
+        "calendarNote": "Close single days later from your calendar.",
+        "minNights": "Shortest stay, nights",
+        "maxNights": "Longest stay, nights",
+        "booking": "How guests book",
+        "bookings": {
+          "request": "I approve each request",
+          "instant": "Instant book"
+        },
+        "whoMayAsk": "Who may ask",
+        "whoOptions": {
+          "verified": "Verified guests",
+          "trusted": "Trusted guests only"
+        }
+      },
+      "step5": {
+        "title": "House rules and what guests should know",
+        "amenities": "In the home",
+        "amenityOptions": {
+          "prayerSpace": "Prayer space",
+          "halalKitchen": "Halal kitchen",
+          "wifi": "WiFi",
+          "workspace": "Workspace",
+          "washer": "Washing machine",
+          "noSmoking": "No smoking",
+          "noAlcohol": "No alcohol",
+          "noPets": "No soft animals"
+        },
+        "quietHours": "Quiet hours",
+        "guestHours": "Guest hours",
+        "whoLivesHere": "Who lives here",
+        "pets": "Pets",
+        "petOptions": {
+          "none": "None",
+          "cat": "Cat",
+          "dog": "Dog"
+        },
+        "masjid": "Nearest masjid, minutes on foot",
+        "transport": "Public transport, minutes",
+        "cancellation": "Cancellation policy",
+        "policies": {
+          "flexible": "Flexible",
+          "moderate": "Moderate",
+          "strict": "Strict"
+        },
+        "cancellationHint": "Flexible: free until 1 day before. Moderate: 5 days. Strict: 14 days. These day counts are a proposal."
+      },
+      "step6": {
+        "title": "Check and send",
+        "room": "Room",
+        "photos": "Photos",
+        "photosValue": "{count} added",
+        "price": "Price",
+        "stay": "Stay",
+        "stayValue": "{min} to {max} nights, {booking}",
+        "rules": "Rules",
+        "none": "Nothing added",
+        "edit": "Edit",
+        "addressNote": "Your exact address stays hidden until you accept a guest.",
+        "submit": "Submit for review",
+        "incomplete": "Some steps are not finished. Open them with Edit."
+      },
+      "errors": {
+        "required": "Choose one.",
+        "titleRequired": "Write a title.",
+        "titleTooLong": "Keep the title under 80 characters.",
+        "descriptionRequired": "Describe the room and the home.",
+        "priceRequired": "Choose free or paid, and a price if paid.",
+        "nights": "The longest stay must be at least the shortest.",
+        "photosTooFew": "Add at least 5 photos."
+      }
+    },
+    "reviews": {
+      "title": "Reviews",
+      "summary": "[rating] from [n] guests · {count, plural, one {# stay hosted} other {# stays hosted}}",
+      "slot": "[Her words appear here.]",
+      "stayed": "Stayed {month}.",
+      "replyOnce": "Reply once",
+      "pending": "Stay ended {when}. Review each other within 14 days.",
+      "write": "Write review",
+      "stage": "Writing and publishing reviews arrives in Stage 1.7."
+    }
   }
 }
