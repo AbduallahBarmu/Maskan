@@ -1,0 +1,127 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { useState, type FormEvent } from 'react';
+import { MockHint } from '@/components/MockHint';
+import { TextField } from '@/components/TextField';
+import { contactKind } from '@/lib/account-rules';
+import { routes } from '@/lib/routes';
+import { sendSignInCodeAction, signInAction } from '@/server/actions/auth';
+import type { CodeSent } from '@/server/services/auth';
+import { CodeForm } from './CodeForm';
+import { FlowStep } from './FlowStep';
+
+/** Sign in with a password, or with a one-time code instead. */
+export function SignInFlow() {
+  const t = useTranslations('auth');
+  const tc = useTranslations('common');
+  const router = useRouter();
+  const [contact, setContact] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [contactError, setContactError] = useState<string | null>(null);
+  const [code, setCode] = useState<CodeSent | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const signedIn = () => router.push(routes.memberHome);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+    setContactError(null);
+    setBusy(true);
+    try {
+      const result = await signInAction(contact, password);
+      if (result.ok) signedIn();
+      else setError(t('signIn.wrong'));
+    } catch {
+      setError(t('failed'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function sendCode() {
+    setError(null);
+    if (!contactKind(contact)) {
+      setContactError(
+        contact.trim() ? t('signUp.errors.contactInvalid') : t('signIn.contactFirst'),
+      );
+      return;
+    }
+    setContactError(null);
+    setBusy(true);
+    try {
+      const result = await sendSignInCodeAction(contact, 'signIn');
+      if ('error' in result) setContactError(t('signUp.errors.contactInvalid'));
+      else setCode(result);
+    } catch {
+      setError(t('failed'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (code) {
+    return (
+      <FlowStep key="code" title={t('code.title')}>
+        <CodeForm
+          challengeId={code.challengeId}
+          sentTo={code.sentTo}
+          onVerified={signedIn}
+          onChangeContact={() => setCode(null)}
+        />
+      </FlowStep>
+    );
+  }
+
+  return (
+    <FlowStep key="sign-in" title={t('signIn.title')}>
+      <form className="card" onSubmit={submit} noValidate>
+        <TextField
+          id="si-contact"
+          label={t('contact')}
+          value={contact}
+          onChange={(e) => setContact(e.target.value)}
+          autoComplete="username"
+          error={contactError}
+        />
+        <TextField
+          id="si-password"
+          type="password"
+          label={t('password')}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete="current-password"
+        />
+        {error && (
+          <div className="err" role="alert">
+            {error}
+          </div>
+        )}
+        <MockHint>{tc('mockHint', { hint: t('signIn.mock') })}</MockHint>
+        <button type="submit" className="btn btn-teal btn-full" disabled={busy}>
+          {t('signIn.submit')}
+        </button>
+        <div className="row">
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => void sendCode()}
+            disabled={busy}
+          >
+            {t('signIn.sendCode')}
+          </button>
+          <Link className="btn btn-ghost" href={routes.forgotPassword}>
+            {t('signIn.forgot')}
+          </Link>
+        </div>
+        <Link className="btn btn-line" href={routes.join}>
+          {t('signIn.create')}
+        </Link>
+      </form>
+    </FlowStep>
+  );
+}

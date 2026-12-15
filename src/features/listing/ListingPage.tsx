@@ -163,7 +163,7 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
                   <Icon name="chat" />
                   {t('ask', { name: hostName })}
                 </Link>
-                <Link className="link" href={routes.account}>
+                <Link className="link" href={routes.member(host.memberId)}>
                   {t('viewProfile')}
                 </Link>
                 <Link className="quiet link" href={routes.report}>

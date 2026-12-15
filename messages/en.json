@@ -12,7 +12,19 @@
     "account": "Your account",
     "hosting": "Open your home",
     "join": "Join Maskan",
-    "report": "Report a problem"
+    "report": "Report a problem",
+    "signUp": "Create your account",
+    "signIn": "Sign in",
+    "forgotPassword": "Reset your password",
+    "verify": "Check your identity",
+    "joinProfile": "A few words about you",
+    "memberHome": "Home",
+    "accountProfile": "Edit profile",
+    "accountVerification": "Verification and tiers",
+    "accountPrivacy": "Privacy and data",
+    "accountContacts": "Trusted contacts",
+    "accountReviews": "Reviews",
+    "member": "Profile"
   },
   "shell": {
     "homeLabel": "Maskan home",
@@ -84,7 +96,36 @@
       "Turkish": "Turkish",
       "French": "French"
     },
-    "listJoin": "{first} and {last}"
+    "listJoin": "{first} and {last}",
+    "steps": "Step {current} of {total}",
+    "continue": "Continue",
+    "save": "Save",
+    "open": "Open",
+    "back": "Back",
+    "ageRange": {
+      "18to24": "18 to 24",
+      "25to34": "25 to 34",
+      "35to44": "35 to 44",
+      "45to54": "45 to 54",
+      "55plus": "55 and over"
+    },
+    "months": {
+      "m1": "January",
+      "m2": "February",
+      "m3": "March",
+      "m4": "April",
+      "m5": "May",
+      "m6": "June",
+      "m7": "July",
+      "m8": "August",
+      "m9": "September",
+      "m10": "October",
+      "m11": "November",
+      "m12": "December"
+    },
+    "mockHint": "Testing: {hint}",
+    "pending": "Pending",
+    "block": "Block"
   },
   "price": {
     "free": "Free",
@@ -414,6 +455,270 @@
     "report": {
       "title": "Report a problem",
       "body": "In danger now? Call 112, then report to us. Reporting is coming soon."
+    },
+    "accountPrivacy": {
+      "title": "Privacy and data",
+      "body": "Photo settings, data export and account deletion arrive in Stage 1.7."
+    },
+    "accountContacts": {
+      "title": "Trusted contacts",
+      "body": "Add up to 3 people who can see your trips. This arrives in Stage 1.7."
+    },
+    "accountReviews": {
+      "title": "Reviews",
+      "body": "Reviews you wrote and received appear here. This arrives in Stage 1.7."
     }
+  },
+  "auth": {
+    "contact": "Email or phone number",
+    "password": "Password",
+    "signUp": {
+      "title": "Create your account",
+      "passwordHint": "At least {min} characters.",
+      "nameLabel": "Name others will see",
+      "nameHint": "A first name is enough.",
+      "haveAccount": "I already have an account",
+      "note": "For women only. You can look around before you verify.",
+      "errors": {
+        "contactRequired": "Write your email or phone number.",
+        "contactInvalid": "That does not look like an email or a phone number.",
+        "contactTaken": "There is already an account with this. Sign in instead.",
+        "passwordShort": "Use at least {min} characters.",
+        "nameRequired": "Write a name. A first name is enough."
+      }
+    },
+    "role": {
+      "title": "What brings you here?",
+      "label": "I am joining to",
+      "travel": "Travel",
+      "host": "Host",
+      "both": "Both",
+      "hint": "You can change this later. Organizing events can be added from your account.",
+      "required": "Pick one to continue."
+    },
+    "code": {
+      "title": "Enter your code",
+      "sentPhone": "We sent {length} digits to your phone.",
+      "sentEmail": "We sent {length} digits to your email.",
+      "label": "One-time code",
+      "confirm": "Confirm",
+      "resend": "Send a new code",
+      "resent": "A new code is on its way.",
+      "change": "Change my number",
+      "changeEmail": "Change my email",
+      "errors": {
+        "format": "Write the {length} digits from the message.",
+        "wrong": "{triesLeft, plural, one {That code is wrong or has expired. # try left.} other {That code is wrong or has expired. # tries left.}}",
+        "expired": "That code has expired. Send a new code.",
+        "locked": "Too many wrong codes. Try again after {time}."
+      },
+      "mock": "the code is always {code}."
+    },
+    "guidelines": {
+      "title": "Our promise to each other",
+      "items": {
+        "womenOnly": "Maskan is for women only, in every home, chat, plan and event.",
+        "idCheck": "You must pass an ID check before you book or host.",
+        "scanned": "Messages are scanned for safety.",
+        "conduct": "No dating, no hate, no selling outside stays and events.",
+        "respect": "Respect prayer times, modesty and food choices in each home."
+      },
+      "agree": "I understand and agree",
+      "required": "Tick the box to continue. Without it you can browse but not book or host."
+    },
+    "signIn": {
+      "title": "Sign in",
+      "submit": "Sign in",
+      "sendCode": "Send me a one-time code",
+      "forgot": "I forgot my password",
+      "create": "Create an account",
+      "wrong": "That email, phone number or password is not right.",
+      "contactFirst": "Write your email or phone number first.",
+      "mock": "sign in as layla@example.com with the password salam-istanbul."
+    },
+    "forgot": {
+      "title": "Reset your password",
+      "body": "We will send a code to your email or phone.",
+      "send": "Send the code",
+      "newTitle": "Choose a new password",
+      "newLabel": "New password",
+      "save": "Save password",
+      "done": "Your password is changed. Sign in with it now.",
+      "toSignIn": "Go to sign in"
+    },
+    "failed": "That did not go through. Check your connection and try again."
+  },
+  "verify": {
+    "idTitle": "Show us your ID",
+    "idBody": "Passport, national ID or driving licence.",
+    "idPhoto": "Photo of your ID",
+    "idTips": {
+      "corners": "All four corners visible",
+      "glare": "No glare",
+      "sharp": "Text sharp enough to read"
+    },
+    "private": "Your ID and selfie are encrypted. Hosts and guests never see them.",
+    "takePhoto": "Take or upload photo",
+    "later": "I will do this later",
+    "unreadableTitle": "We could not read that",
+    "unreadableBody": "The photo is blurred or has glare. Try again near a window, with the card flat on a dark table.",
+    "unreadablePhoto": "Blurred photo",
+    "takeAgain": "Take it again",
+    "fileErrors": {
+      "notImage": "Choose a photo (JPG, PNG or HEIC).",
+      "tooLarge": "That photo is over 10 MB. Take it again a little further away."
+    },
+    "selfieTitle": "Take a live selfie",
+    "selfieBody": "Look at the camera and turn your head slowly when asked. You may wear hijab or niqab to the camera, but your face must be visible for this check only.",
+    "camera": "Camera",
+    "startSelfie": "Start the selfie",
+    "womanReviewer": "Prefer a woman to review your photos? Ask for that here.",
+    "womanReviewerAsked": "A woman on our team will review your photos.",
+    "checkingTitle": "Checking your photos",
+    "checkingBody": "This usually takes under a minute.",
+    "failedTitle": "Your photos did not upload",
+    "failedBody": "Your connection dropped. Nothing was lost.",
+    "uploadAgain": "Upload again",
+    "verifiedTitle": "You are verified",
+    "verifiedBadge": "Today, by Maskan",
+    "verifiedBody": "You can now book, host, message and join plans.",
+    "finishProfile": "Finish my profile",
+    "continueNext": "Continue where you were",
+    "pendingTitle": "A person is checking your ID",
+    "pendingBadge": "Within 24 hours",
+    "pendingBody": "The automatic check was not sure. A woman on our team will look. We will email and text you.",
+    "pendingWait": "While you wait you can browse stays and save them. Booking and messaging open when you are verified.",
+    "browse": "Browse stays",
+    "rejectedTitle": "We could not verify you",
+    "rejectedBadge": "Not verified",
+    "rejectedWhen": "Reviewed today",
+    "reasonLabel": "Reason:",
+    "reasons": {
+      "expired": "the ID has expired.",
+      "mismatch": "the selfie and the ID do not match."
+    },
+    "rejectedBody": "Send a valid ID, or ask for a second review if you think this is a mistake. A different reviewer will look.",
+    "noteLabel": "Your note to the reviewer",
+    "notePlaceholder": "Tell us what we should know",
+    "newId": "Send a new ID",
+    "appeal": "Send appeal",
+    "appealedTitle": "Your appeal is in",
+    "appealedToast": "Appeal sent.",
+    "appealedBody": "We answer by email within 3 days. You can still browse stays.",
+    "proposedTime": "Proposed response time",
+    "mock": "name the ID photo with \"blur\" to see the unreadable state, \"unsure\" for a person's review or \"expired\" for a rejection."
+  },
+  "profileSetup": {
+    "title": "A few words about you",
+    "addPhoto": "Add a photo (optional)",
+    "changePhoto": "Change photo",
+    "bio": "Short bio",
+    "bioPlaceholder": "I study Turkish and love quiet evenings.",
+    "birth": "Date of birth",
+    "year": "Year",
+    "month": "Month",
+    "day": "Day",
+    "age": "Age {age}",
+    "ageHint": "Worked out from your date of birth. Others see only your age range, {range}.",
+    "ageHintEmpty": "Worked out from your date of birth. Others see only your age range.",
+    "city": "City you are in now",
+    "addLanguage": "Add a language",
+    "chooseLanguage": "Choose a language",
+    "languageHint": "Choose one at a time. Tell us every language you can talk in.",
+    "yourLanguages": "Your languages",
+    "removeLanguage": "Remove {language}",
+    "saveContinue": "Save and continue",
+    "errors": {
+      "displayName": "Write a name.",
+      "birthRequired": "Choose your date of birth.",
+      "tooYoung": "Maskan is for women aged {min} and over.",
+      "languages": "Add at least one language."
+    }
+  },
+  "memberHome": {
+    "eyebrow": "Welcome to Maskan",
+    "title": "Salam, {name}",
+    "lead": "Where would you like to stay?",
+    "search": "Search stays",
+    "createListing": "Create a listing",
+    "postPlan": "Post a travel plan",
+    "staysTitle": "Your stays",
+    "staysEmpty": "No stays yet. When you send a request, it shows here.",
+    "firstStay": "Find a first stay",
+    "eventsTitle": "This week in {city}",
+    "eventsEmpty": "Events near you appear here.",
+    "seeEvents": "See events"
+  },
+  "account": {
+    "title": "Your account",
+    "roleLine": "{role} · {city}",
+    "roles": {
+      "traveler": "Traveler",
+      "host": "Host",
+      "organizer": "Organizer"
+    },
+    "yourRoles": "Your roles",
+    "mode": "Mode",
+    "modes": {
+      "traveling": "Traveling",
+      "hosting": "Hosting",
+      "organizing": "Organizing"
+    },
+    "openHosting": "Open hosting",
+    "createEvent": "Create an event",
+    "links": {
+      "public": "See my profile as others do",
+      "edit": "Edit profile",
+      "tiers": "Verification and tiers",
+      "privacy": "Privacy and data",
+      "contacts": "Trusted contacts",
+      "reviews": "Reviews",
+      "language": "Language"
+    },
+    "edit": {
+      "title": "Edit profile",
+      "name": "Name others see",
+      "homeCity": "Home city",
+      "needs": "Prayer and food needs (optional)",
+      "saved": "Profile saved.",
+      "failed": "We could not save. Your changes are still here."
+    },
+    "tiers": {
+      "title": "Verification and tiers",
+      "proposal": "Proposal: tier rules",
+      "contactTitle": "1. Contact confirmed",
+      "contactBody": "Email or phone code. You can browse and save.",
+      "verifiedTitle": "2. Verified",
+      "verifiedBody": "ID and live selfie. You can book, host, message and join. Renew when your ID expires.",
+      "notVerified": "Not verified yet",
+      "startCheck": "Start the check",
+      "trustedTitle": "Trusted",
+      "trustedBody": "Verified, plus 3 completed stays or events with good reviews and no upheld report in 6 months. A moderator can also grant or remove it.",
+      "progress": "{done} of {total}",
+      "progressDetail": "Stays completed"
+    }
+  },
+  "profile": {
+    "about": "About",
+    "meta": "Age {age} · {languages}",
+    "hostMeta": "Host in {area} · {languages}",
+    "facts": {
+      "tier2": "Tier 2 verified",
+      "trusted": "Trusted member",
+      "memberSince": "Member since {date}",
+      "completedStays": "[n] completed stays",
+      "staysHosted": "[n] stays hosted",
+      "from": "From {city}",
+      "age": "Age {range}",
+      "responseRate": "Response rate [rate]",
+      "repliesIn": "Replies in [time]"
+    },
+    "proposal": "Proposal: guest profile fields",
+    "reviews": "Reviews",
+    "reviewsSummary": "[rating] from [n] women",
+    "reviewsSlot": "[Reviews appear here after a completed stay, plan or event.]",
+    "herRooms": "{count, plural, one {Her room} other {Her rooms}}",
+    "roomMeta": "{price} {unit} · {homeType}",
+    "view": "View"
   }
 }

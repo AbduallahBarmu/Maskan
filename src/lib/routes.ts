@@ -11,12 +11,24 @@ export const routes = {
   plans: '/plans',
   events: '/events',
   messages: '/messages',
-  account: '/account',
   hosting: '/hosting',
-  join: '/join',
-  signIn: '/join?mode=sign-in',
-  verify: '/join?step=verify',
   report: '/report',
+
+  // Account (Stage 1.2)
+  join: '/join',
+  joinProfile: '/join/profile',
+  signIn: '/sign-in',
+  forgotPassword: '/sign-in/forgot',
+  /** The ID check. `next` is where to go once she is verified, e.g. back to a room. */
+  verify: (next?: string) => (next ? `/verify?${new URLSearchParams({ next })}` : '/verify'),
+  memberHome: '/home',
+  account: '/account',
+  accountProfile: '/account/profile',
+  accountVerification: '/account/verification',
+  accountPrivacy: '/account/privacy',
+  accountContacts: '/account/contacts',
+  accountReviews: '/account/reviews',
+  member: (id: string) => `/members/${id}`,
 } as const;
 
 /** The listing that has an Arabic translation, used by language links. */
@@ -25,4 +37,10 @@ export const ARABIC_SAMPLE_LISTING = 'room-near-university';
 /** Arabic page for a listing, or the translated sample when this one has no Arabic copy yet. */
 export function arabicListingHref(listing: { id: string; details?: { ar?: unknown } }): string {
   return routes.listingAr(listing.details?.ar ? listing.id : ARABIC_SAMPLE_LISTING);
+}
+
+/** Only paths inside Maskan may be used as `next`, so a link cannot send her elsewhere. */
+export function safeNextPath(next: string | null | undefined): string | null {
+  if (!next || !next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return null;
+  return next;
 }

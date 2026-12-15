@@ -485,11 +485,13 @@ body {
   border-color: var(--teal);
   box-shadow: 0 0 0 3px var(--teal-tint);
 }
-.fld .hint {
+.fld .hint,
+.hint {
   font-size: 14px;
   color: var(--ink-3);
 }
 .fld.bad input,
+.fld.bad select,
 .fld.bad textarea {
   border-color: var(--danger);
   box-shadow: 0 0 0 1px var(--danger);
@@ -1512,6 +1514,13 @@ body {
   background: var(--ivory-2);
   color: var(--ink-2);
   white-space: nowrap;
+}
+/* A note that wraps, such as the testing hints while the backend is sample data. */
+.badge.wrap {
+  white-space: normal;
+  padding: 7px 12px;
+  border-radius: var(--r-sm);
+  line-height: 1.35;
 }
 .badge-on {
   background: var(--teal-tint);

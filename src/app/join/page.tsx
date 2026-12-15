@@ -1,12 +1,19 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { ComingSoon } from '@/components/ComingSoon';
+import { SiteShell } from '@/components/SiteShell';
+import { SignUpFlow } from '@/features/account/SignUpFlow';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('metadata');
-  return { title: t('join') };
+  return { title: t('signUp') };
 }
 
 export default function JoinPage() {
-  return <ComingSoon page="join" />;
+  return (
+    <SiteShell variant="public">
+      <main className="wrap main tight">
+        <SignUpFlow />
+      </main>
+    </SiteShell>
+  );
 }

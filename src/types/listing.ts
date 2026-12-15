@@ -18,6 +18,8 @@ export interface Price {
 }
 
 export interface Host {
+  /** Her member profile, /members/[id]. */
+  memberId: string;
   firstName: string;
   /** Her name as written in other languages, e.g. { ar: 'مريم' }. */
   names?: Partial<Record<Locale, string>>;
