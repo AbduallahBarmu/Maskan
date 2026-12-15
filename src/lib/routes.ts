@@ -7,7 +7,9 @@ export const routes = {
   listing: (id: string) => `/listing/${id}`,
   listingAr: (id: string) => `/ar/listing/${id}`,
   request: (id: string) => `/listing/${id}/request`,
+  /** My stays: requests and confirmed stays. */
   trips: '/trips',
+  stay: (id: string) => `/trips/${id}`,
   plans: '/plans',
   events: '/events',
   messages: '/messages',
