@@ -16,6 +16,7 @@ export const listings: Listing[] = [
     instantBook: false,
     price: { amount: 260, currency: 'USD', period: 'month' },
     host: {
+      memberId: 'member-maryam',
       firstName: 'Maryam',
       names: { ar: 'مريم' },
       photo: '/images/host-maryam.jpg',
@@ -122,7 +123,12 @@ export const listings: Listing[] = [
     homeType: 'women-only',
     instantBook: false,
     price: { amount: null, currency: 'USD', period: 'night' },
-    host: { firstName: 'Zeynep', tier: 'verified', checkedOn: '2026-11-12' },
+    host: {
+      memberId: 'member-zeynep',
+      firstName: 'Zeynep',
+      tier: 'verified',
+      checkedOn: '2026-11-12',
+    },
     photo: { src: '/images/room-family.jpg', alt: 'Family spare room' },
     keys: [
       { icon: 'mosque', label: 'Masjid 4 min' },
@@ -148,7 +154,12 @@ export const listings: Listing[] = [
     homeType: 'women-only',
     instantBook: true,
     price: { amount: 45, currency: 'USD', period: 'night' },
-    host: { firstName: 'Hatice', tier: 'trusted', checkedOn: '2026-10-03' },
+    host: {
+      memberId: 'member-hatice',
+      firstName: 'Hatice',
+      tier: 'trusted',
+      checkedOn: '2026-10-03',
+    },
     photo: { src: '/images/room-guesthouse.jpg', alt: 'Guesthouse near Sultanahmet' },
     keys: [
       { icon: 'mosque', label: 'Masjid 6 min' },
@@ -174,7 +185,7 @@ export const listings: Listing[] = [
     homeType: 'women-only-scheduled',
     instantBook: false,
     price: { amount: 11000, currency: 'TRY', period: 'month' },
-    host: { firstName: 'Sena', tier: 'verified', checkedOn: '2026-11-12' },
+    host: { memberId: 'member-sena', firstName: 'Sena', tier: 'verified', checkedOn: '2026-11-12' },
     photo: { src: '/images/room-sea.jpg', alt: 'Bright room by the sea' },
     keys: [
       { icon: 'mosque', label: 'Masjid 9 min' },

@@ -6,6 +6,8 @@ import { SiteShell } from '@/components/SiteShell';
 import { RequestForm } from '@/features/booking/RequestForm';
 import { addMonths } from '@/lib/listings';
 import { getListing, getListingIds } from '@/server/services/listings';
+import { today } from '@/server/clock';
+import { toPublicProfile } from '@/server/services/members';
 import { getCurrentMember } from '@/server/services/session';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -20,7 +22,7 @@ export async function generateStaticParams() {
 async function Request({ params }: { params: Promise<{ id: string }> }) {
   const listing = await getListing((await params).id);
   if (!listing) notFound();
-  const member = await getCurrentMember();
+  const member = toPublicProfile(await getCurrentMember(), await today());
   return (
     <RequestForm
       listing={listing}

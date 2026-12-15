@@ -23,13 +23,14 @@ import { routes } from '@/lib/routes';
 import { sendBookingRequest } from '@/server/actions/bookings';
 import type { BookingRequestReceipt } from '@/server/services/bookings';
 import type { Listing } from '@/types/listing';
-import type { Member } from '@/types/member';
+import type { PublicProfile } from '@/types/member';
 
 type Step = 'form' | 'sending' | 'sent' | 'failed';
 
 export interface RequestFormProps {
   listing: Listing;
-  member: Member;
+  /** What the host will see about her: her public profile, never her ID or contact. */
+  member: PublicProfile;
   defaultCheckIn: string;
   defaultCheckOut: string;
 }
@@ -125,7 +126,7 @@ export function RequestForm({
             <h1 className="h3">{t('gate.title')}</h1>
             <p className="meta">{t('gate.body')}</p>
             <div className="row">
-              <Link className="btn btn-teal" href={routes.verify}>
+              <Link className="btn btn-teal" href={routes.verify(routes.request(listing.id))}>
                 {t('gate.start')}
               </Link>
               <Link className="btn btn-ghost" href={listingHref}>
@@ -328,12 +329,19 @@ export function RequestForm({
               <div className="col-s" style={{ gap: 0, flex: 1, minWidth: 170 }}>
                 <span className="b">{member.firstName}</span>
                 <span className="small">
-                  {t('memberMeta', { age: member.ageRange, languages: member.languages })}
+                  {t('memberMeta', {
+                    age: tc(`ageRange.${member.ageRange}`),
+                    languages: member.languages.join(', '),
+                  })}
                 </span>
               </div>
               <VerifiedBadge
                 label={tc('verified')}
-                detail={tc('checked', { date: formatDayMonth(member.checkedOn) })}
+                detail={
+                  member.checkedOn
+                    ? tc('checked', { date: formatDayMonth(member.checkedOn) })
+                    : undefined
+                }
               />
             </div>
             <p className="small">{t('hostWillSeeNote')}</p>
