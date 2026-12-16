@@ -49,7 +49,7 @@ A web app for Muslim women. Every member is a woman whose ID and live selfie are
 
 Under all three sits a **safety layer**: verification tiers, two-way reviews, reporting with a 4-hour target for urgent reports, and Trip Share for family.
 
-**Roles:** one account can be a traveler, a host and an organizer. Moderators and admins run the back office.
+**Roles:** one account can be a traveler, a host and an organizer. Moderators and admins run the back office (section 2.2).
 
 ### 2.1 Launch scope (MVP) vs Later
 
@@ -66,8 +66,28 @@ Taken from the design's page list. Change anything here and the phases below fol
 | Events       | List, details, RSVP; create, attendees, check-in, reviews                                                                                           | Paid tickets; waitlist automation                                                 |
 | Safety       | Two-way reviews; report, status, appeal; Trip Share and emergency contacts                                                                          | Home video check for the Trusted tier                                             |
 | Platform     | Web app that works well on phones                                                                                                                   | Native mobile app                                                                 |
+| Back office  | Moderator console (queues, holds, bans, appeals, action log); admin dashboard (staff, members, settings, overview numbers, audit log)               | Detailed analytics; exports for authorities on request                            |
 
 > **Note:** the design marks Events as MVP because they are one of the three pillars, and suggests moving them to Later if we need to ship sooner. See decision D-11.
+
+### 2.2 Back office: moderators and admins
+
+Staff work in one console at `/admin`, separate from the member app and only open to staff accounts. What each role sees:
+
+| Area              | What it does                                                                                                                                   | Moderator | Admin |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ----- |
+| Queues            | ID checks a person must review; listings in review; reports, urgent first, with the 4-hour clock; flagged chats; an organizer's first 2 events | Yes       | Yes   |
+| Case page         | Everything about one item: history, chat (only when reported or flagged), past actions; decide with a reason the member can read               | Yes       | Yes   |
+| Holds and appeals | Put an account on hold or lift it; decide appeals (always by a different moderator than the first decision)                                    | Yes       | Yes   |
+| Members           | Search any member; see her tier, stays, reports and holds; grant the Trusted tier; ban                                                         | View      | Yes   |
+| Staff             | Add or remove moderators and admins; the night rota for urgent reports (D-19)                                                                  | No        | Yes   |
+| Settings          | Safety-scan word lists, cancellation days, open cities, without a code change                                                                  | No        | Yes   |
+| Overview          | Sign-ups, ID checks passed, live listings, stays, open and urgent reports, share of urgent reports answered within 4 hours                     | No        | Yes   |
+| Audit log         | Every staff action: who, what, when and why                                                                                                    | Own       | Yes   |
+
+Rules: staff never see ID images (we do not store them); a moderator cannot decide on a case about herself or someone she has stayed with; every action needs a reason and is logged; staff sign in with a second step.
+
+**When it is built:** screens on sample data in Stage 1.8; each queue goes live with its feature (ID checks in Phase 3, listings in Phase 4, flagged chats in Phase 5, events in Phase 6); reports, holds, appeals, bans, members, staff, settings and the audit log in Phase 7; overview numbers and staff second-step sign-in in Phase 9.
 
 ---
 
@@ -149,38 +169,40 @@ tests/                 Playwright end-to-end tests
 
 ### 4.1 Main tables
 
-| Table                     | What it holds                                                            | Key fields                                                                                                                                                                                                                                       |
-| ------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `users`                   | One row per woman                                                        | id, email, phone, display name, locale, status (active, on hold, banned), created at                                                                                                                                                             |
-| `profiles`                | What others see                                                          | user, first name, age range, languages, home city, bio, photo (visible to verified women only), prayer and food needs, pet allergy                                                                                                               |
-| `user_roles`              | Traveler, host, organizer, moderator, admin                              | user, role                                                                                                                                                                                                                                       |
-| `verifications`           | Each ID and selfie attempt                                               | user, vendor, vendor reference, status (pending, verified, rejected, needs review), reason, decided at, expires at. **No ID images stored**                                                                                                      |
-| `tiers` (column on users) | Contact confirmed, Verified, Trusted                                     | tier, tier since, granted by                                                                                                                                                                                                                     |
-| `appeals`                 | Appeals against rejections, holds and bans                               | user, subject, reason, status, moderator, outcome                                                                                                                                                                                                |
-| `listings`                | A home or guesthouse                                                     | host, title, description, room summary, home type (fully women-only, women-only when scheduled), who lives here, rules, cancellation policy, instant book, trusted guests only, status (draft, in review, changes needed, live, paused, removed) |
-| `listing_locations`       | Where the listing is                                                     | listing, **exact address (private)**, exact point (private), public area point (offset), neighbourhood, city                                                                                                                                     |
-| `rooms`                   | Rooms inside a listing (one for a single room, several for a guesthouse) | listing, name, beds, max guests, bathroom (private or shared)                                                                                                                                                                                    |
-| `prices`                  | Price per room                                                           | room, amount or free, currency, period (night, week, month)                                                                                                                                                                                      |
-| `listing_photos`          | Photos, at least 5                                                       | listing, storage key, order, alt text, moderation status                                                                                                                                                                                         |
-| `listing_features`        | Prayer space, halal kitchen, masjid minutes, transport, WiFi, ...        | listing, feature, value                                                                                                                                                                                                                          |
-| `availability`            | Free and blocked days per room                                           | room, date range, reason (booked, host blocked)                                                                                                                                                                                                  |
-| `booking_requests`        | A request or instant booking                                             | guest, listing, room, dates, guests, message, status (see 6.1), expires at, clock restarted, decline reason, reference `MSK-####`                                                                                                                |
-| `stays`                   | A confirmed booking                                                      | request, arrival check-in time, checked out, cancelled by, cancel reason                                                                                                                                                                         |
-| `threads`                 | A conversation                                                           | kind (stay, plan, event), subject id                                                                                                                                                                                                             |
-| `thread_members`          | Who is in a thread                                                       | thread, user, last read at, muted                                                                                                                                                                                                                |
-| `messages`                | Messages                                                                 | thread, sender, body, sent at, flagged by scan, deleted                                                                                                                                                                                          |
-| `blocks`                  | Who blocked whom                                                         | blocker, blocked                                                                                                                                                                                                                                 |
-| `travel_plans`            | A posted plan                                                            | poster, cities and dates (route), purpose, transport, open to companions or meetups, visibility, status                                                                                                                                          |
-| `plan_members`            | Join requests and members                                                | plan, user, status (requested, accepted, declined, left, removed), role (member, co-host)                                                                                                                                                        |
-| `events`                  | An event                                                                 | organizer, title, city, area, venue (hidden until RSVP), starts at, language, capacity, free or price, RSVP or approval, status                                                                                                                  |
-| `event_rsvps`             | Going, waitlist, checked in                                              | event, user, status, checked in at, no-show                                                                                                                                                                                                      |
-| `reviews`                 | Two-way reviews for stays, plans and events                              | subject kind and id, author, target user, stars, text, would stay again, status (hidden, published, locked, removed), reply                                                                                                                      |
-| `reports`                 | Reports on anything                                                      | reporter, target kind and id, category, urgent, details, attachments, status (open, investigating, resolved, dismissed), reference code, moderator                                                                                               |
-| `moderation_actions`      | Every action a moderator takes                                           | moderator, target, action, reason, at                                                                                                                                                                                                            |
-| `trusted_contacts`        | Up to 3 per woman                                                        | user, name, phone or email, verified contact                                                                                                                                                                                                     |
-| `trip_shares`             | A share link for a stay or plan                                          | user, subject, token, active from and until                                                                                                                                                                                                      |
-| `notifications`           | Email, SMS and in-app notices                                            | user, kind, channel, payload, sent at, read at                                                                                                                                                                                                   |
-| `audit_log`               | Sensitive actions (sign-ins, data export, deletion)                      | user, action, at, ip hash                                                                                                                                                                                                                        |
+| Table                     | What it holds                                                              | Key fields                                                                                                                                                                                                                                       |
+| ------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `users`                   | One row per woman                                                          | id, email, phone, display name, locale, status (active, on hold, banned), created at                                                                                                                                                             |
+| `profiles`                | What others see                                                            | user, first name, age range, languages, home city, bio, photo (visible to verified women only), prayer and food needs, pet allergy                                                                                                               |
+| `user_roles`              | Traveler, host, organizer, moderator, admin                                | user, role                                                                                                                                                                                                                                       |
+| `verifications`           | Each ID and selfie attempt                                                 | user, vendor, vendor reference, status (pending, verified, rejected, needs review), reason, decided at, expires at. **No ID images stored**                                                                                                      |
+| `tiers` (column on users) | Contact confirmed, Verified, Trusted                                       | tier, tier since, granted by                                                                                                                                                                                                                     |
+| `appeals`                 | Appeals against rejections, holds and bans                                 | user, subject, reason, status, moderator, outcome                                                                                                                                                                                                |
+| `listings`                | A home or guesthouse                                                       | host, title, description, room summary, home type (fully women-only, women-only when scheduled), who lives here, rules, cancellation policy, instant book, trusted guests only, status (draft, in review, changes needed, live, paused, removed) |
+| `listing_locations`       | Where the listing is                                                       | listing, **exact address (private)**, exact point (private), public area point (offset), neighbourhood, city                                                                                                                                     |
+| `rooms`                   | Rooms inside a listing (one for a single room, several for a guesthouse)   | listing, name, beds, max guests, bathroom (private or shared)                                                                                                                                                                                    |
+| `prices`                  | Price per room                                                             | room, amount or free, currency, period (night, week, month)                                                                                                                                                                                      |
+| `listing_photos`          | Photos, at least 5                                                         | listing, storage key, order, alt text, moderation status                                                                                                                                                                                         |
+| `listing_features`        | Prayer space, halal kitchen, masjid minutes, transport, WiFi, ...          | listing, feature, value                                                                                                                                                                                                                          |
+| `availability`            | Free and blocked days per room                                             | room, date range, reason (booked, host blocked)                                                                                                                                                                                                  |
+| `booking_requests`        | A request or instant booking                                               | guest, listing, room, dates, guests, message, status (see 6.1), expires at, clock restarted, decline reason, reference `MSK-####`                                                                                                                |
+| `stays`                   | A confirmed booking                                                        | request, arrival check-in time, checked out, cancelled by, cancel reason                                                                                                                                                                         |
+| `threads`                 | A conversation                                                             | kind (stay, plan, event), subject id                                                                                                                                                                                                             |
+| `thread_members`          | Who is in a thread                                                         | thread, user, last read at, muted                                                                                                                                                                                                                |
+| `messages`                | Messages                                                                   | thread, sender, body, sent at, flagged by scan, deleted                                                                                                                                                                                          |
+| `blocks`                  | Who blocked whom                                                           | blocker, blocked                                                                                                                                                                                                                                 |
+| `travel_plans`            | A posted plan                                                              | poster, cities and dates (route), purpose, transport, open to companions or meetups, visibility, status                                                                                                                                          |
+| `plan_members`            | Join requests and members                                                  | plan, user, status (requested, accepted, declined, left, removed), role (member, co-host)                                                                                                                                                        |
+| `events`                  | An event                                                                   | organizer, title, city, area, venue (hidden until RSVP), starts at, language, capacity, free or price, RSVP or approval, status                                                                                                                  |
+| `event_rsvps`             | Going, waitlist, checked in                                                | event, user, status, checked in at, no-show                                                                                                                                                                                                      |
+| `reviews`                 | Two-way reviews for stays, plans and events                                | subject kind and id, author, target user, stars, text, would stay again, status (hidden, published, locked, removed), reply                                                                                                                      |
+| `reports`                 | Reports on anything                                                        | reporter, target kind and id, category, urgent, details, attachments, status (open, investigating, resolved, dismissed), reference code, moderator                                                                                               |
+| `moderation_actions`      | Every action a moderator takes                                             | moderator, target, action, reason, at                                                                                                                                                                                                            |
+| `trusted_contacts`        | Up to 3 per woman                                                          | user, name, phone or email, verified contact                                                                                                                                                                                                     |
+| `trip_shares`             | A share link for a stay or plan                                            | user, subject, token, active from and until                                                                                                                                                                                                      |
+| `notifications`           | Email, SMS and in-app notices                                              | user, kind, channel, payload, sent at, read at                                                                                                                                                                                                   |
+| `audit_log`               | Sensitive actions (sign-ins, data export, deletion) and every staff action | user or staff member, action, target, reason, at, ip hash                                                                                                                                                                                        |
+| `app_settings`            | Settings admins change without a release                                   | key (scan word lists, cancellation days, open cities), value, updated by, updated at                                                                                                                                                             |
+| `staff_shifts`            | Who covers urgent reports when                                             | staff member, starts at, ends at, languages                                                                                                                                                                                                      |
 
 ### 4.2 Rules the database protects
 
@@ -245,7 +267,14 @@ Written as REST so they read clearly. In Phases 2 to 8 most are Server Actions; 
 
 **Moderation (staff only)**
 
-- `GET /mod/queue?kind=listings|verifications|reports|events`, `POST /mod/actions`
+- `GET /mod/queue?kind=listings|verifications|reports|chats|events`, `GET /mod/cases/:id`, `POST /mod/actions`
+
+**Admin (admins only)**
+
+- `GET /admin/members?q`, `GET /admin/members/:id`, `POST /admin/members/:id/actions` (hold, lift hold, ban, grant Trusted)
+- `GET /admin/staff`, `POST /admin/staff`, `DELETE /admin/staff/:id`, `PUT /admin/shifts`
+- `GET /admin/settings`, `PUT /admin/settings/:key`
+- `GET /admin/stats`, `GET /admin/audit`
 
 ---
 
@@ -471,10 +500,18 @@ What Stage 1.6 built, and the choices made along the way:
 - [ ] How trust works, community guidelines, help pages
 - [ ] Privacy: export data, delete account
 
-**Stage 1.8, moderation screens (not in the design yet)**
+**Stage 1.8, admin and moderation console (not in the design yet)**
 
-- [ ] Get designs for a minimal moderator console (D-12)
-- [ ] Queues: verifications needing review, listings in review, reports (urgent first), first events
+Built in the app's own style so you can click through it now; your designer can polish it later (D-12). Sample data only.
+
+- [ ] `/admin` area with its own header, open to staff roles only (a sample moderator and admin in testing)
+- [ ] Queues: ID checks needing review, listings in review, reports (urgent first, with the 4-hour clock), flagged chats, first events
+- [ ] Case page with history and a decision that needs a reason; the member sees the outcome (the listing review buttons from Stage 1.4 move here)
+- [ ] Holds, lifting a hold, appeals decided by a different moderator
+- [ ] Members: search, member page, grant Trusted, ban (admin only)
+- [ ] Staff list and the urgent-report rota (admin only)
+- [ ] Settings: safety-scan word lists, cancellation days, open cities (admin only)
+- [ ] Overview numbers and the audit log (admin only)
 
 **Exit check:** you can click through every flow on the design's flow boards, including the failure paths, on a phone and on a desktop.
 
@@ -512,6 +549,7 @@ What Stage 1.6 built, and the choices made along the way:
 - [ ] Better Auth with email and phone one-time codes (Twilio Verify, Resend)
 - [ ] Sessions, sign-out, recovery, rate limits
 - [ ] Role and tier checks as shared helpers, with tests
+- [ ] Staff-only `/admin` area: a member who is not staff gets "not found", never a hint that it exists
 - [ ] Replace the mock "current member" with the real session
 
 **Exit check:** you can sign up with a real phone or email, sign in and out, and see your own profile, on the preview link.
@@ -652,7 +690,8 @@ What Stage 1.6 built, and the choices made along the way:
 - [ ] Outcomes told to the reporter; the reported side told what, never who
 - [ ] Appeals; permanent bans for confirmed men, fraud or safety incidents
 - [ ] Trusted contacts, Trip Share links, missed check-in alerts
-- [ ] Moderator console: queues, history, actions log
+- [ ] Moderator console on real data: queues, case pages, history, actions log (section 2.2)
+- [ ] Admin dashboard on real data: members, holds and bans, staff and rota, settings, audit log
 
 **Exit check:** an urgent test report reaches the on-call moderator within minutes, and the whole cycle from report to outcome works.
 
@@ -693,6 +732,8 @@ What Stage 1.6 built, and the choices made along the way:
 - [ ] Load test of search and messaging
 - [ ] Backups restored once as a drill
 - [ ] Monitoring and alerts: errors, failed jobs, SMS failures, urgent queue age
+- [ ] Admin overview numbers (from the database, plus PostHog for visits)
+- [ ] Staff sign in with a second step; staff sessions expire after 12 hours
 - [ ] Public REST API `/api/v1` documented with OpenAPI (only if the native app is planned soon)
 
 **Exit check:** no open high-severity issues; all checks green.
@@ -782,20 +823,21 @@ Edit the target dates when we agree them.
 
 ### 11.1 Technical decisions
 
-| #    | Decision                                      | My proposal                                             | Needed by                        | Your answer                                                      |
-| ---- | --------------------------------------------- | ------------------------------------------------------- | -------------------------------- | ---------------------------------------------------------------- |
-| D-1  | Backend inside Next.js, or a separate server? | Inside Next.js (modular monolith)                       | Phase 2                          |                                                                  |
-| D-2  | Translations library                          | `next-intl`                                             | Phase 1                          | `next-intl` (confirmed 15 Dec 2026)                              |
-| D-3  | Database host                                 | Neon PostgreSQL, EU (Frankfurt)                         | Phase 2                          |                                                                  |
-| D-4  | Database toolkit                              | Drizzle                                                 | Phase 2                          |                                                                  |
-| D-5  | Sign-in                                       | Better Auth with phone and email codes                  | Phase 2                          |                                                                  |
-| D-6  | ID and selfie vendor                          | Compare Veriff and Sumsub on price and Türkiye coverage | Phase 3 (start talks in Phase 1) |                                                                  |
-| D-7  | Photo storage                                 | Cloudflare R2                                           | Phase 4                          |                                                                  |
-| D-8  | Maps and realtime                             | MapLibre + MapTiler; Ably                               | Phases 4 and 5                   |                                                                  |
-| D-9  | Hosting                                       | Vercel, Frankfurt functions                             | Phase 2                          |                                                                  |
-| D-10 | Where data may live under KVKK                | EU region, with a lawyer's check                        | Phase 2                          |                                                                  |
-| D-32 | Local database while developing               | Docker: PostgreSQL + PostGIS in `docker-compose.yml`    | Phase 2                          | Docker (confirmed 15 Dec 2026, Docker Desktop already installed) |
-| D-12 | Moderator console design                      | Ask the designer for a minimal console                  | Phase 1                          |                                                                  |
+| #    | Decision                                      | My proposal                                                                                  | Needed by                        | Your answer                                                      |
+| ---- | --------------------------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------- | ---------------------------------------------------------------- |
+| D-1  | Backend inside Next.js, or a separate server? | Inside Next.js (modular monolith)                                                            | Phase 2                          |                                                                  |
+| D-2  | Translations library                          | `next-intl`                                                                                  | Phase 1                          | `next-intl` (confirmed 15 Dec 2026)                              |
+| D-3  | Database host                                 | Neon PostgreSQL, EU (Frankfurt)                                                              | Phase 2                          |                                                                  |
+| D-4  | Database toolkit                              | Drizzle                                                                                      | Phase 2                          |                                                                  |
+| D-5  | Sign-in                                       | Better Auth with phone and email codes                                                       | Phase 2                          |                                                                  |
+| D-6  | ID and selfie vendor                          | Compare Veriff and Sumsub on price and Türkiye coverage                                      | Phase 3 (start talks in Phase 1) |                                                                  |
+| D-7  | Photo storage                                 | Cloudflare R2                                                                                | Phase 4                          |                                                                  |
+| D-8  | Maps and realtime                             | MapLibre + MapTiler; Ably                                                                    | Phases 4 and 5                   |                                                                  |
+| D-9  | Hosting                                       | Vercel, Frankfurt functions                                                                  | Phase 2                          |                                                                  |
+| D-10 | Where data may live under KVKK                | EU region, with a lawyer's check                                                             | Phase 2                          |                                                                  |
+| D-32 | Local database while developing               | Docker: PostgreSQL + PostGIS in `docker-compose.yml`                                         | Phase 2                          | Docker (confirmed 15 Dec 2026, Docker Desktop already installed) |
+| D-12 | Moderator and admin console design            | Claude builds a first version in the app's style (Stage 1.8); the designer polishes it later | Phase 1                          |                                                                  |
+| D-33 | Who are the first moderators and admins?      | You as admin; 2 or 3 moderators covering Arabic, Turkish and English before beta             | Phase 7                          |                                                                  |
 
 ### 11.2 Product questions from the design
 
@@ -842,13 +884,14 @@ These are the design's open questions and proposals. Each one changes something 
 
 ## 13. Change log
 
-| Date        | Change                                                         | By     |
-| ----------- | -------------------------------------------------------------- | ------ |
-| 15 Dec 2026 | First draft of the plan                                        | Claude |
-| 15 Dec 2026 | Phase 1 and D-2 (`next-intl`) confirmed; Stage 1.1 built       | Claude |
-| 15 Dec 2026 | D-32: local database runs in Docker; Phase 2 stages updated    | Claude |
-| 15 Dec 2026 | Stage 1.2 built (account, ID check, profiles)                  | Claude |
-| 15 Dec 2026 | Stage 1.3 built (my stays, stay page, instant book, cancel)    | Claude |
-| 15 Dec 2026 | Stage 1.4 built (hosting: today, requests, listings, calendar) | Claude |
-| 16 Dec 2026 | Stage 1.5 built (messages: inbox, chat, report, block)         | Claude |
-| 16 Dec 2026 | Stage 1.6 built (travel plans and events)                      | Claude |
+| Date        | Change                                                                            | By     |
+| ----------- | --------------------------------------------------------------------------------- | ------ |
+| 15 Dec 2026 | First draft of the plan                                                           | Claude |
+| 15 Dec 2026 | Phase 1 and D-2 (`next-intl`) confirmed; Stage 1.1 built                          | Claude |
+| 15 Dec 2026 | D-32: local database runs in Docker; Phase 2 stages updated                       | Claude |
+| 15 Dec 2026 | Stage 1.2 built (account, ID check, profiles)                                     | Claude |
+| 15 Dec 2026 | Stage 1.3 built (my stays, stay page, instant book, cancel)                       | Claude |
+| 15 Dec 2026 | Stage 1.4 built (hosting: today, requests, listings, calendar)                    | Claude |
+| 16 Dec 2026 | Stage 1.5 built (messages: inbox, chat, report, block)                            | Claude |
+| 16 Dec 2026 | Admin and moderation console added (section 2.2, Stage 1.8, Phases 2, 7, 9; D-33) | Claude |
+| 16 Dec 2026 | Stage 1.6 built (travel plans and events)                                         | Claude |
