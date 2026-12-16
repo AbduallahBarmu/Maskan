@@ -1,19 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-
-/**
- * Chats are shared by every test and both projects, so tests that send messages first
- * open their own chat by sending a request on dates no other run will pick.
- */
-function freshDates(nights: number) {
-  const start = new Date(Date.UTC(2032, 0, 1) + Math.floor(Math.random() * 3000) * 86_400_000);
-  const end = new Date(start.getTime() + nights * 86_400_000);
-  const iso = (d: Date) => d.toISOString().slice(0, 10);
-  return { in: iso(start), out: iso(end) };
-}
+import { uniqueDates } from './support/dates';
 
 /** Layla sends Maryam a request, then opens its chat from the "sent" screen. */
 async function openFreshChat(page: Page) {
-  const dates = freshDates(30);
+  const dates = uniqueDates(30);
   await page.goto(`/listing/room-near-university/request?in=${dates.in}&out=${dates.out}`);
   await page.getByLabel(/I accept the house rules/).check();
   await page.getByLabel('Message to Maryam').fill('Salam Maryam, may I stay for my course?');
