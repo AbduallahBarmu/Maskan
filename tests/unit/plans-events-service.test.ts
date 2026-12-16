@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { decideEvent } from '@/server/services/admin/content';
 import { addDays, isoDay } from '@/lib/stay-rules';
 import { noShows } from '@/server/mock/events';
 import { members, SIGNED_IN_MEMBER_ID } from '@/server/mock/members';
@@ -12,7 +13,6 @@ import {
   getEvent,
   getJoinedEvents,
   getEvents,
-  mockModerateEvent,
   rsvp,
 } from '@/server/services/events';
 import { getThreads } from '@/server/services/messages';
@@ -209,7 +209,16 @@ describe('events', () => {
     expect(created).toMatchObject({ ok: true, state: 'underReview' });
     if (!created.ok) return;
     expect(await getEvent(layla.id, created.id, now)).toBeNull();
-    expect(await mockModerateEvent('member-aisha', created.id, 'reject')).toEqual({ ok: true });
+    // A moderator decides it in the admin console (Stage 1.8).
+    const moderator = {
+      id: 'staff-moderator',
+      name: 'Elif S.',
+      role: 'moderator' as const,
+      dutyUntil: '22:00',
+    };
+    expect(await decideEvent(moderator, created.id, false, 'The venue is mixed.', now)).toEqual({
+      ok: true,
+    });
     expect((await getEvent('member-aisha', created.id, now))?.event.rejectionReason).toMatch(
       /mixed/,
     );

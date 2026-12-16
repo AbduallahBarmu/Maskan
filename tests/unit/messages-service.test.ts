@@ -45,7 +45,8 @@ describe('sending', () => {
     const plain = await sendMessage(layla, 'thread-1057', 'I arrive at 19:00.', now);
     expect(plain.ok && plain.message.flags).toBeUndefined();
     const risky = await sendMessage(layla, 'thread-1057', 'Can I pay first by IBAN?', now);
-    expect(risky.ok && risky.message.flags).toEqual(['payment']);
+    // "IBAN" is also on the moderators' trigger list.
+    expect(risky.ok && risky.message.flags).toEqual(['payment', 'trigger']);
     expect((await getThread(layla, 'thread-1057', now))?.flagged).toBe(true);
     expect(await sendMessage(layla, 'thread-1057', '  ', now)).toEqual({
       ok: false,

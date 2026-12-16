@@ -86,7 +86,8 @@ test('a new listing goes through six steps to review', async ({ page }) => {
   await page.getByRole('radio', { name: 'Private room' }).click();
   await page.getByRole('radio', { name: 'Shared', exact: true }).click();
   await page.getByRole('radio', { name: 'Fully women-only home' }).click();
-  await page.getByLabel('Title').fill('Garden room by the park');
+  const title = `Garden room by the park ${Math.random().toString(36).slice(2, 6)}`;
+  await page.getByLabel('Title').fill(title);
   await page.getByLabel('Description').fill('A calm room with a window on the garden.');
   await page.getByRole('button', { name: 'Continue' }).click();
 
@@ -123,8 +124,19 @@ test('a new listing goes through six steps to review', async ({ page }) => {
   await page.getByRole('button', { name: 'Submit for review' }).click();
   await expect(page.getByRole('heading', { name: 'We are checking your listing' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Ask for changes' }).click();
+  // A moderator asks for changes in the admin console (Stage 1.8); Maryam sees them.
+  const listingUrl = page.url();
+  await switchTo(page.context(), 'moderator');
+  await page.goto('/admin/listings');
+  await page.getByRole('link', { name: `Review ${title}` }).click();
+  await page.getByRole('link', { name: 'Ask for changes' }).click();
+  await page.getByLabel('Something else').fill('Add a photo of the bathroom');
+  await page.getByRole('button', { name: 'Send to Maryam' }).click();
+  await expect(page).toHaveURL(/\/admin\/listings\?done=changes$/);
+  await switchTo(page.context(), 'host');
+  await page.goto(listingUrl);
   await expect(page.getByRole('heading', { name: /things? to fix/ })).toBeVisible();
+  await expect(page.getByText('Add a photo of the bathroom')).toBeVisible();
 });
 
 test('save draft and leave keeps the work', async ({ page }) => {

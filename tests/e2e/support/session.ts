@@ -9,6 +9,7 @@ export const accounts = {
   host: 'member-maryam',
   both: 'member-sena',
   admin: 'staff-admin',
+  moderator: 'staff-moderator',
 } as const;
 
 function sessionCookie(memberId: string) {
@@ -34,7 +35,7 @@ export async function switchTo(context: BrowserContext, account: keyof typeof ac
   await context.addCookies([sessionCookie(accounts[account])]);
 }
 
-/** Signs the browser in as any sample member, for tests about someone other than the four. */
+/** Signs the browser in as any sample member, for tests about someone other than the five. */
 export async function switchToMember(context: BrowserContext, memberId: string) {
   await context.addCookies([sessionCookie(memberId)]);
 }
