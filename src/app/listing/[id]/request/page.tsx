@@ -9,6 +9,8 @@ import { getListing, getListingIds } from '@/server/services/listings';
 import { today } from '@/server/clock';
 import { toPublicProfile } from '@/server/services/members';
 import { getCurrentMember } from '@/server/services/session';
+import { HeldNotice } from '@/features/safety/StandingBanner';
+import { canAct } from '@/server/services/reports';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('metadata');
@@ -22,7 +24,9 @@ export async function generateStaticParams() {
 async function Request({ params }: { params: Promise<{ id: string }> }) {
   const listing = await getListing((await params).id);
   if (!listing) notFound();
-  const member = toPublicProfile(await getCurrentMember('traveler'), await today());
+  const me = await getCurrentMember('traveler');
+  if (!canAct(me)) return <HeldNotice />;
+  const member = toPublicProfile(me, await today());
   return (
     <RequestForm
       listing={listing}

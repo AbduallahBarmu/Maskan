@@ -1,0 +1,377 @@
+import 'server-only';
+import {
+  containsPrivateDetails,
+  daysLeft,
+  editHoursLeft,
+  isPublished,
+  REPLY_MAX_LENGTH,
+  reviewWindow,
+  validateReview,
+  type ReviewErrors,
+  type ReviewInput,
+  type WindowState,
+} from '@/lib/review-rules';
+import type { Member } from '@/types/member';
+import type { Review, ReviewSubjectKind } from '@/types/review';
+import { events, rsvps } from '../mock/events';
+import { listings } from '../mock/listings';
+import { members } from '../mock/members';
+import { plans } from '../mock/plans';
+import { reviews } from '../mock/reviews';
+import { stays } from '../mock/stays';
+
+export const FORMER_MEMBER = 'Former member';
+
+/**
+ * Two-way reviews (Stage 1.7). A guest and her host review each other after a stay, and
+ * travel companions after a plan; an attendee reviews the organizer after an event.
+ * Hidden until both have written or 14 days pass. In Phase 5 this moves to PostgreSQL.
+ */
+
+/** Something she can review: one person, met through one stay, plan or event. */
+export interface ReviewSlot {
+  kind: ReviewSubjectKind;
+  subjectId: string;
+  aboutId: string;
+  aboutName: string;
+  /** Room title, route or event title. */
+  title: string;
+  /** ISO day it ended. */
+  endDate: string;
+  /** Her side of a stay: she was the guest or the host. */
+  role?: 'guest' | 'host';
+  /** Does the other one review her back? Then both publish together. */
+  twoWay: boolean;
+  window: WindowState;
+  daysLeft: number;
+  /** Her review for it, if she wrote one (or deleted one). */
+  mine?: Review;
+}
+
+/** A deleted member's reviews stay, unsigned. */
+const nameOf = (id: string) => {
+  const member = members.find((m) => m.id === id);
+  return member?.deletedAt ? FORMER_MEMBER : (member?.firstName ?? '');
+};
+
+/** Everyone she met and can review, in any window state. */
+function allSlots(memberId: string, now: Date): ReviewSlot[] {
+  const slots: Omit<ReviewSlot, 'window' | 'daysLeft' | 'mine' | 'aboutName'>[] = [];
+  for (const stay of stays) {
+    if (stay.status !== 'completed') continue;
+    const listing = listings.find((l) => l.id === stay.listingId);
+    if (!listing) continue;
+    const common = { kind: 'stay' as const, subjectId: stay.id, title: listing.title };
+    if (stay.guestId === memberId) {
+      slots.push({
+        ...common,
+        aboutId: listing.host.memberId,
+        endDate: stay.checkOut,
+        role: 'guest',
+        twoWay: true,
+      });
+    } else if (listing.host.memberId === memberId) {
+      slots.push({
+        ...common,
+        aboutId: stay.guestId,
+        endDate: stay.checkOut,
+        role: 'host',
+        twoWay: true,
+      });
+    }
+  }
+  for (const plan of plans) {
+    if (plan.cancelled) continue;
+    const inPlan = plan.members.filter((m) => m.status === 'accepted').map((m) => m.memberId);
+    const common = {
+      kind: 'plan' as const,
+      subjectId: plan.id,
+      title: plan.route.join(' → '),
+      endDate: plan.endDate,
+      twoWay: true,
+    };
+    if (plan.posterId === memberId) {
+      for (const other of inPlan) slots.push({ ...common, aboutId: other });
+    } else if (inPlan.includes(memberId)) {
+      slots.push({ ...common, aboutId: plan.posterId });
+    }
+  }
+  for (const event of events) {
+    if (event.state !== 'finished' || event.organizerId === memberId) continue;
+    const went = rsvps.some(
+      (r) =>
+        r.eventId === event.id && r.memberId === memberId && r.status === 'going' && r.checkedIn,
+    );
+    if (went) {
+      slots.push({
+        kind: 'event',
+        subjectId: event.id,
+        aboutId: event.organizerId,
+        title: event.title,
+        endDate: event.date,
+        twoWay: false,
+      });
+    }
+  }
+  return slots.map((slot) => ({
+    ...slot,
+    aboutName: nameOf(slot.aboutId),
+    window: reviewWindow(slot.endDate, now),
+    daysLeft: daysLeft(slot.endDate, now),
+    mine: reviews.find(
+      (r) =>
+        r.authorId === memberId &&
+        r.aboutId === slot.aboutId &&
+        r.subject.kind === slot.kind &&
+        r.subject.id === slot.subjectId,
+    ),
+  }));
+}
+
+/** Waiting for her review: the window is open and she has not written one. */
+export async function getSlotsToReview(memberId: string, now: Date): Promise<ReviewSlot[]> {
+  return allSlots(memberId, now)
+    .filter((s) => s.window === 'open' && !s.mine)
+    .sort((a, b) => a.daysLeft - b.daysLeft);
+}
+
+/** One slot, for the write page; null if she never met this person through it. */
+export async function getSlot(
+  memberId: string,
+  kind: ReviewSubjectKind,
+  subjectId: string,
+  aboutId: string,
+  now: Date,
+): Promise<ReviewSlot | null> {
+  return (
+    allSlots(memberId, now).find(
+      (s) => s.kind === kind && s.subjectId === subjectId && s.aboutId === aboutId,
+    ) ?? null
+  );
+}
+
+/**
+ * A stay that has not ended yet, for "Not yet: you can review after check out".
+ * True when she is the guest or host of a stay that is still to come or under way.
+ */
+export async function isFutureStay(memberId: string, stayId: string, now: Date): Promise<boolean> {
+  const stay = stays.find((s) => s.id === stayId);
+  if (!stay || stay.status !== 'confirmed') return false;
+  const host = listings.find((l) => l.id === stay.listingId)?.host.memberId;
+  if (stay.guestId !== memberId && host !== memberId) return false;
+  return reviewWindow(stay.checkOut, now) === 'tooEarly';
+}
+
+/** When it ended and whether the other side reviews back, for publishing. */
+function subjectInfo(review: Review): { endDate: string; twoWay: boolean } | null {
+  const { kind, id } = review.subject;
+  if (kind === 'stay') {
+    const stay = stays.find((s) => s.id === id);
+    return stay ? { endDate: stay.checkOut, twoWay: true } : null;
+  }
+  if (kind === 'plan') {
+    const plan = plans.find((p) => p.id === id);
+    return plan ? { endDate: plan.endDate, twoWay: true } : null;
+  }
+  const event = events.find((e) => e.id === id);
+  return event ? { endDate: event.date, twoWay: false } : null;
+}
+
+/** The other side's review of the same meeting, if written. */
+function answerTo(review: Review): Review | undefined {
+  return reviews.find(
+    (r) =>
+      r.authorId === review.aboutId &&
+      r.aboutId === review.authorId &&
+      r.subject.kind === review.subject.kind &&
+      r.subject.id === review.subject.id &&
+      !r.deleted &&
+      !r.removed,
+  );
+}
+
+export function published(review: Review, now: Date): boolean {
+  const info = subjectInfo(review);
+  return !!info && isPublished(review, answerTo(review), info.endDate, info.twoWay, now);
+}
+
+export interface ReviewView {
+  review: Review;
+  authorName: string;
+  aboutName: string;
+  /** "Stayed Jan to Mar", the room, route or event. */
+  title: string;
+  published: boolean;
+  /** Hours left for the writer to edit or delete; 0 once locked. */
+  editHoursLeft: number;
+  /** For stays: was the writer the guest or the host. */
+  authorRole?: 'guest' | 'host';
+}
+
+function titleOf(review: Review): string {
+  const { kind, id } = review.subject;
+  if (kind === 'stay') {
+    const stay = stays.find((s) => s.id === id);
+    return listings.find((l) => l.id === stay?.listingId)?.title ?? '';
+  }
+  if (kind === 'plan') return plans.find((p) => p.id === id)?.route.join(' → ') ?? '';
+  return events.find((e) => e.id === id)?.title ?? '';
+}
+
+function view(review: Review, now: Date): ReviewView {
+  return {
+    review,
+    authorName: nameOf(review.authorId),
+    aboutName: nameOf(review.aboutId),
+    title: titleOf(review),
+    published: published(review, now),
+    editHoursLeft: editHoursLeft(review, now),
+    authorRole:
+      review.subject.kind === 'stay'
+        ? stays.find((s) => s.id === review.subject.id)?.guestId === review.authorId
+          ? 'guest'
+          : 'host'
+        : undefined,
+  };
+}
+
+const newestFirst = (a: Review, b: Review) => b.createdAt.localeCompare(a.createdAt);
+
+/** Reviews she wrote and did not delete, published or still waiting for the other side. */
+export async function getWrittenReviews(memberId: string, now: Date): Promise<ReviewView[]> {
+  return reviews
+    .filter((r) => r.authorId === memberId && !r.deleted)
+    .sort(newestFirst)
+    .map((r) => view(r, now));
+}
+
+/** Published reviews about her, for her profile, her listing and her account. */
+export async function getReviewsAbout(memberId: string, now: Date): Promise<ReviewView[]> {
+  return reviews
+    .filter((r) => r.aboutId === memberId && published(r, now))
+    .sort(newestFirst)
+    .map((r) => view(r, now));
+}
+
+/** Published reviews from guests who stayed at a listing. */
+export async function getListingReviews(listingId: string, now: Date): Promise<ReviewView[]> {
+  const host = listings.find((l) => l.id === listingId)?.host.memberId;
+  const stayIds = new Set(stays.filter((s) => s.listingId === listingId).map((s) => s.id));
+  return reviews
+    .filter(
+      (r) =>
+        r.subject.kind === 'stay' &&
+        stayIds.has(r.subject.id) &&
+        r.aboutId === host &&
+        published(r, now),
+    )
+    .sort(newestFirst)
+    .map((r) => view(r, now));
+}
+
+export async function getReviewForAuthor(
+  memberId: string,
+  reviewId: string,
+  now: Date,
+): Promise<ReviewView | null> {
+  const review = reviews.find((r) => r.id === reviewId && r.authorId === memberId && !r.deleted);
+  return review ? view(review, now) : null;
+}
+
+export type WriteResult =
+  | { ok: true; id: string }
+  | { ok: false; reason: 'notFound' | 'tooEarly' | 'closed' | 'already' | 'locked' }
+  | { ok: false; reason: 'invalid'; errors: ReviewErrors };
+
+let created = 0;
+
+export async function submitReview(
+  author: Member,
+  kind: ReviewSubjectKind,
+  subjectId: string,
+  aboutId: string,
+  input: ReviewInput,
+  now: Date,
+): Promise<WriteResult> {
+  const slot = await getSlot(author.id, kind, subjectId, aboutId, now);
+  if (!slot) return { ok: false, reason: 'notFound' };
+  if (slot.window !== 'open') return { ok: false, reason: slot.window };
+  // A deleted review still counts: she cannot write another for this meeting.
+  if (slot.mine) return { ok: false, reason: 'already' };
+  const errors = validateReview(input, kind === 'stay');
+  if (Object.keys(errors).length > 0) return { ok: false, reason: 'invalid', errors };
+  created += 1;
+  const id = `review-${Date.now()}-${created}`;
+  reviews.push({
+    id,
+    subject: { kind, id: subjectId },
+    authorId: author.id,
+    aboutId,
+    rating: input.rating!,
+    again: kind === 'stay' ? !!input.again : undefined,
+    text: input.text.trim(),
+    createdAt: now.toISOString(),
+  });
+  return { ok: true, id };
+}
+
+export async function editReview(
+  author: Member,
+  reviewId: string,
+  input: ReviewInput,
+  now: Date,
+): Promise<WriteResult> {
+  const review = reviews.find((r) => r.id === reviewId && r.authorId === author.id && !r.deleted);
+  if (!review) return { ok: false, reason: 'notFound' };
+  if (editHoursLeft(review, now) === 0) return { ok: false, reason: 'locked' };
+  const errors = validateReview(input, review.subject.kind === 'stay');
+  if (Object.keys(errors).length > 0) return { ok: false, reason: 'invalid', errors };
+  review.rating = input.rating!;
+  if (review.subject.kind === 'stay') review.again = !!input.again;
+  review.text = input.text.trim();
+  review.editedAt = now.toISOString();
+  return { ok: true, id: review.id };
+}
+
+export type ReviewChange = { ok: true } | { ok: false; reason: 'notFound' | 'locked' };
+
+/** The writer may delete within 48 hours (design proposal). It disappears for everyone. */
+export async function deleteReview(
+  author: Member,
+  reviewId: string,
+  now: Date,
+): Promise<ReviewChange> {
+  const review = reviews.find((r) => r.id === reviewId && r.authorId === author.id && !r.deleted);
+  if (!review) return { ok: false, reason: 'notFound' };
+  if (editHoursLeft(review, now) === 0) return { ok: false, reason: 'locked' };
+  review.deleted = true;
+  return { ok: true };
+}
+
+export type ReplyResult =
+  { ok: true } | { ok: false; reason: 'notFound' | 'already' | 'empty' | 'tooLong' | 'private' };
+
+/** The reviewed woman replies once, in public. Be kind and factual. */
+export async function replyToReview(
+  member: Member,
+  reviewId: string,
+  text: string,
+  now: Date,
+): Promise<ReplyResult> {
+  const review = reviews.find((r) => r.id === reviewId && r.aboutId === member.id);
+  if (!review || !published(review, now)) return { ok: false, reason: 'notFound' };
+  if (review.reply) return { ok: false, reason: 'already' };
+  const trimmed = text.trim();
+  if (!trimmed) return { ok: false, reason: 'empty' };
+  if (trimmed.length > REPLY_MAX_LENGTH) return { ok: false, reason: 'tooLong' };
+  if (containsPrivateDetails(trimmed)) return { ok: false, reason: 'private' };
+  review.reply = { text: trimmed, at: now.toISOString() };
+  return { ok: true };
+}
+
+/** Average rating and count, for a profile or listing summary. */
+export function summarise(list: ReviewView[]): { count: number; average: number | null } {
+  if (list.length === 0) return { count: 0, average: null };
+  const sum = list.reduce((total, v) => total + v.review.rating, 0);
+  return { count: list.length, average: Math.round((sum / list.length) * 10) / 10 };
+}

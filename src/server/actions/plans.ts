@@ -15,7 +15,7 @@ import {
   type PlanChange,
   type PostResult,
 } from '../services/plans';
-import { getCurrentMember } from '../services/session';
+import { getActingMember, getCurrentMember } from '../services/session';
 
 /** Each service checks she may act on the plan; the member is always read on the server. */
 
@@ -27,14 +27,14 @@ function refresh(id: string) {
 
 export async function postPlanAction(input: PlanInput): Promise<PostResult> {
   await mockLatency();
-  const result = await postPlan(await getCurrentMember(), input, new Date());
+  const result = await postPlan(await getActingMember(), input, new Date());
   if (result.ok) refresh(result.id);
   return result;
 }
 
 export async function askToJoinAction(id: string, message: string): Promise<PlanChange> {
   await mockLatency();
-  const result = await askToJoin(await getCurrentMember(), id, message, new Date());
+  const result = await askToJoin(await getActingMember(), id, message, new Date());
   if (result.ok) refresh(id);
   return result;
 }

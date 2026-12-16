@@ -41,7 +41,7 @@ export async function PlanCard({ view }: { view: PlanView }) {
         >
           {t('view')}
         </Link>
-        <Link className="btn btn-ghost" href={routes.report}>
+        <Link className="btn btn-ghost" href={routes.report({ kind: 'plan', id: plan.id })}>
           {t('report')}
         </Link>
       </div>

@@ -34,7 +34,7 @@ export function toPublicProfile(member: Member, today: Date): PublicProfile {
 
 export async function getPublicProfile(id: string, today: Date): Promise<PublicProfile | null> {
   const member = await getMember(id);
-  return member ? toPublicProfile(member, today) : null;
+  return member && !member.deletedAt ? toPublicProfile(member, today) : null;
 }
 
 export interface ProfileUpdate {

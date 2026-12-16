@@ -9,6 +9,8 @@ import { routes } from '@/lib/routes';
 import { isoDay } from '@/lib/stay-rules';
 import { nextEventReviewed } from '@/server/services/events';
 import { getCurrentMember } from '@/server/services/session';
+import { HeldNotice } from '@/features/safety/StandingBanner';
+import { canAct } from '@/server/services/reports';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('metadata');
@@ -32,6 +34,7 @@ async function CreateEvent() {
       </div>
     );
   }
+  if (!canAct(member)) return <HeldNotice />;
   return (
     <CreateEventForm today={isoDay(new Date())} reviewed={await nextEventReviewed(member.id)} />
   );

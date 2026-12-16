@@ -17,6 +17,8 @@ import { getCurrentMember } from '@/server/services/session';
 import { Conversation, type ShownMessage } from './Conversation';
 import { chatTime } from './time';
 import { UnblockButton } from './UnblockButton';
+import { HeldNotice } from '@/features/safety/StandingBanner';
+import { canAct } from '@/server/services/reports';
 
 export async function ThreadPage({ params }: { params: Promise<{ id: string }> }) {
   await connection();
@@ -46,7 +48,8 @@ export async function ThreadPage({ params }: { params: Promise<{ id: string }> }
 
   const isHost = !!stay && stay.listing.host.memberId === member.id;
   const paid = !!stay && stay.listing.price.amount !== null;
-  const canSend = !view.blocked && !view.blockedBy;
+  const held = !canAct(member);
+  const canSend = !view.blocked && !view.blockedBy && !held;
   const tag = stay ? statusTag(stay, now, root) : null;
 
   return (
@@ -130,6 +133,7 @@ export async function ThreadPage({ params }: { params: Promise<{ id: string }> }
             </MockHint>
           )}
 
+          {held && <HeldNotice />}
           <Conversation
             threadId={thread.id}
             messages={shown}

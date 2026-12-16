@@ -71,7 +71,8 @@
       "guidelines": "Community guidelines",
       "privacy": "Privacy",
       "payment": "Payment is arranged directly between guest and host.",
-      "danger": "In danger now? Call 112, then report to us."
+      "danger": "In danger now? Call 112, then report to us.",
+      "help": "Help"
     },
     "signInPrompt": {
       "body": "Members are verified women. Sign in, or join Maskan, to take part.",
@@ -235,7 +236,8 @@
       },
       "verifiedDetail": "ID and selfie matched",
       "trusted": "Trusted",
-      "trustedDetail": "3 good stays, no upheld report"
+      "trustedDetail": "3 good stays, no upheld report",
+      "more": "Read how trust works"
     },
     "hosts": {
       "photoAlt": "A host smiling in her living room",
@@ -362,11 +364,6 @@
       "strict": "Free to cancel until 14 days before check in. Later than that, it shows on your reviews."
     },
     "reviews": "Reviews",
-    "reviewsSummary": "[rating] from [n] guests",
-    "guestSlot": "[Guest first name]",
-    "stayedSlot": "stayed [month]",
-    "reviewSlot": "[A past guest's words appear here after a completed stay.]",
-    "reportReview": "Report this review",
     "whereYouWillBe": "Where you will be",
     "addressHidden": "The exact address is shared after {name} accepts your request.",
     "oneGuest": "1 guest",
@@ -491,18 +488,6 @@
     "report": {
       "title": "Report a problem",
       "body": "In danger now? Call 112, then report to us. Reporting is coming soon."
-    },
-    "accountPrivacy": {
-      "title": "Privacy and data",
-      "body": "Photo settings, data export and account deletion arrive in Stage 1.7."
-    },
-    "accountContacts": {
-      "title": "Trusted contacts",
-      "body": "Add up to 3 people who can see your trips. This arrives in Stage 1.7."
-    },
-    "accountReviews": {
-      "title": "Reviews",
-      "body": "Reviews you wrote and received appear here. This arrives in Stage 1.7."
     }
   },
   "auth": {
@@ -711,7 +696,8 @@
       "tiers": "Verification and tiers",
       "privacy": "Privacy and data",
       "contacts": "Trusted contacts",
-      "reviews": "Reviews"
+      "reviews": "Reviews",
+      "reports": "My reports"
     },
     "edit": {
       "title": "Edit profile",
@@ -778,8 +764,6 @@
     },
     "proposal": "Proposal: guest profile fields",
     "reviews": "Reviews",
-    "reviewsSummary": "[rating] from [n] women",
-    "reviewsSlot": "[Reviews appear here after a completed stay, plan or event.]",
     "herRooms": "{count, plural, one {Her room} other {Her rooms}}",
     "roomMeta": "{price} {unit} · {homeType}",
     "view": "View"
@@ -853,8 +837,6 @@
       "payment": "Payment",
       "paymentBody": "Pay {host} directly: bank transfer, cash on arrival or a local app. Maskan does not take payment.",
       "staySafe": "Stay safe",
-      "share": "Share with trusted contacts",
-      "sharing": "Your trusted contacts can see this stay.",
       "report": "Report a problem",
       "cancel": "Cancel stay"
     },
@@ -1221,13 +1203,7 @@
     },
     "reviews": {
       "title": "Reviews",
-      "summary": "[rating] from [n] guests · {count, plural, one {# stay hosted} other {# stays hosted}}",
-      "slot": "[Her words appear here.]",
-      "stayed": "Stayed {month}.",
-      "replyOnce": "Reply once",
-      "pending": "Stay ended {when}. Review each other within 14 days.",
-      "write": "Write review",
-      "stage": "Writing and publishing reviews arrives in Stage 1.7."
+      "summary": "{count, plural, one {# stay hosted} other {# stays hosted}}"
     }
   },
   "messages": {
@@ -1294,10 +1270,11 @@
     "whatWrong": "What is wrong?",
     "categories": {
       "safety": "Safety concern",
-      "suspectedMan": "Suspected man",
+      "suspectedMan": "Suspected male account",
       "harassment": "Harassment",
       "fraud": "Fraud or scam",
-      "spam": "Spam",
+      "rules": "Rule violation",
+      "spam": "Spam or selling",
       "other": "Other"
     },
     "categoryRequired": "Choose what is wrong.",
@@ -1672,5 +1649,427 @@
     },
     "rules": "Staff never see ID images, cannot decide on a case about themselves or someone they stayed with, and every action needs a reason and is logged. Staff do not use the member app: Home, Messages, Account and Hosting send you back here.",
     "signOut": "Sign out"
+  },
+  "report": {
+    "metadata": "Report a problem",
+    "danger": "In danger now? Call 112. Then report to us.",
+    "chooseTitle": "What do you want to report?",
+    "chooseBody": "Open the thing you want to report and press Report on it, so we know exactly what you mean.",
+    "kinds": {
+      "member": {
+        "title": "A woman or an account",
+        "how": "Open her profile and press Report.",
+        "go": "Find her in your messages"
+      },
+      "listing": {
+        "title": "A listing",
+        "how": "Open the listing and press Report this listing.",
+        "go": "Go to stays"
+      },
+      "plan": {
+        "title": "A travel plan",
+        "how": "Open the plan and press Report this plan.",
+        "go": "Go to trips"
+      },
+      "event": {
+        "title": "An event",
+        "how": "Open the event and press Report this event.",
+        "go": "Go to events"
+      },
+      "message": {
+        "title": "A message",
+        "how": "Open the chat and press Report.",
+        "go": "Go to messages"
+      },
+      "review": {
+        "title": "A review",
+        "how": "Press Report review under it.",
+        "go": "Go to reviews"
+      },
+      "general": {
+        "title": "Something else",
+        "how": "A problem with Maskan itself, or anything not listed here.",
+        "go": "Report something else"
+      }
+    },
+    "title": {
+      "member": "Report {label}",
+      "listing": "Report this listing",
+      "plan": "Report this travel plan",
+      "event": "Report this event",
+      "message": "Report this message",
+      "review": "Report this review",
+      "general": "Report a problem"
+    },
+    "about": "About: {label}",
+    "notFound": "We could not find what you want to report. It may have been removed.",
+    "self": "You cannot report yourself.",
+    "whatWrong": "What is wrong?",
+    "categoryRequired": "Choose what is wrong.",
+    "details": "What happened?",
+    "detailsTooLong": "Keep it under 1,000 characters.",
+    "anonymous": "She is never told who reported. Safety and male-account reports are urgent: we answer within 4 hours.",
+    "send": "Send report",
+    "sending": "Sending your report…",
+    "failed": "Your report was not sent. We kept what you wrote. If it is urgent, call 112.",
+    "sendAgain": "Send again",
+    "goBack": "Go back",
+    "sentTitle": "We have your report",
+    "reference": "Reference {reference}.",
+    "urgent": "Urgent · We answer within 4 hours.",
+    "notUrgent": "We look at every report within 24 hours.",
+    "held": "The account is held while we look.",
+    "follow": "Follow this report",
+    "myReports": "My reports",
+    "myReportsEmpty": "You have not reported anything.",
+    "open": "Open",
+    "status": {
+      "open": "Received",
+      "investigating": "Investigating",
+      "resolved": "Resolved",
+      "dismissed": "Dismissed"
+    },
+    "outcome": {
+      "actionTaken": "We took action on the account. For privacy we cannot say more.",
+      "noRuleBroken": "We looked and found no rule broken."
+    },
+    "statusBody": {
+      "open": "A moderator will pick it up soon.",
+      "investigating": "A moderator is looking at it now.",
+      "resolved": "Resolved by a moderator.",
+      "dismissed": "Closed by a moderator."
+    },
+    "sentOn": "Sent {date}",
+    "detailsLabel": "What you wrote",
+    "standing": {
+      "onHold": {
+        "title": "Your account is on hold",
+        "badge": "On hold · Being reviewed",
+        "body": "An urgent report is open. You cannot book, host, message, post or join until we finish. Your confirmed stays are not cancelled yet."
+      },
+      "banned": {
+        "title": "Your account is closed",
+        "badge": "Closed",
+        "body": "This follows a confirmed safety incident, fraud, a male account or repeated rule breaking."
+      },
+      "active": {
+        "title": "Your account is in good standing",
+        "body": "Nothing is holding your account."
+      },
+      "appealTitle": "Tell your side",
+      "appealLabel": "What should we know?",
+      "appealRequired": "Write what we should know.",
+      "appealTooLong": "Keep it under 2,000 characters.",
+      "sendAppeal": "Send appeal",
+      "appealSent": "Appeal received. A different moderator will answer by email.",
+      "export": "You can still ask for a copy of your data.",
+      "banner": "Your account is on hold while we look at a report.",
+      "bannerClosed": "Your account is closed.",
+      "bannerLink": "What this means",
+      "blocked": "Your account is on hold, so you cannot do this now."
+    }
+  },
+  "reviews": {
+    "title": "Reviews",
+    "toReview": "Waiting for your review",
+    "toReviewNone": "Nothing to review right now. After a stay, plan or event ends you have 14 days to review.",
+    "ended": {
+      "stay": "Stay ended {date}",
+      "plan": "Travel plan ended {date}",
+      "event": "Event ended {date}"
+    },
+    "daysLeft": "{count, plural, one {# day left} other {# days left}}",
+    "write": "Write review",
+    "writeLabel": "Write a review of {name}",
+    "written": "Reviews you wrote",
+    "writtenNone": "You have not written a review yet.",
+    "about": "Reviews about you",
+    "aboutNone": "No reviews about you yet.",
+    "waiting": "Waiting for {name}. Neither of you sees the other review until both are in, or 14 days pass.",
+    "published": "Published",
+    "of5": "{rating} of 5",
+    "again": {
+      "guest": {
+        "yes": "Would stay again",
+        "no": "Would not stay again"
+      },
+      "host": {
+        "yes": "Would host her again",
+        "no": "Would not host her again"
+      }
+    },
+    "edit": "Edit",
+    "editLabel": "Edit your review of {name}",
+    "hoursLeft": "{count, plural, one {# hour left to edit} other {# hours left to edit}}",
+    "reply": "Reply once",
+    "replyFrom": "Reply from {name}",
+    "report": "Report review",
+    "heading": {
+      "stay": "Review your stay",
+      "plan": "Review your travel companion",
+      "event": "Review the event"
+    },
+    "headingEdit": "Edit your review",
+    "meta": {
+      "stay": "{title} · {dates}",
+      "plan": "{title} · {dates}",
+      "event": "{title} · {dates}"
+    },
+    "completed": "Completed · {date}",
+    "rating": "Rating, 5 is best",
+    "ratingRequired": "Choose a rating.",
+    "againQuestion": {
+      "guest": "Would you stay again?",
+      "host": "Would you host her again?"
+    },
+    "againRequired": "Choose yes or no.",
+    "yes": "Yes",
+    "no": "No",
+    "text": "What should other women know?",
+    "textHint": "Do not add addresses, phone numbers or family details.",
+    "textRequired": "Write a few words.",
+    "textTooLong": "Keep it under 1,000 characters.",
+    "textPrivate": "Remove phone numbers, emails and links. Reviews are public.",
+    "submit": "Submit review",
+    "save": "Save changes",
+    "later": "Later",
+    "failed": "That did not go through. Check your connection and try again.",
+    "savedTitle": "Review saved",
+    "savedBody": "Thank you. Neither of you sees the other review until both are in, or 14 days pass.",
+    "savedBodyOneWay": "Thank you. It is published now.",
+    "editedTitle": "Changes saved",
+    "back": "Back to reviews",
+    "tooEarlyTitle": "Not yet",
+    "tooEarlyBody": "You can review after check out. If something is wrong now, report it instead.",
+    "reportInstead": "Report",
+    "goBack": "Go back",
+    "closedTitle": "The time to review has passed",
+    "closedBody": "Reviews can be written for 14 days after the end.",
+    "lockedTitle": "This review is locked",
+    "lockedBody": "Reviews cannot be edited after 48 hours. If something is unsafe, report it and a moderator will look.",
+    "alreadyTitle": "You deleted your review",
+    "alreadyBody": "You cannot write a new one for this.",
+    "delete": "Delete review",
+    "deleteTitle": "Delete your review?",
+    "deleteBody": "It disappears for everyone and you cannot write a new one for this.",
+    "keep": "Keep it",
+    "deleted": "Review deleted.",
+    "replyTitle": "Your public reply",
+    "replyHint": "One reply. Be kind and factual.",
+    "replyPost": "Post reply",
+    "replyRequired": "Write your reply.",
+    "replyTooLong": "Keep it under 500 characters.",
+    "replyPrivate": "Remove phone numbers, emails and links. Replies are public.",
+    "summary": "{average} from {count, plural, one {# review} other {# reviews}}",
+    "noneYet": "No reviews yet.",
+    "lockedHint": "Locked: reviews can be changed for 48 hours after writing."
+  },
+  "safety": {
+    "contacts": {
+      "title": "Trusted contacts",
+      "intro": "Add up to 3 people you trust. When you share a trip, they get a view-only link: the city, your dates and your host's first name. Never the address.",
+      "none": "No trusted contacts yet.",
+      "remove": "Remove",
+      "removeLabel": "Remove {name}",
+      "addTitle": "Add a contact",
+      "name": "Name",
+      "nameHint": "For example: Amina (sister)",
+      "contact": "Phone number or email",
+      "contactHint": "We send the trip link here when you share a trip.",
+      "add": "Add contact",
+      "full": "You have 3 contacts, the most you can add. Remove one to add another.",
+      "errors": {
+        "nameRequired": "Write their name.",
+        "nameTooLong": "Keep the name under 60 characters.",
+        "contactRequired": "Write a phone number or email.",
+        "contactFormat": "That does not look like a phone number or email.",
+        "duplicate": "You already added this contact.",
+        "full": "You have 3 contacts already."
+      },
+      "failed": "That did not go through. Check your connection and try again."
+    },
+    "share": {
+      "title": "Trip Share",
+      "off": "Share this trip with your trusted contacts. They see the city, your dates and who you are with, never the address.",
+      "on": "Shared with {names}. The link closes the day after the trip.",
+      "start": "Share this trip",
+      "stop": "Stop sharing",
+      "link": "Trip link",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "noContacts": "Add a trusted contact first, then you can share this trip.",
+      "addContacts": "Add trusted contacts",
+      "manage": "Trusted contacts",
+      "failed": "That did not go through. Check your connection and try again."
+    },
+    "view": {
+      "metadata": "A shared trip",
+      "titleStay": "{name} is staying in {place}",
+      "titlePlan": "{name} is travelling: {place}",
+      "dates": "{from} to {to}",
+      "host": "Host: {names}",
+      "companions": "With: {names}",
+      "arrived": "Arrived {time}",
+      "notArrived": "Not arrived yet. She taps \"I have arrived\" when she gets there.",
+      "closedTitle": "This trip link has closed",
+      "closedBody": "It closes the day after the trip, or when she stops sharing.",
+      "notFoundTitle": "This link does not work",
+      "notFoundBody": "Check the link, or ask her to share the trip again.",
+      "privacy": "Maskan shows trusted contacts only the city, the dates and first names. Never an address.",
+      "danger": "Worried she is in danger? Call 112."
+    }
+  },
+  "info": {
+    "trust": {
+      "metadata": "How trust works",
+      "title": "How trust works",
+      "lead": "Maskan is for women only. Every member is checked, every stay is reviewed by both sides, and help is one tap away.",
+      "sections": {
+        "check": {
+          "title": "Every woman is checked",
+          "body": "Before she can book, host, message or join, each member passes an ID check with a live selfie. Hosts and guests never see the ID: we keep only the result."
+        },
+        "tiers": {
+          "title": "Three steps of trust",
+          "body": "Contact confirmed: she confirmed her email or phone and can browse. Verified: her ID and live selfie match, so she can book, host, message and join. Trusted: verified, with 3 good completed stays or events and no upheld report in 6 months. Hosts can choose Trusted guests only."
+        },
+        "address": {
+          "title": "Your address stays private",
+          "body": "A host's exact address shows only to a guest she has accepted, and only for that stay. Plans show cities, never hotels or addresses."
+        },
+        "reviews": {
+          "title": "Reviews from both sides",
+          "body": "After a stay, plan or event, both women have 14 days to review. Neither sees the other review until both are in, so nobody answers a review with a review."
+        },
+        "reports": {
+          "title": "Report anything, any time",
+          "body": "Every person, listing, plan, event, message and review has a Report link. Safety and male-account reports are urgent: we answer within 4 hours and hold the account while we look. The woman you report is never told who you are."
+        },
+        "share": {
+          "title": "Keep your family informed",
+          "body": "Add up to 3 trusted contacts and share a trip. They get a view-only link with the city, your dates, your host's first name and when you arrive. Never the address."
+        },
+        "money": {
+          "title": "Money goes straight to the host",
+          "body": "Maskan never takes or holds payment. Never pay before you are accepted, and never send money outside what the listing says."
+        }
+      },
+      "danger": "In danger now? Call 112, then report to us.",
+      "report": "Report a problem",
+      "guidelines": "Read the community guidelines"
+    },
+    "guidelines": {
+      "metadata": "Community guidelines",
+      "title": "Community guidelines",
+      "lead": "Our promise to each other. Breaking these rules can put an account on hold or close it.",
+      "sections": {
+        "womenOnly": {
+          "title": "Women only",
+          "body": "Maskan is for women only, in every home, chat, plan and event. A suspected male account is an urgent report."
+        },
+        "honest": {
+          "title": "Be who you are",
+          "body": "One account per woman, with your own ID and photo. Listings, plans and events must be true, with real photos and dates."
+        },
+        "respect": {
+          "title": "Respect each home",
+          "body": "Respect prayer times, modesty and food choices. Follow the house rules you accepted. Hosts: describe your home and who lives there honestly."
+        },
+        "conduct": {
+          "title": "No harm",
+          "body": "No harassment, hate, threats or insults. No dating. No selling outside stays and events. No sharing someone's address, phone number or family details."
+        },
+        "money": {
+          "title": "Pay safely",
+          "body": "Payment is arranged directly between guest and host, only after a stay is confirmed. Never ask for a deposit before accepting, or for money outside what the listing says."
+        },
+        "reviews": {
+          "title": "Fair reviews",
+          "body": "Write about your own stay, plan or event, kindly and factually. Reviews with private details, hate or untrue claims are removed."
+        },
+        "consequences": {
+          "title": "What happens when rules are broken",
+          "body": "A moderator looks at every report. An urgent report holds the account while we look. A confirmed safety incident, fraud, a male account or repeated rule breaking closes the account. Every decision can be appealed once, and a different moderator answers."
+        }
+      },
+      "report": "Report a problem",
+      "trust": "How trust works"
+    },
+    "help": {
+      "metadata": "Help",
+      "title": "Help",
+      "lead": "Answers to common questions. In danger now? Call 112, then report to us.",
+      "questions": {
+        "verify": {
+          "q": "How do I get verified?",
+          "a": "Go to Account, then Verification and tiers, and take a photo of your ID and a live selfie. Most checks finish in minutes."
+        },
+        "book": {
+          "q": "How do I book a stay?",
+          "a": "Open a room, choose your dates and send a request. Some rooms are instant book. The host has 24 hours to answer, and you see her address once she accepts."
+        },
+        "pay": {
+          "q": "How do I pay?",
+          "a": "You pay the host directly, the way the listing says, after the stay is confirmed. Maskan never takes or holds money."
+        },
+        "cancel": {
+          "q": "How do I cancel?",
+          "a": "Open the stay in Account, then My stays, and choose Cancel. The listing's cancellation policy says until when it is free."
+        },
+        "plans": {
+          "q": "How do travel plans work?",
+          "a": "Post your route and dates, or ask to join someone else's plan. The poster approves each companion, and you get a group chat."
+        },
+        "report": {
+          "q": "How do I report someone?",
+          "a": "Press Report on her profile, listing, plan, event, message or review. You can follow your report in Account, then My reports."
+        },
+        "share": {
+          "q": "How do I share my trip with family?",
+          "a": "Add trusted contacts in Account, then share the trip from the stay or plan page. They get a view-only link."
+        },
+        "data": {
+          "q": "How do I get my data, or delete my account?",
+          "a": "Go to Account, then Privacy and data. You can download a copy of your data or delete your account."
+        }
+      },
+      "contact": "Still need help? Report a problem and choose Something else.",
+      "report": "Report a problem"
+    }
+  },
+  "privacy": {
+    "title": "Privacy and data",
+    "lead": "What we keep, who sees it, and your choices.",
+    "seen": {
+      "title": "Who sees what",
+      "items": {
+        "profile": "Other verified women see your first name, photo, city, languages and reviews.",
+        "contact": "Your phone number and email are never shown. Messages stay inside Maskan.",
+        "id": "Your ID and selfie are seen only by the check. We keep the result, not the photos.",
+        "address": "A host's address is shown only to a guest she accepted, for that stay.",
+        "contacts": "Trusted contacts see only what you share: city, dates and first names."
+      }
+    },
+    "export": {
+      "title": "Download your data",
+      "body": "A file with your profile, stays, plans, events, your own messages, reviews, reports and trusted contacts.",
+      "button": "Download my data"
+    },
+    "delete": {
+      "title": "Delete your account",
+      "body": "You can no longer sign in. Your profile and listings disappear, your plans are cancelled and your Trip Shares stop. Reviews you wrote stay, signed \"Former member\".",
+      "button": "Delete my account",
+      "confirmTitle": "Delete your account?",
+      "confirmBody": "This cannot be undone. You would need to sign up and pass the ID check again.",
+      "confirm": "Delete my account",
+      "keep": "Keep my account",
+      "blocked": "{count, plural, one {You have # stay still to come.} other {You have # stays still to come.}} Cancel or decline it first, so nobody is left without a room.",
+      "myStays": "My stays",
+      "hostStays": "Stays I host",
+      "failed": "That did not go through. Check your connection and try again.",
+      "doneTitle": "Your account is deleted",
+      "doneBody": "Thank you for being part of Maskan. Stay safe.",
+      "home": "Go to the home page"
+    }
   }
 }

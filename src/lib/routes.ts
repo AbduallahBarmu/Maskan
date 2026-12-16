@@ -1,8 +1,9 @@
 /** Every path the app links to, in one place. */
 export const routes = {
   home: '/',
-  trust: '/#trust',
-  guidelines: '/#welcome',
+  trust: '/trust',
+  guidelines: '/guidelines',
+  help: '/help',
   search: '/search',
   listing: (id: string) => `/listing/${id}`,
   request: (id: string) => `/listing/${id}/request`,
@@ -34,7 +35,15 @@ export const routes = {
     step ? `/hosting/listings/${id}/edit?step=${step}` : `/hosting/listings/${id}/edit`,
   /** A request or stay, from the host's side. */
   hostingStay: (id: string) => `/hosting/stays/${id}`,
-  report: '/report',
+  /** Report anything. With a target, the form for it; without, what to report. */
+  report: (target?: { kind: string; id?: string }) =>
+    target
+      ? `/report?${new URLSearchParams(target.id ? { kind: target.kind, id: target.id } : { kind: target.kind })}`
+      : '/report',
+  myReports: '/account/reports',
+  myReport: (id: string) => `/account/reports/${id}`,
+  /** On hold or closed: what it means and how to appeal. */
+  accountStanding: '/account/standing',
 
   // Account (Stage 1.2)
   join: '/join',
@@ -50,8 +59,14 @@ export const routes = {
   accountProfile: '/account/profile',
   accountVerification: '/account/verification',
   accountPrivacy: '/account/privacy',
+  accountPrivacyExport: '/account/privacy/export',
   accountContacts: '/account/contacts',
+  /** A Trip Share link: view-only, for her trusted contacts, no sign in. */
+  tripShare: (token: string) => `/share/${token}`,
   accountReviews: '/account/reviews',
+  /** Write, edit or delete her review of one person, met through a stay, plan or event. */
+  writeReview: (kind: string, subjectId: string, aboutId: string) =>
+    `/account/reviews/${kind}/${subjectId}/${aboutId}`,
   member: (id: string) => `/members/${id}`,
 } as const;
 

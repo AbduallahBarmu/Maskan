@@ -13,6 +13,7 @@ import { getStay, similarStays, type StayView } from '@/server/services/stays';
 import { ArrivedButton, AnswerForm, CancelStay, WithdrawButton } from './StayActions';
 import { StaySlip } from './StaySlip';
 import { deadlineText } from './status';
+import { TripShareCard } from '@/features/safety/TripShareCard';
 
 /** One stay, in whatever state it is in now. Read per request: the clock matters. */
 export async function StayDetail({ params }: { params: Promise<{ id: string }> }) {
@@ -113,7 +114,10 @@ export async function StayDetail({ params }: { params: Promise<{ id: string }> }
               <p>{stay.shareWithContacts ? t('arrival.contactsTold') : t('arrival.enjoy')}</p>
               <p>{t('arrival.reportNote')}</p>
               <div>
-                <Link className="btn btn-line" href={routes.report}>
+                <Link
+                  className="btn btn-line"
+                  href={routes.report({ kind: 'listing', id: stay.listingId })}
+                >
                   {t('arrival.reportUrgent')}
                 </Link>
               </div>
@@ -176,14 +180,14 @@ export async function StayDetail({ params }: { params: Promise<{ id: string }> }
             <h2 className="t2">{t('confirmed.payment')}</h2>
             <Note icon="coin">{t('confirmed.paymentBody', { host })}</Note>
           </section>
+          <TripShareCard memberId={member.id} kind="stay" subjectId={stay.id} now={now} />
           <section className="card">
             <h2 className="t2">{t('confirmed.staySafe')}</h2>
-            {stay.shareWithContacts && <p className="hint">{t('confirmed.sharing')}</p>}
             <div className="row">
-              <Link className="btn btn-line" href={routes.accountContacts}>
-                {t('confirmed.share')}
-              </Link>
-              <Link className="btn btn-line" href={routes.report}>
+              <Link
+                className="btn btn-line"
+                href={routes.report({ kind: 'listing', id: stay.listingId })}
+              >
                 {t('confirmed.report')}
               </Link>
             </div>
@@ -205,7 +209,10 @@ export async function StayDetail({ params }: { params: Promise<{ id: string }> }
           {slip}
           <p>{t('completed.body')}</p>
           <div className="row">
-            <Link className="btn btn-teal" href={routes.accountReviews}>
+            <Link
+              className="btn btn-teal"
+              href={routes.writeReview('stay', stay.id, listing.host.memberId)}
+            >
               {t('completed.review')}
             </Link>
           </div>
@@ -250,7 +257,10 @@ export async function StayDetail({ params }: { params: Promise<{ id: string }> }
           {slip}
           <p>{t('cancelledByHost.body')}</p>
           <div className="row">
-            <Link className="btn btn-line" href={routes.report}>
+            <Link
+              className="btn btn-line"
+              href={routes.report({ kind: 'listing', id: stay.listingId })}
+            >
               {t('cancelledByHost.report')}
             </Link>
           </div>

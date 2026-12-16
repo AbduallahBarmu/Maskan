@@ -85,7 +85,7 @@ export async function Attendees({ params }: { params: Promise<{ id: string }> })
           {view.canCheckIn && <Note icon="shield">{t('refuseNote')}</Note>}
           <div className="row">
             {view.canCheckIn && <FinishEvent eventId={id} />}
-            <Link className="btn btn-ghost" href={routes.report}>
+            <Link className="btn btn-ghost" href={routes.report({ kind: 'general' })}>
               {t('reportSomeone')}
             </Link>
             {view.threadId && (

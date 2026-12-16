@@ -74,7 +74,7 @@ export async function ListingState({ params }: { params: Promise<{ id: string }>
             <Link className="btn btn-teal" href={routes.hostingEdit(listing.id, 1)}>
               {t('editListing')}
             </Link>
-            <Link className="btn btn-line" href={routes.report}>
+            <Link className="btn btn-line" href={routes.report({ kind: 'general' })}>
               {t('appeal')}
             </Link>
           </div>

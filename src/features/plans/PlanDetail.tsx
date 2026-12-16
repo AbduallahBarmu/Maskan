@@ -14,6 +14,7 @@ import { getPlan } from '@/server/services/plans';
 import { getMemberViewer } from '@/server/services/session';
 import { SignInPrompt } from '@/components/SignInPrompt';
 import { AnswerRequest, AskToJoin, CancelPlan, LeavePlan, MemberControls } from './PlanActions';
+import { TripShareCard } from '@/features/safety/TripShareCard';
 
 export async function PlanDetail({ params }: { params: Promise<{ id: string }> }) {
   await connection();
@@ -225,7 +226,7 @@ export async function PlanDetail({ params }: { params: Promise<{ id: string }> }
               </li>
             </ul>
           </section>
-          <Link className="quiet link" href={routes.report}>
+          <Link className="quiet link" href={routes.report({ kind: 'plan', id: plan.id })}>
             {t('detail.reportPlan')}
           </Link>
         </div>
@@ -301,6 +302,9 @@ export async function PlanDetail({ params }: { params: Promise<{ id: string }> }
                 {plan.posterId === viewerId && <CancelPlan planId={plan.id} />}
               </div>
             </section>
+          )}
+          {viewer && !ended && (
+            <TripShareCard memberId={viewer.id} kind="plan" subjectId={plan.id} now={now} />
           )}
         </aside>
       </div>

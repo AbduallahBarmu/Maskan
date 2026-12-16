@@ -1,8 +1,5 @@
 import 'server-only';
 import {
-  isUrgent,
-  REPORT_DETAILS_MAX_LENGTH,
-  reportReference,
   scanMessage,
   sortThreads,
   unreadCount,
@@ -14,11 +11,12 @@ import type { PublicProfile } from '@/types/member';
 import type { Message, ReportCategory, Thread } from '@/types/message';
 import type { Stay } from '@/types/stay';
 import { listings } from '../mock/listings';
-import { blocks, reports, threads } from '../mock/messages';
+import { blocks, threads } from '../mock/messages';
 
 export { threadIdForStay } from '../mock/messages';
 import { stays } from '../mock/stays';
-import { getPublicProfile } from './members';
+import { getMember, getPublicProfile } from './members';
+import { fileReport } from './reports';
 import { getStay, type StayView } from './stays';
 
 /**
@@ -175,20 +173,17 @@ export async function reportMessage(
 ): Promise<ReportResult> {
   const thread = find(memberId, threadId);
   const message = thread?.messages.find((m) => m.id === messageId && m.senderId !== memberId);
-  if (!thread || !message) return { ok: false, reason: 'notFound' };
-  if (details.length > REPORT_DETAILS_MAX_LENGTH) return { ok: false, reason: 'tooLong' };
-  const reference = reportReference(reports.length + 1);
-  reports.push({
-    id: `report-${reports.length + 1}`,
-    reference,
-    reporterId: memberId,
-    target: { kind: 'message', threadId, messageId },
+  const reporter = await getMember(memberId);
+  if (!thread || !message || !reporter) return { ok: false, reason: 'notFound' };
+  const result = await fileReport(
+    reporter,
+    { kind: 'message', threadId, messageId },
     category,
-    details: details.trim(),
-    urgent: isUrgent(category),
-    createdAt: now.toISOString(),
-  });
-  return { ok: true, reference, urgent: isUrgent(category) };
+    details,
+    now,
+  );
+  if (result.ok) return result;
+  return { ok: false, reason: result.reason === 'tooLong' ? 'tooLong' : 'notFound' };
 }
 
 /** A confirmed stay that is not over yet: she must cancel it before blocking. */

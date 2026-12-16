@@ -17,7 +17,7 @@ import {
   type EventChange,
   type RsvpResult,
 } from '../services/events';
-import { getCurrentMember } from '../services/session';
+import { getActingMember, getCurrentMember } from '../services/session';
 
 /** Each service checks she may act on the event; the member is always read on the server. */
 
@@ -30,7 +30,7 @@ function refresh(id: string) {
 
 export async function rsvpAction(id: string): Promise<RsvpResult> {
   await mockLatency();
-  const result = await rsvp(await getCurrentMember(), id, new Date());
+  const result = await rsvp(await getActingMember(), id, new Date());
   if (result.ok) refresh(id);
   return result;
 }
@@ -57,7 +57,7 @@ export async function answerRsvpAction(
 
 export async function createEventAction(input: EventInput): Promise<CreateResult> {
   await mockLatency(900);
-  const result = await createEvent(await getCurrentMember(), input, new Date());
+  const result = await createEvent(await getActingMember(), input, new Date());
   if (result.ok) refresh(result.id);
   return result;
 }

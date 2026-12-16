@@ -8,6 +8,8 @@ import { canRequestToBook } from '@/lib/booking-rules';
 import { routes } from '@/lib/routes';
 import { isoDay } from '@/lib/stay-rules';
 import { getCurrentMember } from '@/server/services/session';
+import { HeldNotice } from '@/features/safety/StandingBanner';
+import { canAct } from '@/server/services/reports';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('metadata');
@@ -31,6 +33,7 @@ async function PostPlan() {
       </div>
     );
   }
+  if (!canAct(member)) return <HeldNotice />;
   return <PostPlanForm today={isoDay(new Date())} />;
 }
 

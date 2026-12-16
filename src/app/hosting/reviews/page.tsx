@@ -4,7 +4,13 @@ import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 import { Avatar } from '@/components/Avatar';
 import { HostingHeader } from '@/features/hosting/HostingHeader';
-import { getDashboard, getHostStays } from '@/server/services/hosting';
+import Link from 'next/link';
+import { ReplyForm } from '@/features/reviews/ReplyForm';
+import { ReviewCard } from '@/features/reviews/ReviewCard';
+import { formatDayMonth } from '@/lib/listings';
+import { routes } from '@/lib/routes';
+import { getDashboard } from '@/server/services/hosting';
+import { getReviewsAbout, getSlotsToReview, summarise } from '@/server/services/reviews';
 import { getHostingMember } from '@/server/services/session';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,41 +18,59 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('hostingReviews') };
 }
 
-const monthYear = new Intl.DateTimeFormat('en-GB', {
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-
-/** Her completed stays with review slots. Writing reviews arrives in Stage 1.7. */
+/** Reviews from her guests, with one reply each, and the guests she still has to review. */
 async function HostReviews() {
   await connection();
   const now = new Date();
   const t = await getTranslations('hosting.reviews');
+  const tr = await getTranslations('reviews');
   const host = await getHostingMember();
   const { staysHosted } = await getDashboard(host.id, now);
-  const completed = (await getHostStays(host.id, now)).filter((v) => v.status === 'completed');
+  const about = await getReviewsAbout(host.id, now);
+  const { count, average } = summarise(about);
+  const toReview = (await getSlotsToReview(host.id, now)).filter((s) => s.role === 'host');
   return (
     <div className="col-l">
       <HostingHeader title={t('title')} />
       <section className="card">
-        <p className="strong">{t('summary', { count: staysHosted })}</p>
-        {completed.map(({ stay, guest }) => (
-          <div key={stay.id} className="li">
+        <p className="strong">
+          {average !== null ? `${tr('summary', { average, count })} · ` : ''}
+          {t('summary', { count: staysHosted })}
+        </p>
+        {toReview.map((slot) => (
+          <div key={slot.subjectId} className="li">
             <div className="row" style={{ flex: 1, minWidth: 200, flexWrap: 'nowrap' }}>
-              <Avatar name={guest.firstName} photo={guest.photo} verified />
+              <Avatar name={slot.aboutName} verified />
               <div className="col-s" style={{ gap: 0 }}>
-                <span className="strong">{guest.firstName}</span>
+                <span className="strong">{slot.aboutName}</span>
                 <span className="muted">
-                  {t('stayed', { month: monthYear.format(new Date(`${stay.checkIn}T00:00:00Z`)) })}{' '}
-                  {t('slot')}
+                  {tr('ended.stay', { date: formatDayMonth(slot.endDate) })} ·{' '}
+                  {tr('daysLeft', { count: slot.daysLeft })}
                 </span>
               </div>
             </div>
+            <Link
+              className="btn btn-teal btn-sm"
+              href={routes.writeReview('stay', slot.subjectId, slot.aboutId)}
+              aria-label={tr('writeLabel', { name: slot.aboutName })}
+            >
+              {tr('write')}
+            </Link>
           </div>
         ))}
-        <p className="hint">{t('stage')}</p>
       </section>
+      {about.length === 0 && <p className="muted">{tr('noneYet')}</p>}
+      {about.map((view) => (
+        <ReviewCard
+          key={view.review.id}
+          view={view}
+          actions={
+            view.review.reply ? null : (
+              <ReplyForm reviewId={view.review.id} authorName={view.authorName} />
+            )
+          }
+        />
+      ))}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import type { Standing } from './report';
 import type { Role } from '@/lib/account-rules';
 import type { AgeRange } from '@/lib/profile-rules';
 import type { VerificationTier } from './listing';
@@ -29,6 +30,10 @@ export interface Member {
   /** ISO date she joined. */
   memberSince: string;
   completedStays: number;
+  /** Active unless an urgent report holds her account, or it is closed. */
+  standing?: Standing;
+  /** Set when she deleted her account. Nothing about her is shown any more. */
+  deletedAt?: string;
   /** For hosts: why she hosts, e.g. "Hosts for income and reward". */
   hostingNote?: string;
 }

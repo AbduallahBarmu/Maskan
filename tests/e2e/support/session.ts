@@ -33,3 +33,8 @@ export function signedInAs(account: keyof typeof accounts) {
 export async function switchTo(context: BrowserContext, account: keyof typeof accounts) {
   await context.addCookies([sessionCookie(accounts[account])]);
 }
+
+/** Signs the browser in as any sample member, for tests about someone other than the four. */
+export async function switchToMember(context: BrowserContext, memberId: string) {
+  await context.addCookies([sessionCookie(memberId)]);
+}

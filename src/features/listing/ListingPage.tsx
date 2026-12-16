@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
@@ -16,6 +17,7 @@ import { addMonths, formatDayMonth, listingCopy, priceParts } from '@/lib/listin
 import { getListing } from '@/server/services/listings';
 import { routes } from '@/lib/routes';
 import { BookingPanel } from './BookingPanel';
+import { ReviewsSection } from '@/features/reviews/ReviewsSection';
 
 export interface ListingPageProps {
   params: Promise<{ id: string }>;
@@ -155,7 +157,10 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
                 <Link className="link" href={routes.member(host.memberId)}>
                   {t('viewProfile')}
                 </Link>
-                <Link className="quiet link" href={routes.report}>
+                <Link
+                  className="quiet link"
+                  href={routes.report({ kind: 'member', id: host.memberId })}
+                >
                   {t('reportHost')}
                 </Link>
               </div>
@@ -202,21 +207,9 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
             </section>
 
             <section className="sec">
-              <div className="between">
-                <h2 className="h3">{t('reviews')}</h2>
-                <span className="meta">{t('reviewsSummary')}</span>
-              </div>
-              <article className="card soft">
-                <div className="row">
-                  <Avatar name="G" size="sm" />
-                  <span className="b">{t('guestSlot')}</span>
-                  <span className="small">{t('stayedSlot')}</span>
-                </div>
-                <p className="meta">{t('reviewSlot')}</p>
-                <Link className="quiet link" href={routes.report}>
-                  {t('reportReview')}
-                </Link>
-              </article>
+              <Suspense fallback={<div className="skel" style={{ height: 120 }} />}>
+                <ReviewsSection listingId={listing.id} headingLevel={2} />
+              </Suspense>
             </section>
 
             <section className="sec">
@@ -229,7 +222,10 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
             </section>
 
             <div>
-              <Link className="quiet link" href={routes.report}>
+              <Link
+                className="quiet link"
+                href={routes.report({ kind: 'listing', id: listing.id })}
+              >
                 <Icon name="flag" size={16} />
                 {tc('reportListing')}
               </Link>
