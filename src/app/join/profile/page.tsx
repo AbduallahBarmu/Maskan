@@ -18,7 +18,7 @@ export default async function JoinProfilePage() {
   const member = await getCurrentMember();
   const todayIso = (await today()).toISOString().slice(0, 10);
   return (
-    <SiteShell variant="member">
+    <SiteShell>
       <main className="wrap main tight">
         <FlowStep title={t('title')} step={{ current: SIGN_UP_STEPS, total: SIGN_UP_STEPS }}>
           <ProfileForm

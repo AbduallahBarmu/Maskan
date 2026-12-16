@@ -36,7 +36,7 @@ async function Request({ params }: { params: Promise<{ id: string }> }) {
 export default async function RequestPage({ params }: PageProps<'/listing/[id]/request'>) {
   const t = await getTranslations('request');
   return (
-    <SiteShell variant="member" activeTab="stays">
+    <SiteShell activeTab="stays">
       <main className="wrap main tight">
         <Suspense
           fallback={

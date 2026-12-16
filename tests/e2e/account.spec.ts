@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { signedOut } from './support/session';
 
 /** A 1×1 PNG. The mock ID check reads only the file name. */
 const PNG = Buffer.from(
@@ -18,71 +19,78 @@ async function passCheck(page: Page, idName: string) {
   await takePhoto(page, 'selfie.png');
 }
 
-test('a new member signs up, checks her ID and writes her profile', async ({ page }) => {
-  await page.goto('/join');
-  await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
+test.describe('joining', () => {
+  test.use({ storageState: signedOut });
 
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByText('Write your email or phone number.')).toBeVisible();
+  test('a new member signs up, checks her ID and writes her profile', async ({ page }) => {
+    await page.goto('/join');
+    await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
 
-  await page.getByLabel('Email or phone number').fill('amina@example.com');
-  await page.getByLabel('Password').fill('short');
-  await page.getByLabel('Name others will see').fill('Amina');
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByText('Use at least 10 characters.')).toBeVisible();
-  await page.getByLabel('Password').fill('a-long-test-password');
-  await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByText('Write your email or phone number.')).toBeVisible();
 
-  await expect(page.getByRole('heading', { name: 'What brings you here?' })).toBeVisible();
-  await page.getByRole('button', { name: 'Both' }).click();
-  await expect(page.getByRole('button', { name: 'Both' })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByLabel('Email or phone number').fill('amina@example.com');
+    await page.getByLabel('Password').fill('short');
+    await page.getByLabel('Name others will see').fill('Amina');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByText('Use at least 10 characters.')).toBeVisible();
+    await page.getByLabel('Password').fill('a-long-test-password');
+    await page.getByRole('button', { name: 'Continue' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Enter your code' })).toBeVisible();
-  await page.getByLabel('One-time code').fill('111111');
-  await page.getByRole('button', { name: 'Confirm' }).click();
-  await expect(page.getByText('That code is wrong or has expired. 4 tries left.')).toBeVisible();
-  await page.getByLabel('One-time code').fill('123456');
-  await page.getByRole('button', { name: 'Confirm' }).click();
+    await expect(page.getByRole('heading', { name: 'What brings you here?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Both' }).click();
+    await expect(page.getByRole('button', { name: 'Both' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await page.getByRole('button', { name: 'Continue' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Our promise to each other' })).toBeVisible();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByText('Tick the box to continue.')).toBeVisible();
-  await page.getByLabel('I understand and agree').check();
-  await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByRole('heading', { name: 'Enter your code' })).toBeVisible();
+    await page.getByLabel('One-time code').fill('111111');
+    await page.getByRole('button', { name: 'Confirm' }).click();
+    await expect(page.getByText('That code is wrong or has expired. 4 tries left.')).toBeVisible();
+    await page.getByLabel('One-time code').fill('123456');
+    await page.getByRole('button', { name: 'Confirm' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Show us your ID' })).toBeVisible();
-  await takePhoto(page, 'passport.png');
-  await expect(page.getByRole('heading', { name: 'Take a live selfie' })).toBeVisible();
-  await takePhoto(page, 'selfie.png');
-  await expect(page.getByRole('heading', { name: 'You are verified' })).toBeVisible({
-    timeout: 10_000,
+    await expect(page.getByRole('heading', { name: 'Our promise to each other' })).toBeVisible();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByText('Tick the box to continue.')).toBeVisible();
+    await page.getByLabel('I understand and agree').check();
+    await page.getByRole('button', { name: 'Continue' }).click();
+
+    await expect(page.getByRole('heading', { name: 'Show us your ID' })).toBeVisible();
+    await takePhoto(page, 'passport.png');
+    await expect(page.getByRole('heading', { name: 'Take a live selfie' })).toBeVisible();
+    await takePhoto(page, 'selfie.png');
+    await expect(page.getByRole('heading', { name: 'You are verified' })).toBeVisible({
+      timeout: 10_000,
+    });
+    await page.getByRole('link', { name: 'Finish my profile' }).click();
+
+    await expect(page.getByRole('heading', { name: 'A few words about you' })).toBeVisible();
+    await page.getByRole('button', { name: 'Save and continue' }).click();
+    await expect(page.getByText('Choose your date of birth.')).toBeVisible();
+    await page.getByLabel('Year').selectOption('1999');
+    await page.getByLabel('Month').selectOption({ label: 'March' });
+    await page.getByLabel('Day').selectOption('4');
+    await expect(page.getByText(/^Age \d+$/)).toBeVisible();
+    await page.getByLabel('City you are in now').fill('Istanbul');
+    await page.getByLabel('Add a language').selectOption('Arabic');
+    await expect(page.getByRole('button', { name: 'Remove Arabic' })).toBeVisible();
+    await page.getByRole('button', { name: 'Save and continue' }).click();
+
+    await expect(page).toHaveURL(/\/home$/);
+    await expect(page.getByRole('heading', { name: /^Salam, / })).toBeVisible();
   });
-  await page.getByRole('link', { name: 'Finish my profile' }).click();
 
-  await expect(page.getByRole('heading', { name: 'A few words about you' })).toBeVisible();
-  await page.getByRole('button', { name: 'Save and continue' }).click();
-  await expect(page.getByText('Choose your date of birth.')).toBeVisible();
-  await page.getByLabel('Year').selectOption('1999');
-  await page.getByLabel('Month').selectOption({ label: 'March' });
-  await page.getByLabel('Day').selectOption('4');
-  await expect(page.getByText(/^Age \d+$/)).toBeVisible();
-  await page.getByLabel('City you are in now').fill('Istanbul');
-  await page.getByLabel('Add a language').selectOption('Arabic');
-  await expect(page.getByRole('button', { name: 'Remove Arabic' })).toBeVisible();
-  await page.getByRole('button', { name: 'Save and continue' }).click();
-
-  await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole('heading', { name: /^Salam, / })).toBeVisible();
-});
-
-test('an email that already has an account is refused', async ({ page }) => {
-  await page.goto('/join');
-  await page.getByLabel('Email or phone number').fill('layla@example.com');
-  await page.getByLabel('Password').fill('a-long-test-password');
-  await page.getByLabel('Name others will see').fill('Layla');
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByText('There is already an account with this.')).toBeVisible();
+  test('an email that already has an account is refused', async ({ page }) => {
+    await page.goto('/join');
+    await page.getByLabel('Email or phone number').fill('layla@example.com');
+    await page.getByLabel('Password').fill('a-long-test-password');
+    await page.getByLabel('Name others will see').fill('Layla');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByText('There is already an account with this.')).toBeVisible();
+  });
 });
 
 test.describe('ID check outcomes', () => {
@@ -134,6 +142,8 @@ test.describe('ID check outcomes', () => {
 });
 
 test.describe('sign in', () => {
+  test.use({ storageState: signedOut });
+
   test('with a password', async ({ page }) => {
     await page.goto('/sign-in');
     await page.getByLabel('Email or phone number').fill('layla@example.com');

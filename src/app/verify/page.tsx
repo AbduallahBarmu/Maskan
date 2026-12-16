@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function VerifyPage() {
   return (
-    <SiteShell variant="member">
+    <SiteShell>
       <main className="wrap main tight">
         {/* VerifyFlow reads ?next=, so it streams in after the static shell. */}
         <Suspense fallback={<div className="narrow skel" style={{ height: 320 }} />}>

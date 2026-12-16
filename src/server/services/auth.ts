@@ -77,6 +77,12 @@ export async function verifyCode(challengeId: string, code: string, now: Date): 
   return result;
 }
 
+/** Whether a checked code signs her in: sign up and sign in do, a password reset does not. */
+export function codeSignsIn(challengeId: string): boolean {
+  const pending = pendingCodes.get(challengeId);
+  return !!pending?.verified && pending.purpose !== 'reset';
+}
+
 export type SignUpResult = { ok: true; code: CodeSent } | { ok: false; errors: SignUpErrors };
 
 /** Checks the form and sends a code. The account is created once the code is confirmed. */

@@ -5,7 +5,7 @@ import { Badge } from '@/components/Badge';
 import { EVENT_FILTER_KEYS, type EventFilters } from '@/lib/event-rules';
 import { routes } from '@/lib/routes';
 import { getEvents } from '@/server/services/events';
-import { getCurrentMember } from '@/server/services/session';
+import { getViewer } from '@/server/services/session';
 import { EventCard } from './EventCard';
 import { TellMe } from './EventActions';
 
@@ -29,8 +29,8 @@ export async function EventsList({ searchParams }: { searchParams: Promise<Searc
   const now = new Date();
   const filters = read(await searchParams);
   const t = await getTranslations('events');
-  const member = await getCurrentMember();
-  const list = await getEvents(member.id, filters, now);
+  const viewer = await getViewer();
+  const list = await getEvents(viewer?.id ?? '', filters, now);
   const filtered = EVENT_FILTER_KEYS.some((k) => filters[k]);
 
   return (

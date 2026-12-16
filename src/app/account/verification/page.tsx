@@ -23,7 +23,7 @@ export default async function VerificationPage() {
   const verified = member.tier !== 'pending';
 
   return (
-    <SiteShell variant="member" activeTab="account">
+    <SiteShell activeTab="account">
       <main className="wrap main tight">
         <div className="narrow col">
           <h1 className="d2">{t('title')}</h1>

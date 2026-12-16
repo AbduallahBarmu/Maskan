@@ -7,7 +7,7 @@ import { useState, type FormEvent } from 'react';
 import { MockHint } from '@/components/MockHint';
 import { TextField } from '@/components/TextField';
 import { contactKind } from '@/lib/account-rules';
-import { routes } from '@/lib/routes';
+import { routes, safeNextPath } from '@/lib/routes';
 import { sendSignInCodeAction, signInAction } from '@/server/actions/auth';
 import type { CodeSent } from '@/server/services/auth';
 import { CodeForm } from './CodeForm';
@@ -25,7 +25,12 @@ export function SignInFlow() {
   const [code, setCode] = useState<CodeSent | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const signedIn = () => router.push(routes.memberHome);
+  // Back to the page that asked her to sign in, if any.
+  const signedIn = () => {
+    const next = safeNextPath(new URLSearchParams(window.location.search).get('next'));
+    router.push(next ?? routes.memberHome);
+    router.refresh();
+  };
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

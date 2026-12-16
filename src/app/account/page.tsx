@@ -9,6 +9,7 @@ import { MyTrips, MyTripsSkeleton } from '@/features/account/MyTrips';
 import { RoleModes } from '@/features/account/RoleModes';
 import { formatDayMonth } from '@/lib/listings';
 import { routes } from '@/lib/routes';
+import { signOutAction } from '@/server/actions/auth';
 import { getCurrentMember } from '@/server/services/session';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -31,7 +32,7 @@ export default async function AccountPage() {
   ] as const;
 
   return (
-    <SiteShell variant="member" activeTab="account">
+    <SiteShell activeTab="account">
       <main className="wrap main tight">
         <div className="narrow col">
           <h1 className="sr-only">{t('title')}</h1>
@@ -96,6 +97,11 @@ export default async function AccountPage() {
               </div>
             ))}
           </section>
+          <form action={signOutAction}>
+            <button type="submit" className="btn btn-line">
+              {t('signOut')}
+            </button>
+          </form>
         </div>
       </main>
     </SiteShell>

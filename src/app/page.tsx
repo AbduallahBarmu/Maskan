@@ -34,7 +34,7 @@ export default async function LandingPage() {
   const tc = await getTranslations('common');
 
   return (
-    <SiteShell variant="public">
+    <SiteShell>
       <main className="wrap main">
         <section className="hero">
           <div className="col" style={{ gap: 28 }}>

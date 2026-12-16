@@ -21,7 +21,7 @@ export async function ComingSoon({ page, activeTab }: ComingSoonProps) {
   const t = await getTranslations('placeholders');
   const tc = await getTranslations('common');
   return (
-    <SiteShell variant="member" activeTab={activeTab}>
+    <SiteShell activeTab={activeTab}>
       <main className="wrap main tight">
         <EmptyState
           headingLevel={1}

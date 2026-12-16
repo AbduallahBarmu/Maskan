@@ -17,7 +17,7 @@ export default async function MemberHomePage() {
   const t = await getTranslations('memberHome');
   const member = await getCurrentMember();
   return (
-    <SiteShell variant="member" activeTab="home">
+    <SiteShell activeTab="home">
       <main className="wrap main col-l">
         <section className="panel ivory col">
           <p className="eyebrow">{t('eyebrow')}</p>

@@ -15,6 +15,23 @@ export default defineConfig({
   reporter: isCI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://localhost:${PORT}`,
+    // Tests start signed in, as the sample member. Visitor tests clear this with
+    // `test.use({ storageState: signedOut })` from tests/e2e/support/session.ts.
+    storageState: {
+      cookies: [
+        {
+          name: 'maskan_session',
+          value: 'member-layla',
+          domain: 'localhost',
+          path: '/',
+          expires: -1,
+          httpOnly: true,
+          secure: false,
+          sameSite: 'Lax',
+        },
+      ],
+      origins: [],
+    },
     trace: 'retain-on-failure',
   },
   projects: [

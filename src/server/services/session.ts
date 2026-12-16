@@ -1,9 +1,21 @@
 import 'server-only';
+import { cookies } from 'next/headers';
+import { SESSION_COOKIE } from '@/lib/session';
 import type { Member } from '@/types/member';
 import { MOCK_MODE } from '@/lib/mock-mode';
 import { HOSTING_MEMBER_ID, SIGNED_IN_MEMBER_ID } from '../mock/members';
 import { threads } from '../mock/messages';
 import { getMember } from './members';
+
+/**
+ * Who is looking: the signed-in member, or null for a visitor. Reads the session
+ * cookie, so call it inside a Suspense boundary. Pages that only members can open
+ * (see src/lib/session.ts) can use getCurrentMember instead.
+ */
+export async function getViewer(): Promise<Member | null> {
+  const signedIn = (await cookies()).has(SESSION_COOKIE);
+  return signedIn ? getCurrentMember() : null;
+}
 
 /**
  * The signed-in member. Until sign-in exists (Phase 2) this is always the sample

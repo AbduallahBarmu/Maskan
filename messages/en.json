@@ -74,6 +74,11 @@
       "privacy": "Privacy",
       "payment": "Payment is arranged directly between guest and host.",
       "danger": "In danger now? Call 112, then report to us."
+    },
+    "signInPrompt": {
+      "body": "Members are verified women. Sign in, or join Maskan, to take part.",
+      "signIn": "Sign in",
+      "join": "Join Maskan"
     }
   },
   "common": {
@@ -752,7 +757,8 @@
         "underReview": "Under review",
         "rejected": "Not approved"
       }
-    }
+    },
+    "signOut": "Sign out"
   },
   "profile": {
     "about": "About",
@@ -1468,7 +1474,8 @@
       "liveBody": "Verified women can see it now. It archives by itself after {date}.",
       "manage": "Manage plan",
       "back": "Back to plans"
-    }
+    },
+    "signInTitle": "Sign in to post or join a plan"
   },
   "events": {
     "title": "Events in Istanbul",
@@ -1572,7 +1579,8 @@
       "liveTitle": "Your event is live",
       "liveToast": "Published.",
       "failed": "That did not go through. Check your connection and try again.",
-      "notVerified": "Verify your identity first."
+      "notVerified": "Verify your identity first.",
+      "signInTitle": "Sign in to say you are coming"
     },
     "attendees": {
       "title": "Check in, {count} going",

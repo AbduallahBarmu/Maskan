@@ -15,7 +15,7 @@ export default async function EditProfilePage() {
   const member = await getCurrentMember();
   const todayIso = (await today()).toISOString().slice(0, 10);
   return (
-    <SiteShell variant="member" activeTab="account">
+    <SiteShell activeTab="account">
       <main className="wrap main tight">
         <div className="narrow col">
           <h1 className="d2">{t('title')}</h1>
