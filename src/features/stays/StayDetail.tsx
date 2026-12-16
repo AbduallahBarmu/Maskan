@@ -13,6 +13,7 @@ import { getStay, similarStays, type StayView } from '@/server/services/stays';
 import { ArrivedButton, AnswerForm, CancelStay, WithdrawButton } from './StayActions';
 import { StaySlip } from './StaySlip';
 import { deadlineText } from './status';
+import { TripShareCard } from '@/features/safety/TripShareCard';
 
 /** One stay, in whatever state it is in now. Read per request: the clock matters. */
 export async function StayDetail({ params }: { params: Promise<{ id: string }> }) {
@@ -179,13 +180,10 @@ export async function StayDetail({ params }: { params: Promise<{ id: string }> }
             <h2 className="t2">{t('confirmed.payment')}</h2>
             <Note icon="coin">{t('confirmed.paymentBody', { host })}</Note>
           </section>
+          <TripShareCard memberId={member.id} kind="stay" subjectId={stay.id} now={now} />
           <section className="card">
             <h2 className="t2">{t('confirmed.staySafe')}</h2>
-            {stay.shareWithContacts && <p className="hint">{t('confirmed.sharing')}</p>}
             <div className="row">
-              <Link className="btn btn-line" href={routes.accountContacts}>
-                {t('confirmed.share')}
-              </Link>
               <Link
                 className="btn btn-line"
                 href={routes.report({ kind: 'listing', id: stay.listingId })}

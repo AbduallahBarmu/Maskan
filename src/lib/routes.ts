@@ -59,6 +59,8 @@ export const routes = {
   accountVerification: '/account/verification',
   accountPrivacy: '/account/privacy',
   accountContacts: '/account/contacts',
+  /** A Trip Share link: view-only, for her trusted contacts, no sign in. */
+  tripShare: (token: string) => `/share/${token}`,
   accountReviews: '/account/reviews',
   /** Write, edit or delete her review of one person, met through a stay, plan or event. */
   writeReview: (kind: string, subjectId: string, aboutId: string) =>

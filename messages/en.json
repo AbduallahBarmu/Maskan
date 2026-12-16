@@ -490,10 +490,6 @@
     "accountPrivacy": {
       "title": "Privacy and data",
       "body": "Photo settings, data export and account deletion arrive in Stage 1.7."
-    },
-    "accountContacts": {
-      "title": "Trusted contacts",
-      "body": "Add up to 3 people who can see your trips. This arrives in Stage 1.7."
     }
   },
   "auth": {
@@ -842,8 +838,6 @@
       "payment": "Payment",
       "paymentBody": "Pay {host} directly: bank transfer, cash on arrival or a local app. Maskan does not take payment.",
       "staySafe": "Stay safe",
-      "share": "Share with trusted contacts",
-      "sharing": "Your trusted contacts can see this stay.",
       "report": "Report a problem",
       "cancel": "Cancel stay"
     },
@@ -1864,5 +1858,60 @@
     "replyPrivate": "Remove phone numbers, emails and links. Replies are public.",
     "summary": "{average} from {count, plural, one {# review} other {# reviews}}",
     "noneYet": "No reviews yet."
+  },
+  "safety": {
+    "contacts": {
+      "title": "Trusted contacts",
+      "intro": "Add up to 3 people you trust. When you share a trip, they get a view-only link: the city, your dates and your host's first name. Never the address.",
+      "none": "No trusted contacts yet.",
+      "remove": "Remove",
+      "removeLabel": "Remove {name}",
+      "addTitle": "Add a contact",
+      "name": "Name",
+      "nameHint": "For example: Amina (sister)",
+      "contact": "Phone number or email",
+      "contactHint": "We send the trip link here when you share a trip.",
+      "add": "Add contact",
+      "full": "You have 3 contacts, the most you can add. Remove one to add another.",
+      "errors": {
+        "nameRequired": "Write their name.",
+        "nameTooLong": "Keep the name under 60 characters.",
+        "contactRequired": "Write a phone number or email.",
+        "contactFormat": "That does not look like a phone number or email.",
+        "duplicate": "You already added this contact.",
+        "full": "You have 3 contacts already."
+      },
+      "failed": "That did not go through. Check your connection and try again."
+    },
+    "share": {
+      "title": "Trip Share",
+      "off": "Share this trip with your trusted contacts. They see the city, your dates and who you are with, never the address.",
+      "on": "Shared with {names}. The link closes the day after the trip.",
+      "start": "Share this trip",
+      "stop": "Stop sharing",
+      "link": "Trip link",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "noContacts": "Add a trusted contact first, then you can share this trip.",
+      "addContacts": "Add trusted contacts",
+      "manage": "Trusted contacts",
+      "failed": "That did not go through. Check your connection and try again."
+    },
+    "view": {
+      "metadata": "A shared trip",
+      "titleStay": "{name} is staying in {place}",
+      "titlePlan": "{name} is travelling: {place}",
+      "dates": "{from} to {to}",
+      "host": "Host: {names}",
+      "companions": "With: {names}",
+      "arrived": "Arrived {time}",
+      "notArrived": "Not arrived yet. She taps \"I have arrived\" when she gets there.",
+      "closedTitle": "This trip link has closed",
+      "closedBody": "It closes the day after the trip, or when she stops sharing.",
+      "notFoundTitle": "This link does not work",
+      "notFoundBody": "Check the link, or ask her to share the trip again.",
+      "privacy": "Maskan shows trusted contacts only the city, the dates and first names. Never an address.",
+      "danger": "Worried she is in danger? Call 112."
+    }
   }
 }
