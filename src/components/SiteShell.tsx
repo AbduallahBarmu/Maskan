@@ -74,9 +74,6 @@ async function HeaderNav({ variant, activeTab }: Pick<SiteShellProps, 'variant' 
         <Link className="d-only" href={routes.events}>
           {t('public.events')}
         </Link>
-        <Link className="d-only" href={routes.trust}>
-          {t('footer.howTrust')}
-        </Link>
         <Link className="p-hide" href={routes.signIn}>
           {t('public.signIn')}
         </Link>
