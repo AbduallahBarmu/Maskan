@@ -279,6 +279,20 @@ body {
   color: var(--teal-ink);
   background: var(--teal-tint);
 }
+/* Members: the menu sits in the middle of the header, the brand on the left and
+   Hosting (hosts only) on the right, whatever is on either side. */
+@media (min-width: 960px) {
+  .hdr .wrap:has(> .nav.signed) {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+  .hdr .wrap > .nav.signed {
+    grid-column: 2;
+  }
+  .hdr .wrap > .nav.signed + .nav {
+    justify-self: end;
+  }
+}
 .tabbar {
   position: sticky;
   bottom: 0;
