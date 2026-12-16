@@ -1,0 +1,181 @@
+/**
+ * The admin console (Stage 1.8). Staff are moderators or supervisors (design proposal:
+ * two admin roles). Everything a staff member does is written to the audit log.
+ */
+export type StaffRole = 'moderator' | 'supervisor';
+
+export interface StaffMember {
+  /** The account id she signs in with (src/server/mock/members.ts). */
+  id: string;
+  /** As colleagues see her: first name and initial. */
+  name: string;
+  role: StaffRole;
+  /** End of today's shift, 24-hour "HH:MM". */
+  dutyUntil: string;
+}
+
+export type AuditAction =
+  | 'openedChat'
+  | 'lookedAtId'
+  | 'assigned'
+  | 'status'
+  | 'hold'
+  | 'liftHold'
+  | 'ban'
+  | 'reverseBan'
+  | 'warn'
+  | 'removedMessage'
+  | 'dismissed'
+  | 'resolved'
+  | 'incident'
+  | 'alertContacts'
+  | 'messaged'
+  | 'toSupervisor'
+  | 'approvedId'
+  | 'rejectedId'
+  | 'askedSelfie'
+  | 'approvedListing'
+  | 'askedChanges'
+  | 'rejectedListing'
+  | 'approvedEvent'
+  | 'rejectedEvent'
+  | 'tier'
+  | 'note'
+  | 'signOutAll'
+  | 'exportData'
+  | 'deletedAccount'
+  | 'clearedFlag'
+  | 'neverFlag'
+  | 'decidedDispute'
+  | 'decidedAppeal'
+  | 'planTakenDown'
+  | 'planPrivate'
+  | 'planKept'
+  | 'rules';
+
+export interface AuditEntry {
+  id: string;
+  at: string;
+  staffId: string;
+  action: AuditAction;
+  /** Who or what it was about, as written at the time: "Selin", "RPT-0003". */
+  about: string;
+  /** Why, or the case it belongs to. */
+  reason?: string;
+}
+
+/** One line in a report's action chain. */
+export type CaseEventKind =
+  | 'received'
+  | 'markedUrgent'
+  | 'assigned'
+  | 'openedChat'
+  | 'paused'
+  | 'status'
+  | 'hold'
+  | 'ban'
+  | 'warned'
+  | 'removedMessage'
+  | 'incident'
+  | 'alert'
+  | 'toSupervisor'
+  | 'messaged'
+  | 'toldReporter'
+  | 'dismissed'
+  | 'resolved';
+
+export interface CaseEvent {
+  at: string;
+  kind: CaseEventKind;
+  /** Staff id; none for what the system did. */
+  by?: string;
+  /** A name or detail the line needs, e.g. who it was assigned to. */
+  detail?: string;
+}
+
+export type HoldLength = 'review' | 'days7' | 'days30';
+export type HoldReason = 'report' | 'suspectedMan' | 'fraud' | 'rules';
+export type BanReason = 'man' | 'fraud' | 'safety' | 'repeated';
+
+/** Why an account is on hold or closed, and who decided. Appeals go to someone else. */
+export interface AccountDecision {
+  by: string;
+  at: string;
+  reason: HoldReason | BanReason;
+  /** Holds only: when it ends by itself; none means until the review ends. */
+  until?: string;
+  message?: string;
+  /** Holds only: her listings, plans and events are hidden while on hold. */
+  hideContent?: boolean;
+  /** Bans only: her ID and phone cannot sign up again. */
+  blockIdentity?: boolean;
+  caseRef?: string;
+}
+
+export type IdCheckReason = 'faceMatch' | 'unreadable' | 'nameDiffers' | 'expired';
+export type IdCheckStatus = 'waiting' | 'approved' | 'rejected' | 'newSelfie';
+export type IdRejectReason = 'face' | 'unreadable' | 'expired' | 'man' | 'other';
+
+/** An ID check the system could not decide alone. Photos stay with the vendor (D-6). */
+export interface IdCheck {
+  id: string;
+  memberId: string;
+  country: string;
+  document: 'passport' | 'idCard';
+  reason: IdCheckReason;
+  submittedAt: string;
+  /** Face match, 0 to 100; 80 passes. */
+  faceMatch: number;
+  liveness: boolean;
+  documentReal: boolean;
+  /** ISO date the ID expires. */
+  expires: string;
+  nameMatches: boolean;
+  age: number;
+  status: IdCheckStatus;
+  /** Rejections so far: after 2 she can appeal to a person. */
+  rejections: number;
+  decidedBy?: string;
+  decidedAt?: string;
+  rejectReason?: IdRejectReason;
+  message?: string;
+  note?: string;
+}
+
+export type DisputeOutcome = 'noRuleBroken' | 'hostBroke' | 'guestBroke';
+
+/** A guest or host disagrees about a stay. Money is never on Maskan: we record, not refund. */
+export interface Dispute {
+  id: string;
+  stayId: string;
+  openedBy: string;
+  openedAt: string;
+  guestSays: string;
+  hostSays: string;
+  status: 'open' | 'decided';
+  outcome?: DisputeOutcome;
+  incident?: boolean;
+  recheckListing?: boolean;
+  message?: string;
+  decidedBy?: string;
+}
+
+export type AppealDecision = 'lift' | 'warning' | 'keep';
+
+export interface ModerationRules {
+  /** Words and phrases that send a message to a person. */
+  triggerWords: string[];
+  /** Phrases that never flag, with who added them. */
+  neverFlag: Array<{ phrase: string; by: string; at: string }>;
+  /** Send to a person when the score is above this. */
+  reviewAbove: 0.6 | 0.7 | 0.8;
+  /** Pause the sender at once when above this; null: never. */
+  pauseAbove: 0.9 | 0.95 | null;
+}
+
+export interface AdminNote {
+  memberId: string;
+  by: string;
+  at: string;
+  text: string;
+}

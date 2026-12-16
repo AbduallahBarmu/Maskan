@@ -1,0 +1,174 @@
+import 'server-only';
+import { LISTING_HOURS, timeLeft, type TimeLeft } from '@/lib/admin-rules';
+import type { StaffMember } from '@/types/admin';
+import type { HostListing } from '@/types/hosting';
+import type { Member } from '@/types/member';
+import { hostListings } from '../../mock/hosting';
+import { listings } from '../../mock/listings';
+import { members } from '../../mock/members';
+import { reports } from '../../mock/reports';
+import { reviews } from '../../mock/reviews';
+import { stays } from '../../mock/stays';
+import { audit } from './core';
+
+/** New listings go live only after a person checks them (Stage 1.8, D-12). */
+
+export type ListingFilter = 'waiting' | 'live' | 'changes' | 'rejected';
+
+export interface ListingReview {
+  listing: HostListing;
+  host: Member;
+  /** Time left of 48 hours while it waits. */
+  left: TimeLeft | null;
+  /** The host's other live listings. */
+  hostLive: number;
+  /** Photos (1-based) that may show a door number, street sign or face. */
+  watchPhotos: number[];
+}
+
+/**
+ * Stand-in for the photo scan (Phase 4): flags photos by their file name. The real
+ * scan looks for door numbers, street signs and faces in the picture.
+ */
+const RISKY_PHOTO = /door|street|sign|face|selfie|number/i;
+
+function view(listing: HostListing, now: Date): ListingReview | null {
+  const host = members.find((m) => m.id === listing.hostId);
+  if (!host) return null;
+  return {
+    listing,
+    host,
+    left:
+      listing.state === 'underReview' && listing.submittedAt
+        ? timeLeft(listing.submittedAt, LISTING_HOURS, now)
+        : null,
+    hostLive: hostListings.filter((l) => l.hostId === host.id && l.state === 'live').length,
+    watchPhotos: listing.draft.photos.flatMap((p, i) => (RISKY_PHOTO.test(p) ? [i + 1] : [])),
+  };
+}
+
+export async function getListingQueue(filter: ListingFilter, now: Date): Promise<ListingReview[]> {
+  const state = {
+    waiting: 'underReview',
+    live: 'live',
+    changes: 'changesNeeded',
+    rejected: 'rejected',
+  }[filter];
+  return hostListings
+    .filter((l) => l.state === state)
+    .sort((a, b) => (a.submittedAt ?? '').localeCompare(b.submittedAt ?? ''))
+    .map((l) => view(l, now))
+    .filter((v): v is ListingReview => !!v);
+}
+
+export async function getListingReview(id: string, now: Date): Promise<ListingReview | null> {
+  const listing = hostListings.find((l) => l.id === id);
+  return listing ? view(listing, now) : null;
+}
+
+/** What the moderator ticks before she approves. */
+export const LISTING_CHECKS = [
+  'photos',
+  'womenOnly',
+  'hostVerified',
+  'address',
+  'rules',
+  'price',
+] as const;
+export type ListingCheck = (typeof LISTING_CHECKS)[number];
+
+export type ListingDecision =
+  | { kind: 'approve'; checks: ListingCheck[] }
+  | { kind: 'changes'; fixes: string[]; message: string }
+  | { kind: 'reject'; reason: string };
+
+export type ListingResult =
+  { ok: true } | { ok: false; reason: 'notFound' | 'decided' | 'checks' | 'fixes' | 'reason' };
+
+/**
+ * Approve (every check ticked), ask for changes (her 48-hour clock stops until she sends
+ * it again) or reject with a reason she reads on her listing.
+ */
+export async function decideListing(
+  by: StaffMember,
+  id: string,
+  decision: ListingDecision,
+  now: Date,
+): Promise<ListingResult> {
+  const listing = hostListings.find((l) => l.id === id);
+  if (!listing) return { ok: false, reason: 'notFound' };
+  if (listing.state !== 'underReview') return { ok: false, reason: 'decided' };
+  const title = listing.draft.title || 'Listing';
+  if (decision.kind === 'approve') {
+    if (LISTING_CHECKS.some((c) => !decision.checks.includes(c)))
+      return { ok: false, reason: 'checks' };
+    listing.state = 'live';
+    audit(by.id, 'approvedListing', title, undefined, now);
+  } else if (decision.kind === 'changes') {
+    const fixes = decision.fixes.map((f) => f.trim()).filter(Boolean);
+    if (fixes.length === 0) return { ok: false, reason: 'fixes' };
+    listing.state = 'changesNeeded';
+    listing.fixes = fixes;
+    audit(by.id, 'askedChanges', title, fixes.join('; '), now);
+  } else {
+    if (!decision.reason.trim()) return { ok: false, reason: 'reason' };
+    listing.state = 'rejected';
+    listing.rejectionReason = decision.reason.trim();
+    audit(by.id, 'rejectedListing', title, decision.reason, now);
+  }
+  return { ok: true };
+}
+
+export interface HostPerformance {
+  host: Member;
+  listings: number;
+  /** Requests answered within 24 hours, 0 to 100; null with no requests. */
+  answeredInTime: number | null;
+  /** Average hours to answer; null with no answers. */
+  replyHours: number | null;
+  rating: number | null;
+  reviews: number;
+  complaints: number;
+}
+
+/** The last 90 days, from stays, reviews and reports. */
+export async function getHostPerformance(now: Date): Promise<HostPerformance[]> {
+  const since = now.getTime() - 90 * 86_400_000;
+  const hostIds = [...new Set(listings.map((l) => l.host.memberId))];
+  return hostIds
+    .map((hostId) => {
+      const host = members.find((m) => m.id === hostId);
+      if (!host || host.deletedAt) return null;
+      const mine = listings.filter((l) => l.host.memberId === hostId).map((l) => l.id);
+      const asked = stays.filter(
+        (s) => mine.includes(s.listingId) && !s.instant && Date.parse(s.sentAt) >= since,
+      );
+      const answered = asked.filter((s) => s.confirmedAt);
+      const hours = answered.map(
+        (s) => (Date.parse(s.confirmedAt!) - Date.parse(s.sentAt)) / 3_600_000,
+      );
+      const about = reviews.filter((r) => r.aboutId === hostId && !r.deleted && !r.removed);
+      return {
+        host,
+        listings: mine.length,
+        answeredInTime:
+          asked.length === 0
+            ? null
+            : Math.round((hours.filter((h) => h <= 24).length / asked.length) * 100),
+        replyHours:
+          hours.length === 0 ? null : Math.round(hours.reduce((a, b) => a + b, 0) / hours.length),
+        rating:
+          about.length === 0
+            ? null
+            : Math.round((about.reduce((t, r) => t + r.rating, 0) / about.length) * 10) / 10,
+        reviews: about.length,
+        complaints: reports.filter(
+          (r) => r.subjectId === hostId && Date.parse(r.createdAt) >= since,
+        ).length,
+      };
+    })
+    .filter((v): v is HostPerformance => !!v)
+    .sort(
+      (a, b) => b.complaints - a.complaints || (a.answeredInTime ?? 0) - (b.answeredInTime ?? 0),
+    );
+}

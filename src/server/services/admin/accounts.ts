@@ -1,0 +1,155 @@
+import 'server-only';
+import { BAN_CONFIRM_WORD, staffCan } from '@/lib/admin-rules';
+import type { BanReason, HoldLength, HoldReason, StaffMember } from '@/types/admin';
+import type { Member } from '@/types/member';
+import { bans, holds, warnings } from '../../mock/admin';
+import { events } from '../../mock/events';
+import { members } from '../../mock/members';
+import { plans } from '../../mock/plans';
+import { tripShares } from '../../mock/safety';
+import { audit } from './core';
+
+/**
+ * Holds, bans and warnings, from a report, a user record, a flagged chat or an appeal.
+ * A hold stops her booking, hosting, messaging, posting and joining (Stage 1.7); a ban
+ * closes the account and removes what she posted.
+ */
+
+export function findMember(id: string): Member | undefined {
+  return members.find((m) => m.id === id && !m.deletedAt);
+}
+
+export interface HoldInput {
+  length: HoldLength;
+  reason: HoldReason;
+  message: string;
+  signOut: boolean;
+  hideContent: boolean;
+  caseRef?: string;
+}
+
+export type AccountResult =
+  | { ok: true }
+  | { ok: false; reason: 'notFound' | 'notAllowed' | 'already' | 'confirm' | 'message' };
+
+const DAY = 86_400_000;
+
+export async function putOnHold(
+  by: StaffMember,
+  memberId: string,
+  input: HoldInput,
+  now: Date,
+): Promise<AccountResult> {
+  const member = findMember(memberId);
+  if (!member) return { ok: false, reason: 'notFound' };
+  if (member.standing === 'banned') return { ok: false, reason: 'already' };
+  if (!input.message.trim()) return { ok: false, reason: 'message' };
+  member.standing = 'onHold';
+  holds[memberId] = {
+    by: by.id,
+    at: now.toISOString(),
+    reason: input.reason,
+    until:
+      input.length === 'review'
+        ? undefined
+        : new Date(now.getTime() + (input.length === 'days7' ? 7 : 30) * DAY).toISOString(),
+    message: input.message.trim(),
+    hideContent: input.hideContent,
+    caseRef: input.caseRef,
+  };
+  audit(by.id, 'hold', member.firstName, input.caseRef ?? input.reason, now);
+  if (input.signOut) audit(by.id, 'signOutAll', member.firstName, input.caseRef, now);
+  return { ok: true };
+}
+
+export async function liftHold(
+  by: StaffMember,
+  memberId: string,
+  reason: string,
+  now: Date,
+): Promise<AccountResult> {
+  const member = findMember(memberId);
+  if (!member || member.standing !== 'onHold') return { ok: false, reason: 'notFound' };
+  member.standing = 'active';
+  delete holds[memberId];
+  audit(by.id, 'liftHold', member.firstName, reason, now);
+  return { ok: true };
+}
+
+export interface BanInput {
+  reason: BanReason;
+  blockIdentity: boolean;
+  /** She types BAN to confirm. */
+  confirm: string;
+  caseRef?: string;
+}
+
+/** Supervisors only. Her plans and events are cancelled and her shares stop. */
+export async function ban(
+  by: StaffMember,
+  memberId: string,
+  input: BanInput,
+  now: Date,
+): Promise<AccountResult> {
+  if (!staffCan(by.role, 'ban')) return { ok: false, reason: 'notAllowed' };
+  if (input.confirm.trim() !== BAN_CONFIRM_WORD) return { ok: false, reason: 'confirm' };
+  const member = findMember(memberId);
+  if (!member) return { ok: false, reason: 'notFound' };
+  if (member.standing === 'banned') return { ok: false, reason: 'already' };
+  const at = now.toISOString();
+  member.standing = 'banned';
+  delete holds[memberId];
+  bans[memberId] = {
+    by: by.id,
+    at,
+    reason: input.reason,
+    blockIdentity: input.blockIdentity,
+    caseRef: input.caseRef,
+  };
+  for (const plan of plans) if (plan.posterId === memberId) plan.cancelled = true;
+  for (const event of events) {
+    if (event.organizerId === memberId && event.state !== 'finished') event.state = 'cancelled';
+  }
+  for (const share of tripShares) if (share.memberId === memberId) share.stoppedAt ??= at;
+  audit(by.id, 'ban', member.firstName, input.caseRef ?? input.reason, now);
+  return { ok: true };
+}
+
+/** Supervisors only, and never the person who banned her (appeals). */
+export async function reverseBan(
+  by: StaffMember,
+  memberId: string,
+  toWarning: boolean,
+  now: Date,
+): Promise<AccountResult> {
+  if (!staffCan(by.role, 'reverseBan')) return { ok: false, reason: 'notAllowed' };
+  const member = findMember(memberId);
+  if (!member || member.standing !== 'banned') return { ok: false, reason: 'notFound' };
+  if (bans[memberId]?.by === by.id) return { ok: false, reason: 'notAllowed' };
+  member.standing = 'active';
+  delete bans[memberId];
+  if (toWarning) (warnings[memberId] ??= []).push('Ban changed to a warning on appeal.');
+  audit(by.id, 'reverseBan', member.firstName, toWarning ? 'Changed to a warning' : undefined, now);
+  return { ok: true };
+}
+
+export async function warn(
+  by: StaffMember,
+  memberId: string,
+  text: string,
+  now: Date,
+): Promise<AccountResult> {
+  const member = findMember(memberId);
+  if (!member) return { ok: false, reason: 'notFound' };
+  (warnings[memberId] ??= []).push(text.trim() || 'Please follow the community guidelines.');
+  audit(by.id, 'warn', member.firstName, text, now);
+  return { ok: true };
+}
+
+export function holdOf(memberId: string) {
+  return holds[memberId];
+}
+
+export function banOf(memberId: string) {
+  return bans[memberId];
+}

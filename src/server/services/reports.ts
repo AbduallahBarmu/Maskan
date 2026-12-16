@@ -7,6 +7,7 @@ import { listings } from '../mock/listings';
 import { members } from '../mock/members';
 import { threads } from '../mock/messages';
 import { plans } from '../mock/plans';
+import { caseHistory, holds } from '../mock/admin';
 import { appeals, reports } from '../mock/reports';
 import { reviews } from '../mock/reviews';
 
@@ -114,9 +115,24 @@ export async function fileReport(
     status: 'open',
     createdAt: now.toISOString(),
   });
+  const at = now.toISOString();
+  caseHistory[`report-${reports.length}`] = [
+    { at, kind: 'received' },
+    ...(urgent ? [{ at, kind: 'markedUrgent' as const }] : []),
+  ];
   if (urgent && found.subjectId) {
     const subject = members.find((m) => m.id === found.subjectId);
-    if (subject && standingOf(subject) === 'active') subject.standing = 'onHold';
+    if (subject && standingOf(subject) === 'active') {
+      subject.standing = 'onHold';
+      holds[subject.id] = {
+        by: 'system',
+        at,
+        reason: category === 'suspectedMan' ? 'suspectedMan' : 'report',
+        message: 'Your account is on hold while we review a report.',
+        caseRef: reference,
+      };
+      caseHistory[`report-${reports.length}`].push({ at, kind: 'paused' });
+    }
   }
   return { ok: true, reference, urgent };
 }

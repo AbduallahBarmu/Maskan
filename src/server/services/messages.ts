@@ -8,16 +8,19 @@ import {
 } from '@/lib/message-rules';
 import { currentStatus } from '@/lib/stay-rules';
 import type { PublicProfile } from '@/types/member';
-import type { Message, ReportCategory, Thread } from '@/types/message';
+import type { Message, ReportCategory, ScanFlag, Thread } from '@/types/message';
 import type { Stay } from '@/types/stay';
 import { listings } from '../mock/listings';
 import { blocks, threads } from '../mock/messages';
 
 export { threadIdForStay } from '../mock/messages';
+import { members } from '../mock/members';
 import { stays } from '../mock/stays';
 import { getMember, getPublicProfile } from './members';
 import { fileReport } from './reports';
 import { getStay, type StayView } from './stays';
+import { findTriggers, flagScore } from '@/lib/admin-rules';
+import { holds, rules } from '../mock/admin';
 
 /**
  * Messages service. In Phase 2 threads and messages live in PostgreSQL and new
@@ -146,7 +149,7 @@ export async function sendMessage(
   if (otherId && (isBlocked(memberId, otherId) || isBlocked(otherId, memberId))) {
     return { ok: false, reason: 'blocked' };
   }
-  const flags = scanMessage(body);
+  const flags = scan(body);
   const message: Message = {
     id: `msg-${threadId}-${thread.messages.length + 1}-${now.getTime()}`,
     senderId: memberId,
@@ -156,7 +159,40 @@ export async function sendMessage(
   };
   thread.messages.push(message);
   thread.readAt[memberId] = message.sentAt;
+  pauseIfDangerous(memberId, flags, now);
   return { ok: true, message };
+}
+
+/**
+ * The safety scan plus the moderators' trigger words (admin > Moderation rules). A
+ * message goes to a person only when its score is above the line the supervisors set.
+ */
+function scan(body: string): ScanFlag[] {
+  const flags: ScanFlag[] = scanMessage(body);
+  if (
+    findTriggers(
+      body,
+      rules.triggerWords,
+      rules.neverFlag.map((n) => n.phrase),
+    ).length > 0
+  ) {
+    flags.push('trigger');
+  }
+  return flagScore(flags) > rules.reviewAbove ? flags : [];
+}
+
+/** Above the pause line, the sender is held at once and the desk looks (Stage 1.8). */
+function pauseIfDangerous(memberId: string, flags: ScanFlag[], now: Date) {
+  if (rules.pauseAbove === null || flagScore(flags) <= rules.pauseAbove) return;
+  const sender = members.find((m) => m.id === memberId);
+  if (!sender || sender.standing === 'banned' || sender.standing === 'onHold') return;
+  sender.standing = 'onHold';
+  holds[memberId] = {
+    by: 'system',
+    at: now.toISOString(),
+    reason: 'rules',
+    message: 'Your messages are paused while we look at one of them.',
+  };
 }
 
 export type ReportResult =

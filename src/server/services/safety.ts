@@ -188,3 +188,18 @@ export async function getSharedTrip(token: string, now: Date): Promise<SharedTri
 export async function shareNewStay(memberId: string, stayId: string, now: Date): Promise<void> {
   await startShare(memberId, 'stay', stayId, now);
 }
+
+/**
+ * Her last known city, for an alert to her trusted contacts (admin console): the place of
+ * her most recent trip she shares. Never an address.
+ */
+export async function getTripShareCity(memberId: string, now = new Date()): Promise<string | null> {
+  const live = tripShares
+    .filter((s) => s.memberId === memberId && !s.stoppedAt)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  for (const share of live) {
+    const trip = await getSharedTrip(share.token, now);
+    if (trip) return trip.kind === 'stay' ? trip.place : (trip.place.split(' → ')[0] ?? null);
+  }
+  return null;
+}

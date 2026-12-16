@@ -47,6 +47,29 @@ function withMessages(thread: Thread, extra: Message[], readAt: Record<string, s
   };
 }
 
+/** Selin asked Layla for her hotel and room: flagged, then reported (RPT-0003). */
+export const SELIN_THREAD_ID = 'thread-selin';
+const selinThread: Thread = {
+  id: SELIN_THREAD_ID,
+  kind: 'stay',
+  memberIds: [layla, 'member-selin'],
+  messages: [
+    msg('member-selin', 'Salam! I am also in Istanbul next week.', minutes(-60 * 26)),
+    msg(layla, 'Salam, nice! Where will you be staying?', minutes(-60 * 26 + 6)),
+    {
+      ...msg(
+        'member-selin',
+        'Tell me your hotel name and room number, I will come and bring you a gift.',
+        minutes(-60 * 26 + 8),
+      ),
+      id: 'selin-gift',
+      flags: ['trigger'],
+    },
+    msg(layla, 'I prefer not to share that.', minutes(-60 * 26 + 17)),
+  ],
+  readAt: { [layla]: minutes(-60 * 26 + 17), 'member-selin': minutes(-60 * 26 + 17) },
+};
+
 export const threads: Thread[] = [
   withMessages(
     stayThread(stay('stay-1042')),
@@ -100,6 +123,7 @@ export const threads: Thread[] = [
     messages: [msg('member-hatice', 'Organizer: meet at the fountain at 11:00.', minutes(-1440))],
     readAt: { [layla]: minutes(-1400) },
   },
+  selinThread,
 ];
 
 export const blocks: Block[] = [];

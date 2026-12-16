@@ -1,0 +1,178 @@
+import 'server-only';
+import { isStaff, type Role } from '@/lib/account-rules';
+import { maskContact, staffCan } from '@/lib/admin-rules';
+import type { AdminNote, StaffMember } from '@/types/admin';
+import type { VerificationTier } from '@/types/listing';
+import type { Member } from '@/types/member';
+import type { Standing } from '@/types/report';
+import { bans, holds, idChecks, notes } from '../../mock/admin';
+import { members } from '../../mock/members';
+import { reports } from '../../mock/reports';
+import { stays } from '../../mock/stays';
+import { threads } from '../../mock/messages';
+import { deleteAccount, exportData } from '../privacy';
+import { audit } from './core';
+
+/** Members as the desk sees them: contact masked, never an ID photo (Stage 1.8). */
+
+export interface UserFilter {
+  q?: string;
+  tier?: VerificationTier;
+  status?: Standing | 'pending';
+  role?: Extract<Role, 'traveler' | 'host' | 'organizer'>;
+}
+
+export interface UserRow {
+  member: Member;
+  contact: string;
+  /** Waiting for her ID check counts as pending, whatever her standing. */
+  status: Standing | 'pending';
+}
+
+function statusOf(m: Member): UserRow['status'] {
+  if (m.standing && m.standing !== 'active') return m.standing;
+  return m.verification === 'pending' ? 'pending' : 'active';
+}
+
+export async function getUsers(filter: UserFilter): Promise<UserRow[]> {
+  const q = filter.q?.trim().toLowerCase();
+  return members
+    .filter((m) => !isStaff(m.roles) && !m.deletedAt)
+    .map((member) => ({ member, contact: maskContact(member.contact), status: statusOf(member) }))
+    .filter(
+      ({ member, status }) =>
+        (!q ||
+          member.firstName.toLowerCase().includes(q) ||
+          member.contact.toLowerCase().includes(q) ||
+          member.id.toLowerCase().includes(q)) &&
+        (!filter.tier || member.tier === filter.tier) &&
+        (!filter.status || status === filter.status) &&
+        (!filter.role || member.roles.includes(filter.role)),
+    )
+    .sort((a, b) => b.member.memberSince.localeCompare(a.member.memberSince));
+}
+
+export interface ActivityItem {
+  at: string;
+  kind:
+    'joined' | 'reported' | 'reportedSomeone' | 'stay' | 'messages' | 'hold' | 'ban' | 'idCheck';
+  detail?: string;
+}
+
+export interface UserRecord extends UserRow {
+  activity: ActivityItem[];
+  notes: Array<AdminNote & { byName: string }>;
+  idCheckId?: string;
+  idCheckStatus?: string;
+}
+
+export async function getUser(
+  id: string,
+  staffName: (id: string) => string,
+): Promise<UserRecord | null> {
+  const member = members.find((m) => m.id === id && !isStaff(m.roles));
+  if (!member) return null;
+  const activity: ActivityItem[] = [{ at: `${member.memberSince}T00:00:00Z`, kind: 'joined' }];
+  for (const r of reports) {
+    if (r.subjectId === id)
+      activity.push({ at: r.createdAt, kind: 'reported', detail: r.reference });
+    if (r.reporterId === id)
+      activity.push({ at: r.createdAt, kind: 'reportedSomeone', detail: r.reference });
+  }
+  for (const s of stays.filter((s) => s.guestId === id)) {
+    activity.push({ at: s.sentAt, kind: 'stay', detail: s.reference });
+  }
+  const sent = threads.flatMap((t) => t.messages.filter((m) => m.senderId === id));
+  if (sent.length > 0) {
+    activity.push({ at: sent.at(-1)!.sentAt, kind: 'messages', detail: String(sent.length) });
+  }
+  if (holds[id]) activity.push({ at: holds[id].at, kind: 'hold', detail: holds[id].caseRef });
+  if (bans[id]) activity.push({ at: bans[id].at, kind: 'ban', detail: bans[id].caseRef });
+  const check = idChecks.find((c) => c.memberId === id);
+  if (check) activity.push({ at: check.submittedAt, kind: 'idCheck', detail: check.status });
+  return {
+    member,
+    contact: maskContact(member.contact),
+    status: statusOf(member),
+    activity: activity.sort((a, b) => b.at.localeCompare(a.at)),
+    notes: notes
+      .filter((n) => n.memberId === id)
+      .map((n) => ({ ...n, byName: staffName(n.by) }))
+      .sort((a, b) => b.at.localeCompare(a.at)),
+    idCheckId: check?.id,
+    idCheckStatus: check?.status,
+  };
+}
+
+export type UserResult =
+  | { ok: true }
+  | { ok: false; reason: 'notFound' | 'empty' | 'notAllowed' | 'notVerified' | 'upcomingStays' };
+
+export async function addNote(
+  by: StaffMember,
+  id: string,
+  text: string,
+  now: Date,
+): Promise<UserResult> {
+  const member = members.find((m) => m.id === id);
+  if (!member) return { ok: false, reason: 'notFound' };
+  if (!text.trim()) return { ok: false, reason: 'empty' };
+  notes.push({ memberId: id, by: by.id, at: now.toISOString(), text: text.trim().slice(0, 1000) });
+  audit(by.id, 'note', member.firstName, undefined, now);
+  return { ok: true };
+}
+
+/** Trusted needs a passed ID check. Removing Trusted drops her to Verified. */
+export async function changeTier(
+  by: StaffMember,
+  id: string,
+  tier: Exclude<VerificationTier, 'pending'>,
+  reason: string,
+  now: Date,
+): Promise<UserResult> {
+  const member = members.find((m) => m.id === id && !isStaff(m.roles));
+  if (!member) return { ok: false, reason: 'notFound' };
+  if (member.verification !== 'verified') return { ok: false, reason: 'notVerified' };
+  if (!reason.trim()) return { ok: false, reason: 'empty' };
+  if (member.tier === tier) return { ok: true };
+  member.tier = tier;
+  audit(
+    by.id,
+    'tier',
+    member.firstName,
+    `${tier === 'trusted' ? 'Trusted' : 'Verified'}: ${reason}`,
+    now,
+  );
+  return { ok: true };
+}
+
+/** TODO(Phase 2): ends her sessions. With the test cookie it is only logged. */
+export async function signOutEverywhere(
+  by: StaffMember,
+  id: string,
+  now: Date,
+): Promise<UserResult> {
+  const member = members.find((m) => m.id === id);
+  if (!member) return { ok: false, reason: 'notFound' };
+  audit(by.id, 'signOutAll', member.firstName, undefined, now);
+  return { ok: true };
+}
+
+/** Only when she asks, under GDPR or KVKK. The file is sent to her, not to the desk. */
+export async function exportForMember(by: StaffMember, id: string, now: Date) {
+  const member = members.find((m) => m.id === id && !isStaff(m.roles));
+  if (!member) return null;
+  audit(by.id, 'exportData', member.firstName, 'Her request', now);
+  return exportData(member, now);
+}
+
+/** Supervisors only, at her request. Refused while a stay is still to come, as for her. */
+export async function deleteForMember(by: StaffMember, id: string, now: Date): Promise<UserResult> {
+  if (!staffCan(by.role, 'deleteAccount')) return { ok: false, reason: 'notAllowed' };
+  const member = members.find((m) => m.id === id && !isStaff(m.roles) && !m.deletedAt);
+  if (!member) return { ok: false, reason: 'notFound' };
+  const result = await deleteAccount(member, now);
+  if (!result.ok) return { ok: false, reason: 'upcomingStays' };
+  audit(by.id, 'deletedAccount', member.firstName, 'Her request', now);
+  return { ok: true };
+}
