@@ -6,6 +6,7 @@ import { Icon } from '@/components/Icon';
 import { Note } from '@/components/Note';
 import { formatDayMonth, priceParts } from '@/lib/listings';
 import { routes } from '@/lib/routes';
+import { threadIdForStay } from '@/server/services/messages';
 import { arrivalPhase, canCancel, freeCancellationUntil, isInFreeWindow } from '@/lib/stay-rules';
 import { getCurrentMember } from '@/server/services/session';
 import { getStay, similarStays, type StayView } from '@/server/services/stays';
@@ -35,7 +36,7 @@ export async function StayDetail({ params }: { params: Promise<{ id: string }> }
   );
   const slip = <StaySlip view={view} now={now} headingLevel={2} />;
   const messageHost = (
-    <Link className="btn btn-teal" href={routes.messages}>
+    <Link className="btn btn-teal" href={routes.thread(threadIdForStay(stay))}>
       {t('waiting.message', { host })}
     </Link>
   );
@@ -142,7 +143,7 @@ export async function StayDetail({ params }: { params: Promise<{ id: string }> }
                   </li>
                 </ul>
                 <div className="row">
-                  <Link className="btn btn-line" href={routes.messages}>
+                  <Link className="btn btn-line" href={routes.thread(threadIdForStay(stay))}>
                     {t('arrival.sendTime')}
                   </Link>
                   <ArrivedButton stayId={stay.id} />

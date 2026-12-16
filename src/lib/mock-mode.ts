@@ -14,3 +14,6 @@ export const MOCK_CODE = '123456';
  * Anything else is verified.
  */
 export const MOCK_ID_FILE_HINTS = { unreadable: 'blur', pending: 'unsure', rejected: 'expired' };
+
+/** A message containing this fails to send the first time, to show "Not sent". */
+export const MOCK_SEND_FAIL_WORD = 'heater';

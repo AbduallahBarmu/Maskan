@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { Avatar } from '@/components/Avatar';
 import { formatDayMonth } from '@/lib/listings';
 import { routes } from '@/lib/routes';
+import { threadIdForStay } from '@/server/services/messages';
 import { hoursLeft, isoDay } from '@/lib/stay-rules';
 import { getDashboard } from '@/server/services/hosting';
 import { getHostingMember } from '@/server/services/session';
@@ -123,7 +124,7 @@ export async function Today() {
                 </div>
               </div>
               <div className="row" style={{ gap: 8 }}>
-                <Link className="btn btn-line" href={routes.messages}>
+                <Link className="btn btn-line" href={routes.thread(threadIdForStay(stay))}>
                   {t('message')}
                 </Link>
                 <Link

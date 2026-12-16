@@ -1,3 +1,4 @@
+import { postToStay } from '../mock/messages';
 import 'server-only';
 import {
   canSubmit,
@@ -138,6 +139,7 @@ export async function askGuest(
   if (!stay || stay.status === 'question') return { ok: false, reason: 'notAllowed' };
   stay.status = 'question';
   stay.question = { text: text.trim(), askedAt: now.toISOString() };
+  postToStay(stay, hostId, stay.question.text, now);
   if (!stay.clockRestarted) {
     stay.expiresAt = restartedDeadline(now).toISOString();
     stay.clockRestarted = true;
@@ -153,12 +155,12 @@ export async function cancelAsHost(
   note: string,
   now: Date,
 ): Promise<HostAnswer> {
-  void note; // Sent to the guest in chat once messaging exists (Stage 1.5).
   const view = await getHostStay(hostId, stayId, now);
   if (!view || view.status !== 'confirmed' || isoDay(now) >= view.stay.checkOut) {
     return { ok: false, reason: 'notAllowed' };
   }
   view.stay.status = 'cancelledByHost';
+  postToStay(view.stay, hostId, note, now);
   view.stay.hostCancelReason = reason;
   return { ok: true };
 }

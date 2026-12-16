@@ -1,6 +1,8 @@
 import 'server-only';
 import type { Member } from '@/types/member';
+import { MOCK_MODE } from '@/lib/mock-mode';
 import { HOSTING_MEMBER_ID, SIGNED_IN_MEMBER_ID } from '../mock/members';
+import { threads } from '../mock/messages';
 import { getMember } from './members';
 
 /**
@@ -21,4 +23,18 @@ export async function getHostingMember(): Promise<Member> {
   const member = await getMember(HOSTING_MEMBER_ID);
   if (!member) throw new Error('The sample host is missing.');
   return member;
+}
+
+/**
+ * Who reads and writes in a chat. In testing, the hosting pages act as Maryam, so a chat
+ * Layla is not in but Maryam is opens as Maryam. TODO(Phase 2): always the signed-in member.
+ */
+export async function getChatMember(threadId: string): Promise<Member> {
+  const me = await getCurrentMember();
+  if (!MOCK_MODE) return me;
+  const thread = threads.find((t) => t.id === threadId);
+  if (thread && !thread.memberIds.includes(me.id) && thread.memberIds.includes(HOSTING_MEMBER_ID)) {
+    return getHostingMember();
+  }
+  return me;
 }

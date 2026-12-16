@@ -423,10 +423,24 @@ Notes for your review:
 - **Response rate and time** show as `[rate] · [time]` placeholders until there is real history to count (Phase 2).
 - **Photos** are only names and local previews; uploading to storage is Phase 3.
 
-**Stage 1.5, messages**
+**Stage 1.5, messages** — built on branch `phase-1/messages`, waiting for your review
 
-- [ ] Inbox and thread, payment banner, quick replies
-- [ ] Report a message, block a person
+- [x] Inbox and thread, payment banner, quick replies
+- [x] Report a message, block a person
+
+Notes for your review:
+
+- **Where it lives.** The inbox at `/messages`; each chat at `/messages/<id>`, with its report and block screens under it.
+- **A chat opens with the request.** Her request message is the first message. The host's question, her answer and any cancel note are posted into the same chat. Every "Message Maryam" button now opens the right chat.
+- **Payment banner.** A paid stay shows "Maskan never takes payment. Do not send money before your request is accepted." A free stay shows "Keep your chats on Maskan".
+- **Safety scan.** Messages about paying first (IBAN, deposit, Western Union, kapora), moving off Maskan (WhatsApp, phone numbers, email) or threats are still sent, but flagged for a moderator, and the chat shows the "being checked" note. The word lists are a first cut, English and Turkish, for you to extend.
+- **Read receipts and unread counts.** "Sent" becomes "Read" once the other side opens the chat; the inbox shows "3 new".
+- **Not sent.** A failed message stays in the chat as "Not sent" with "Try again". In testing, a message containing "heater" fails once so this can be seen.
+- **Report** a message: six reasons, anything to add, a reference `RPT-####`. Safety and suspected man are urgent (4-hour answer). The reported woman never learns who reported.
+- **Block** a person: she cannot message you or ask to stay with you, and is not told. With a confirmed stay together, the screen offers "Cancel stay and block" or "Report instead". Unblock from the chat.
+- **Plan and event chats** show in the inbox with sample messages; joining plans and events arrives in Stage 1.6.
+- **Host side in testing:** a chat Layla is not in but Maryam is (one of Maryam's guests) opens as Maryam, so hosting's "Message" buttons work. A "Testing" note says so.
+- **Not built yet:** realtime delivery (Phase 2, Ably; for now a new message shows when the page refreshes), "Messaging is paused" for an account on hold (comes with reports in Stage 1.7), and translation inside a chat (a later proposal).
 
 **Stage 1.6, travel plans and events**
 
@@ -821,3 +835,4 @@ These are the design's open questions and proposals. Each one changes something 
 | 15 Dec 2026 | Stage 1.2 built (account, ID check, profiles)                  | Claude |
 | 15 Dec 2026 | Stage 1.3 built (my stays, stay page, instant book, cancel)    | Claude |
 | 15 Dec 2026 | Stage 1.4 built (hosting: today, requests, listings, calendar) | Claude |
+| 16 Dec 2026 | Stage 1.5 built (messages: inbox, chat, report, block)         | Claude |

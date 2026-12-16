@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { ComingSoon } from '@/components/ComingSoon';
+import { Suspense } from 'react';
+import { Inbox, InboxSkeleton } from '@/features/messages/Inbox';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('metadata');
@@ -8,5 +9,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function MessagesPage() {
-  return <ComingSoon page="messages" activeTab="messages" />;
+  return (
+    <Suspense fallback={<InboxSkeleton />}>
+      <Inbox />
+    </Suspense>
+  );
 }
