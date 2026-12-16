@@ -49,12 +49,10 @@
       "stays": "Stays",
       "trips": "Trips",
       "messages": "Messages",
-      "account": "Account"
+      "account": "Account",
+      "events": "Events"
     },
     "public": {
-      "stays": "Stays",
-      "plans": "Travel plans",
-      "events": "Events",
       "signIn": "Sign in",
       "join": "Join"
     },

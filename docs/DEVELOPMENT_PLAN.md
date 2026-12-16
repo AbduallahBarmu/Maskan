@@ -505,7 +505,7 @@ What Stage 1.6 built, and the choices made along the way:
 - **Attendees** (organizer only): requests to accept or decline, who is going, and on the day "Check in, N going" with an Arrived tick per woman, then "Finish event".
 - **Not built yet:** editing a plan or an event (later; for now cancel and post again), the "Tell me" alert when an event is added (Phase 6 notifications), reviews after a plan or event (Stage 1.7), and reports from these screens go to the general report page (Stage 1.7).
 
-**Menus follow sign-in (D-35, 16 Dec 2026).** Until real accounts exist, signing in or joining sets a test session cookie (`maskan_session`) and "Sign out" on Account clears it. Signed out, every page shows the visitor menu (Stays, Travel plans, Events, Sign in, Join; "How trust works" was dropped from the menu and stays in the footer and on the landing page); signed in, every page shows the member menu (Home, Stays, Trips, Messages, Account, Hosting), the landing page included. Visitors can browse the landing page, search, listings, travel plans and events; members-only pages (Home, Messages, Account, Hosting, member profiles, ID check, booking requests, posting a plan or an event, attendees) send them to sign in and back. The check lives in `src/proxy.ts` and `src/lib/permissions.ts`. Phase 2 replaces the cookie with a real, signed session.
+**Menus follow sign-in (D-35, 16 Dec 2026).** Until real accounts exist, signing in or joining sets a test session cookie (`maskan_session`) and "Sign out" on Account clears it. Every header has one layout: brand on the left, the main menu in the middle (same style, with icons), account actions on the right. Signed out, the middle menu is Stays, Trips, Events, with Sign in and Join on the right ("How trust works" was dropped from the menu and stays in the footer and on the landing page); signed in, the middle menu is Home, Stays, Trips, Messages, Account, with Hosting on the right for hosts, on every page, the landing page included. A page has one name in every menu: Trips opens the travel plans. Visitors can browse the landing page, search, listings, travel plans and events; members-only pages (Home, Messages, Account, Hosting, member profiles, ID check, booking requests, posting a plan or an event, attendees) send them to sign in and back. The check lives in `src/proxy.ts` and `src/lib/permissions.ts`. Phase 2 replaces the cookie with a real, signed session.
 
 **Stage 1.7, safety and account settings**
 
@@ -936,19 +936,20 @@ These are the design's open questions and proposals. Each one changes something 
 
 ## 13. Change log
 
-| Date        | Change                                                                                                   | By     |
-| ----------- | -------------------------------------------------------------------------------------------------------- | ------ |
-| 15 Dec 2026 | First draft of the plan                                                                                  | Claude |
-| 15 Dec 2026 | Phase 1 and D-2 (`next-intl`) confirmed; Stage 1.1 built                                                 | Claude |
-| 15 Dec 2026 | D-32: local database runs in Docker; Phase 2 stages updated                                              | Claude |
-| 15 Dec 2026 | Stage 1.2 built (account, ID check, profiles)                                                            | Claude |
-| 15 Dec 2026 | Stage 1.3 built (my stays, stay page, instant book, cancel)                                              | Claude |
-| 15 Dec 2026 | Stage 1.4 built (hosting: today, requests, listings, calendar)                                           | Claude |
-| 16 Dec 2026 | Stage 1.5 built (messages: inbox, chat, report, block)                                                   | Claude |
-| 16 Dec 2026 | Admin and moderation console added (section 2.2, Stage 1.8, Phases 2, 7, 9; D-33)                        | Claude |
-| 16 Dec 2026 | Stage 1.6 built (travel plans and events)                                                                | Claude |
-| 16 Dec 2026 | D-34: Trips tab is for travel plans; my stays, plans and events moved to the account                     | Claude |
-| 16 Dec 2026 | Arabic removed from the app for now; Arabic stage added (D-20)                                           | Claude |
-| 16 Dec 2026 | D-35: menus follow sign-in; test sign-in and sign-out; members-only pages ask to sign in                 | Claude |
-| 16 Dec 2026 | D-36: four test accounts (Guest, Host, Both, Admin) with permissions per role; admin console placeholder | Claude |
-| 16 Dec 2026 | Visitor menu: "How trust works" removed (it stays in the footer and on the landing page)                 | Claude |
+| Date        | Change                                                                                                                                       | By     |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 15 Dec 2026 | First draft of the plan                                                                                                                      | Claude |
+| 15 Dec 2026 | Phase 1 and D-2 (`next-intl`) confirmed; Stage 1.1 built                                                                                     | Claude |
+| 15 Dec 2026 | D-32: local database runs in Docker; Phase 2 stages updated                                                                                  | Claude |
+| 15 Dec 2026 | Stage 1.2 built (account, ID check, profiles)                                                                                                | Claude |
+| 15 Dec 2026 | Stage 1.3 built (my stays, stay page, instant book, cancel)                                                                                  | Claude |
+| 15 Dec 2026 | Stage 1.4 built (hosting: today, requests, listings, calendar)                                                                               | Claude |
+| 16 Dec 2026 | Stage 1.5 built (messages: inbox, chat, report, block)                                                                                       | Claude |
+| 16 Dec 2026 | Admin and moderation console added (section 2.2, Stage 1.8, Phases 2, 7, 9; D-33)                                                            | Claude |
+| 16 Dec 2026 | Stage 1.6 built (travel plans and events)                                                                                                    | Claude |
+| 16 Dec 2026 | D-34: Trips tab is for travel plans; my stays, plans and events moved to the account                                                         | Claude |
+| 16 Dec 2026 | Arabic removed from the app for now; Arabic stage added (D-20)                                                                               | Claude |
+| 16 Dec 2026 | D-35: menus follow sign-in; test sign-in and sign-out; members-only pages ask to sign in                                                     | Claude |
+| 16 Dec 2026 | D-36: four test accounts (Guest, Host, Both, Admin) with permissions per role; admin console placeholder                                     | Claude |
+| 16 Dec 2026 | Visitor menu: "How trust works" removed (it stays in the footer and on the landing page)                                                     | Claude |
+| 16 Dec 2026 | Header: one layout signed in or out (menu in the middle, account actions on the right); "Trips" is the menu name for travel plans everywhere | Claude |
