@@ -31,6 +31,7 @@ async function AccountPageContent() {
     { key: 'privacy', href: routes.accountPrivacy },
     { key: 'contacts', href: routes.accountContacts },
     { key: 'reviews', href: routes.accountReviews },
+    { key: 'reports', href: routes.myReports },
   ] as const;
 
   return (

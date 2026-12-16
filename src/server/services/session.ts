@@ -12,7 +12,9 @@ import { getMember } from './members';
  */
 export async function getViewer(): Promise<Member | null> {
   const id = (await cookies()).get(SESSION_COOKIE)?.value;
-  return id ? ((await getMember(id)) ?? null) : null;
+  const member = id ? await getMember(id) : undefined;
+  // A deleted account's old cookie counts as signed out.
+  return member && !member.deletedAt ? member : null;
 }
 
 /**

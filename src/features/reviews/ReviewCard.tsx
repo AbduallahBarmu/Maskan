@@ -31,7 +31,10 @@ export async function ReviewCard({
       <p className="strong">
         {t('of5', { rating: review.rating })}
         {review.again !== undefined && (
-          <span className="muted"> · {review.again ? t('again.yes') : t('again.no')}</span>
+          <span className="muted">
+            {' '}
+            · {t(`again.${view.authorRole ?? 'guest'}.${review.again ? 'yes' : 'no'}`)}
+          </span>
         )}
       </p>
       <p>{review.text}</p>

@@ -20,6 +20,8 @@ import { plans } from '../mock/plans';
 import { reviews } from '../mock/reviews';
 import { stays } from '../mock/stays';
 
+export const FORMER_MEMBER = 'Former member';
+
 /**
  * Two-way reviews (Stage 1.7). A guest and her host review each other after a stay, and
  * travel companions after a plan; an attendee reviews the organizer after an event.
@@ -46,7 +48,11 @@ export interface ReviewSlot {
   mine?: Review;
 }
 
-const nameOf = (id: string) => members.find((m) => m.id === id)?.firstName ?? '';
+/** A deleted member's reviews stay, unsigned. */
+const nameOf = (id: string) => {
+  const member = members.find((m) => m.id === id);
+  return member?.deletedAt ? FORMER_MEMBER : (member?.firstName ?? '');
+};
 
 /** Everyone she met and can review, in any window state. */
 function allSlots(memberId: string, now: Date): ReviewSlot[] {
@@ -198,6 +204,8 @@ export interface ReviewView {
   published: boolean;
   /** Hours left for the writer to edit or delete; 0 once locked. */
   editHoursLeft: number;
+  /** For stays: was the writer the guest or the host. */
+  authorRole?: 'guest' | 'host';
 }
 
 function titleOf(review: Review): string {
@@ -218,6 +226,12 @@ function view(review: Review, now: Date): ReviewView {
     title: titleOf(review),
     published: published(review, now),
     editHoursLeft: editHoursLeft(review, now),
+    authorRole:
+      review.subject.kind === 'stay'
+        ? stays.find((s) => s.id === review.subject.id)?.guestId === review.authorId
+          ? 'guest'
+          : 'host'
+        : undefined,
   };
 }
 

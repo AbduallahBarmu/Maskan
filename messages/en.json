@@ -71,7 +71,8 @@
       "guidelines": "Community guidelines",
       "privacy": "Privacy",
       "payment": "Payment is arranged directly between guest and host.",
-      "danger": "In danger now? Call 112, then report to us."
+      "danger": "In danger now? Call 112, then report to us.",
+      "help": "Help"
     },
     "signInPrompt": {
       "body": "Members are verified women. Sign in, or join Maskan, to take part.",
@@ -235,7 +236,8 @@
       },
       "verifiedDetail": "ID and selfie matched",
       "trusted": "Trusted",
-      "trustedDetail": "3 good stays, no upheld report"
+      "trustedDetail": "3 good stays, no upheld report",
+      "more": "Read how trust works"
     },
     "hosts": {
       "photoAlt": "A host smiling in her living room",
@@ -486,10 +488,6 @@
     "report": {
       "title": "Report a problem",
       "body": "In danger now? Call 112, then report to us. Reporting is coming soon."
-    },
-    "accountPrivacy": {
-      "title": "Privacy and data",
-      "body": "Photo settings, data export and account deletion arrive in Stage 1.7."
     }
   },
   "auth": {
@@ -698,7 +696,8 @@
       "tiers": "Verification and tiers",
       "privacy": "Privacy and data",
       "contacts": "Trusted contacts",
-      "reviews": "Reviews"
+      "reviews": "Reviews",
+      "reports": "My reports"
     },
     "edit": {
       "title": "Edit profile",
@@ -1790,13 +1789,18 @@
     "published": "Published",
     "of5": "{rating} of 5",
     "again": {
-      "yes": "Would stay again",
-      "no": "Would not stay again"
+      "guest": {
+        "yes": "Would stay again",
+        "no": "Would not stay again"
+      },
+      "host": {
+        "yes": "Would host her again",
+        "no": "Would not host her again"
+      }
     },
     "edit": "Edit",
     "editLabel": "Edit your review of {name}",
     "hoursLeft": "{count, plural, one {# hour left to edit} other {# hours left to edit}}",
-    "locked": "Locked",
     "reply": "Reply once",
     "replyFrom": "Reply from {name}",
     "report": "Report review",
@@ -1857,7 +1861,8 @@
     "replyTooLong": "Keep it under 500 characters.",
     "replyPrivate": "Remove phone numbers, emails and links. Replies are public.",
     "summary": "{average} from {count, plural, one {# review} other {# reviews}}",
-    "noneYet": "No reviews yet."
+    "noneYet": "No reviews yet.",
+    "lockedHint": "Locked: reviews can be changed for 48 hours after writing."
   },
   "safety": {
     "contacts": {
@@ -1912,6 +1917,159 @@
       "notFoundBody": "Check the link, or ask her to share the trip again.",
       "privacy": "Maskan shows trusted contacts only the city, the dates and first names. Never an address.",
       "danger": "Worried she is in danger? Call 112."
+    }
+  },
+  "info": {
+    "trust": {
+      "metadata": "How trust works",
+      "title": "How trust works",
+      "lead": "Maskan is for women only. Every member is checked, every stay is reviewed by both sides, and help is one tap away.",
+      "sections": {
+        "check": {
+          "title": "Every woman is checked",
+          "body": "Before she can book, host, message or join, each member passes an ID check with a live selfie. Hosts and guests never see the ID: we keep only the result."
+        },
+        "tiers": {
+          "title": "Three steps of trust",
+          "body": "Contact confirmed: she confirmed her email or phone and can browse. Verified: her ID and live selfie match, so she can book, host, message and join. Trusted: verified, with 3 good completed stays or events and no upheld report in 6 months. Hosts can choose Trusted guests only."
+        },
+        "address": {
+          "title": "Your address stays private",
+          "body": "A host's exact address shows only to a guest she has accepted, and only for that stay. Plans show cities, never hotels or addresses."
+        },
+        "reviews": {
+          "title": "Reviews from both sides",
+          "body": "After a stay, plan or event, both women have 14 days to review. Neither sees the other review until both are in, so nobody answers a review with a review."
+        },
+        "reports": {
+          "title": "Report anything, any time",
+          "body": "Every person, listing, plan, event, message and review has a Report link. Safety and male-account reports are urgent: we answer within 4 hours and hold the account while we look. The woman you report is never told who you are."
+        },
+        "share": {
+          "title": "Keep your family informed",
+          "body": "Add up to 3 trusted contacts and share a trip. They get a view-only link with the city, your dates, your host's first name and when you arrive. Never the address."
+        },
+        "money": {
+          "title": "Money goes straight to the host",
+          "body": "Maskan never takes or holds payment. Never pay before you are accepted, and never send money outside what the listing says."
+        }
+      },
+      "danger": "In danger now? Call 112, then report to us.",
+      "report": "Report a problem",
+      "guidelines": "Read the community guidelines"
+    },
+    "guidelines": {
+      "metadata": "Community guidelines",
+      "title": "Community guidelines",
+      "lead": "Our promise to each other. Breaking these rules can put an account on hold or close it.",
+      "sections": {
+        "womenOnly": {
+          "title": "Women only",
+          "body": "Maskan is for women only, in every home, chat, plan and event. A suspected male account is an urgent report."
+        },
+        "honest": {
+          "title": "Be who you are",
+          "body": "One account per woman, with your own ID and photo. Listings, plans and events must be true, with real photos and dates."
+        },
+        "respect": {
+          "title": "Respect each home",
+          "body": "Respect prayer times, modesty and food choices. Follow the house rules you accepted. Hosts: describe your home and who lives there honestly."
+        },
+        "conduct": {
+          "title": "No harm",
+          "body": "No harassment, hate, threats or insults. No dating. No selling outside stays and events. No sharing someone's address, phone number or family details."
+        },
+        "money": {
+          "title": "Pay safely",
+          "body": "Payment is arranged directly between guest and host, only after a stay is confirmed. Never ask for a deposit before accepting, or for money outside what the listing says."
+        },
+        "reviews": {
+          "title": "Fair reviews",
+          "body": "Write about your own stay, plan or event, kindly and factually. Reviews with private details, hate or untrue claims are removed."
+        },
+        "consequences": {
+          "title": "What happens when rules are broken",
+          "body": "A moderator looks at every report. An urgent report holds the account while we look. A confirmed safety incident, fraud, a male account or repeated rule breaking closes the account. Every decision can be appealed once, and a different moderator answers."
+        }
+      },
+      "report": "Report a problem",
+      "trust": "How trust works"
+    },
+    "help": {
+      "metadata": "Help",
+      "title": "Help",
+      "lead": "Answers to common questions. In danger now? Call 112, then report to us.",
+      "questions": {
+        "verify": {
+          "q": "How do I get verified?",
+          "a": "Go to Account, then Verification and tiers, and take a photo of your ID and a live selfie. Most checks finish in minutes."
+        },
+        "book": {
+          "q": "How do I book a stay?",
+          "a": "Open a room, choose your dates and send a request. Some rooms are instant book. The host has 24 hours to answer, and you see her address once she accepts."
+        },
+        "pay": {
+          "q": "How do I pay?",
+          "a": "You pay the host directly, the way the listing says, after the stay is confirmed. Maskan never takes or holds money."
+        },
+        "cancel": {
+          "q": "How do I cancel?",
+          "a": "Open the stay in Account, then My stays, and choose Cancel. The listing's cancellation policy says until when it is free."
+        },
+        "plans": {
+          "q": "How do travel plans work?",
+          "a": "Post your route and dates, or ask to join someone else's plan. The poster approves each companion, and you get a group chat."
+        },
+        "report": {
+          "q": "How do I report someone?",
+          "a": "Press Report on her profile, listing, plan, event, message or review. You can follow your report in Account, then My reports."
+        },
+        "share": {
+          "q": "How do I share my trip with family?",
+          "a": "Add trusted contacts in Account, then share the trip from the stay or plan page. They get a view-only link."
+        },
+        "data": {
+          "q": "How do I get my data, or delete my account?",
+          "a": "Go to Account, then Privacy and data. You can download a copy of your data or delete your account."
+        }
+      },
+      "contact": "Still need help? Report a problem and choose Something else.",
+      "report": "Report a problem"
+    }
+  },
+  "privacy": {
+    "title": "Privacy and data",
+    "lead": "What we keep, who sees it, and your choices.",
+    "seen": {
+      "title": "Who sees what",
+      "items": {
+        "profile": "Other verified women see your first name, photo, city, languages and reviews.",
+        "contact": "Your phone number and email are never shown. Messages stay inside Maskan.",
+        "id": "Your ID and selfie are seen only by the check. We keep the result, not the photos.",
+        "address": "A host's address is shown only to a guest she accepted, for that stay.",
+        "contacts": "Trusted contacts see only what you share: city, dates and first names."
+      }
+    },
+    "export": {
+      "title": "Download your data",
+      "body": "A file with your profile, stays, plans, events, your own messages, reviews, reports and trusted contacts.",
+      "button": "Download my data"
+    },
+    "delete": {
+      "title": "Delete your account",
+      "body": "You can no longer sign in. Your profile and listings disappear, your plans are cancelled and your Trip Shares stop. Reviews you wrote stay, signed \"Former member\".",
+      "button": "Delete my account",
+      "confirmTitle": "Delete your account?",
+      "confirmBody": "This cannot be undone. You would need to sign up and pass the ID check again.",
+      "confirm": "Delete my account",
+      "keep": "Keep my account",
+      "blocked": "{count, plural, one {You have # stay still to come.} other {You have # stays still to come.}} Cancel or decline it first, so nobody is left without a room.",
+      "myStays": "My stays",
+      "hostStays": "Stays I host",
+      "failed": "That did not go through. Check your connection and try again.",
+      "doneTitle": "Your account is deleted",
+      "doneBody": "Thank you for being part of Maskan. Stay safe.",
+      "home": "Go to the home page"
     }
   }
 }

@@ -112,28 +112,26 @@ async function WriteReview({ params }: PageProps<'/account/reviews/[kind]/[id]/[
       );
     } else {
       body = (
-        <>
-          <h1 className="d2">{mine ? t('headingEdit') : t(`heading.${slot.kind}`)}</h1>
-          {header}
-          <ReviewForm
-            kind={slot.kind}
-            subjectId={slot.subjectId}
-            aboutId={slot.aboutId}
-            role={slot.role}
-            twoWay={slot.twoWay}
-            existing={
-              mine
-                ? {
-                    id: mine.id,
-                    rating: mine.rating,
-                    again: mine.again,
-                    text: mine.text,
-                    hoursLeft,
-                  }
-                : undefined
-            }
-          />
-        </>
+        <ReviewForm
+          headings={{ new: t(`heading.${slot.kind}`), edit: t('headingEdit') }}
+          header={header}
+          kind={slot.kind}
+          subjectId={slot.subjectId}
+          aboutId={slot.aboutId}
+          role={slot.role}
+          twoWay={slot.twoWay}
+          existing={
+            mine
+              ? {
+                  id: mine.id,
+                  rating: mine.rating,
+                  again: mine.again,
+                  text: mine.text,
+                  hoursLeft,
+                }
+              : undefined
+          }
+        />
       );
     }
   }

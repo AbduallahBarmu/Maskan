@@ -2,17 +2,24 @@ import 'server-only';
 import type { Listing } from '@/types/listing';
 import { hostListings } from '../mock/hosting';
 import { listings } from '../mock/listings';
+import { members } from '../mock/members';
+
+/** A deleted host's rooms are gone (Stage 1.7). */
+function hostGone(listing: Listing): boolean {
+  return !!members.find((m) => m.id === listing.host.memberId)?.deletedAt;
+}
 
 /**
  * Listings service. Today it reads sample data; in Phase 4 the same functions
  * query PostgreSQL, so pages and components do not change.
  */
 export async function getListings(): Promise<Listing[]> {
-  return listings;
+  return listings.filter((listing) => !hostGone(listing));
 }
 
 export async function getListing(id: string): Promise<Listing | undefined> {
-  return listings.find((listing) => listing.id === id);
+  const listing = listings.find((l) => l.id === id);
+  return listing && !hostGone(listing) ? listing : undefined;
 }
 
 export async function getListingIds(): Promise<string[]> {
@@ -27,7 +34,7 @@ export async function isPaused(listingId: string): Promise<boolean> {
 /** Listings guests can find and book: every listing that is not paused. */
 export async function getSearchableListings(): Promise<Listing[]> {
   const paused = new Set(hostListings.filter((l) => l.state === 'paused').map((l) => l.listingId));
-  return listings.filter((listing) => !paused.has(listing.id));
+  return listings.filter((listing) => !paused.has(listing.id) && !hostGone(listing));
 }
 
 /** Days a host closed on her calendar, as one-night ranges. */

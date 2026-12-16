@@ -152,6 +152,11 @@ export default async function LandingPage() {
                 detail={t('trust.trustedDetail')}
               />
             </div>
+            <div>
+              <Link className="btn btn-gold" href={routes.trust}>
+                {t('trust.more')}
+              </Link>
+            </div>
           </div>
         </section>
 
@@ -177,7 +182,7 @@ export default async function LandingPage() {
               <Link className="btn btn-gold" href={routes.hosting}>
                 {t('hosts.create')}
               </Link>
-              <Link className="btn btn-ghost" href={routes.hosting}>
+              <Link className="btn btn-ghost" href={routes.guidelines}>
                 {t('hosts.guidelines')}
               </Link>
             </div>

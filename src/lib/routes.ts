@@ -1,8 +1,9 @@
 /** Every path the app links to, in one place. */
 export const routes = {
   home: '/',
-  trust: '/#trust',
-  guidelines: '/#welcome',
+  trust: '/trust',
+  guidelines: '/guidelines',
+  help: '/help',
   search: '/search',
   listing: (id: string) => `/listing/${id}`,
   request: (id: string) => `/listing/${id}/request`,
@@ -58,6 +59,7 @@ export const routes = {
   accountProfile: '/account/profile',
   accountVerification: '/account/verification',
   accountPrivacy: '/account/privacy',
+  accountPrivacyExport: '/account/privacy/export',
   accountContacts: '/account/contacts',
   /** A Trip Share link: view-only, for her trusted contacts, no sign in. */
   tripShare: (token: string) => `/share/${token}`,

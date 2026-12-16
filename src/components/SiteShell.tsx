@@ -188,7 +188,8 @@ export async function SiteShell({
           <div className="col-s">
             <h4>{t('footer.maskan')}</h4>
             <Link href={routes.guidelines}>{t('footer.guidelines')}</Link>
-            <Link href={routes.account}>{t('footer.privacy')}</Link>
+            <Link href={routes.help}>{t('footer.help')}</Link>
+            <Link href={routes.accountPrivacy}>{t('footer.privacy')}</Link>
           </div>
           <div className="legal">
             <span>{t('footer.payment')}</span>

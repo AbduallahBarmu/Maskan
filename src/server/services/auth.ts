@@ -33,7 +33,7 @@ const pendingCodes = new Map<string, PendingCode>();
 
 function accountExists(contact: string): boolean {
   const normal = normaliseContact(contact);
-  return members.some((member) => normaliseContact(member.contact) === normal);
+  return members.some((m) => !m.deletedAt && normaliseContact(m.contact) === normal);
 }
 
 export interface CodeSent {
@@ -90,7 +90,7 @@ export function accountForCode(challengeId: string): string | null {
 /** The sample account signed up with this email or phone number, if any. */
 export function accountIdFor(contact: string): string | null {
   const normal = normaliseContact(contact);
-  return members.find((member) => normaliseContact(member.contact) === normal)?.id ?? null;
+  return members.find((m) => !m.deletedAt && normaliseContact(m.contact) === normal)?.id ?? null;
 }
 
 export type SignUpResult = { ok: true; code: CodeSent } | { ok: false; errors: SignUpErrors };

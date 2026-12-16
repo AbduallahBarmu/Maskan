@@ -91,7 +91,7 @@ async function Reviews() {
                       <span className="hint">{t('hoursLeft', { count: view.editHoursLeft })}</span>
                     </div>
                   ) : (
-                    <p className="hint">{t('locked')}</p>
+                    <p className="hint">{t('lockedHint')}</p>
                   )}
                 </>
               }
