@@ -4,12 +4,10 @@ import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { Icon } from '@/components/Icon';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
-import { MOCK_MODE } from '@/lib/mock-mode';
 import { routes } from '@/lib/routes';
 import { getHostListing } from '@/server/services/hosting';
 import { getHostingMember } from '@/server/services/session';
 import { PauseButton } from './HostActions';
-import { ModerateButtons } from './ModerateButtons';
 
 /** Where a listing is in review: under review, changes needed, not approved, live. */
 export async function ListingState({ params }: { params: Promise<{ id: string }> }) {
@@ -36,7 +34,6 @@ export async function ListingState({ params }: { params: Promise<{ id: string }>
             />
           </span>
           <p>{t('underReviewBody')}</p>
-          {MOCK_MODE && <ModerateButtons id={listing.id} />}
         </section>
       );
       break;
