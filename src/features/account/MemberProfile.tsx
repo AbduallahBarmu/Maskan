@@ -11,6 +11,8 @@ import { getListings } from '@/server/services/listings';
 import { getPublicProfile } from '@/server/services/members';
 import type { IconName } from '@/components/Icon';
 import { Facts } from './Facts';
+import { Suspense } from 'react';
+import { ReviewsSection } from '@/features/reviews/ReviewsSection';
 
 const memberSinceFormat = new Intl.DateTimeFormat('en-GB', {
   month: 'short',
@@ -124,11 +126,9 @@ export async function MemberProfile({ params }: { params: Promise<{ id: string }
             </section>
           )}
 
-          <section className="card">
-            <h2 className="h4">{t('reviews')}</h2>
-            <p className="strong">{t('reviewsSummary')}</p>
-            <p className="muted">{t('reviewsSlot')}</p>
-          </section>
+          <Suspense fallback={<div className="skel" style={{ height: 120 }} />}>
+            <ReviewsSection about={profile.id} />
+          </Suspense>
 
           <div className="row">
             <Link className="btn btn-line" href={routes.report({ kind: 'member', id: profile.id })}>

@@ -60,6 +60,9 @@ export const routes = {
   accountPrivacy: '/account/privacy',
   accountContacts: '/account/contacts',
   accountReviews: '/account/reviews',
+  /** Write, edit or delete her review of one person, met through a stay, plan or event. */
+  writeReview: (kind: string, subjectId: string, aboutId: string) =>
+    `/account/reviews/${kind}/${subjectId}/${aboutId}`,
   member: (id: string) => `/members/${id}`,
 } as const;
 

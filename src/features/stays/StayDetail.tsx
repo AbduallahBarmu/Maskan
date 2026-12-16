@@ -211,7 +211,10 @@ export async function StayDetail({ params }: { params: Promise<{ id: string }> }
           {slip}
           <p>{t('completed.body')}</p>
           <div className="row">
-            <Link className="btn btn-teal" href={routes.accountReviews}>
+            <Link
+              className="btn btn-teal"
+              href={routes.writeReview('stay', stay.id, listing.host.memberId)}
+            >
               {t('completed.review')}
             </Link>
           </div>

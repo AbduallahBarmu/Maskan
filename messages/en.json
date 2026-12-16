@@ -362,11 +362,6 @@
       "strict": "Free to cancel until 14 days before check in. Later than that, it shows on your reviews."
     },
     "reviews": "Reviews",
-    "reviewsSummary": "[rating] from [n] guests",
-    "guestSlot": "[Guest first name]",
-    "stayedSlot": "stayed [month]",
-    "reviewSlot": "[A past guest's words appear here after a completed stay.]",
-    "reportReview": "Report this review",
     "whereYouWillBe": "Where you will be",
     "addressHidden": "The exact address is shared after {name} accepts your request.",
     "oneGuest": "1 guest",
@@ -499,10 +494,6 @@
     "accountContacts": {
       "title": "Trusted contacts",
       "body": "Add up to 3 people who can see your trips. This arrives in Stage 1.7."
-    },
-    "accountReviews": {
-      "title": "Reviews",
-      "body": "Reviews you wrote and received appear here. This arrives in Stage 1.7."
     }
   },
   "auth": {
@@ -778,8 +769,6 @@
     },
     "proposal": "Proposal: guest profile fields",
     "reviews": "Reviews",
-    "reviewsSummary": "[rating] from [n] women",
-    "reviewsSlot": "[Reviews appear here after a completed stay, plan or event.]",
     "herRooms": "{count, plural, one {Her room} other {Her rooms}}",
     "roomMeta": "{price} {unit} · {homeType}",
     "view": "View"
@@ -1221,13 +1210,7 @@
     },
     "reviews": {
       "title": "Reviews",
-      "summary": "[rating] from [n] guests · {count, plural, one {# stay hosted} other {# stays hosted}}",
-      "slot": "[Her words appear here.]",
-      "stayed": "Stayed {month}.",
-      "replyOnce": "Reply once",
-      "pending": "Stay ended {when}. Review each other within 14 days.",
-      "write": "Write review",
-      "stage": "Writing and publishing reviews arrives in Stage 1.7."
+      "summary": "{count, plural, one {# stay hosted} other {# stays hosted}}"
     }
   },
   "messages": {
@@ -1792,5 +1775,94 @@
       "bannerLink": "What this means",
       "blocked": "Your account is on hold, so you cannot do this now."
     }
+  },
+  "reviews": {
+    "title": "Reviews",
+    "toReview": "Waiting for your review",
+    "toReviewNone": "Nothing to review right now. After a stay, plan or event ends you have 14 days to review.",
+    "ended": {
+      "stay": "Stay ended {date}",
+      "plan": "Travel plan ended {date}",
+      "event": "Event ended {date}"
+    },
+    "daysLeft": "{count, plural, one {# day left} other {# days left}}",
+    "write": "Write review",
+    "writeLabel": "Write a review of {name}",
+    "written": "Reviews you wrote",
+    "writtenNone": "You have not written a review yet.",
+    "about": "Reviews about you",
+    "aboutNone": "No reviews about you yet.",
+    "waiting": "Waiting for {name}. Neither of you sees the other review until both are in, or 14 days pass.",
+    "published": "Published",
+    "of5": "{rating} of 5",
+    "again": {
+      "yes": "Would stay again",
+      "no": "Would not stay again"
+    },
+    "edit": "Edit",
+    "editLabel": "Edit your review of {name}",
+    "hoursLeft": "{count, plural, one {# hour left to edit} other {# hours left to edit}}",
+    "locked": "Locked",
+    "reply": "Reply once",
+    "replyFrom": "Reply from {name}",
+    "report": "Report review",
+    "heading": {
+      "stay": "Review your stay",
+      "plan": "Review your travel companion",
+      "event": "Review the event"
+    },
+    "headingEdit": "Edit your review",
+    "meta": {
+      "stay": "{title} · {dates}",
+      "plan": "{title} · {dates}",
+      "event": "{title} · {dates}"
+    },
+    "completed": "Completed · {date}",
+    "rating": "Rating, 5 is best",
+    "ratingRequired": "Choose a rating.",
+    "againQuestion": {
+      "guest": "Would you stay again?",
+      "host": "Would you host her again?"
+    },
+    "againRequired": "Choose yes or no.",
+    "yes": "Yes",
+    "no": "No",
+    "text": "What should other women know?",
+    "textHint": "Do not add addresses, phone numbers or family details.",
+    "textRequired": "Write a few words.",
+    "textTooLong": "Keep it under 1,000 characters.",
+    "textPrivate": "Remove phone numbers, emails and links. Reviews are public.",
+    "submit": "Submit review",
+    "save": "Save changes",
+    "later": "Later",
+    "failed": "That did not go through. Check your connection and try again.",
+    "savedTitle": "Review saved",
+    "savedBody": "Thank you. Neither of you sees the other review until both are in, or 14 days pass.",
+    "savedBodyOneWay": "Thank you. It is published now.",
+    "editedTitle": "Changes saved",
+    "back": "Back to reviews",
+    "tooEarlyTitle": "Not yet",
+    "tooEarlyBody": "You can review after check out. If something is wrong now, report it instead.",
+    "reportInstead": "Report",
+    "goBack": "Go back",
+    "closedTitle": "The time to review has passed",
+    "closedBody": "Reviews can be written for 14 days after the end.",
+    "lockedTitle": "This review is locked",
+    "lockedBody": "Reviews cannot be edited after 48 hours. If something is unsafe, report it and a moderator will look.",
+    "alreadyTitle": "You deleted your review",
+    "alreadyBody": "You cannot write a new one for this.",
+    "delete": "Delete review",
+    "deleteTitle": "Delete your review?",
+    "deleteBody": "It disappears for everyone and you cannot write a new one for this.",
+    "keep": "Keep it",
+    "deleted": "Review deleted.",
+    "replyTitle": "Your public reply",
+    "replyHint": "One reply. Be kind and factual.",
+    "replyPost": "Post reply",
+    "replyRequired": "Write your reply.",
+    "replyTooLong": "Keep it under 500 characters.",
+    "replyPrivate": "Remove phone numbers, emails and links. Replies are public.",
+    "summary": "{average} from {count, plural, one {# review} other {# reviews}}",
+    "noneYet": "No reviews yet."
   }
 }
