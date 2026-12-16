@@ -11,7 +11,13 @@ export const routes = {
   trips: '/trips',
   stay: (id: string) => `/trips/${id}`,
   plans: '/plans',
+  plan: (id: string) => `/plans/${id}`,
+  postPlan: '/plans/new',
   events: '/events',
+  event: (id: string) => `/events/${id}`,
+  createEvent: '/events/new',
+  /** The organizer's list: requests, who is going, check-in. */
+  eventAttendees: (id: string) => `/events/${id}/attendees`,
   messages: '/messages',
   thread: (id: string) => `/messages/${id}`,
   /** Report a message in a chat; without one, the latest message from the others. */

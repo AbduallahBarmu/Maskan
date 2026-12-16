@@ -438,15 +438,30 @@ Notes for your review:
 - **Not sent.** A failed message stays in the chat as "Not sent" with "Try again". In testing, a message containing "heater" fails once so this can be seen.
 - **Report** a message: six reasons, anything to add, a reference `RPT-####`. Safety and suspected man are urgent (4-hour answer). The reported woman never learns who reported.
 - **Block** a person: she cannot message you or ask to stay with you, and is not told. With a confirmed stay together, the screen offers "Cancel stay and block" or "Report instead". Unblock from the chat.
-- **Plan and event chats** show in the inbox with sample messages; joining plans and events arrives in Stage 1.6.
+- **Plan and event chats** show in the inbox with sample messages; joining plans and events opens them (Stage 1.6).
 - **Host side in testing:** a chat Layla is not in but Maryam is (one of Maryam's guests) opens as Maryam, so hosting's "Message" buttons work. A "Testing" note says so.
 - **Not built yet:** realtime delivery (Phase 2, Ably; for now a new message shows when the page refreshes), "Messaging is paused" for an account on hold (comes with reports in Stage 1.7), and translation inside a chat (a later proposal).
 
 **Stage 1.6, travel plans and events**
 
-- [ ] Plans feed, details, post a plan, join, approve members
-- [ ] Events list, details, RSVP, waitlist
-- [ ] Create event, attendee list, check-in, finish
+- [x] Plans feed, details, post a plan, join, approve members
+- [x] Events list, details, RSVP, waitlist
+- [x] Create event, attendee list, check-in, finish
+
+What Stage 1.6 built, and the choices made along the way:
+
+- **Plans show cities and dates only.** The form refuses a hotel name, a street word (street, cadde, sokak, mahalle…), "no: 12" or a phone number, in the route or the description, with "Remove the hotel name, street or phone number". The word list is a first cut for you to extend.
+- **Feed filters** From, To, After and Purpose work as a plain form (the address keeps them). From matches a city she leaves from, To a city she goes to. Her own plans and the ones she is in show first as "Your plans"; plans that are cancelled, ended or "only with my link" are not in the feed.
+- **Joining.** "Ask to join" sends a short message; the poster or a co-host accepts, declines or asks in the chat. A request with no answer closes after 7 days (a proposal, shown as such) and she can ask again. Accepting opens the plan's group chat for everyone accepted. Declining says "Not this time" without a reason.
+- **Your group** (poster and co-hosts): requests, companions, "Make co-host", "Remove", group chat, "Cancel plan". Only the poster chooses co-hosts; a co-host cannot remove another co-host. Leaving or cancelling posts a notice in the group chat.
+- **Plans archive by themselves** the day after they end. "Write reviews" arrives with reviews in Stage 1.7.
+- **Events list** with chips: This week, Free, In Arabic, In English, Walks, Study. The chips are links, so the address keeps them.
+- **RSVP.** "I am coming" gives a place; on approval events it sends a request the organizer answers; when full it joins the waitlist ("You are number 2"). Giving up a place moves the first woman on the waitlist up. The 12-hour offer by text message comes with SMS in Phase 6; for now the place moves straight away.
+- **Meeting point** shows only to women going and the organizer; everyone else sees the area.
+- **No-shows.** When an organizer finishes an event, women going who were not checked in count a no-show. After 3, she cannot say she is coming (proposal).
+- **Create an event.** A woman's first 2 events wait for a moderator ("Under review · First 2 events only"); later ones go live at once. Until the moderator console (Stage 1.8), a "Testing" note on the event lets you approve or refuse it yourself; refusing shows the reason "the venue is mixed…". The venue must be confirmed women only.
+- **Attendees** (organizer only): requests to accept or decline, who is going, and on the day "Check in, N going" with an Arrived tick per woman, then "Finish event".
+- **Not built yet:** editing a plan or an event (later; for now cancel and post again), the "Tell me" alert when an event is added (Phase 6 notifications), reviews after a plan or event (Stage 1.7), and reports from these screens go to the general report page (Stage 1.7).
 
 **Stage 1.7, safety and account settings**
 
@@ -836,3 +851,4 @@ These are the design's open questions and proposals. Each one changes something 
 | 15 Dec 2026 | Stage 1.3 built (my stays, stay page, instant book, cancel)    | Claude |
 | 15 Dec 2026 | Stage 1.4 built (hosting: today, requests, listings, calendar) | Claude |
 | 16 Dec 2026 | Stage 1.5 built (messages: inbox, chat, report, block)         | Claude |
+| 16 Dec 2026 | Stage 1.6 built (travel plans and events)                      | Claude |

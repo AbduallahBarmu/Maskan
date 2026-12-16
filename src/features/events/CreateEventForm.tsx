@@ -1,0 +1,260 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useTranslations } from 'next-intl';
+import { Badge } from '@/components/Badge';
+import { ChoiceChips } from '@/components/ChoiceChips';
+import { Note } from '@/components/Note';
+import { TextField } from '@/components/TextField';
+import { Toast } from '@/components/Toast';
+import { validateEvent, type EventErrors } from '@/lib/event-rules';
+import { routes } from '@/lib/routes';
+import { createEventAction } from '@/server/actions/events';
+import type { EventCategory, EventInput } from '@/types/event';
+
+const categories: EventCategory[] = ['walk', 'study', 'craft', 'social'];
+const languageOptions = ['Arabic', 'English', 'Turkish', 'French', 'Urdu'];
+
+export function CreateEventForm({ today, reviewed }: { today: string; reviewed: boolean }) {
+  const t = useTranslations('events');
+  const [title, setTitle] = useState('');
+  const [date, setDate] = useState('');
+  const [startTime, setStartTime] = useState('');
+  const [area, setArea] = useState('');
+  const [meetingPoint, setMeetingPoint] = useState('');
+  const [capacity, setCapacity] = useState('');
+  const [price, setPrice] = useState('');
+  const [category, setCategory] = useState<EventCategory>('walk');
+  const [languages, setLanguages] = useState<string[]>(['Arabic']);
+  const [who, setWho] = useState<'anyone' | 'approve'>('anyone');
+  const [description, setDescription] = useState('');
+  const [venueConfirmed, setVenueConfirmed] = useState(false);
+  const [errors, setErrors] = useState<EventErrors>({});
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [created, setCreated] = useState<{ id: string; state: 'underReview' | 'live' } | null>(
+    null,
+  );
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (created) {
+      window.scrollTo({ top: 0 });
+      heading.current?.focus({ preventScroll: true });
+    }
+  }, [created]);
+
+  const err = (key: keyof EventErrors) => {
+    const e = errors[key];
+    if (!e) return undefined;
+    if (key === 'capacity') return t('form.errors.capacity');
+    if (key === 'price') return t('form.errors.price');
+    if (key === 'venue') return t('form.errors.venue');
+    return t(`form.errors.${e === 'past' ? 'past' : 'required'}`);
+  };
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const input: EventInput = {
+      title,
+      date,
+      startTime,
+      area,
+      meetingPoint,
+      capacity: capacity === '' ? NaN : Number(capacity),
+      price: price.trim() === '' ? null : Number(price),
+      approval: who === 'approve',
+      description,
+      category,
+      languages: languages.length > 0 ? languages : ['Arabic'],
+      venueConfirmed,
+    };
+    const found = validateEvent(input, today);
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      const result = await createEventAction(input);
+      if (result.ok) setCreated({ id: result.id, state: result.state });
+      else if (result.reason === 'invalid') setErrors(result.errors);
+      else setFailed(true);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (created) {
+    const review = created.state === 'underReview';
+    return (
+      <div className="narrow col">
+        <h1 className="d2" ref={heading} tabIndex={-1} style={{ outline: 'none' }}>
+          {review ? t('detail.reviewTitle') : t('detail.liveTitle')}
+        </h1>
+        {review ? (
+          <span>
+            <span className="tag tag-gold">{t('detail.reviewTag')}</span>
+          </span>
+        ) : (
+          <Toast message={t('detail.liveToast')} />
+        )}
+        <div className="row">
+          <Link className="btn btn-teal" href={routes.event(created.id)}>
+            {t('view')}
+          </Link>
+          <Link className="btn btn-line" href={routes.events}>
+            {t('detail.back')}
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <form className="narrow col" onSubmit={submit} noValidate>
+      <h1 className="d2">{t('form.title')}</h1>
+      <span>
+        <Badge tone="proposal">{t('form.proposal')}</Badge>
+      </span>
+      <section className="card">
+        <TextField
+          id="ev-title"
+          label={t('form.name')}
+          value={title}
+          maxLength={80}
+          onChange={(e) => setTitle(e.target.value)}
+          error={err('title')}
+        />
+        <div className="g2" style={{ gap: 16 }}>
+          <TextField
+            id="ev-date"
+            type="date"
+            label={t('form.date')}
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            error={err('date')}
+          />
+          <TextField
+            id="ev-time"
+            type="time"
+            label={t('form.startTime')}
+            value={startTime}
+            onChange={(e) => setStartTime(e.target.value)}
+            error={err('startTime')}
+          />
+        </div>
+        <TextField
+          id="ev-area"
+          label={t('form.area')}
+          value={area}
+          onChange={(e) => setArea(e.target.value)}
+          error={err('area')}
+        />
+        <TextField
+          id="ev-point"
+          label={t('form.meetingPoint')}
+          value={meetingPoint}
+          onChange={(e) => setMeetingPoint(e.target.value)}
+          hint={t('form.meetingHint')}
+          error={err('meetingPoint')}
+        />
+        <div className="g2" style={{ gap: 16 }}>
+          <TextField
+            id="ev-capacity"
+            type="number"
+            min={1}
+            max={200}
+            label={t('form.capacity')}
+            value={capacity}
+            onChange={(e) => setCapacity(e.target.value)}
+            error={err('capacity')}
+          />
+          <TextField
+            id="ev-price"
+            type="number"
+            min={1}
+            label={t('form.price')}
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+            hint={t('form.priceHint')}
+            error={err('price')}
+          />
+        </div>
+        <ChoiceChips
+          label={t('form.category')}
+          options={categories.map((value) => ({ value, label: t(`form.categories.${value}`) }))}
+          value={category}
+          onChange={setCategory}
+        />
+        <fieldset className="col-s" style={{ border: 0, padding: 0, margin: 0 }}>
+          <legend className="lbl">{t('form.languages')}</legend>
+          <div className="row">
+            {languageOptions.map((lang) => {
+              const on = languages.includes(lang);
+              return (
+                <button
+                  key={lang}
+                  type="button"
+                  className={on ? 'chip on' : 'chip'}
+                  aria-pressed={on}
+                  onClick={() =>
+                    setLanguages(on ? languages.filter((l) => l !== lang) : [...languages, lang])
+                  }
+                >
+                  {lang}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+        <ChoiceChips
+          label={t('form.who')}
+          options={[
+            { value: 'anyone', label: t('form.whoOptions.anyone') },
+            { value: 'approve', label: t('form.whoOptions.approve') },
+          ]}
+          value={who}
+          onChange={setWho}
+        />
+        <TextField
+          multiline
+          id="ev-description"
+          label={t('form.description')}
+          value={description}
+          maxLength={1000}
+          onChange={(e) => setDescription(e.target.value)}
+        />
+        <div className="col-s">
+          <label className="chk">
+            <input
+              type="checkbox"
+              checked={venueConfirmed}
+              onChange={(e) => setVenueConfirmed(e.target.checked)}
+              aria-invalid={errors.venue ? true : undefined}
+            />
+            <span>{t('form.venue')}</span>
+          </label>
+          {errors.venue && (
+            <div className="err" role="alert">
+              {err('venue')}
+            </div>
+          )}
+        </div>
+        {reviewed && <Note icon="shield">{t('form.reviewNote')}</Note>}
+        {failed && (
+          <div className="err" role="alert">
+            {t('detail.failed')}
+          </div>
+        )}
+        <div>
+          <button type="submit" className="btn btn-teal" disabled={busy}>
+            {reviewed ? t('form.send') : t('form.publish')}
+          </button>
+        </div>
+      </section>
+    </form>
+  );
+}

@@ -96,8 +96,8 @@ export const threads: Thread[] = [
     id: 'thread-event-food-walk',
     kind: 'event',
     title: 'Halal food walk',
-    memberIds: [layla, 'member-sena', 'member-aisha'],
-    messages: [msg('member-sena', 'Organizer: meet at the fountain at 11:00.', minutes(-1440))],
+    memberIds: [layla, 'member-hatice', 'member-aisha'],
+    messages: [msg('member-hatice', 'Organizer: meet at the fountain at 11:00.', minutes(-1440))],
     readAt: { [layla]: minutes(-1400) },
   },
 ];
@@ -125,5 +125,48 @@ export function postToStay(stay: Stay, senderId: string, body: string, now: Date
   const id = threadIdForStay(stay);
   const thread = threads.find((t) => t.id === id)!;
   thread.messages.push(msg(senderId, text, now.toISOString()));
+  thread.readAt[senderId] = now.toISOString();
+}
+
+/** A plan's or event's group chat, by its fixed id; opened when the first woman joins. */
+export function groupThreadId(kind: 'plan' | 'event', id: string): string {
+  return `thread-${kind}-${id}`;
+}
+
+/** Adds her to a plan's or event's group chat, opening it if needed. */
+export function joinGroupThread(
+  kind: 'plan' | 'event',
+  id: string,
+  title: string,
+  memberIds: string[],
+): string {
+  const threadId = groupThreadId(kind, id);
+  let thread = threads.find((t) => t.id === threadId);
+  if (!thread) {
+    thread = { id: threadId, kind, title, memberIds: [], messages: [], readAt: {} };
+    threads.push(thread);
+  }
+  for (const memberId of memberIds) {
+    if (!thread.memberIds.includes(memberId)) thread.memberIds.push(memberId);
+  }
+  return threadId;
+}
+
+export function leaveGroupThread(kind: 'plan' | 'event', id: string, memberId: string): void {
+  const thread = threads.find((t) => t.id === groupThreadId(kind, id));
+  if (thread) thread.memberIds = thread.memberIds.filter((m) => m !== memberId);
+}
+
+/** Posts a notice into a group chat, such as "Fatima cancelled the plan". */
+export function postToGroup(
+  kind: 'plan' | 'event',
+  id: string,
+  senderId: string,
+  body: string,
+  now: Date,
+): void {
+  const thread = threads.find((t) => t.id === groupThreadId(kind, id));
+  if (!thread) return;
+  thread.messages.push(msg(senderId, body, now.toISOString()));
   thread.readAt[senderId] = now.toISOString();
 }
