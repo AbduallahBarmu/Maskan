@@ -5,7 +5,7 @@ import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 import { ReportForm } from '@/features/messages/ReportForm';
 import { getThread } from '@/server/services/messages';
-import { getChatMember } from '@/server/services/session';
+import { getCurrentMember } from '@/server/services/session';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('metadata');
@@ -16,7 +16,7 @@ async function Report({ params, searchParams }: PageProps<'/messages/[id]/report
   await connection();
   const { id } = await params;
   const { message } = await searchParams;
-  const member = await getChatMember(id);
+  const member = await getCurrentMember();
   const view = await getThread(member.id, id, new Date());
   if (!view) notFound();
   const t = await getTranslations('messages');

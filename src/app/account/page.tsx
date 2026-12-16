@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
+import { PageSkeleton } from '@/components/PageSkeleton';
 import { Avatar } from '@/components/Avatar';
 import { SiteShell } from '@/components/SiteShell';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
@@ -17,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('account') };
 }
 
-export default async function AccountPage() {
+async function AccountPageContent() {
   const t = await getTranslations('account');
   const tc = await getTranslations('common');
   const member = await getCurrentMember();
@@ -47,7 +48,10 @@ export default async function AccountPage() {
               <div className="col-s">
                 <h2 className="h3">{member.firstName}</h2>
                 <p className="meta">
-                  {t('roleLine', { role: t(`roles.${member.roles[0]}`), city: member.city })}
+                  {t('roleLine', {
+                    role: member.roles.map((r) => t(`roles.${r}`)).join(' · '),
+                    city: member.city,
+                  })}
                 </p>
                 {member.tier !== 'pending' ? (
                   <VerifiedBadge
@@ -67,7 +71,7 @@ export default async function AccountPage() {
           </section>
 
           <Suspense fallback={<MyTripsSkeleton />}>
-            <MyTrips memberId={member.id} />
+            <MyTrips memberId={member.id} traveler={member.roles.includes('traveler')} />
           </Suspense>
 
           <section className="card">
@@ -105,5 +109,14 @@ export default async function AccountPage() {
         </div>
       </main>
     </SiteShell>
+  );
+}
+
+/** Reads who is signed in, so the page renders inside Suspense. */
+export default function AccountPage() {
+  return (
+    <Suspense fallback={<PageSkeleton activeTab="account" />}>
+      <AccountPageContent />
+    </Suspense>
   );
 }

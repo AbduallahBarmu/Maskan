@@ -7,7 +7,7 @@ import { Icon } from '@/components/Icon';
 import { MOCK_MODE } from '@/lib/mock-mode';
 import { routes } from '@/lib/routes';
 import { getEvent } from '@/server/services/events';
-import { getViewer } from '@/server/services/session';
+import { getMemberViewer } from '@/server/services/session';
 import { SignInPrompt } from '@/components/SignInPrompt';
 import { CancelEvent, CannotCome, ModerateEvent, RsvpButton, WithdrawRsvp } from './EventActions';
 import { eventDay } from './format';
@@ -16,7 +16,7 @@ export async function EventDetail({ params }: { params: Promise<{ id: string }> 
   await connection();
   const { id } = await params;
   const now = new Date();
-  const viewer = await getViewer();
+  const viewer = await getMemberViewer();
   const view = await getEvent(viewer?.id ?? '', id, now);
   if (!view) notFound();
   const t = await getTranslations('events');

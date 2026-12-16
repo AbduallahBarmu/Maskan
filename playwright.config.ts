@@ -1,3 +1,4 @@
+import { signedInAs } from './tests/e2e/support/session';
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 3100;
@@ -16,23 +17,9 @@ export default defineConfig({
   reporter: isCI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://localhost:${PORT}`,
-    // Tests start signed in, as the sample member. Visitor tests clear this with
-    // `test.use({ storageState: signedOut })` from tests/e2e/support/session.ts.
-    storageState: {
-      cookies: [
-        {
-          name: 'maskan_session',
-          value: 'member-layla',
-          domain: 'localhost',
-          path: '/',
-          expires: -1,
-          httpOnly: true,
-          secure: false,
-          sameSite: 'Lax',
-        },
-      ],
-      origins: [],
-    },
+    // Tests start signed in as Layla, the Guest test account. Others pick an account with
+    // `test.use({ storageState: signedInAs('host') })` from tests/e2e/support/session.ts.
+    storageState: signedInAs('guest'),
     trace: 'retain-on-failure',
   },
   projects: [

@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { Suspense, type ReactNode } from 'react';
+import type { Role } from '@/lib/account-rules';
+import { can } from '@/lib/permissions';
 import { routes } from '@/lib/routes';
 import { getViewer } from '@/server/services/session';
 import { Brand } from './Brand';
@@ -32,14 +34,35 @@ export interface SiteShellProps {
   children: ReactNode;
 }
 
-async function signedIn(variant: SiteShellProps['variant']): Promise<boolean> {
-  return variant !== 'visitor' && (await getViewer()) !== null;
+/** Whose menu to show: the roles of whoever is signed in, or null for the visitor menu. */
+async function menuRoles(variant: SiteShellProps['variant']): Promise<Role[] | null> {
+  if (variant === 'visitor') return null;
+  return (await getViewer())?.roles ?? null;
 }
 
 /** The header menu. Reads the session, so it renders inside a Suspense boundary. */
 async function HeaderNav({ variant, activeTab }: Pick<SiteShellProps, 'variant' | 'activeTab'>) {
   const t = await getTranslations('shell');
-  if (!(await signedIn(variant))) {
+  const roles = await menuRoles(variant);
+  if (roles && can(roles, 'staff')) {
+    return (
+      <nav className="nav" aria-label={t('mainNav')}>
+        <Link className="d-only" href={routes.search}>
+          {t('public.stays')}
+        </Link>
+        <Link className="d-only" href={routes.plans}>
+          {t('public.plans')}
+        </Link>
+        <Link className="d-only" href={routes.events}>
+          {t('public.events')}
+        </Link>
+        <Link className="btn btn-teal btn-sm" href={routes.admin}>
+          {t('admin')}
+        </Link>
+      </nav>
+    );
+  }
+  if (!roles) {
     return (
       <nav className="nav" aria-label={t('mainNav')}>
         <Link className="d-only" href={routes.search}>
@@ -78,18 +101,21 @@ async function HeaderNav({ variant, activeTab }: Pick<SiteShellProps, 'variant' 
           </Link>
         ))}
       </nav>
-      <div className="nav">
-        <Link className="d-only" href={routes.hosting}>
-          {t('hosting')}
-        </Link>
-      </div>
+      {can(roles, 'host') && (
+        <div className="nav">
+          <Link className="d-only" href={routes.hosting}>
+            {t('hosting')}
+          </Link>
+        </div>
+      )}
     </>
   );
 }
 
 /** The phone tab bar, for members only. */
 async function TabBar({ variant, activeTab }: Pick<SiteShellProps, 'variant' | 'activeTab'>) {
-  if (!(await signedIn(variant))) return null;
+  const roles = await menuRoles(variant);
+  if (!roles || !can(roles, 'member')) return null;
   const t = await getTranslations('shell');
   return (
     <nav className="tabbar" aria-label={t('mainNav')}>

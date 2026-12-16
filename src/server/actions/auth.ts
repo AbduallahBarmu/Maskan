@@ -5,10 +5,10 @@ import { redirect } from 'next/navigation';
 import type { CodeCheck, JoinChoice, SignUpInput } from '@/lib/account-rules';
 import { routes } from '@/lib/routes';
 import { SESSION_COOKIE } from '@/lib/session';
-import { SIGNED_IN_MEMBER_ID } from '../mock/members';
 import { mockLatency } from '../mock/latency';
 import {
-  codeSignsIn,
+  accountForCode,
+  accountIdFor,
   resendCode,
   resetPassword,
   sendCode,
@@ -37,7 +37,8 @@ export async function chooseRolesAction(choice: JoinChoice): Promise<{ ok: true 
 export async function verifyCodeAction(challengeId: string, code: string): Promise<CodeCheck> {
   await mockLatency();
   const result = await verifyCode(challengeId, code, new Date());
-  if (result.ok && codeSignsIn(challengeId)) await startSession();
+  const account = result.ok ? accountForCode(challengeId) : null;
+  if (account) await startSession(account);
   return result;
 }
 
@@ -49,7 +50,8 @@ export async function resendCodeAction(challengeId: string): Promise<CodeSent | 
 export async function signInAction(contact: string, password: string): Promise<SignInResult> {
   await mockLatency();
   const result = await signInWithPassword(contact, password);
-  if (result.ok) await startSession();
+  const account = result.ok ? accountIdFor(contact) : null;
+  if (account) await startSession(account);
   return result;
 }
 
@@ -80,12 +82,9 @@ export async function resetPasswordAction(
   return resetPassword(challengeId, password);
 }
 
-/**
- * Signs her in. Until real accounts exist (Phase 2) everyone signs in as the sample
- * member, and the cookie only says "signed in". TODO(Phase 2): a real, signed session.
- */
-async function startSession() {
-  (await cookies()).set(SESSION_COOKIE, SIGNED_IN_MEMBER_ID, {
+/** Signs her in to an account. TODO(Phase 2): a real, signed session. */
+async function startSession(memberId: string) {
+  (await cookies()).set(SESSION_COOKIE, memberId, {
     httpOnly: true,
     sameSite: 'lax',
     path: '/',

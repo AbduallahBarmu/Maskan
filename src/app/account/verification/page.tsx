@@ -1,3 +1,5 @@
+import { Suspense } from 'react';
+import { PageSkeleton } from '@/components/PageSkeleton';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
@@ -16,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Stays or events needed for the Trusted tier (proposal, decision D-13). */
 const TRUSTED_STAYS = 3;
 
-export default async function VerificationPage() {
+async function VerificationPageContent() {
   const t = await getTranslations('account.tiers');
   const tc = await getTranslations('common');
   const member = await getCurrentMember();
@@ -74,5 +76,14 @@ export default async function VerificationPage() {
         </div>
       </main>
     </SiteShell>
+  );
+}
+
+/** Reads who is signed in, so the page renders inside Suspense. */
+export default function VerificationPage() {
+  return (
+    <Suspense fallback={<PageSkeleton activeTab="account" />}>
+      <VerificationPageContent />
+    </Suspense>
   );
 }

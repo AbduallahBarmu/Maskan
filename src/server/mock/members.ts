@@ -75,7 +75,7 @@ export const members: Member[] = [
   {
     id: 'member-sena',
     firstName: 'Sena',
-    contact: '+905550000002',
+    contact: 'sena@example.com',
     roles: ['host', 'traveler'],
     tier: 'verified',
     verification: 'verified',
@@ -152,18 +152,46 @@ export const members: Member[] = [
     memberSince: '2026-11-01',
     completedStays: 0,
   },
+  {
+    // Staff, not a member: she works in the admin console. Never shown in member lists.
+    id: 'staff-admin',
+    firstName: 'Nadia',
+    contact: 'admin@example.com',
+    roles: ['admin'],
+    tier: 'verified',
+    verification: 'verified',
+    checkedOn: '2026-11-01',
+    birthDate: '1990-02-14',
+    city: 'Istanbul',
+    bio: 'Maskan admin.',
+    languages: ['Arabic', 'English', 'Turkish'],
+    memberSince: '2026-11-01',
+    completedStays: 0,
+  },
 ];
 
-/** The member every page treats as signed in. */
+/**
+ * Test accounts for each kind of user, until real accounts exist (Phase 2). Sign in at
+ * /sign-in with the contact and the password in samplePasswords below. What each may do
+ * is in src/lib/permissions.ts and the plan (section 2.2 and D-36).
+ */
+export const TEST_ACCOUNTS = {
+  guest: 'member-layla',
+  host: 'member-maryam',
+  both: 'member-sena',
+  admin: 'staff-admin',
+} as const;
+
+/** Signs in when a code is sent to a contact with no sample account (sign up, mock). */
 export const SIGNED_IN_MEMBER_ID = 'member-layla';
 
-/**
- * Hosting pages show this host's home until sign-in exists (Phase 2), so the host side
- * has requests to answer. Layla is a traveler; Maryam hosts the room Layla booked.
- */
+/** The sample host (the Host test account): she hosts the room Layla booked. */
 export const HOSTING_MEMBER_ID = 'member-maryam';
 
 /** Sample passwords, keyed by contact. Mock only: real passwords are hashed (Phase 2). */
 export const samplePasswords: Record<string, string> = {
-  'layla@example.com': 'salam-istanbul',
+  'layla@example.com': 'salam-istanbul', // Guest
+  'maryam@example.com': 'maskan-host', // Host
+  'sena@example.com': 'maskan-both', // Both
+  'admin@example.com': 'maskan-admin', // Admin
 };

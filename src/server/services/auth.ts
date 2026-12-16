@@ -13,7 +13,7 @@ import {
   type SignUpInput,
 } from '@/lib/account-rules';
 import { MOCK_CODE } from '@/lib/mock-mode';
-import { members, samplePasswords } from '../mock/members';
+import { members, samplePasswords, SIGNED_IN_MEMBER_ID } from '../mock/members';
 
 /**
  * Accounts and one-time codes. Mock until Phase 2, when this moves to Better Auth
@@ -77,10 +77,20 @@ export async function verifyCode(challengeId: string, code: string, now: Date): 
   return result;
 }
 
-/** Whether a checked code signs her in: sign up and sign in do, a password reset does not. */
-export function codeSignsIn(challengeId: string): boolean {
+/**
+ * The account a checked code signs in to: sign up and sign in do, a password reset does
+ * not. A new account is not stored yet (Phase 2), so sign up signs in as the sample guest.
+ */
+export function accountForCode(challengeId: string): string | null {
   const pending = pendingCodes.get(challengeId);
-  return !!pending?.verified && pending.purpose !== 'reset';
+  if (!pending?.verified || pending.purpose === 'reset') return null;
+  return accountIdFor(pending.contact) ?? SIGNED_IN_MEMBER_ID;
+}
+
+/** The sample account signed up with this email or phone number, if any. */
+export function accountIdFor(contact: string): string | null {
+  const normal = normaliseContact(contact);
+  return members.find((member) => normaliseContact(member.contact) === normal)?.id ?? null;
 }
 
 export type SignUpResult = { ok: true; code: CodeSent } | { ok: false; errors: SignUpErrors };

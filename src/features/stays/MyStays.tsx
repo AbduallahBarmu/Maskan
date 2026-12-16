@@ -13,7 +13,7 @@ export async function MyStays() {
   await connection();
   const now = new Date();
   const t = await getTranslations('stays');
-  const member = await getCurrentMember();
+  const member = await getCurrentMember('traveler');
   const { upcoming, past } = groupStays(await getStays(member.id, now));
 
   if (upcoming.length === 0 && past.length === 0) {

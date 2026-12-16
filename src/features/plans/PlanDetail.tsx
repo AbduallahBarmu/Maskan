@@ -11,7 +11,7 @@ import { isArchived } from '@/lib/plan-rules';
 import { routes } from '@/lib/routes';
 import { isoDay } from '@/lib/stay-rules';
 import { getPlan } from '@/server/services/plans';
-import { getViewer } from '@/server/services/session';
+import { getMemberViewer } from '@/server/services/session';
 import { SignInPrompt } from '@/components/SignInPrompt';
 import { AnswerRequest, AskToJoin, CancelPlan, LeavePlan, MemberControls } from './PlanActions';
 
@@ -19,7 +19,7 @@ export async function PlanDetail({ params }: { params: Promise<{ id: string }> }
   await connection();
   const { id } = await params;
   const now = new Date();
-  const viewer = await getViewer();
+  const viewer = await getMemberViewer();
   const viewerId = viewer?.id ?? '';
   const view = await getPlan(viewerId, id, now);
   if (!view) notFound();

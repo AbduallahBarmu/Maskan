@@ -19,7 +19,7 @@ export async function StayDetail({ params }: { params: Promise<{ id: string }> }
   await connection();
   const { id } = await params;
   const now = new Date();
-  const member = await getCurrentMember();
+  const member = await getCurrentMember('traveler');
   const view = await getStay(member.id, id, now);
   if (!view) notFound();
 

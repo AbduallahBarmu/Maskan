@@ -79,7 +79,8 @@
       "body": "Members are verified women. Sign in, or join Maskan, to take part.",
       "signIn": "Sign in",
       "join": "Join Maskan"
-    }
+    },
+    "admin": "Admin console"
   },
   "common": {
     "homeType": {
@@ -693,7 +694,9 @@
     "roles": {
       "traveler": "Traveler",
       "host": "Host",
-      "organizer": "Organizer"
+      "organizer": "Organizer",
+      "moderator": "Moderator",
+      "admin": "Admin"
     },
     "yourRoles": "Your roles",
     "mode": "Mode",
@@ -1637,5 +1640,39 @@
         "venue": "Confirm the venue is women only."
       }
     }
+  },
+  "noAccess": {
+    "metadata": "Not for this account",
+    "traveler": {
+      "title": "Booking stays is for travelers",
+      "body": "This account hosts but does not travel, so it cannot ask to stay in a home. Sign in with an account that travels, or one that both hosts and travels."
+    },
+    "host": {
+      "title": "Hosting is for hosts",
+      "body": "This account travels but does not host, so it has no hosting pages. Sign in with a host account, or one that both hosts and travels."
+    },
+    "staff": {
+      "title": "The admin console is for staff",
+      "body": "Only moderators and admins can open it."
+    },
+    "home": "Go to your home"
+  },
+  "admin": {
+    "metadata": "Admin console",
+    "title": "Admin console",
+    "signedInAs": "Signed in as {name}, {role}.",
+    "intro": "The console's screens come in Stage 1.8. This is what an admin can do there:",
+    "can": {
+      "queues": "Queues: ID checks, listings in review, reports (urgent first, 4-hour clock), flagged chats, an organizer's first 2 events",
+      "casePage": "Case page: everything about one item, and decide with a reason the member can read",
+      "holds": "Holds and appeals: put an account on hold or lift it; decide appeals",
+      "members": "Members: search any member, grant the Trusted tier, ban",
+      "staff": "Staff: add or remove moderators and admins; the night rota for urgent reports",
+      "settings": "Settings: safety-scan word lists, cancellation days, open cities",
+      "overview": "Overview: sign-ups, ID checks, listings, stays, reports",
+      "auditLog": "Audit log: every staff action, who, what, when and why"
+    },
+    "rules": "Staff never see ID images, cannot decide on a case about themselves or someone they stayed with, and every action needs a reason and is logged. Staff do not use the member app: Home, Messages, Account and Hosting send you back here.",
+    "signOut": "Sign out"
   }
 }

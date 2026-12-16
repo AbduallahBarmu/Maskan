@@ -13,7 +13,7 @@ import { isRead } from '@/lib/message-rules';
 import { MOCK_MODE, MOCK_SEND_FAIL_WORD } from '@/lib/mock-mode';
 import { routes } from '@/lib/routes';
 import { getThread } from '@/server/services/messages';
-import { getChatMember } from '@/server/services/session';
+import { getCurrentMember } from '@/server/services/session';
 import { Conversation, type ShownMessage } from './Conversation';
 import { chatTime } from './time';
 import { UnblockButton } from './UnblockButton';
@@ -22,7 +22,7 @@ export async function ThreadPage({ params }: { params: Promise<{ id: string }> }
   await connection();
   const { id } = await params;
   const now = new Date();
-  const member = await getChatMember(id);
+  const member = await getCurrentMember();
   const view = await getThread(member.id, id, now);
   if (!view) notFound();
 

@@ -5,7 +5,7 @@ import { canRequestToBook } from '@/lib/booking-rules';
 import type { PlanFilters } from '@/lib/plan-rules';
 import { routes } from '@/lib/routes';
 import { getPlans } from '@/server/services/plans';
-import { getViewer } from '@/server/services/session';
+import { getMemberViewer } from '@/server/services/session';
 import { SignInPrompt } from '@/components/SignInPrompt';
 import type { PlanPurpose } from '@/types/plan';
 import { PlanCard } from './PlanCard';
@@ -42,7 +42,7 @@ export async function PlansFeed({ searchParams }: { searchParams: Promise<Search
   const now = new Date();
   const filters = read(await searchParams);
   const t = await getTranslations('plans');
-  const viewer = await getViewer();
+  const viewer = await getMemberViewer();
   const feed = await getPlans(viewer?.id ?? '', filters, now);
   const verified = viewer !== null && canRequestToBook(viewer);
   const filtered = Object.values(filters).some(Boolean);
