@@ -29,7 +29,7 @@ export async function StayDetail({ params }: { params: Promise<{ id: string }> }
   const host = listing.host.firstName;
 
   const back = (
-    <Link className="quiet link" href={routes.trips}>
+    <Link className="quiet link" href={routes.myStays}>
       <Icon name="arrowLeft" size={16} />
       {t('back')}
     </Link>

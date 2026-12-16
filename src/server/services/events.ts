@@ -128,10 +128,24 @@ export async function getEvents(
   return views.filter((v): v is EventView => v !== null);
 }
 
-/** Events she organizes, including ones in review. */
-export async function getMyEvents(viewerId: string, now: Date): Promise<EventView[]> {
-  const mine = events.filter((e) => e.organizerId === viewerId);
-  const views = await Promise.all(mine.map((e) => view(e, viewerId, now)));
+/**
+ * Her events for her account: ones she organizes that are not over, and upcoming
+ * ones she is going to, waiting for, or asked to join. Soonest first.
+ */
+export async function getJoinedEvents(viewerId: string, now: Date): Promise<EventView[]> {
+  const today = isoDay(now);
+  const open = (r: Rsvp) =>
+    r.status === 'going' || r.status === 'waitlist' || r.status === 'requested';
+  const found = events
+    .filter((e) =>
+      e.organizerId === viewerId
+        ? e.state !== 'finished' && e.state !== 'cancelled'
+        : e.state === 'live' &&
+          e.date >= today &&
+          eventRsvps(e.id).some((r) => r.memberId === viewerId && open(r)),
+    )
+    .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
+  const views = await Promise.all(found.map((e) => view(e, viewerId, now)));
   return views.filter((v): v is EventView => v !== null);
 }
 

@@ -18,7 +18,7 @@ async function openRequestForm(page: Page, listing: string, nights: number) {
 }
 
 test('my stays lists what is coming up and what is past', async ({ page }) => {
-  await page.goto('/trips');
+  await page.goto('/account/stays');
   await expect(page.getByRole('heading', { name: 'My stays', level: 1 })).toBeVisible();
   const upcoming = page.getByRole('region', { name: 'Coming up' });
   await expect(upcoming.getByText(/^Requested · \d+ hours? left$/).first()).toBeVisible();
@@ -30,7 +30,7 @@ test('my stays lists what is coming up and what is past', async ({ page }) => {
 });
 
 test('a confirmed stay shows the address, payment and cancellation terms', async ({ page }) => {
-  await page.goto('/trips/stay-1042');
+  await page.goto('/account/stays/stay-1042');
   await expect(page.getByRole('heading', { name: 'Your stay is confirmed' })).toBeVisible();
   await expect(page.getByText('[Street, building and door], Fatih, Istanbul')).toBeVisible();
   await expect(page.getByText('Only you and Maryam can see this.')).toBeVisible();
@@ -88,7 +88,7 @@ test('instant book offers free dates when someone booked first', async ({ page }
 });
 
 test('a declined request shows similar stays', async ({ page }) => {
-  await page.goto('/trips/stay-1012');
+  await page.goto('/account/stays/stay-1012');
   await expect(page.getByRole('heading', { name: 'Zeynep cannot host these dates' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Similar stays for your dates' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'View' }).first()).toHaveAttribute(
@@ -98,7 +98,7 @@ test('a declined request shows similar stays', async ({ page }) => {
 });
 
 test('an expired request can be asked again', async ({ page }) => {
-  await page.goto('/trips/stay-1009');
+  await page.goto('/account/stays/stay-1009');
   await expect(page.getByRole('heading', { name: 'Your request expired' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Ask again' })).toHaveAttribute(
     'href',
@@ -107,7 +107,7 @@ test('an expired request can be asked again', async ({ page }) => {
 });
 
 test('a host question needs an answer', async ({ page }) => {
-  await page.goto('/trips/stay-1063');
+  await page.goto('/account/stays/stay-1063');
   await expect(page.getByRole('heading', { name: 'Sena has a question' })).toBeVisible();
   await expect(page.getByText('Do you arrive before 22:00 on the 1st?')).toBeVisible();
   await page.getByRole('button', { name: 'Send answer' }).click();
@@ -115,7 +115,7 @@ test('a host question needs an answer', async ({ page }) => {
 });
 
 test('the day before arrival she gets the reminder', async ({ page }) => {
-  await page.goto('/trips/stay-1071');
+  await page.goto('/account/stays/stay-1071');
   await expect(page.getByRole('heading', { name: 'You arrive tomorrow' })).toBeVisible();
   await expect(page.getByText('Emergency in Türkiye: 112')).toBeVisible();
   await expect(page.getByRole('button', { name: 'I have arrived' })).toBeVisible();
@@ -128,6 +128,6 @@ test('the home page shows her next stay', async ({ page }) => {
 
 test('a stay that is not hers is not found', async ({ page }) => {
   // The page streams, so the status is already sent; she sees the not-found page.
-  await page.goto('/trips/stay-does-not-exist');
+  await page.goto('/account/stays/stay-does-not-exist');
   await expect(page.getByRole('heading', { name: 'We could not find that page' })).toBeVisible();
 });

@@ -10,13 +10,13 @@ const futureDay = (days: number) =>
 test('the feed lists plans and filters by destination', async ({ page }) => {
   await page.goto('/plans');
   await expect(page.getByRole('heading', { name: 'Travel plans', level: 1 })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Cairo → Istanbul → Jeddah' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Istanbul → Konya' })).toBeVisible();
   const search = page.getByRole('search', { name: 'Find a plan' });
-  await search.getByLabel('To').fill('Jeddah');
+  await search.getByLabel('To').fill('Konya');
   await search.getByRole('button', { name: 'Search' }).click();
-  await expect(page).toHaveURL(/to=Jeddah/);
-  await expect(page.getByRole('heading', { name: 'Cairo → Istanbul → Jeddah' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Konya → Istanbul' })).toHaveCount(0);
+  await expect(page).toHaveURL(/to=Konya/);
+  await expect(page.getByRole('heading', { name: 'Istanbul → Konya' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Cairo → Istanbul → Jeddah' })).toHaveCount(0);
 });
 
 test('a full plan and an ended plan say so', async ({ page }) => {

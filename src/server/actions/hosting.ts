@@ -32,7 +32,7 @@ function refreshStay(stayId: string) {
   revalidatePath(routes.hosting);
   revalidatePath(routes.hostingCalendar);
   revalidatePath(routes.hostingStay(stayId));
-  revalidatePath(routes.trips);
+  revalidatePath(routes.myStays);
   revalidatePath(routes.stay(stayId));
 }
 

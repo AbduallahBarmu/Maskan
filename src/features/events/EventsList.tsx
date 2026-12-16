@@ -4,7 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { Badge } from '@/components/Badge';
 import { EVENT_FILTER_KEYS, type EventFilters } from '@/lib/event-rules';
 import { routes } from '@/lib/routes';
-import { getEvents, getMyEvents } from '@/server/services/events';
+import { getEvents } from '@/server/services/events';
 import { getCurrentMember } from '@/server/services/session';
 import { EventCard } from './EventCard';
 import { TellMe } from './EventActions';
@@ -30,15 +30,8 @@ export async function EventsList({ searchParams }: { searchParams: Promise<Searc
   const filters = read(await searchParams);
   const t = await getTranslations('events');
   const member = await getCurrentMember();
-  const [list, mine] = await Promise.all([
-    getEvents(member.id, filters, now),
-    getMyEvents(member.id, now),
-  ]);
+  const list = await getEvents(member.id, filters, now);
   const filtered = EVENT_FILTER_KEYS.some((k) => filters[k]);
-  // Her own events in review or not approved show here, since the list only has live ones.
-  const pending = mine.filter(
-    (v) => v.event.state === 'underReview' || v.event.state === 'rejected',
-  );
 
   return (
     <div className="col-l">
@@ -70,23 +63,6 @@ export async function EventsList({ searchParams }: { searchParams: Promise<Searc
           </Link>
         ))}
       </nav>
-
-      {pending.length > 0 && (
-        <section className="col" aria-labelledby="my-events">
-          <h2 className="t2" id="my-events">
-            {t('yours')}
-          </h2>
-          {pending.map((v) => (
-            <div key={v.event.id} className="card li">
-              <span className="strong">{v.event.title}</span>
-              <span className="tag">{t(`states.${v.event.state}`)}</span>
-              <Link className="btn btn-line btn-sm" href={routes.event(v.event.id)}>
-                {t('view')}
-              </Link>
-            </div>
-          ))}
-        </section>
-      )}
 
       {list.length === 0 ? (
         <section className="card">

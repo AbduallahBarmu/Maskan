@@ -6,7 +6,7 @@ import { routes } from '@/lib/routes';
 import type { PlanView } from '@/server/services/plans';
 
 /** A plan in the feed: route, dates, who posted it and what she is open to. */
-export async function PlanCard({ view, roleLabel }: { view: PlanView; roleLabel?: string }) {
+export async function PlanCard({ view }: { view: PlanView }) {
   const t = await getTranslations('plans');
   const tc = await getTranslations('common');
   const { plan, poster } = view;
@@ -32,7 +32,6 @@ export async function PlanCard({ view, roleLabel }: { view: PlanView; roleLabel?
         <span className="tag">{t(`transports.${plan.transport}`)}</span>
         {plan.companions && <span className="tag tag-teal">{t('companions')}</span>}
         {plan.meetups && <span className="tag tag-teal">{t('meetups')}</span>}
-        {roleLabel && <span className="tag tag-gold">{roleLabel}</span>}
       </div>
       <div className="row">
         <Link

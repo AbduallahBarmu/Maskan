@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
+import { Suspense } from 'react';
 import { Avatar } from '@/components/Avatar';
 import { Badge } from '@/components/Badge';
 import { SiteShell } from '@/components/SiteShell';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
+import { MyTrips, MyTripsSkeleton } from '@/features/account/MyTrips';
 import { RoleModes } from '@/features/account/RoleModes';
 import { formatDayMonth } from '@/lib/listings';
 import { ARABIC_SAMPLE_LISTING, routes } from '@/lib/routes';
@@ -64,6 +66,10 @@ export default async function AccountPage() {
             </div>
           </section>
 
+          <Suspense fallback={<MyTripsSkeleton />}>
+            <MyTrips memberId={member.id} />
+          </Suspense>
+
           <section className="card">
             <h2 className="h4">{t('yourRoles')}</h2>
             <RoleModes roles={member.roles} />
@@ -71,7 +77,7 @@ export default async function AccountPage() {
               <Link className="btn btn-line" href={routes.hosting}>
                 {t('openHosting')}
               </Link>
-              <Link className="btn btn-line" href={routes.events}>
+              <Link className="btn btn-line" href={routes.createEvent}>
                 {t('createEvent')}
               </Link>
             </div>

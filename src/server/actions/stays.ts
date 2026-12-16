@@ -21,7 +21,7 @@ import {
  */
 
 function refresh(stayId: string) {
-  revalidatePath(routes.trips);
+  revalidatePath(routes.myStays);
   revalidatePath(routes.stay(stayId));
 }
 
