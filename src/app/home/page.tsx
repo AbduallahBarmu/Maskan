@@ -7,6 +7,7 @@ import { SiteShell } from '@/components/SiteShell';
 import { NextStay } from '@/features/stays/NextStay';
 import { routes } from '@/lib/routes';
 import { getCurrentMember } from '@/server/services/session';
+import { StandingBanner } from '@/features/safety/StandingBanner';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('metadata');
@@ -20,6 +21,7 @@ async function MemberHomePageContent() {
   return (
     <SiteShell activeTab="home">
       <main className="wrap main col-l">
+        <StandingBanner member={member} />
         <section className="panel ivory col">
           <p className="eyebrow">{t('eyebrow')}</p>
           <h1 className="d2">{t('title', { name: member.firstName })}</h1>

@@ -17,7 +17,7 @@ import {
   submitForReview,
   toggleDay,
 } from '../services/hosting';
-import { getHostingMember } from '../services/session';
+import { getActingMember, getHostingMember } from '../services/session';
 
 /**
  * Host actions. The host is always read on the server, and each service checks the
@@ -26,6 +26,11 @@ import { getHostingMember } from '../services/session';
 
 async function hostId() {
   return (await getHostingMember()).id;
+}
+
+/** Accepting, asking and listing are hosting: not while her account is on hold. */
+async function actingHostId() {
+  return (await getActingMember('host')).id;
 }
 
 function refreshStay(stayId: string) {
@@ -45,7 +50,7 @@ function refreshListing(id: string) {
 
 export async function acceptAction(stayId: string) {
   await mockLatency();
-  const result = await acceptRequest(await hostId(), stayId, new Date());
+  const result = await acceptRequest(await actingHostId(), stayId, new Date());
   if (result.ok) refreshStay(stayId);
   return result;
 }
@@ -59,7 +64,7 @@ export async function declineAction(stayId: string, reason: DeclineReason) {
 
 export async function askAction(stayId: string, question: string) {
   await mockLatency();
-  const result = await askGuest(await hostId(), stayId, question, new Date());
+  const result = await askGuest(await actingHostId(), stayId, question, new Date());
   if (result.ok) refreshStay(stayId);
   return result;
 }
@@ -73,7 +78,7 @@ export async function hostCancelAction(stayId: string, reason: HostCancelReason,
 
 export async function createDraftAction(): Promise<{ id: string }> {
   await mockLatency(300);
-  const listing = await createDraft(await hostId());
+  const listing = await createDraft(await actingHostId());
   revalidatePath(routes.hostingListings);
   return { id: listing.id };
 }
@@ -87,7 +92,7 @@ export async function saveDraftAction(id: string, draft: ListingDraft) {
 
 export async function submitListingAction(id: string) {
   await mockLatency();
-  const result = await submitForReview(await hostId(), id, new Date());
+  const result = await submitForReview(await actingHostId(), id, new Date());
   if (result.ok) refreshListing(id);
   return { ok: result.ok };
 }

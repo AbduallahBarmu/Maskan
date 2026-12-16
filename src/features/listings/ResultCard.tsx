@@ -65,7 +65,7 @@ export function ResultCard({ listing, eager = false }: { listing: Listing; eager
             {price.amount} <small>{price.unit}</small>
           </span>
           <span className="row" style={{ gap: 4 }}>
-            <Link className="quiet link" href={routes.report}>
+            <Link className="quiet link" href={routes.report({ kind: 'listing', id: listing.id })}>
               {t('common.report')}
             </Link>
             <Link className="btn btn-teal btn-sm" href={href}>

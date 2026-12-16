@@ -183,7 +183,7 @@ export async function SiteShell({
             <h4>{t('footer.hosting')}</h4>
             <Link href={routes.hosting}>{t('footer.openHome')}</Link>
             <Link href={routes.trust}>{t('footer.howTrust')}</Link>
-            <Link href={routes.report}>{t('footer.report')}</Link>
+            <Link href={routes.report()}>{t('footer.report')}</Link>
           </div>
           <div className="col-s">
             <h4>{t('footer.maskan')}</h4>

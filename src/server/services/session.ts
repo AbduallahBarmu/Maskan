@@ -1,6 +1,7 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import { can, type Need } from '@/lib/permissions';
+import { canAct } from './reports';
 import { SESSION_COOKIE } from '@/lib/session';
 import type { Member } from '@/types/member';
 import { getMember } from './members';
@@ -32,6 +33,16 @@ export async function getCurrentMember(need: Need = 'member'): Promise<Member> {
   const member = await getViewer();
   if (!member) throw new Error('No one is signed in.');
   if (!can(member.roles, need)) throw new Error(`This account may not do this (needs ${need}).`);
+  return member;
+}
+
+/**
+ * As getCurrentMember, for actions an account on hold may not take: book, host, message,
+ * post or join (Stage 1.7). Cancelling, reporting and her own settings stay open.
+ */
+export async function getActingMember(need: Need = 'member'): Promise<Member> {
+  const member = await getCurrentMember(need);
+  if (!canAct(member)) throw new Error('This account is on hold.');
   return member;
 }
 

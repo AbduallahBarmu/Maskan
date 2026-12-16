@@ -65,7 +65,7 @@ export async function EventDetail({ params }: { params: Promise<{ id: string }> 
             <span className="strong">{t('detail.reasonLabel')}</span> {event.rejectionReason}
           </p>
           <div>
-            <Link className="btn btn-line" href={routes.report}>
+            <Link className="btn btn-line" href={routes.report({ kind: 'general' })}>
               {t('detail.appeal')}
             </Link>
           </div>
@@ -232,7 +232,7 @@ export async function EventDetail({ params }: { params: Promise<{ id: string }> 
               </li>
             </ul>
           </section>
-          <Link className="quiet link" href={routes.report}>
+          <Link className="quiet link" href={routes.report({ kind: 'event', id: event.id })}>
             {t('detail.report')}
           </Link>
         </div>

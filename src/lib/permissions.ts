@@ -18,6 +18,7 @@ const RULES: Array<[RegExp, Need]> = [
   [/^\/listing\/[^/]+\/request$/, 'traveler'],
   [/^\/account\/stays(\/|$)/, 'traveler'],
   [/^\/home$/, 'member'],
+  [/^\/report$/, 'member'],
   [/^\/messages(\/|$)/, 'member'],
   [/^\/account(\/|$)/, 'member'],
   [/^\/members\//, 'member'],

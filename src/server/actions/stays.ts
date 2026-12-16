@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import type { BookingRequestInput } from '@/lib/booking-rules';
 import { routes } from '@/lib/routes';
 import { mockLatency } from '../mock/latency';
-import { getCurrentMember } from '../services/session';
+import { getActingMember, getCurrentMember } from '../services/session';
 import {
   answerQuestion,
   book,
@@ -28,7 +28,7 @@ function refresh(stayId: string) {
 /** Request to book, or book at once for an instant-book listing. */
 export async function bookAction(input: BookingRequestInput): Promise<BookResult> {
   await mockLatency(900);
-  const result = await book(await getCurrentMember('traveler'), input, new Date());
+  const result = await book(await getActingMember('traveler'), input, new Date());
   if (result.ok) refresh(result.stayId);
   return result;
 }

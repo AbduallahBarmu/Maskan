@@ -106,6 +106,26 @@ export const events: MaskanEvent[] = [
     state: 'live',
     createdAt: minutesAgo(5_000),
   },
+  {
+    // Finished two days ago: Layla went and can review it (Stage 1.7).
+    id: 'tea-morning',
+    organizerId: 'member-hatice',
+    title: 'Tea and Turkish morning',
+    description: 'Tea, simit and slow Turkish conversation.',
+    city: 'Istanbul',
+    area: 'Fatih',
+    meetingPoint: '[exact meeting point], Fatih',
+    date: addDays(today, -2),
+    startTime: '10:00',
+    endTime: '12:00',
+    languages: ['Turkish', 'English'],
+    category: 'social',
+    capacity: 10,
+    price: null,
+    approval: false,
+    state: 'finished',
+    createdAt: minutesAgo(30_000),
+  },
 ];
 
 const going = (eventId: string, memberId: string, ago: number): Rsvp => ({
@@ -116,6 +136,7 @@ const going = (eventId: string, memberId: string, ago: number): Rsvp => ({
 });
 
 export const rsvps: Rsvp[] = [
+  { ...going('tea-morning', layla, 6000), checkedIn: true },
   going('food-walk', layla, 1500),
   ...[
     'member-aisha',

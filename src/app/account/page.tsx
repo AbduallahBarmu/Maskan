@@ -12,6 +12,7 @@ import { formatDayMonth } from '@/lib/listings';
 import { routes } from '@/lib/routes';
 import { signOutAction } from '@/server/actions/auth';
 import { getCurrentMember } from '@/server/services/session';
+import { StandingBanner } from '@/features/safety/StandingBanner';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('metadata');
@@ -37,6 +38,7 @@ async function AccountPageContent() {
       <main className="wrap main tight">
         <div className="narrow col">
           <h1 className="sr-only">{t('title')}</h1>
+          <StandingBanner member={member} />
           <section className="card">
             <div className="row">
               <Avatar

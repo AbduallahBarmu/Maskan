@@ -17,7 +17,7 @@ import {
   type ReportResult,
   type SendResult,
 } from '../services/messages';
-import { getCurrentMember } from '../services/session';
+import { getActingMember, getCurrentMember } from '../services/session';
 import { cancel } from '../services/stays';
 
 /**
@@ -42,7 +42,7 @@ export async function sendMessageAction(
     failedOnce.add(body);
     return { ok: false, reason: 'network' };
   }
-  const member = await getCurrentMember();
+  const member = await getActingMember();
   const result = await sendMessage(member.id, threadId, body, new Date());
   if (result.ok) refresh(threadId);
   return result;

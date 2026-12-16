@@ -113,7 +113,10 @@ export async function StayDetail({ params }: { params: Promise<{ id: string }> }
               <p>{stay.shareWithContacts ? t('arrival.contactsTold') : t('arrival.enjoy')}</p>
               <p>{t('arrival.reportNote')}</p>
               <div>
-                <Link className="btn btn-line" href={routes.report}>
+                <Link
+                  className="btn btn-line"
+                  href={routes.report({ kind: 'listing', id: stay.listingId })}
+                >
                   {t('arrival.reportUrgent')}
                 </Link>
               </div>
@@ -183,7 +186,10 @@ export async function StayDetail({ params }: { params: Promise<{ id: string }> }
               <Link className="btn btn-line" href={routes.accountContacts}>
                 {t('confirmed.share')}
               </Link>
-              <Link className="btn btn-line" href={routes.report}>
+              <Link
+                className="btn btn-line"
+                href={routes.report({ kind: 'listing', id: stay.listingId })}
+              >
                 {t('confirmed.report')}
               </Link>
             </div>
@@ -250,7 +256,10 @@ export async function StayDetail({ params }: { params: Promise<{ id: string }> }
           {slip}
           <p>{t('cancelledByHost.body')}</p>
           <div className="row">
-            <Link className="btn btn-line" href={routes.report}>
+            <Link
+              className="btn btn-line"
+              href={routes.report({ kind: 'listing', id: stay.listingId })}
+            >
               {t('cancelledByHost.report')}
             </Link>
           </div>

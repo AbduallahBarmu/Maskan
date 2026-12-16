@@ -1294,10 +1294,11 @@
     "whatWrong": "What is wrong?",
     "categories": {
       "safety": "Safety concern",
-      "suspectedMan": "Suspected man",
+      "suspectedMan": "Suspected male account",
       "harassment": "Harassment",
       "fraud": "Fraud or scam",
-      "spam": "Spam",
+      "rules": "Rule violation",
+      "spam": "Spam or selling",
       "other": "Other"
     },
     "categoryRequired": "Choose what is wrong.",
@@ -1672,5 +1673,124 @@
     },
     "rules": "Staff never see ID images, cannot decide on a case about themselves or someone they stayed with, and every action needs a reason and is logged. Staff do not use the member app: Home, Messages, Account and Hosting send you back here.",
     "signOut": "Sign out"
+  },
+  "report": {
+    "metadata": "Report a problem",
+    "danger": "In danger now? Call 112. Then report to us.",
+    "chooseTitle": "What do you want to report?",
+    "chooseBody": "Open the thing you want to report and press Report on it, so we know exactly what you mean.",
+    "kinds": {
+      "member": {
+        "title": "A woman or an account",
+        "how": "Open her profile and press Report.",
+        "go": "Find her in your messages"
+      },
+      "listing": {
+        "title": "A listing",
+        "how": "Open the listing and press Report this listing.",
+        "go": "Go to stays"
+      },
+      "plan": {
+        "title": "A travel plan",
+        "how": "Open the plan and press Report this plan.",
+        "go": "Go to trips"
+      },
+      "event": {
+        "title": "An event",
+        "how": "Open the event and press Report this event.",
+        "go": "Go to events"
+      },
+      "message": {
+        "title": "A message",
+        "how": "Open the chat and press Report.",
+        "go": "Go to messages"
+      },
+      "review": {
+        "title": "A review",
+        "how": "Press Report review under it.",
+        "go": "Go to reviews"
+      },
+      "general": {
+        "title": "Something else",
+        "how": "A problem with Maskan itself, or anything not listed here.",
+        "go": "Report something else"
+      }
+    },
+    "title": {
+      "member": "Report {label}",
+      "listing": "Report this listing",
+      "plan": "Report this travel plan",
+      "event": "Report this event",
+      "message": "Report this message",
+      "review": "Report this review",
+      "general": "Report a problem"
+    },
+    "about": "About: {label}",
+    "notFound": "We could not find what you want to report. It may have been removed.",
+    "self": "You cannot report yourself.",
+    "whatWrong": "What is wrong?",
+    "categoryRequired": "Choose what is wrong.",
+    "details": "What happened?",
+    "detailsTooLong": "Keep it under 1,000 characters.",
+    "anonymous": "She is never told who reported. Safety and male-account reports are urgent: we answer within 4 hours.",
+    "send": "Send report",
+    "sending": "Sending your report…",
+    "failed": "Your report was not sent. We kept what you wrote. If it is urgent, call 112.",
+    "sendAgain": "Send again",
+    "goBack": "Go back",
+    "sentTitle": "We have your report",
+    "reference": "Reference {reference}.",
+    "urgent": "Urgent · We answer within 4 hours.",
+    "notUrgent": "We look at every report within 24 hours.",
+    "held": "The account is held while we look.",
+    "follow": "Follow this report",
+    "myReports": "My reports",
+    "myReportsEmpty": "You have not reported anything.",
+    "open": "Open",
+    "status": {
+      "open": "Received",
+      "investigating": "Investigating",
+      "resolved": "Resolved",
+      "dismissed": "Dismissed"
+    },
+    "outcome": {
+      "actionTaken": "We took action on the account. For privacy we cannot say more.",
+      "noRuleBroken": "We looked and found no rule broken."
+    },
+    "statusBody": {
+      "open": "A moderator will pick it up soon.",
+      "investigating": "A moderator is looking at it now.",
+      "resolved": "Resolved by a moderator.",
+      "dismissed": "Closed by a moderator."
+    },
+    "sentOn": "Sent {date}",
+    "detailsLabel": "What you wrote",
+    "standing": {
+      "onHold": {
+        "title": "Your account is on hold",
+        "badge": "On hold · Being reviewed",
+        "body": "An urgent report is open. You cannot book, host, message, post or join until we finish. Your confirmed stays are not cancelled yet."
+      },
+      "banned": {
+        "title": "Your account is closed",
+        "badge": "Closed",
+        "body": "This follows a confirmed safety incident, fraud, a male account or repeated rule breaking."
+      },
+      "active": {
+        "title": "Your account is in good standing",
+        "body": "Nothing is holding your account."
+      },
+      "appealTitle": "Tell your side",
+      "appealLabel": "What should we know?",
+      "appealRequired": "Write what we should know.",
+      "appealTooLong": "Keep it under 2,000 characters.",
+      "sendAppeal": "Send appeal",
+      "appealSent": "Appeal received. A different moderator will answer by email.",
+      "export": "You can still ask for a copy of your data.",
+      "banner": "Your account is on hold while we look at a report.",
+      "bannerClosed": "Your account is closed.",
+      "bannerLink": "What this means",
+      "blocked": "Your account is on hold, so you cannot do this now."
+    }
   }
 }

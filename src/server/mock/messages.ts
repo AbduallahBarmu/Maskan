@@ -1,4 +1,4 @@
-import type { Block, Message, Report, Thread } from '@/types/message';
+import type { Block, Message, Thread } from '@/types/message';
 import type { Stay } from '@/types/stay';
 import { listings } from './listings';
 import { SIGNED_IN_MEMBER_ID } from './members';
@@ -103,7 +103,6 @@ export const threads: Thread[] = [
 ];
 
 export const blocks: Block[] = [];
-export const reports: Report[] = [];
 
 /**
  * The chat for a stay, for "Message Maryam" buttons; opens one if none exists yet.

@@ -14,6 +14,7 @@ const categories: ReportCategory[] = [
   'suspectedMan',
   'harassment',
   'fraud',
+  'rules',
   'spam',
   'other',
 ];
@@ -71,7 +72,7 @@ export function ReportForm({
                 {t('blockToo')}
               </Link>
             )}
-            <Link className="btn btn-line" href={routes.report}>
+            <Link className="btn btn-line" href={routes.myReports}>
               {t('followReport')}
             </Link>
             <Link className="btn btn-ghost" href={routes.thread(threadId)}>

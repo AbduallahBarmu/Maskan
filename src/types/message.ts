@@ -25,20 +25,7 @@ export interface Thread {
   readAt: Record<string, string>;
 }
 
-export type ReportCategory = 'safety' | 'suspectedMan' | 'harassment' | 'fraud' | 'spam' | 'other';
-
-export interface Report {
-  id: string;
-  /** RPT-####, shown to the reporter. */
-  reference: string;
-  reporterId: string;
-  target:
-    { kind: 'message'; threadId: string; messageId: string } | { kind: 'member'; memberId: string };
-  category: ReportCategory;
-  details: string;
-  urgent: boolean;
-  createdAt: string;
-}
+export type { Report, ReportCategory } from './report';
 
 export interface Block {
   blockerId: string;

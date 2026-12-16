@@ -131,10 +131,13 @@ export async function MemberProfile({ params }: { params: Promise<{ id: string }
           </section>
 
           <div className="row">
-            <Link className="btn btn-line" href={routes.report}>
+            <Link className="btn btn-line" href={routes.report({ kind: 'member', id: profile.id })}>
               {tc('report')}
             </Link>
-            <Link className="btn btn-ghost" href={routes.report}>
+            <Link
+              className="btn btn-ghost"
+              href={routes.report({ kind: 'member', id: profile.id })}
+            >
               {tc('block')}
             </Link>
           </div>

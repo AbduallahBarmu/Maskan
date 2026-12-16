@@ -129,6 +129,31 @@ export const plans: TravelPlan[] = [
     createdAt: daysAgo(5),
   },
   {
+    // Ended five days ago: Layla and Fatima can review each other (Stage 1.7).
+    id: 'izmir-weekend',
+    posterId: 'member-fatima',
+    route: ['Istanbul', 'Izmir'],
+    startDate: addDays(today, -8),
+    endDate: addDays(today, -5),
+    purpose: 'tourism',
+    transport: 'bus',
+    companions: true,
+    meetups: true,
+    description: 'A long weekend by the sea in Izmir.',
+    visibility: 'all',
+    places: 2,
+    members: [
+      {
+        memberId: layla,
+        status: 'accepted',
+        role: 'member',
+        message: 'I would love to come.',
+        requestedAt: daysAgo(20),
+      },
+    ],
+    createdAt: daysAgo(25),
+  },
+  {
     id: 'bursa-autumn',
     posterId: 'member-sena',
     route: ['Istanbul', 'Bursa'],

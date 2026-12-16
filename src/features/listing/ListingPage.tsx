@@ -155,7 +155,10 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
                 <Link className="link" href={routes.member(host.memberId)}>
                   {t('viewProfile')}
                 </Link>
-                <Link className="quiet link" href={routes.report}>
+                <Link
+                  className="quiet link"
+                  href={routes.report({ kind: 'member', id: host.memberId })}
+                >
                   {t('reportHost')}
                 </Link>
               </div>
@@ -213,7 +216,7 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
                   <span className="small">{t('stayedSlot')}</span>
                 </div>
                 <p className="meta">{t('reviewSlot')}</p>
-                <Link className="quiet link" href={routes.report}>
+                <Link className="quiet link" href={routes.report({ kind: 'general' })}>
                   {t('reportReview')}
                 </Link>
               </article>
@@ -229,7 +232,10 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
             </section>
 
             <div>
-              <Link className="quiet link" href={routes.report}>
+              <Link
+                className="quiet link"
+                href={routes.report({ kind: 'listing', id: listing.id })}
+              >
                 <Icon name="flag" size={16} />
                 {tc('reportListing')}
               </Link>

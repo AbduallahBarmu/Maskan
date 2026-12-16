@@ -225,7 +225,7 @@ export async function PlanDetail({ params }: { params: Promise<{ id: string }> }
               </li>
             </ul>
           </section>
-          <Link className="quiet link" href={routes.report}>
+          <Link className="quiet link" href={routes.report({ kind: 'plan', id: plan.id })}>
             {t('detail.reportPlan')}
           </Link>
         </div>

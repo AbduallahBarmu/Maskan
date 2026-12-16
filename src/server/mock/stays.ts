@@ -68,6 +68,20 @@ export const stays: Stay[] = [
     shareWithContacts: true,
   },
   {
+    // Ended three days ago: waiting for both reviews (Stage 1.7).
+    ...base,
+    id: 'stay-1001',
+    reference: 'MSK-1001',
+    listingId: 'family-spare-room',
+    checkIn: addDays(today, -10),
+    checkOut: addDays(today, -3),
+    message: 'Salam Zeynep, a week to settle in before term.',
+    status: 'completed',
+    instant: false,
+    sentAt: hours(-24 * 30),
+    confirmedAt: hours(-24 * 29),
+  },
+  {
     ...base,
     id: 'stay-0988',
     reference: 'MSK-0988',

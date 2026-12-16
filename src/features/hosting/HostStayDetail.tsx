@@ -148,7 +148,7 @@ export async function HostStayDetail({ params }: { params: Promise<{ id: string 
           <p>{t('declinedBody', { guest: name })}</p>
           {stay.declineReason === 'safety' && (
             <div>
-              <Link className="btn btn-line" href={routes.report}>
+              <Link className="btn btn-line" href={routes.report({ kind: 'member', id: guest.id })}>
                 {t('openReport')}
               </Link>
             </div>
@@ -249,7 +249,7 @@ async function GuestCard({ view: { guest: g } }: { view: HostStayView }) {
         <Link className="btn btn-line btn-sm" href={routes.member(g.id)}>
           {t('viewProfile')}
         </Link>
-        <Link className="btn btn-ghost btn-sm" href={routes.report}>
+        <Link className="btn btn-ghost btn-sm" href={routes.report({ kind: 'member', id: g.id })}>
           {t('report')}
         </Link>
       </div>
