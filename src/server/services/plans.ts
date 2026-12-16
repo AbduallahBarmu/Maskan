@@ -1,0 +1,243 @@
+import 'server-only';
+import { canRequestToBook } from '@/lib/booking-rules';
+import {
+  canManage,
+  isExpired,
+  joinState,
+  matchesPlan,
+  placesTaken,
+  validatePlan,
+  type JoinState,
+  type PlanErrors,
+  type PlanFilters,
+} from '@/lib/plan-rules';
+import { isoDay } from '@/lib/stay-rules';
+import type { Member, PublicProfile } from '@/types/member';
+import type { PlanInput, PlanMember, TravelPlan } from '@/types/plan';
+import { joinGroupThread, leaveGroupThread, postToGroup } from '../mock/messages';
+import { plans } from '../mock/plans';
+import { getPublicProfile } from './members';
+
+/**
+ * Travel plans service. In Phase 6 plans and members live in PostgreSQL; these
+ * functions keep the same shape.
+ */
+
+export interface PlanMemberView extends PlanMember {
+  profile: PublicProfile;
+  expired: boolean;
+}
+
+export interface PlanView {
+  plan: TravelPlan;
+  poster: PublicProfile;
+  state: JoinState;
+  taken: number;
+  canManage: boolean;
+  /** Accepted companions, and for managers the requests too. */
+  members: PlanMemberView[];
+  /** Set once she is in the group. */
+  threadId?: string;
+}
+
+function title(plan: TravelPlan): string {
+  return plan.route.join(' → ');
+}
+
+async function view(plan: TravelPlan, viewerId: string, now: Date): Promise<PlanView | null> {
+  const poster = await getPublicProfile(plan.posterId, now);
+  if (!poster) return null;
+  const manage = canManage(plan, viewerId);
+  const members: PlanMemberView[] = [];
+  for (const m of plan.members) {
+    if (m.status !== 'accepted' && !(manage && m.status === 'requested')) continue;
+    const profile = await getPublicProfile(m.memberId, now);
+    if (profile) members.push({ ...m, profile, expired: isExpired(m, now) });
+  }
+  const state = joinState(plan, viewerId, now);
+  const accepted = plan.members.filter((m) => m.status === 'accepted').map((m) => m.memberId);
+  const inGroup = plan.posterId === viewerId || accepted.includes(viewerId);
+  // The group chat opens once anyone is accepted.
+  const threadId =
+    inGroup && accepted.length > 0
+      ? joinGroupThread('plan', plan.id, `${title(plan)} plan`, [plan.posterId, ...accepted])
+      : undefined;
+  return {
+    plan,
+    poster,
+    state,
+    taken: placesTaken(plan),
+    canManage: manage,
+    members,
+    threadId,
+  };
+}
+
+export async function getPlans(
+  viewerId: string,
+  filters: PlanFilters,
+  now: Date,
+): Promise<PlanView[]> {
+  const today = isoDay(now);
+  const found = plans
+    .filter((p) => matchesPlan(p, filters, today))
+    .sort((a, b) => a.startDate.localeCompare(b.startDate));
+  const views = await Promise.all(found.map((p) => view(p, viewerId, now)));
+  return views.filter((v): v is PlanView => v !== null);
+}
+
+/** Plans she posted or is in, for "Your plans". */
+export async function getMyPlans(viewerId: string, now: Date): Promise<PlanView[]> {
+  const mine = plans.filter(
+    (p) =>
+      p.posterId === viewerId ||
+      p.members.some(
+        (m) => m.memberId === viewerId && (m.status === 'accepted' || m.status === 'requested'),
+      ),
+  );
+  const views = await Promise.all(mine.map((p) => view(p, viewerId, now)));
+  return views.filter((v): v is PlanView => v !== null);
+}
+
+export async function getPlan(viewerId: string, id: string, now: Date): Promise<PlanView | null> {
+  const plan = plans.find((p) => p.id === id);
+  return plan ? view(plan, viewerId, now) : null;
+}
+
+export type PostResult =
+  | { ok: true; id: string }
+  | { ok: false; reason: 'notVerified' }
+  | { ok: false; reason: 'invalid'; errors: PlanErrors };
+
+/** Keeps ids unique when two are made in the same millisecond. */
+let created = 0;
+
+export async function postPlan(member: Member, input: PlanInput, now: Date): Promise<PostResult> {
+  if (!canRequestToBook(member)) return { ok: false, reason: 'notVerified' };
+  const route = input.route.map((c) => c.trim()).filter(Boolean);
+  const clean = { ...input, route, description: input.description.trim() };
+  const errors = validatePlan(clean, isoDay(now));
+  if (Object.keys(errors).length > 0) return { ok: false, reason: 'invalid', errors };
+  const id = `plan-${now.getTime().toString(36)}-${++created}`;
+  plans.push({
+    id,
+    posterId: member.id,
+    route,
+    startDate: clean.startDate,
+    endDate: clean.endDate,
+    purpose: clean.purpose!,
+    transport: clean.transport!,
+    companions: clean.companions,
+    meetups: clean.meetups,
+    description: clean.description,
+    visibility: clean.visibility,
+    places: clean.places,
+    members: [],
+    createdAt: now.toISOString(),
+  });
+  return { ok: true, id };
+}
+
+export type PlanChange =
+  { ok: true } | { ok: false; reason: 'notFound' | 'notAllowed' | 'notVerified' };
+
+export async function askToJoin(
+  member: Member,
+  id: string,
+  message: string,
+  now: Date,
+): Promise<PlanChange> {
+  const plan = plans.find((p) => p.id === id);
+  if (!plan) return { ok: false, reason: 'notFound' };
+  if (!canRequestToBook(member)) return { ok: false, reason: 'notVerified' };
+  const state = joinState(plan, member.id, now);
+  // A request that closed after 7 days can be sent again.
+  if (state !== 'open' && state !== 'expired') return { ok: false, reason: 'notAllowed' };
+  plan.members = plan.members.filter((m) => m.memberId !== member.id);
+  plan.members.push({
+    memberId: member.id,
+    status: 'requested',
+    role: 'member',
+    message: message.trim(),
+    requestedAt: now.toISOString(),
+  });
+  return { ok: true };
+}
+
+/** Accept opens the group chat for her; decline tells her plainly, without a reason. */
+export async function answerJoin(
+  managerId: string,
+  id: string,
+  memberId: string,
+  answer: 'accept' | 'decline',
+  now: Date,
+): Promise<PlanChange> {
+  const plan = plans.find((p) => p.id === id);
+  if (!plan) return { ok: false, reason: 'notFound' };
+  const request = plan.members.find((m) => m.memberId === memberId && m.status === 'requested');
+  if (!canManage(plan, managerId) || !request || isExpired(request, now)) {
+    return { ok: false, reason: 'notAllowed' };
+  }
+  if (answer === 'decline') {
+    request.status = 'declined';
+    return { ok: true };
+  }
+  if (placesTaken(plan) >= plan.places) return { ok: false, reason: 'notAllowed' };
+  request.status = 'accepted';
+  const accepted = plan.members.filter((m) => m.status === 'accepted').map((m) => m.memberId);
+  joinGroupThread('plan', plan.id, `${title(plan)} plan`, [plan.posterId, ...accepted]);
+  return { ok: true };
+}
+
+/** Only the poster chooses co-hosts. */
+export async function setCohost(
+  posterId: string,
+  id: string,
+  memberId: string,
+  cohost: boolean,
+): Promise<PlanChange> {
+  const plan = plans.find((p) => p.id === id);
+  const member = plan?.members.find((m) => m.memberId === memberId && m.status === 'accepted');
+  if (!plan || !member) return { ok: false, reason: 'notFound' };
+  if (plan.posterId !== posterId) return { ok: false, reason: 'notAllowed' };
+  member.role = cohost ? 'cohost' : 'member';
+  return { ok: true };
+}
+
+export async function removeMember(
+  managerId: string,
+  id: string,
+  memberId: string,
+): Promise<PlanChange> {
+  const plan = plans.find((p) => p.id === id);
+  const member = plan?.members.find((m) => m.memberId === memberId && m.status === 'accepted');
+  if (!plan || !member) return { ok: false, reason: 'notFound' };
+  // A co-host may not remove the poster or another co-host.
+  const isPoster = plan.posterId === managerId;
+  if (!canManage(plan, managerId) || (!isPoster && member.role === 'cohost')) {
+    return { ok: false, reason: 'notAllowed' };
+  }
+  member.status = 'removed';
+  leaveGroupThread('plan', plan.id, memberId);
+  return { ok: true };
+}
+
+/** She leaves; the others are told in the group chat. */
+export async function leavePlan(member: Member, id: string, now: Date): Promise<PlanChange> {
+  const plan = plans.find((p) => p.id === id);
+  const mine = plan?.members.find((m) => m.memberId === member.id && m.status === 'accepted');
+  if (!plan || !mine) return { ok: false, reason: 'notFound' };
+  mine.status = 'left';
+  postToGroup('plan', plan.id, member.id, `${member.firstName} left the plan.`, now);
+  leaveGroupThread('plan', plan.id, member.id);
+  return { ok: true };
+}
+
+export async function cancelPlan(posterId: string, id: string, now: Date): Promise<PlanChange> {
+  const plan = plans.find((p) => p.id === id);
+  if (!plan) return { ok: false, reason: 'notFound' };
+  if (plan.posterId !== posterId || plan.cancelled) return { ok: false, reason: 'notAllowed' };
+  plan.cancelled = true;
+  postToGroup('plan', plan.id, posterId, 'I cancelled the plan. Thank you all.', now);
+  return { ok: true };
+}

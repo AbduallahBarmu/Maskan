@@ -1,0 +1,99 @@
+import type { EventInput, MaskanEvent, Rsvp } from '@/types/event';
+import { addDays } from './stay-rules';
+
+/** An organizer's first events wait for a moderator. */
+export const REVIEWED_FIRST_EVENTS = 2;
+/** This many no-shows and she cannot say she is coming to new events. */
+export const NO_SHOW_LIMIT = 3;
+export const EVENT_MAX_CAPACITY = 200;
+
+export type EventErrors = Partial<
+  Record<
+    'title' | 'date' | 'startTime' | 'area' | 'meetingPoint' | 'capacity' | 'price' | 'venue',
+    'required' | 'past' | 'range'
+  >
+>;
+
+export function validateEvent(input: EventInput, today: string): EventErrors {
+  const errors: EventErrors = {};
+  if (!input.title.trim()) errors.title = 'required';
+  if (!input.date) errors.date = 'required';
+  else if (input.date <= today) errors.date = 'past';
+  if (!/^\d{2}:\d{2}$/.test(input.startTime)) errors.startTime = 'required';
+  if (!input.area.trim()) errors.area = 'required';
+  if (!input.meetingPoint.trim()) errors.meetingPoint = 'required';
+  if (
+    !Number.isInteger(input.capacity) ||
+    input.capacity < 1 ||
+    input.capacity > EVENT_MAX_CAPACITY
+  ) {
+    errors.capacity = 'range';
+  }
+  if (input.price !== null && !(input.price > 0)) errors.price = 'range';
+  if (!input.venueConfirmed) errors.venue = 'required';
+  return errors;
+}
+
+export function goingCount(rsvps: Rsvp[]): number {
+  return rsvps.filter((r) => r.status === 'going').length;
+}
+
+export function placesLeft(event: MaskanEvent, rsvps: Rsvp[]): number {
+  return Math.max(0, event.capacity - goingCount(rsvps));
+}
+
+/** Where a new "I am coming" lands. */
+export function rsvpOutcome(event: MaskanEvent, rsvps: Rsvp[]): 'going' | 'requested' | 'waitlist' {
+  if (placesLeft(event, rsvps) === 0) return 'waitlist';
+  return event.approval ? 'requested' : 'going';
+}
+
+/** 1-based place in the waitlist, in the order women joined it. */
+export function waitlistPosition(rsvps: Rsvp[], memberId: string): number | null {
+  const queue = rsvps
+    .filter((r) => r.status === 'waitlist')
+    .sort((a, b) => a.at.localeCompare(b.at));
+  const i = queue.findIndex((r) => r.memberId === memberId);
+  return i < 0 ? null : i + 1;
+}
+
+/** The next woman on the waitlist, who gets a freed place. */
+export function nextOnWaitlist(rsvps: Rsvp[]): Rsvp | undefined {
+  return rsvps.filter((r) => r.status === 'waitlist').sort((a, b) => a.at.localeCompare(b.at))[0];
+}
+
+export function canRsvp(noShows: number): boolean {
+  return noShows < NO_SHOW_LIMIT;
+}
+
+export function needsReview(eventsHeld: number): boolean {
+  return eventsHeld < REVIEWED_FIRST_EVENTS;
+}
+
+/** Check-in opens on the day. */
+export function canCheckIn(event: MaskanEvent, today: string): boolean {
+  return event.state === 'live' && event.date <= today;
+}
+
+export interface EventFilters {
+  week?: boolean;
+  free?: boolean;
+  arabic?: boolean;
+  english?: boolean;
+  walks?: boolean;
+  study?: boolean;
+}
+
+export const EVENT_FILTER_KEYS = ['week', 'free', 'arabic', 'english', 'walks', 'study'] as const;
+
+/** Live, upcoming events that match every chosen filter. */
+export function matchesEvent(event: MaskanEvent, filters: EventFilters, today: string): boolean {
+  if (event.state !== 'live' || event.date < today) return false;
+  if (filters.week && event.date > addDays(today, 6)) return false;
+  if (filters.free && event.price !== null) return false;
+  if (filters.arabic && !event.languages.includes('Arabic')) return false;
+  if (filters.english && !event.languages.includes('English')) return false;
+  if (filters.walks && event.category !== 'walk') return false;
+  if (filters.study && event.category !== 'study') return false;
+  return true;
+}
