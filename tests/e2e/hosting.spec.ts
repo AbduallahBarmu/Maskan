@@ -1,19 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-
-/**
- * Hosting shows Maryam's home. Tests that change data first make their own request
- * from Layla, on dates no other run will pick, then answer it as Maryam.
- */
-function freshDates(nights: number) {
-  const start = new Date(Date.UTC(2030, 0, 1) + Math.floor(Math.random() * 3000) * 86_400_000);
-  const end = new Date(start.getTime() + nights * 86_400_000);
-  const iso = (d: Date) => d.toISOString().slice(0, 10);
-  return { in: iso(start), out: iso(end) };
-}
+import { uniqueDates } from './support/dates';
 
 /** Layla asks to stay at Maryam's; returns the host's page for that request. */
 async function requestFromLayla(page: Page) {
-  const dates = freshDates(30);
+  const dates = uniqueDates(30);
   await page.goto(`/listing/room-near-university/request?in=${dates.in}&out=${dates.out}`);
   await page.getByLabel(/I accept the house rules/).check();
   await page.getByLabel('Message to Maryam').fill('Salam Maryam, I study here this term.');
@@ -142,7 +132,7 @@ test('save draft and leave keeps the work', async ({ page }) => {
 });
 
 test('the calendar closes and opens a free day', async ({ page }) => {
-  const from = freshDates(1).in;
+  const from = uniqueDates(1).in;
   await page.goto(`/hosting/calendar?from=${from}`);
   await expect(page.getByRole('heading', { name: 'Calendar', level: 1 })).toBeVisible();
   const day = page.getByRole('button', { name: /^Room near the university, .*, Free$/ }).first();
