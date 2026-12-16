@@ -1,18 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
-
-/**
- * The sample stays are shared by every test and both projects, so tests that change a
- * stay first create their own, on dates no other run will pick.
- */
-function freshDates(nights: number) {
-  const start = new Date(Date.UTC(2028, 0, 1) + Math.floor(Math.random() * 3000) * 86_400_000);
-  const end = new Date(start.getTime() + nights * 86_400_000);
-  const iso = (d: Date) => d.toISOString().slice(0, 10);
-  return { in: iso(start), out: iso(end) };
-}
+import { uniqueDates } from './support/dates';
 
 async function openRequestForm(page: Page, listing: string, nights: number) {
-  const dates = freshDates(nights);
+  const dates = uniqueDates(nights);
   await page.goto(`/listing/${listing}/request?in=${dates.in}&out=${dates.out}`);
   await page.getByLabel(/I accept the house rules/).check();
 }
