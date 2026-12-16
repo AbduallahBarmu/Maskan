@@ -10,14 +10,35 @@ const admin: Role[] = ['admin'];
 describe('who may open which page', () => {
   it('lets everyone browse the public pages', () => {
     for (const roles of [null, guest, host, both, admin]) {
-      for (const path of ['/', '/search', '/listing/x', '/plans', '/plans/p', '/events/e']) {
+      for (const path of [
+        '/',
+        '/search',
+        '/listing/x',
+        '/plans',
+        '/plans/p',
+        '/events/e',
+        '/trust',
+        '/guidelines',
+        '/help',
+        '/share/tsh-x',
+      ]) {
         expect(decide(path, roles)).toEqual({ kind: 'allow' });
       }
     }
   });
 
   it('sends visitors to sign in from members-only pages', () => {
-    for (const path of ['/home', '/messages', '/account', '/hosting', '/admin', '/plans/new']) {
+    for (const path of [
+      '/home',
+      '/messages',
+      '/account',
+      '/hosting',
+      '/admin',
+      '/plans/new',
+      '/report',
+      '/account/reviews',
+      '/account/privacy/export',
+    ]) {
       expect(decide(path, null)).toEqual({ kind: 'signIn' });
     }
   });
