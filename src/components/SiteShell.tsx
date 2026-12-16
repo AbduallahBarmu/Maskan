@@ -9,7 +9,7 @@ import { Brand } from './Brand';
 import { Icon, type IconName } from './Icon';
 import { Pattern } from './Pattern';
 
-export type MemberTab = 'home' | 'stays' | 'trips' | 'messages' | 'account';
+export type MemberTab = 'home' | 'stays' | 'trips' | 'events' | 'messages' | 'account';
 
 const tabs: Array<{ id: MemberTab; href: string; icon: IconName }> = [
   { id: 'home', href: routes.memberHome, icon: 'home' },
@@ -40,66 +40,81 @@ async function menuRoles(variant: SiteShellProps['variant']): Promise<Role[] | n
   return (await getViewer())?.roles ?? null;
 }
 
-/** The header menu. Reads the session, so it renders inside a Suspense boundary. */
+/** The pages everyone can browse, in the middle of the header for visitors and staff. */
+const browseTabs: Array<{ id: MemberTab; href: string; icon: IconName }> = [
+  { id: 'stays', href: routes.search, icon: 'search' },
+  { id: 'trips', href: routes.plans, icon: 'map' },
+  { id: 'events', href: routes.events, icon: 'calendar' },
+];
+
+/** The main menu in the middle of the header, the same style whoever is signed in. */
+async function MainNav({
+  items,
+  activeTab,
+}: {
+  items: Array<{ id: MemberTab; href: string; icon: IconName }>;
+  activeTab?: MemberTab;
+}) {
+  const t = await getTranslations('shell');
+  return (
+    <nav className="nav primary" aria-label={t('mainNav')}>
+      {items.map((tab) => (
+        <Link
+          key={tab.id}
+          className={tab.id === activeTab ? 'on' : undefined}
+          href={tab.href}
+          aria-current={tab.id === activeTab ? 'page' : undefined}
+        >
+          <Icon name={tab.icon} />
+          {t(`nav.${tab.id}`)}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/**
+ * The header: brand on the left, the main menu in the middle, her account actions on
+ * the right. Visitors browse Stays, Trips and Events and can sign in or join; members get
+ * their five tabs, and Hosting if they host; staff browse and open the admin console.
+ * Reads the session, so it renders inside a Suspense boundary.
+ */
 async function HeaderNav({ variant, activeTab }: Pick<SiteShellProps, 'variant' | 'activeTab'>) {
   const t = await getTranslations('shell');
   const roles = await menuRoles(variant);
   if (roles && can(roles, 'staff')) {
     return (
-      <nav className="nav" aria-label={t('mainNav')}>
-        <Link className="d-only" href={routes.search}>
-          {t('public.stays')}
-        </Link>
-        <Link className="d-only" href={routes.plans}>
-          {t('public.plans')}
-        </Link>
-        <Link className="d-only" href={routes.events}>
-          {t('public.events')}
-        </Link>
-        <Link className="btn btn-teal btn-sm" href={routes.admin}>
-          {t('admin')}
-        </Link>
-      </nav>
+      <>
+        <MainNav items={browseTabs} activeTab={activeTab} />
+        <div className="nav end">
+          <Link className="btn btn-teal btn-sm" href={routes.admin}>
+            {t('admin')}
+          </Link>
+        </div>
+      </>
     );
   }
   if (!roles) {
     return (
-      <nav className="nav" aria-label={t('mainNav')}>
-        <Link className="d-only" href={routes.search}>
-          {t('public.stays')}
-        </Link>
-        <Link className="d-only" href={routes.plans}>
-          {t('public.plans')}
-        </Link>
-        <Link className="d-only" href={routes.events}>
-          {t('public.events')}
-        </Link>
-        <Link className="p-hide" href={routes.signIn}>
-          {t('public.signIn')}
-        </Link>
-        <Link className="btn btn-teal btn-sm" href={routes.join}>
-          {t('public.join')}
-        </Link>
-      </nav>
+      <>
+        <MainNav items={browseTabs} activeTab={activeTab} />
+        <div className="nav end">
+          <Link className="p-hide" href={routes.signIn}>
+            {t('public.signIn')}
+          </Link>
+          <Link className="btn btn-teal btn-sm" href={routes.join}>
+            {t('public.join')}
+          </Link>
+        </div>
+      </>
     );
   }
+  // Members have no Events tab: events open from Trips, so Trips stays lit there.
   return (
     <>
-      <nav className="nav signed" aria-label={t('mainNav')}>
-        {tabs.map((tab) => (
-          <Link
-            key={tab.id}
-            className={tab.id === activeTab ? 'on' : undefined}
-            href={tab.href}
-            aria-current={tab.id === activeTab ? 'page' : undefined}
-          >
-            <Icon name={tab.icon} />
-            {t(`nav.${tab.id}`)}
-          </Link>
-        ))}
-      </nav>
+      <MainNav items={tabs} activeTab={activeTab === 'events' ? 'trips' : activeTab} />
       {can(roles, 'host') && (
-        <div className="nav">
+        <div className="nav end">
           <Link className="d-only" href={routes.hosting}>
             {t('hosting')}
           </Link>

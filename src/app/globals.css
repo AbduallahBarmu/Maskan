@@ -279,17 +279,18 @@ body {
   color: var(--teal-ink);
   background: var(--teal-tint);
 }
-/* Members: the menu sits in the middle of the header, the brand on the left and
-   Hosting (hosts only) on the right, whatever is on either side. */
+/* Every header: brand on the left, the main menu in the middle, account actions on the
+   right. On phones the main menu is hidden (members get the tab bar instead). */
 @media (min-width: 960px) {
-  .hdr .wrap:has(> .nav.signed) {
+  .hdr .wrap {
     display: grid;
     grid-template-columns: 1fr auto 1fr;
   }
-  .hdr .wrap > .nav.signed {
+  .hdr .wrap > .nav.primary {
     grid-column: 2;
   }
-  .hdr .wrap > .nav.signed + .nav {
+  .hdr .wrap > .nav.end {
+    grid-column: 3;
     justify-self: end;
   }
 }
@@ -1291,7 +1292,7 @@ a.chip {
   .nav .d-only {
     display: none;
   }
-  .hdr .nav.signed {
+  .hdr .nav.primary {
     display: none;
   }
   .tabbar {
