@@ -20,6 +20,7 @@ import {
 import type { Listing } from '@/types/listing';
 import type { Member } from '@/types/member';
 import type { Stay, StayStatus } from '@/types/stay';
+import { blocks, postToStay, threadIdForStay } from '../mock/messages';
 import { addresses, otherGuestsDates, stays } from '../mock/stays';
 import {
   getClosedNights,
@@ -91,7 +92,7 @@ function takenDates(listingId: string, now: Date) {
 }
 
 export type BookResult =
-  | { ok: true; stayId: string; reference: string; expiresAt?: string }
+  | { ok: true; stayId: string; threadId: string; reference: string; expiresAt?: string }
   | { ok: false; reason: 'notVerified' | 'notFound' }
   | { ok: false; reason: 'invalid'; errors: BookingRequestErrors }
   /** Instant book only: someone booked these dates first. Nothing was booked. */
@@ -109,6 +110,17 @@ export async function book(
   if (!canRequestToBook(member)) return { ok: false, reason: 'notVerified' };
   const listing = await getListing(input.listingId);
   if (!listing || (await isPaused(listing.id))) return { ok: false, reason: 'notFound' };
+  // Blocked either way: she cannot ask to stay, and is not told why.
+  const host = listing.host.memberId;
+  if (
+    blocks.some(
+      (b) =>
+        (b.blockerId === host && b.blockedId === member.id) ||
+        (b.blockerId === member.id && b.blockedId === host),
+    )
+  ) {
+    return { ok: false, reason: 'notFound' };
+  }
   const errors = validateBookingRequest(input, listing);
   if (hasErrors(errors)) return { ok: false, reason: 'invalid', errors };
 
@@ -137,7 +149,9 @@ export async function book(
       : { status: 'requested', expiresAt: answerDeadline(now).toISOString() }),
   };
   stays.push(stay);
-  return { ok: true, stayId: stay.id, reference, expiresAt: stay.expiresAt };
+  // The chat opens with her request, so the host can answer or ask.
+  const threadId = threadIdForStay(stay);
+  return { ok: true, stayId: stay.id, threadId, reference, expiresAt: stay.expiresAt };
 }
 
 export type StayChange = { ok: true } | { ok: false; reason: 'notFound' | 'notAllowed' };
@@ -170,6 +184,7 @@ export async function answerQuestion(
   }
   if (!answer.trim()) return { ok: false, reason: 'empty' };
   stay.question.answer = answer.trim();
+  postToStay(stay, memberId, stay.question.answer, now);
   stay.status = 'requested';
   if (!stay.clockRestarted) {
     stay.expiresAt = restartedDeadline(now).toISOString();
@@ -185,11 +200,11 @@ export async function cancel(
   note: string,
   now: Date,
 ): Promise<StayChange> {
-  void note; // Sent to the host in the stay's chat once messaging exists (Stage 1.5).
   const stay = await own(memberId, stayId);
   if (!stay) return { ok: false, reason: 'notFound' };
   if (!canCancel(stay, now)) return { ok: false, reason: 'notAllowed' };
   stay.status = 'cancelledByGuest';
+  postToStay(stay, memberId, note, now);
   return { ok: true };
 }
 

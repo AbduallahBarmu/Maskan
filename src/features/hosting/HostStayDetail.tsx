@@ -11,6 +11,7 @@ import { StaySlip } from '@/features/stays/StaySlip';
 import { statusTag } from '@/features/stays/status';
 import { formatDayMonth } from '@/lib/listings';
 import { routes } from '@/lib/routes';
+import { threadIdForStay } from '@/server/services/messages';
 import { isoDay } from '@/lib/stay-rules';
 import { getHostListings, getHostStay, type HostStayView } from '@/server/services/hosting';
 import { getHostingMember } from '@/server/services/session';
@@ -102,7 +103,7 @@ export async function HostStayDetail({ params }: { params: Promise<{ id: string 
               <Badge tone="proposal">{t('clockProposal')}</Badge>
             </span>
             <div className="row">
-              <Link className="btn btn-teal" href={routes.messages}>
+              <Link className="btn btn-teal" href={routes.thread(threadIdForStay(stay))}>
                 {t('openChat')}
               </Link>
             </div>
@@ -122,7 +123,7 @@ export async function HostStayDetail({ params }: { params: Promise<{ id: string 
           {slip}
           <Note icon="coin">{t('payInChat')}</Note>
           <div className="row">
-            <Link className="btn btn-teal" href={routes.messages}>
+            <Link className="btn btn-teal" href={routes.thread(threadIdForStay(stay))}>
               {t('messageGuest', { guest: name })}
             </Link>
             {isoDay(now) < stay.checkOut && (

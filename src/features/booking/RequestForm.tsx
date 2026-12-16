@@ -28,6 +28,7 @@ type Step = 'form' | 'sending' | 'sent' | 'taken' | 'failed';
 
 interface Receipt {
   stayId: string;
+  threadId: string;
   reference: string;
   expiresAt: string;
 }
@@ -263,7 +264,7 @@ export function RequestForm({
             </div>
             <Note icon="coin">{tc('payDirectWarning')}</Note>
             <div className="row" style={{ justifyContent: 'center' }}>
-              <Link className="btn btn-teal" href={routes.messages}>
+              <Link className="btn btn-teal" href={routes.thread(receipt.threadId)}>
                 <Icon name="chat" />
                 {t('sent.message', { host })}
               </Link>

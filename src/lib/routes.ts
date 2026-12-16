@@ -13,6 +13,11 @@ export const routes = {
   plans: '/plans',
   events: '/events',
   messages: '/messages',
+  thread: (id: string) => `/messages/${id}`,
+  /** Report a message in a chat; without one, the latest message from the others. */
+  threadReport: (id: string, messageId?: string) =>
+    messageId ? `/messages/${id}/report?message=${messageId}` : `/messages/${id}/report`,
+  threadBlock: (id: string) => `/messages/${id}/block`,
   hosting: '/hosting',
   hostingCalendar: '/hosting/calendar',
   hostingListings: '/hosting/listings',
