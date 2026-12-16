@@ -3,7 +3,7 @@ import { SiteShell } from '@/components/SiteShell';
 /** Shown while a listing streams in. Mirrors the page layout; the chrome stays real. */
 export function ListingPageSkeleton() {
   return (
-    <SiteShell variant="member" activeTab="stays">
+    <SiteShell activeTab="stays">
       <main className="wrap main tight" aria-busy="true">
         <div className="col" style={{ gap: 14 }}>
           <div className="skel" style={{ width: 140 }} />

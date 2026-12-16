@@ -1,8 +1,14 @@
 'use server';
 
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 import type { CodeCheck, JoinChoice, SignUpInput } from '@/lib/account-rules';
+import { routes } from '@/lib/routes';
+import { SESSION_COOKIE } from '@/lib/session';
 import { mockLatency } from '../mock/latency';
 import {
+  accountForCode,
+  accountIdFor,
   resendCode,
   resetPassword,
   sendCode,
@@ -30,7 +36,10 @@ export async function chooseRolesAction(choice: JoinChoice): Promise<{ ok: true 
 
 export async function verifyCodeAction(challengeId: string, code: string): Promise<CodeCheck> {
   await mockLatency();
-  return verifyCode(challengeId, code, new Date());
+  const result = await verifyCode(challengeId, code, new Date());
+  const account = result.ok ? accountForCode(challengeId) : null;
+  if (account) await startSession(account);
+  return result;
 }
 
 export async function resendCodeAction(challengeId: string): Promise<CodeSent | null> {
@@ -40,7 +49,16 @@ export async function resendCodeAction(challengeId: string): Promise<CodeSent | 
 
 export async function signInAction(contact: string, password: string): Promise<SignInResult> {
   await mockLatency();
-  return signInWithPassword(contact, password);
+  const result = await signInWithPassword(contact, password);
+  const account = result.ok ? accountIdFor(contact) : null;
+  if (account) await startSession(account);
+  return result;
+}
+
+/** Ends the session and goes back to the landing page with the visitor menu. */
+export async function signOutAction(): Promise<void> {
+  (await cookies()).delete(SESSION_COOKIE);
+  redirect(routes.home);
 }
 
 /** "Send me a one-time code" and "I forgot my password" both start here. */
@@ -62,4 +80,14 @@ export async function resetPasswordAction(
 ): Promise<ResetResult> {
   await mockLatency();
   return resetPassword(challengeId, password);
+}
+
+/** Signs her in to an account. TODO(Phase 2): a real, signed session. */
+async function startSession(memberId: string) {
+  (await cookies()).set(SESSION_COOKIE, memberId, {
+    httpOnly: true,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 60 * 60 * 24 * 30,
+  });
 }

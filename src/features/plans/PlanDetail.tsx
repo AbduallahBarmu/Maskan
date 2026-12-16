@@ -11,15 +11,17 @@ import { isArchived } from '@/lib/plan-rules';
 import { routes } from '@/lib/routes';
 import { isoDay } from '@/lib/stay-rules';
 import { getPlan } from '@/server/services/plans';
-import { getCurrentMember } from '@/server/services/session';
+import { getMemberViewer } from '@/server/services/session';
+import { SignInPrompt } from '@/components/SignInPrompt';
 import { AnswerRequest, AskToJoin, CancelPlan, LeavePlan, MemberControls } from './PlanActions';
 
 export async function PlanDetail({ params }: { params: Promise<{ id: string }> }) {
   await connection();
   const { id } = await params;
   const now = new Date();
-  const member = await getCurrentMember();
-  const view = await getPlan(member.id, id, now);
+  const viewer = await getMemberViewer();
+  const viewerId = viewer?.id ?? '';
+  const view = await getPlan(viewerId, id, now);
   if (!view) notFound();
   const t = await getTranslations('plans');
   const tc = await getTranslations('common');
@@ -39,7 +41,11 @@ export async function PlanDetail({ params }: { params: Promise<{ id: string }> }
   let answer: React.ReactNode;
   switch (shown) {
     case 'open':
-      answer = <AskToJoin planId={plan.id} poster={name} />;
+      answer = viewer ? (
+        <AskToJoin planId={plan.id} poster={name} />
+      ) : (
+        <SignInPrompt title={t('signInTitle')} next={routes.plan(plan.id)} />
+      );
       break;
     case 'requested':
       answer = (
@@ -275,13 +281,13 @@ export async function PlanDetail({ params }: { params: Promise<{ id: string }> }
                       </span>
                     </div>
                   </div>
-                  {c.memberId !== member.id && (
+                  {c.memberId !== viewerId && (
                     <MemberControls
                       planId={plan.id}
                       memberId={c.memberId}
                       name={c.profile.firstName}
                       cohost={c.role === 'cohost'}
-                      isPoster={plan.posterId === member.id}
+                      isPoster={plan.posterId === viewerId}
                     />
                   )}
                 </div>
@@ -292,7 +298,7 @@ export async function PlanDetail({ params }: { params: Promise<{ id: string }> }
                     {t('manage.groupChat')}
                   </Link>
                 )}
-                {plan.posterId === member.id && <CancelPlan planId={plan.id} />}
+                {plan.posterId === viewerId && <CancelPlan planId={plan.id} />}
               </div>
             </section>
           )}

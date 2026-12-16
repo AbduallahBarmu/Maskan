@@ -28,7 +28,7 @@ describe('scanMessage', () => {
   it('flags moving the chat off Maskan', () => {
     expect(scanMessage('Add me on WhatsApp')).toEqual(['offPlatform']);
     expect(scanMessage('My number is +90 532 123 45 67')).toEqual(['offPlatform']);
-    expect(scanMessage('write to maryam@example.com')).toEqual(['offPlatform']);
+    expect(scanMessage('write to maryam@maskan.com')).toEqual(['offPlatform']);
   });
 
   it('flags threats', () => {

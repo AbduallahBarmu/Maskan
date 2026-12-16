@@ -5,7 +5,7 @@ import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 import { BlockForm } from '@/features/messages/BlockForm';
 import { activeStayWith, getThread } from '@/server/services/messages';
-import { getChatMember } from '@/server/services/session';
+import { getCurrentMember } from '@/server/services/session';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('metadata');
@@ -16,7 +16,7 @@ async function Block({ params }: PageProps<'/messages/[id]/block'>) {
   await connection();
   const { id } = await params;
   const now = new Date();
-  const member = await getChatMember(id);
+  const member = await getCurrentMember();
   const view = await getThread(member.id, id, now);
   // Only a stay chat has one other person to block.
   if (!view?.other) notFound();

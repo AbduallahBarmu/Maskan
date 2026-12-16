@@ -1,40 +1,41 @@
 import 'server-only';
+import { cookies } from 'next/headers';
+import { can, type Need } from '@/lib/permissions';
+import { SESSION_COOKIE } from '@/lib/session';
 import type { Member } from '@/types/member';
-import { MOCK_MODE } from '@/lib/mock-mode';
-import { HOSTING_MEMBER_ID, SIGNED_IN_MEMBER_ID } from '../mock/members';
-import { threads } from '../mock/messages';
 import { getMember } from './members';
 
 /**
- * The signed-in member. Until sign-in exists (Phase 2) this is always the sample
- * member, so it reads no cookies and every page can stay static.
+ * Who is looking: the signed-in account, or null for a visitor. Reads the session
+ * cookie, so call it inside a Suspense boundary.
  */
-export async function getCurrentMember(): Promise<Member> {
-  const member = await getMember(SIGNED_IN_MEMBER_ID);
-  if (!member) throw new Error('The sample signed-in member is missing.');
-  return member;
+export async function getViewer(): Promise<Member | null> {
+  const id = (await cookies()).get(SESSION_COOKIE)?.value;
+  return id ? ((await getMember(id)) ?? null) : null;
 }
 
 /**
- * The host whose hosting pages are shown. Until sign-in exists this is a sample host,
- * so the dashboard has requests to answer. TODO(Phase 2): the signed-in member.
+ * The signed-in member taking part in plans and events, or null. Staff browse these
+ * pages but do not join, so they see them as a visitor does.
  */
+export async function getMemberViewer(): Promise<Member | null> {
+  const viewer = await getViewer();
+  return viewer && can(viewer.roles, 'member') ? viewer : null;
+}
+
+/**
+ * The signed-in account, for pages and actions that need `need` (src/lib/permissions.ts):
+ * any member by default, or a traveler, a host or staff. The proxy already keeps other
+ * accounts off those pages; this also guards server actions, which can be called directly.
+ */
+export async function getCurrentMember(need: Need = 'member'): Promise<Member> {
+  const member = await getViewer();
+  if (!member) throw new Error('No one is signed in.');
+  if (!can(member.roles, need)) throw new Error(`This account may not do this (needs ${need}).`);
+  return member;
+}
+
+/** The host on the hosting pages and in host actions. */
 export async function getHostingMember(): Promise<Member> {
-  const member = await getMember(HOSTING_MEMBER_ID);
-  if (!member) throw new Error('The sample host is missing.');
-  return member;
-}
-
-/**
- * Who reads and writes in a chat. In testing, the hosting pages act as Maryam, so a chat
- * Layla is not in but Maryam is opens as Maryam. TODO(Phase 2): always the signed-in member.
- */
-export async function getChatMember(threadId: string): Promise<Member> {
-  const me = await getCurrentMember();
-  if (!MOCK_MODE) return me;
-  const thread = threads.find((t) => t.id === threadId);
-  if (thread && !thread.memberIds.includes(me.id) && thread.memberIds.includes(HOSTING_MEMBER_ID)) {
-    return getHostingMember();
-  }
-  return me;
+  return getCurrentMember('host');
 }

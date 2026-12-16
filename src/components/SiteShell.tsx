@@ -1,7 +1,10 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
+import type { Role } from '@/lib/account-rules';
+import { can } from '@/lib/permissions';
 import { routes } from '@/lib/routes';
+import { getViewer } from '@/server/services/session';
 import { Brand } from './Brand';
 import { Icon, type IconName } from './Icon';
 import { Pattern } from './Pattern';
@@ -17,8 +20,11 @@ const tabs: Array<{ id: MemberTab; href: string; icon: IconName }> = [
 ];
 
 export interface SiteShellProps {
-  /** Signed-out visitors see the marketing header; members see the five-item pill. */
-  variant: 'public' | 'member';
+  /**
+   * Which menu: by default the one for whoever is looking (the member menu when she is
+   * signed in, the visitor menu when not). Sign in and join always show the visitor menu.
+   */
+  variant?: 'session' | 'visitor';
   activeTab?: MemberTab;
   /**
    * What sticks to the bottom on phones. Members get the tab bar by default;
@@ -28,11 +34,58 @@ export interface SiteShellProps {
   children: ReactNode;
 }
 
-export async function SiteShell({ variant, activeTab, bottomBar, children }: SiteShellProps) {
+/** Whose menu to show: the roles of whoever is signed in, or null for the visitor menu. */
+async function menuRoles(variant: SiteShellProps['variant']): Promise<Role[] | null> {
+  if (variant === 'visitor') return null;
+  return (await getViewer())?.roles ?? null;
+}
+
+/** The header menu. Reads the session, so it renders inside a Suspense boundary. */
+async function HeaderNav({ variant, activeTab }: Pick<SiteShellProps, 'variant' | 'activeTab'>) {
   const t = await getTranslations('shell');
-  const tabBar =
-    variant === 'member' ? (
-      <nav className="tabbar" aria-label={t('mainNav')}>
+  const roles = await menuRoles(variant);
+  if (roles && can(roles, 'staff')) {
+    return (
+      <nav className="nav" aria-label={t('mainNav')}>
+        <Link className="d-only" href={routes.search}>
+          {t('public.stays')}
+        </Link>
+        <Link className="d-only" href={routes.plans}>
+          {t('public.plans')}
+        </Link>
+        <Link className="d-only" href={routes.events}>
+          {t('public.events')}
+        </Link>
+        <Link className="btn btn-teal btn-sm" href={routes.admin}>
+          {t('admin')}
+        </Link>
+      </nav>
+    );
+  }
+  if (!roles) {
+    return (
+      <nav className="nav" aria-label={t('mainNav')}>
+        <Link className="d-only" href={routes.search}>
+          {t('public.stays')}
+        </Link>
+        <Link className="d-only" href={routes.plans}>
+          {t('public.plans')}
+        </Link>
+        <Link className="d-only" href={routes.events}>
+          {t('public.events')}
+        </Link>
+        <Link className="p-hide" href={routes.signIn}>
+          {t('public.signIn')}
+        </Link>
+        <Link className="btn btn-teal btn-sm" href={routes.join}>
+          {t('public.join')}
+        </Link>
+      </nav>
+    );
+  }
+  return (
+    <>
+      <nav className="nav signed" aria-label={t('mainNav')}>
         {tabs.map((tab) => (
           <Link
             key={tab.id}
@@ -40,61 +93,59 @@ export async function SiteShell({ variant, activeTab, bottomBar, children }: Sit
             href={tab.href}
             aria-current={tab.id === activeTab ? 'page' : undefined}
           >
-            <Icon name={tab.icon} size={22} />
+            <Icon name={tab.icon} />
             {t(`nav.${tab.id}`)}
           </Link>
         ))}
       </nav>
-    ) : null;
+      {can(roles, 'host') && (
+        <div className="nav">
+          <Link className="d-only" href={routes.hosting}>
+            {t('hosting')}
+          </Link>
+        </div>
+      )}
+    </>
+  );
+}
 
+/** The phone tab bar, for members only. */
+async function TabBar({ variant, activeTab }: Pick<SiteShellProps, 'variant' | 'activeTab'>) {
+  const roles = await menuRoles(variant);
+  if (!roles || !can(roles, 'member')) return null;
+  const t = await getTranslations('shell');
+  return (
+    <nav className="tabbar" aria-label={t('mainNav')}>
+      {tabs.map((tab) => (
+        <Link
+          key={tab.id}
+          className={tab.id === activeTab ? 'on' : undefined}
+          href={tab.href}
+          aria-current={tab.id === activeTab ? 'page' : undefined}
+        >
+          <Icon name={tab.icon} size={22} />
+          {t(`nav.${tab.id}`)}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export async function SiteShell({
+  variant = 'session',
+  activeTab,
+  bottomBar,
+  children,
+}: SiteShellProps) {
+  const t = await getTranslations('shell');
   return (
     <div className="mh">
       <header className="hdr">
         <div className="wrap">
           <Brand label={t('homeLabel')} />
-          {variant === 'public' ? (
-            <nav className="nav" aria-label={t('mainNav')}>
-              <Link className="d-only" href={routes.search}>
-                {t('public.stays')}
-              </Link>
-              <Link className="d-only" href={routes.plans}>
-                {t('public.plans')}
-              </Link>
-              <Link className="d-only" href={routes.events}>
-                {t('public.events')}
-              </Link>
-              <Link className="d-only" href={routes.trust}>
-                {t('footer.howTrust')}
-              </Link>
-              <Link className="p-hide" href={routes.signIn}>
-                {t('public.signIn')}
-              </Link>
-              <Link className="btn btn-teal btn-sm" href={routes.join}>
-                {t('public.join')}
-              </Link>
-            </nav>
-          ) : (
-            <>
-              <nav className="nav signed" aria-label={t('mainNav')}>
-                {tabs.map((tab) => (
-                  <Link
-                    key={tab.id}
-                    className={tab.id === activeTab ? 'on' : undefined}
-                    href={tab.href}
-                    aria-current={tab.id === activeTab ? 'page' : undefined}
-                  >
-                    <Icon name={tab.icon} />
-                    {t(`nav.${tab.id}`)}
-                  </Link>
-                ))}
-              </nav>
-              <div className="nav">
-                <Link className="d-only" href={routes.hosting}>
-                  {t('hosting')}
-                </Link>
-              </div>
-            </>
-          )}
+          <Suspense fallback={<div className="nav" aria-hidden="true" />}>
+            <HeaderNav variant={variant} activeTab={activeTab} />
+          </Suspense>
         </div>
       </header>
 
@@ -131,7 +182,11 @@ export async function SiteShell({ variant, activeTab, bottomBar, children }: Sit
         </div>
       </footer>
 
-      {bottomBar ?? tabBar}
+      {bottomBar ?? (
+        <Suspense fallback={null}>
+          <TabBar variant={variant} activeTab={activeTab} />
+        </Suspense>
+      )}
     </div>
   );
 }

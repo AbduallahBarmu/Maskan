@@ -7,7 +7,8 @@ import { Icon } from '@/components/Icon';
 import { MOCK_MODE } from '@/lib/mock-mode';
 import { routes } from '@/lib/routes';
 import { getEvent } from '@/server/services/events';
-import { getCurrentMember } from '@/server/services/session';
+import { getMemberViewer } from '@/server/services/session';
+import { SignInPrompt } from '@/components/SignInPrompt';
 import { CancelEvent, CannotCome, ModerateEvent, RsvpButton, WithdrawRsvp } from './EventActions';
 import { eventDay } from './format';
 
@@ -15,8 +16,8 @@ export async function EventDetail({ params }: { params: Promise<{ id: string }> 
   await connection();
   const { id } = await params;
   const now = new Date();
-  const member = await getCurrentMember();
-  const view = await getEvent(member.id, id, now);
+  const viewer = await getMemberViewer();
+  const view = await getEvent(viewer?.id ?? '', id, now);
   if (!view) notFound();
   const t = await getTranslations('events');
   const { event, organizer, mine } = view;
@@ -135,6 +136,8 @@ export async function EventDetail({ params }: { params: Promise<{ id: string }> 
         </div>
       </>
     );
+  } else if (!viewer) {
+    panel = <SignInPrompt title={t('detail.signInTitle')} next={routes.event(event.id)} />;
   } else if (view.limited) {
     panel = (
       <>

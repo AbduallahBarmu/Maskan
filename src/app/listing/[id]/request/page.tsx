@@ -22,7 +22,7 @@ export async function generateStaticParams() {
 async function Request({ params }: { params: Promise<{ id: string }> }) {
   const listing = await getListing((await params).id);
   if (!listing) notFound();
-  const member = toPublicProfile(await getCurrentMember(), await today());
+  const member = toPublicProfile(await getCurrentMember('traveler'), await today());
   return (
     <RequestForm
       listing={listing}
@@ -36,7 +36,7 @@ async function Request({ params }: { params: Promise<{ id: string }> }) {
 export default async function RequestPage({ params }: PageProps<'/listing/[id]/request'>) {
   const t = await getTranslations('request');
   return (
-    <SiteShell variant="member" activeTab="stays">
+    <SiteShell activeTab="stays">
       <main className="wrap main tight">
         <Suspense
           fallback={

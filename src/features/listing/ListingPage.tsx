@@ -44,7 +44,6 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
 
   return (
     <SiteShell
-      variant="member"
       activeTab="stays"
       bottomBar={
         <div className="bookbar">

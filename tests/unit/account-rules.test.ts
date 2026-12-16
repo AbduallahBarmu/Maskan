@@ -14,7 +14,7 @@ const minutes = (n: number) => new Date(now.getTime() + n * 60_000);
 
 describe('contacts', () => {
   it('tells an email from a phone number', () => {
-    expect(contactKind('layla@example.com')).toBe('email');
+    expect(contactKind('layla@maskan.com')).toBe('email');
     expect(contactKind('+90 555 123 45 67')).toBe('phone');
     expect(contactKind('0555-123-4567')).toBe('phone');
     expect(contactKind('layla')).toBeNull();
@@ -22,7 +22,7 @@ describe('contacts', () => {
   });
 
   it('writes the same contact one way', () => {
-    expect(normaliseContact(' Layla@Example.com ')).toBe('layla@example.com');
+    expect(normaliseContact(' Layla@Maskan.com ')).toBe('layla@maskan.com');
     expect(normaliseContact('+90 (555) 123-45-67')).toBe('+905551234567');
   });
 });

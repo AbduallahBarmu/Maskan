@@ -1,0 +1,94 @@
+import { expect, test, type Page } from '@playwright/test';
+import { samplePasswords } from '../../src/server/mock/members';
+import { signedInAs, signedOut } from './support/session';
+
+/** Signs in through the form, as a tester would. */
+async function signIn(page: Page, contact: string) {
+  await page.goto('/sign-in');
+  await page.getByLabel('Email or phone number').fill(contact);
+  await page.getByLabel('Password').fill(samplePasswords[contact]);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+}
+
+const hostingLink = (page: Page) =>
+  page.locator('header').getByRole('link', { name: 'Hosting', exact: true });
+
+test.describe('each test account signs in', () => {
+  test.use({ storageState: signedOut });
+
+  test('Guest: stays and trips, no hosting', async ({ page }) => {
+    await signIn(page, 'layla@maskan.com');
+    await expect(page).toHaveURL(/\/home$/);
+    await page.goto('/account');
+    await expect(page.getByText(/^Traveler/)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'My stays' })).toBeVisible();
+    await page.goto('/hosting');
+    await expect(page).toHaveURL(/\/no-access\/host$/);
+    await expect(page.getByRole('heading', { name: 'Hosting is for hosts' })).toBeVisible();
+  });
+
+  test('Host: hosting, but does not book stays', async ({ page }) => {
+    await signIn(page, 'maryam@maskan.com');
+    await expect(page).toHaveURL(/\/home$/);
+    await page.goto('/hosting');
+    await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
+    await page.goto('/account');
+    await expect(page.getByRole('heading', { name: 'My stays' })).toHaveCount(0);
+    await page.goto('/listing/bright-room-by-the-sea/request');
+    await expect(page).toHaveURL(/\/no-access\/traveler$/);
+    await expect(
+      page.getByRole('heading', { name: 'Booking stays is for travelers' }),
+    ).toBeVisible();
+  });
+
+  test('Both: hosting and booking', async ({ page }) => {
+    await signIn(page, 'sena@maskan.com');
+    await expect(page).toHaveURL(/\/home$/);
+    await page.goto('/hosting/listings');
+    await expect(page.getByText('Bright room by the sea')).toBeVisible();
+    await page.goto('/account');
+    await expect(page.getByText(/Host · Traveler|Traveler · Host/)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'My stays' })).toBeVisible();
+  });
+
+  test('Admin: the admin console, not the member app', async ({ page }) => {
+    await signIn(page, 'admin@maskan.com');
+    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page.getByRole('heading', { name: 'Admin console', level: 1 })).toBeVisible();
+    for (const path of ['/home', '/messages', '/hosting']) {
+      await page.goto(path);
+      await expect(page).toHaveURL(/\/admin$/);
+    }
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page).toHaveURL(/\/$/);
+  });
+});
+
+test.describe('menus by account', () => {
+  test('a guest has no Hosting link', async ({ page }) => {
+    await page.goto('/home');
+    await expect(
+      page
+        .locator('header, .tabbar')
+        .getByRole('link', { name: 'Messages' })
+        .filter({ visible: true }),
+    ).toBeVisible();
+    await expect(hostingLink(page)).toHaveCount(0);
+  });
+
+  test.describe('host', () => {
+    test.use({ storageState: signedInAs('host') });
+    test('a host has the Hosting link', async ({ page, isMobile }) => {
+      test.skip(isMobile, 'Hosting sits in the desktop header');
+      await page.goto('/home');
+      await expect(hostingLink(page)).toBeVisible();
+    });
+  });
+
+  test.describe('members only', () => {
+    test('members cannot open the admin console', async ({ page }) => {
+      await page.goto('/admin');
+      await expect(page).toHaveURL(/\/no-access\/staff$/);
+    });
+  });
+});

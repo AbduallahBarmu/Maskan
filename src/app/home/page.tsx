@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
+import { PageSkeleton } from '@/components/PageSkeleton';
 import { SiteShell } from '@/components/SiteShell';
 import { NextStay } from '@/features/stays/NextStay';
 import { routes } from '@/lib/routes';
@@ -13,11 +14,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** The first screen after sign up, and the Home tab for members. */
-export default async function MemberHomePage() {
+async function MemberHomePageContent() {
   const t = await getTranslations('memberHome');
   const member = await getCurrentMember();
   return (
-    <SiteShell variant="member" activeTab="home">
+    <SiteShell activeTab="home">
       <main className="wrap main col-l">
         <section className="panel ivory col">
           <p className="eyebrow">{t('eyebrow')}</p>
@@ -52,5 +53,14 @@ export default async function MemberHomePage() {
         </div>
       </main>
     </SiteShell>
+  );
+}
+
+/** Reads who is signed in, so the page renders inside Suspense. */
+export default function MemberHomePage() {
+  return (
+    <Suspense fallback={<PageSkeleton activeTab="home" />}>
+      <MemberHomePageContent />
+    </Suspense>
   );
 }

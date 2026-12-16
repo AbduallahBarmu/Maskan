@@ -5,7 +5,8 @@ import { canRequestToBook } from '@/lib/booking-rules';
 import type { PlanFilters } from '@/lib/plan-rules';
 import { routes } from '@/lib/routes';
 import { getPlans } from '@/server/services/plans';
-import { getCurrentMember } from '@/server/services/session';
+import { getMemberViewer } from '@/server/services/session';
+import { SignInPrompt } from '@/components/SignInPrompt';
 import type { PlanPurpose } from '@/types/plan';
 import { PlanCard } from './PlanCard';
 
@@ -41,9 +42,9 @@ export async function PlansFeed({ searchParams }: { searchParams: Promise<Search
   const now = new Date();
   const filters = read(await searchParams);
   const t = await getTranslations('plans');
-  const member = await getCurrentMember();
-  const feed = await getPlans(member.id, filters, now);
-  const verified = canRequestToBook(member);
+  const viewer = await getMemberViewer();
+  const feed = await getPlans(viewer?.id ?? '', filters, now);
+  const verified = viewer !== null && canRequestToBook(viewer);
   const filtered = Object.values(filters).some(Boolean);
   // Plans she posted, joined or asked to join are on her account, not in the feed.
   const others = feed.filter(
@@ -64,7 +65,13 @@ export async function PlansFeed({ searchParams }: { searchParams: Promise<Search
         </div>
       </div>
 
-      {!verified && (
+      {!viewer && (
+        <section className="card">
+          <SignInPrompt title={t('signInTitle')} next={routes.plans} />
+        </section>
+      )}
+
+      {viewer && !verified && (
         <section className="card">
           <h2 className="t2">{t('gateTitle')}</h2>
           <p>{t('gateBody')}</p>

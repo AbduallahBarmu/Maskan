@@ -1,9 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { uniqueDates } from './support/dates';
+import { signedInAs, switchTo } from './support/session';
 
-/** Layla asks to stay at Maryam's; returns the host's page for that request. */
+// The host side: signed in as Maryam, the Host test account.
+test.use({ storageState: signedInAs('host') });
+
+/** Layla asks to stay at Maryam's, then Maryam opens that request. */
 async function requestFromLayla(page: Page) {
   const dates = uniqueDates(30);
+  await switchTo(page.context(), 'guest');
   await page.goto(`/listing/room-near-university/request?in=${dates.in}&out=${dates.out}`);
   await page.getByLabel(/I accept the house rules/).check();
   await page.getByLabel('Message to Maryam').fill('Salam Maryam, I study here this term.');
@@ -11,6 +16,7 @@ async function requestFromLayla(page: Page) {
   await page.getByRole('link', { name: 'Open request' }).click();
   await expect(page).toHaveURL(/\/account\/stays\/stay-/);
   const id = new URL(page.url()).pathname.split('/').pop();
+  await switchTo(page.context(), 'host');
   await page.goto(`/hosting/stays/${id}`);
   await expect(page.getByRole('heading', { name: 'Layla asks to stay', level: 1 })).toBeVisible();
 }

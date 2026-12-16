@@ -17,7 +17,7 @@ import {
   type ReportResult,
   type SendResult,
 } from '../services/messages';
-import { getChatMember } from '../services/session';
+import { getCurrentMember } from '../services/session';
 import { cancel } from '../services/stays';
 
 /**
@@ -42,14 +42,14 @@ export async function sendMessageAction(
     failedOnce.add(body);
     return { ok: false, reason: 'network' };
   }
-  const member = await getChatMember(threadId);
+  const member = await getCurrentMember();
   const result = await sendMessage(member.id, threadId, body, new Date());
   if (result.ok) refresh(threadId);
   return result;
 }
 
 export async function markReadAction(threadId: string): Promise<void> {
-  const member = await getChatMember(threadId);
+  const member = await getCurrentMember();
   await markRead(member.id, threadId, new Date());
   revalidatePath(routes.messages);
 }
@@ -61,13 +61,13 @@ export async function reportMessageAction(
   details: string,
 ): Promise<ReportResult> {
   await mockLatency();
-  const member = await getChatMember(threadId);
+  const member = await getCurrentMember();
   return reportMessage(member.id, threadId, messageId, category, details, new Date());
 }
 
 /** The other member of a stay chat she is in. */
 async function otherInThread(threadId: string) {
-  const member = await getChatMember(threadId);
+  const member = await getCurrentMember();
   const thread = threads.find((t) => t.id === threadId && t.memberIds.includes(member.id));
   const otherId =
     thread?.kind === 'stay' ? thread.memberIds.find((id) => id !== member.id) : undefined;

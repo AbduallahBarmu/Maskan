@@ -8,7 +8,7 @@ export const LOCK_MINUTES = 15;
 
 export type ContactKind = 'email' | 'phone';
 
-/** "layla@example.com" is an email; "+90 555 123 45 67" is a phone number. */
+/** "layla@maskan.com" is an email; "+90 555 123 45 67" is a phone number. */
 export function contactKind(contact: string): ContactKind | null {
   const value = contact.trim();
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return 'email';
@@ -46,7 +46,12 @@ export function validateSignUp(input: SignUpInput): SignUpErrors {
   return errors;
 }
 
-export type Role = 'traveler' | 'host' | 'organizer';
+export type Role = 'traveler' | 'host' | 'organizer' | 'moderator' | 'admin';
+
+/** Staff work in the back office (/admin), not the member app. */
+export function isStaff(roles: readonly Role[]): boolean {
+  return roles.includes('admin') || roles.includes('moderator');
+}
 
 /** The sign-up choice "Travel, Host or Both". Organizing is added later from the account. */
 export type JoinChoice = 'travel' | 'host' | 'both';

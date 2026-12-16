@@ -13,7 +13,8 @@ import { getStays } from '@/server/services/stays';
  * Her own trips, on her account: stays she booked, plans she posted or joined, and
  * events she is going to. The Trips tab is only for finding plans to join.
  */
-export async function MyTrips({ memberId }: { memberId: string }) {
+/** `traveler`: only women who travel have stays; a host-only account does not. */
+export async function MyTrips({ memberId, traveler }: { memberId: string; traveler: boolean }) {
   await connection();
   const now = new Date();
   const t = await getTranslations('account.myTrips');
@@ -41,27 +42,29 @@ export async function MyTrips({ memberId }: { memberId: string }) {
 
   return (
     <>
-      <section className="card" aria-labelledby="my-stays">
-        <h2 className="h4" id="my-stays">
-          {t('stays')}
-        </h2>
-        <p className="muted">
-          {next
-            ? t('staysNext', {
-                title: next.listing.title,
-                dates: tc('dateRange', {
-                  from: formatDayMonth(next.stay.checkIn),
-                  to: formatDayMonth(next.stay.checkOut),
-                }),
-              })
-            : t('staysNone')}
-        </p>
-        <div>
-          <Link className="btn btn-line" href={routes.myStays}>
-            {t('openStays')}
-          </Link>
-        </div>
-      </section>
+      {traveler && (
+        <section className="card" aria-labelledby="my-stays">
+          <h2 className="h4" id="my-stays">
+            {t('stays')}
+          </h2>
+          <p className="muted">
+            {next
+              ? t('staysNext', {
+                  title: next.listing.title,
+                  dates: tc('dateRange', {
+                    from: formatDayMonth(next.stay.checkIn),
+                    to: formatDayMonth(next.stay.checkOut),
+                  }),
+                })
+              : t('staysNone')}
+          </p>
+          <div>
+            <Link className="btn btn-line" href={routes.myStays}>
+              {t('openStays')}
+            </Link>
+          </div>
+        </section>
+      )}
 
       <section className="card" aria-labelledby="my-plans">
         <h2 className="h4" id="my-plans">

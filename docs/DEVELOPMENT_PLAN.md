@@ -89,6 +89,19 @@ Rules: staff never see ID images (we do not store them); a moderator cannot deci
 
 **When it is built:** screens on sample data in Stage 1.8; each queue goes live with its feature (ID checks in Phase 3, listings in Phase 4, flagged chats in Phase 5, events in Phase 6); reports, holds, appeals, bans, members, staff, settings and the audit log in Phase 7; overview numbers and staff second-step sign-in in Phase 9.
 
+### 2.3 Test accounts and what each may do (D-36)
+
+Until real accounts exist (Phase 2), four test accounts cover each kind of user. Sign in at `/sign-in` with the email below; the passwords are in `src/server/mock/members.ts` (`samplePasswords`). The rules live in `src/lib/permissions.ts`; `src/proxy.ts` applies them to pages, and the server actions check them again.
+
+| Account | Who                    | Email               | Roles          | May                                                                                      | May not                                                                       |
+| ------- | ---------------------- | ------------------- | -------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Guest   | Layla, a student       | `layla@maskan.com`  | Traveler       | Search and book stays, my stays, messages, travel plans, events, account                 | Hosting pages (shows "Hosting is for hosts")                                  |
+| Host    | Maryam, hosts in Fatih | `maryam@maskan.com` | Host           | Hosting (today, requests, listings, calendar, reviews), messages, plans, events, account | Book a stay; no "My stays"                                                    |
+| Both    | Sena, hosts in Kadıköy | `sena@maskan.com`   | Host, Traveler | Everything a guest and a host can do                                                     |                                                                               |
+| Admin   | Nadia, staff           | `admin@maskan.com`  | Admin          | The admin console at `/admin` (its screens come in Stage 1.8)                            | The member app: Home, Messages, Account and Hosting send her back to `/admin` |
+
+Everyone, signed in or not, can browse the landing page, search, listings, travel plans and events. Posting a travel plan or an event is open to every member (D-18). Signing up, or signing in with a code to an email with no test account, signs in as the Guest, because new accounts are not stored yet.
+
 ---
 
 ## 3. Architecture
@@ -406,7 +419,7 @@ How the code is organised from now on:
 Notes for your review:
 
 - **Steps renumbered.** The design shows both the selfie and "A few words about you" as "Step 6 of 6". Now: 1 account, 2 role, 3 code, 4 guidelines, 5 ID and selfie, 6 profile.
-- **Trying it out.** While the backend is sample data, a dashed "Testing" note shows how: the code is always `123456`; sign in as `layla@example.com` with the password `salam-istanbul`; name the ID photo with `blur`, `unsure` or `expired` to see the other outcomes. These notes disappear when `MOCK_MODE` is turned off.
+- **Trying it out.** While the backend is sample data, a dashed "Testing" note shows how: the code is always `123456`; sign in as `layla@maskan.com` with the password `salam-istanbul`; name the ID photo with `blur`, `unsure` or `expired` to see the other outcomes. These notes disappear when `MOCK_MODE` is turned off.
 - **Nothing is stored yet.** New accounts, roles and the ID decision are checked but not saved, because sign-in sessions arrive in Phase 2. Every visitor is the sample member Layla, so edits to her profile are shared and reset when the server restarts.
 - **Photos never leave the phone.** The mock check reads only the photo's name, size and type. In Phase 3 photos go straight to the ID vendor (D-6), never to Maskan.
 - **Public profiles** show the age range, never the date of birth or contact. The listing's "View profile" now opens the host's profile.
@@ -491,6 +504,8 @@ What Stage 1.6 built, and the choices made along the way:
 - **Create an event.** A woman's first 2 events wait for a moderator ("Under review · First 2 events only"); later ones go live at once. Until the moderator console (Stage 1.8), a "Testing" note on the event lets you approve or refuse it yourself; refusing shows the reason "the venue is mixed…". The venue must be confirmed women only.
 - **Attendees** (organizer only): requests to accept or decline, who is going, and on the day "Check in, N going" with an Arrived tick per woman, then "Finish event".
 - **Not built yet:** editing a plan or an event (later; for now cancel and post again), the "Tell me" alert when an event is added (Phase 6 notifications), reviews after a plan or event (Stage 1.7), and reports from these screens go to the general report page (Stage 1.7).
+
+**Menus follow sign-in (D-35, 16 Dec 2026).** Until real accounts exist, signing in or joining sets a test session cookie (`maskan_session`) and "Sign out" on Account clears it. Signed out, every page shows the visitor menu (Stays, Travel plans, Events, Sign in, Join; "How trust works" was dropped from the menu and stays in the footer and on the landing page); signed in, every page shows the member menu (Home, Stays, Trips, Messages, Account, Hosting), the landing page included. Visitors can browse the landing page, search, listings, travel plans and events; members-only pages (Home, Messages, Account, Hosting, member profiles, ID check, booking requests, posting a plan or an event, attendees) send them to sign in and back. The check lives in `src/proxy.ts` and `src/lib/permissions.ts`. Phase 2 replaces the cookie with a real, signed session.
 
 **Stage 1.7, safety and account settings**
 
@@ -857,22 +872,24 @@ Edit the target dates when we agree them.
 
 ### 11.1 Technical decisions
 
-| #    | Decision                                      | My proposal                                                                                  | Needed by                        | Your answer                                                                                |
-| ---- | --------------------------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------ |
-| D-1  | Backend inside Next.js, or a separate server? | Inside Next.js (modular monolith)                                                            | Phase 2                          |                                                                                            |
-| D-2  | Translations library                          | `next-intl`                                                                                  | Phase 1                          | `next-intl` (confirmed 15 Dec 2026)                                                        |
-| D-3  | Database host                                 | Neon PostgreSQL, EU (Frankfurt)                                                              | Phase 2                          |                                                                                            |
-| D-4  | Database toolkit                              | Drizzle                                                                                      | Phase 2                          |                                                                                            |
-| D-5  | Sign-in                                       | Better Auth with phone and email codes                                                       | Phase 2                          |                                                                                            |
-| D-6  | ID and selfie vendor                          | Compare Veriff and Sumsub on price and Türkiye coverage                                      | Phase 3 (start talks in Phase 1) |                                                                                            |
-| D-7  | Photo storage                                 | Cloudflare R2                                                                                | Phase 4                          |                                                                                            |
-| D-8  | Maps and realtime                             | MapLibre + MapTiler; Ably                                                                    | Phases 4 and 5                   |                                                                                            |
-| D-9  | Hosting                                       | Vercel, Frankfurt functions                                                                  | Phase 2                          |                                                                                            |
-| D-10 | Where data may live under KVKK                | EU region, with a lawyer's check                                                             | Phase 2                          |                                                                                            |
-| D-32 | Local database while developing               | Docker: PostgreSQL + PostGIS in `docker-compose.yml`                                         | Phase 2                          | Docker (confirmed 15 Dec 2026, Docker Desktop already installed)                           |
-| D-12 | Moderator and admin console design            | Claude builds a first version in the app's style (Stage 1.8); the designer polishes it later | Phase 1                          |                                                                                            |
-| D-33 | Who are the first moderators and admins?      | You as admin; 2 or 3 moderators covering Arabic, Turkish and English before beta             | Phase 7                          |                                                                                            |
-| D-34 | What is the Trips tab for?                    | Finding travel plans to join. Her own stays, plans and events are on her account             | Done                             | Yes: Trips is for joining plans; my stays and joined plans go on the profile (16 Dec 2026) |
+| #    | Decision                                      | My proposal                                                                                                     | Needed by                        | Your answer                                                                                          |
+| ---- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| D-1  | Backend inside Next.js, or a separate server? | Inside Next.js (modular monolith)                                                                               | Phase 2                          |                                                                                                      |
+| D-2  | Translations library                          | `next-intl`                                                                                                     | Phase 1                          | `next-intl` (confirmed 15 Dec 2026)                                                                  |
+| D-3  | Database host                                 | Neon PostgreSQL, EU (Frankfurt)                                                                                 | Phase 2                          |                                                                                                      |
+| D-4  | Database toolkit                              | Drizzle                                                                                                         | Phase 2                          |                                                                                                      |
+| D-5  | Sign-in                                       | Better Auth with phone and email codes                                                                          | Phase 2                          |                                                                                                      |
+| D-6  | ID and selfie vendor                          | Compare Veriff and Sumsub on price and Türkiye coverage                                                         | Phase 3 (start talks in Phase 1) |                                                                                                      |
+| D-7  | Photo storage                                 | Cloudflare R2                                                                                                   | Phase 4                          |                                                                                                      |
+| D-8  | Maps and realtime                             | MapLibre + MapTiler; Ably                                                                                       | Phases 4 and 5                   |                                                                                                      |
+| D-9  | Hosting                                       | Vercel, Frankfurt functions                                                                                     | Phase 2                          |                                                                                                      |
+| D-10 | Where data may live under KVKK                | EU region, with a lawyer's check                                                                                | Phase 2                          |                                                                                                      |
+| D-32 | Local database while developing               | Docker: PostgreSQL + PostGIS in `docker-compose.yml`                                                            | Phase 2                          | Docker (confirmed 15 Dec 2026, Docker Desktop already installed)                                     |
+| D-12 | Moderator and admin console design            | Claude builds a first version in the app's style (Stage 1.8); the designer polishes it later                    | Phase 1                          |                                                                                                      |
+| D-33 | Who are the first moderators and admins?      | You as admin; 2 or 3 moderators covering Arabic, Turkish and English before beta                                | Phase 7                          |                                                                                                      |
+| D-34 | What is the Trips tab for?                    | Finding travel plans to join. Her own stays, plans and events are on her account                                | Done                             | Yes: Trips is for joining plans; my stays and joined plans go on the profile (16 Dec 2026)           |
+| D-35 | Which menu does each page show?               | The one for whoever is looking: the visitor menu when signed out, the member menu when signed in, on every page | Done                             | Yes: menus follow sign-in (16 Dec 2026). A test session cookie until real sign-in in Phase 2         |
+| D-36 | Which test accounts, and what may each do?    | Guest, Host, Both and Admin, with the permissions in section 2.3                                                | Done                             | Yes: four test accounts (16 Dec 2026). Real accounts and staff sign-in arrive in Phase 2 and Phase 9 |
 
 ### 11.2 Product questions from the design
 
@@ -919,16 +936,19 @@ These are the design's open questions and proposals. Each one changes something 
 
 ## 13. Change log
 
-| Date        | Change                                                                               | By     |
-| ----------- | ------------------------------------------------------------------------------------ | ------ |
-| 15 Dec 2026 | First draft of the plan                                                              | Claude |
-| 15 Dec 2026 | Phase 1 and D-2 (`next-intl`) confirmed; Stage 1.1 built                             | Claude |
-| 15 Dec 2026 | D-32: local database runs in Docker; Phase 2 stages updated                          | Claude |
-| 15 Dec 2026 | Stage 1.2 built (account, ID check, profiles)                                        | Claude |
-| 15 Dec 2026 | Stage 1.3 built (my stays, stay page, instant book, cancel)                          | Claude |
-| 15 Dec 2026 | Stage 1.4 built (hosting: today, requests, listings, calendar)                       | Claude |
-| 16 Dec 2026 | Stage 1.5 built (messages: inbox, chat, report, block)                               | Claude |
-| 16 Dec 2026 | Admin and moderation console added (section 2.2, Stage 1.8, Phases 2, 7, 9; D-33)    | Claude |
-| 16 Dec 2026 | Stage 1.6 built (travel plans and events)                                            | Claude |
-| 16 Dec 2026 | D-34: Trips tab is for travel plans; my stays, plans and events moved to the account | Claude |
-| 16 Dec 2026 | Arabic removed from the app for now; Arabic stage added (D-20)                       | Claude |
+| Date        | Change                                                                                                   | By     |
+| ----------- | -------------------------------------------------------------------------------------------------------- | ------ |
+| 15 Dec 2026 | First draft of the plan                                                                                  | Claude |
+| 15 Dec 2026 | Phase 1 and D-2 (`next-intl`) confirmed; Stage 1.1 built                                                 | Claude |
+| 15 Dec 2026 | D-32: local database runs in Docker; Phase 2 stages updated                                              | Claude |
+| 15 Dec 2026 | Stage 1.2 built (account, ID check, profiles)                                                            | Claude |
+| 15 Dec 2026 | Stage 1.3 built (my stays, stay page, instant book, cancel)                                              | Claude |
+| 15 Dec 2026 | Stage 1.4 built (hosting: today, requests, listings, calendar)                                           | Claude |
+| 16 Dec 2026 | Stage 1.5 built (messages: inbox, chat, report, block)                                                   | Claude |
+| 16 Dec 2026 | Admin and moderation console added (section 2.2, Stage 1.8, Phases 2, 7, 9; D-33)                        | Claude |
+| 16 Dec 2026 | Stage 1.6 built (travel plans and events)                                                                | Claude |
+| 16 Dec 2026 | D-34: Trips tab is for travel plans; my stays, plans and events moved to the account                     | Claude |
+| 16 Dec 2026 | Arabic removed from the app for now; Arabic stage added (D-20)                                           | Claude |
+| 16 Dec 2026 | D-35: menus follow sign-in; test sign-in and sign-out; members-only pages ask to sign in                 | Claude |
+| 16 Dec 2026 | D-36: four test accounts (Guest, Host, Both, Admin) with permissions per role; admin console placeholder | Claude |
+| 16 Dec 2026 | Visitor menu: "How trust works" removed (it stays in the footer and on the landing page)                 | Claude |

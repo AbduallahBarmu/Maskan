@@ -65,7 +65,7 @@ export async function MemberProfile({ params }: { params: Promise<{ id: string }
       ];
 
   return (
-    <SiteShell variant="member">
+    <SiteShell>
       <main className="wrap main tight">
         <div className="narrow col">
           <section className="card">
