@@ -5,7 +5,6 @@ export const routes = {
   guidelines: '/#welcome',
   search: '/search',
   listing: (id: string) => `/listing/${id}`,
-  listingAr: (id: string) => `/ar/listing/${id}`,
   request: (id: string) => `/listing/${id}/request`,
   /** My stays: requests and confirmed stays. */
   /** Her stays as a guest, under Account. Trips is for travel plans. */
@@ -53,14 +52,6 @@ export const routes = {
   accountReviews: '/account/reviews',
   member: (id: string) => `/members/${id}`,
 } as const;
-
-/** The listing that has an Arabic translation, used by language links. */
-export const ARABIC_SAMPLE_LISTING = 'room-near-university';
-
-/** Arabic page for a listing, or the translated sample when this one has no Arabic copy yet. */
-export function arabicListingHref(listing: { id: string; details?: { ar?: unknown } }): string {
-  return routes.listingAr(listing.details?.ar ? listing.id : ARABIC_SAMPLE_LISTING);
-}
 
 /** Only paths inside Maskan may be used as `next`, so a link cannot send her elsewhere. */
 export function safeNextPath(next: string | null | undefined): string | null {

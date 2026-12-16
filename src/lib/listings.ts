@@ -8,7 +8,7 @@ export interface PriceParts {
   unit: string;
 }
 
-/** "$260" in English, "260 دولارًا" in Arabic. Digits stay Latin, as in the design. */
+/** "$260" or "₺11,000". */
 export function formatMoney(amount: number, currency: Price['currency'], t: Translator<never>) {
   return t(`price.money.${currency}`, { amount: amount.toLocaleString('en-US') });
 }
@@ -130,7 +130,7 @@ export function stayCost(
   };
 }
 
-/** "12 Jan" or "12 January"; Arabic month names with Latin digits, as in the design. */
+/** "12 Jan" or "12 January". */
 export function formatDayMonth(
   iso: string,
   locale: Locale = 'en',
@@ -138,7 +138,8 @@ export function formatDayMonth(
 ): string {
   const date = new Date(`${iso}T00:00:00Z`);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleDateString(locale === 'ar' ? 'ar-u-nu-latn' : 'en-GB', {
+  void locale;
+  return date.toLocaleDateString('en-GB', {
     day: 'numeric',
     month,
     timeZone: 'UTC',

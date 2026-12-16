@@ -358,7 +358,7 @@ Each phase ends with something you can open and try. Estimates assume one develo
 - [x] Landing page
 - [x] Search results with quick filters, all filters, map, loading, empty and error states
 - [x] Listing details in English
-- [x] Listing details in Arabic, right to left
+- [x] Listing details in Arabic, right to left (sample; removed on 16 Dec 2026 until the Arabic stage, D-20)
 - [x] Booking request with validation, sending, sent and failed states
 - [x] Responsive layouts for desktop, tablet and phone
 - [x] Placeholder pages so every link works
@@ -379,7 +379,7 @@ Each phase ends with something you can open and try. Estimates assume one develo
 
 **Stage 1.1, foundations for the remaining screens** — built on branch `phase-1/foundations`, waiting for your review
 
-- [x] Move all copy into `next-intl` message files (English now, Arabic structure ready) (D-2)
+- [x] Move all copy into `next-intl` message files (English; Arabic comes with the Arabic stage) (D-2)
 - [x] Add the prototype-screen styles from the design (`.d2`, `.msg`, `.slipcard`, ...)
 - [x] Mock data layer shaped like the future API (`src/server/services` with mock implementations)
 - [x] Shared pieces: tabs, stepper, toast, status pills, empty state, bottom sheet on phones
@@ -388,7 +388,7 @@ Each phase ends with something you can open and try. Estimates assume one develo
 
 How the code is organised from now on:
 
-- **Text:** every word on screen lives in `messages/en.json` (and `messages/ar.json` where translated). Missing Arabic text falls back to English.
+- **Text:** every word on screen lives in `messages/en.json`. The app is English only for now; Arabic is the Arabic stage below (D-20).
 - **Data:** pages read data only through `src/server/services/*`. Today these return sample data from `src/server/mock/`; in Phase 2 and later the same functions query the database.
 - **Actions:** buttons that change something call Server Actions in `src/server/actions/*`. They check every rule again on the server.
 - **Rules:** product rules that both the screen and the server need (for example booking request checks) live in `src/lib/*-rules.ts` and have unit tests.
@@ -780,9 +780,43 @@ Built in the app's own style so you can click through it now; your designer can 
 
 ---
 
+### Arabic stage (Later: you choose when, D-20)
+
+|                 |                                                                                             |
+| --------------- | ------------------------------------------------------------------------------------------- |
+| **Goal**        | Every page in Arabic, right to left, with the language she chooses kept as she moves around |
+| **Plan status** | `Later`: Arabic was taken out of the app on 16 Dec 2026 so English could be finished first  |
+| **Progress**    | `Not started`                                                                               |
+| **Estimate**    | 2 to 3 weeks, plus time for a native speaker to check the text                              |
+
+What was there before, and was removed: one Arabic sample listing at `/ar/listing/<id>`, about 100 of 1,300 phrases in `messages/ar.json`, the "العربية" links, and the right-to-left styles. They are in git history (before 16 Dec 2026) if useful.
+
+**Stage A.1, language that sticks**
+
+- [ ] Language in the address (`/ar/...`) for every page, with English at `/`
+- [ ] A language switch in the header, footer and Account that keeps her on the same page
+- [ ] Remember her choice (cookie, and her account once sign-in is real in Phase 2)
+- [ ] `<html lang>` and `dir` set for the whole page; search engines see both languages
+
+**Stage A.2, translation**
+
+- [ ] Translate all of `messages/en.json` into `messages/ar.json`
+- [ ] Arabic copy for sample listings, plans and events; hosts can write their listing in both languages
+- [ ] Dates, months and money in Arabic with Latin digits, as in the design
+- [ ] A native Arabic speaker checks every screen; a test fails if a phrase is missing
+
+**Stage A.3, right to left**
+
+- [ ] Right-to-left styles: fonts (Amiri), arrows, patterns, calendars, chat bubbles, progress steps
+- [ ] Check every screen on phone and desktop in Arabic; e2e tests run in both languages
+
+**Exit check:** you switch to Arabic on any page, click through every flow, and it stays Arabic and right to left everywhere.
+
+---
+
 ### After launch (Later)
 
-Arabic interface for every page · friends on one booking · several cities in one trip · saved searches and favourites · calendar sync with other sites · bulk room tools · translation inside threads · plan co-hosts · paid event tickets and waitlist automation · home video check for Trusted · native mobile app (React Native, reusing `/api/v1`).
+Arabic interface for every page (unless the Arabic stage moves up, D-20) · friends on one booking · several cities in one trip · saved searches and favourites · calendar sync with other sites · bulk room tools · translation inside threads · plan co-hosts · paid event tickets and waitlist automation · home video check for Trusted · native mobile app (React Native, reusing `/api/v1`).
 
 ---
 
@@ -844,28 +878,28 @@ Edit the target dates when we agree them.
 
 These are the design's open questions and proposals. Each one changes something we build.
 
-| #    | Question                                                                      | Design's proposal                                                                      | Affects         | Your answer |
-| ---- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | --------------- | ----------- |
-| D-11 | Keep Events in MVP?                                                           | Yes, as one of three pillars; cut to Later to ship sooner                              | Phase 6         |             |
-| D-13 | Are the tier bars right? Does an expired ID drop her to Tier 1? (Q1)          | Tiers as in section 6.3                                                                | Phase 3         |             |
-| D-14 | Days for each cancellation policy (Q9)                                        | Flexible 1 day, moderate 5, strict 14                                                  | Phase 4         |             |
-| D-15 | May visitors without an account browse? A man could be a visitor. (Q10)       | Yes, limited: room photos, area, price, rules; no host face, reviewer names or address | Phase 4         |             |
-| D-16 | Does the 24-hour clock restart once when the host asks a question? (Q16)      | Yes, once                                                                              | Phase 4         |             |
-| D-17 | Limit instant book to Trusted guests when the host wants? (Q17)               | Yes                                                                                    | Phase 4         |             |
-| D-18 | Who may organize events; paid events at launch? (Q3)                          | Any verified woman, first 2 reviewed; free or paid directly to organizer               | Phase 6         |             |
-| D-19 | Who answers urgent reports within 4 hours at night, in which languages? (Q18) | Needs a rota                                                                           | Phase 7         |             |
-| D-20 | Launch languages: can Arabic, then Turkish, move up? (Q14)                    | English first; Arabic designed                                                         | Phases 1 and 10 |             |
-| D-21 | Is a guest's photo required, as for hosts? (Q2)                               | Optional for guests                                                                    | Phase 2         |             |
-| D-22 | May a trusted contact be a man, for example her father? (Q4)                  | Yes, he sees only the share link                                                       | Phase 7         |             |
-| D-23 | Can a mother verify for a daughter under 18? Are minors allowed? (Q5)         | Undecided                                                                              | Phase 3         |             |
-| D-24 | Is a grouped request page enough for several cities at launch? (Q6)           | Several cities is Later                                                                | Later           |             |
-| D-25 | Friends or follow feature later? (Q7)                                         | "Only people with my link" for now                                                     | Later           |             |
-| D-26 | Review deletion rules (Q8)                                                    | Edit or delete for 48 hours, then locked                                               | Phase 7         |             |
-| D-27 | Who may be in a "fully women-only" home; what age for a son? (Q11)            | Needs a rule                                                                           | Phase 4         |             |
-| D-28 | "Women-only when scheduled" means men stay away for the whole stay? (Q12)     | Yes, shown in those words                                                              | Phase 4         |             |
-| D-29 | Can a helper prepare a request that the traveler confirms? (Q13)              | Undecided                                                                              | Later           |             |
-| D-30 | Show price on listing cards? The design system says no. (Q15)                 | Show it, change the design system                                                      | Done in Phase 0 |             |
-| D-31 | Legal checks for home hosting and paid stays in Türkiye (Q19)                 | Ask a lawyer before launch                                                             | Phase 11        |             |
+| #    | Question                                                                      | Design's proposal                                                                      | Affects         | Your answer                                                                              |
+| ---- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------- |
+| D-11 | Keep Events in MVP?                                                           | Yes, as one of three pillars; cut to Later to ship sooner                              | Phase 6         |                                                                                          |
+| D-13 | Are the tier bars right? Does an expired ID drop her to Tier 1? (Q1)          | Tiers as in section 6.3                                                                | Phase 3         |                                                                                          |
+| D-14 | Days for each cancellation policy (Q9)                                        | Flexible 1 day, moderate 5, strict 14                                                  | Phase 4         |                                                                                          |
+| D-15 | May visitors without an account browse? A man could be a visitor. (Q10)       | Yes, limited: room photos, area, price, rules; no host face, reviewer names or address | Phase 4         |                                                                                          |
+| D-16 | Does the 24-hour clock restart once when the host asks a question? (Q16)      | Yes, once                                                                              | Phase 4         |                                                                                          |
+| D-17 | Limit instant book to Trusted guests when the host wants? (Q17)               | Yes                                                                                    | Phase 4         |                                                                                          |
+| D-18 | Who may organize events; paid events at launch? (Q3)                          | Any verified woman, first 2 reviewed; free or paid directly to organizer               | Phase 6         |                                                                                          |
+| D-19 | Who answers urgent reports within 4 hours at night, in which languages? (Q18) | Needs a rota                                                                           | Phase 7         |                                                                                          |
+| D-20 | Launch languages: can Arabic, then Turkish, move up? (Q14)                    | English first; Arabic designed                                                         | Phases 1 and 10 | Later. Arabic removed from the app on 16 Dec 2026; the Arabic stage is ready to schedule |
+| D-21 | Is a guest's photo required, as for hosts? (Q2)                               | Optional for guests                                                                    | Phase 2         |                                                                                          |
+| D-22 | May a trusted contact be a man, for example her father? (Q4)                  | Yes, he sees only the share link                                                       | Phase 7         |                                                                                          |
+| D-23 | Can a mother verify for a daughter under 18? Are minors allowed? (Q5)         | Undecided                                                                              | Phase 3         |                                                                                          |
+| D-24 | Is a grouped request page enough for several cities at launch? (Q6)           | Several cities is Later                                                                | Later           |                                                                                          |
+| D-25 | Friends or follow feature later? (Q7)                                         | "Only people with my link" for now                                                     | Later           |                                                                                          |
+| D-26 | Review deletion rules (Q8)                                                    | Edit or delete for 48 hours, then locked                                               | Phase 7         |                                                                                          |
+| D-27 | Who may be in a "fully women-only" home; what age for a son? (Q11)            | Needs a rule                                                                           | Phase 4         |                                                                                          |
+| D-28 | "Women-only when scheduled" means men stay away for the whole stay? (Q12)     | Yes, shown in those words                                                              | Phase 4         |                                                                                          |
+| D-29 | Can a helper prepare a request that the traveler confirms? (Q13)              | Undecided                                                                              | Later           |                                                                                          |
+| D-30 | Show price on listing cards? The design system says no. (Q15)                 | Show it, change the design system                                                      | Done in Phase 0 |                                                                                          |
+| D-31 | Legal checks for home hosting and paid stays in Türkiye (Q19)                 | Ask a lawyer before launch                                                             | Phase 11        |                                                                                          |
 
 ---
 
@@ -897,3 +931,4 @@ These are the design's open questions and proposals. Each one changes something 
 | 16 Dec 2026 | Admin and moderation console added (section 2.2, Stage 1.8, Phases 2, 7, 9; D-33)    | Claude |
 | 16 Dec 2026 | Stage 1.6 built (travel plans and events)                                            | Claude |
 | 16 Dec 2026 | D-34: Trips tab is for travel plans; my stays, plans and events moved to the account | Claude |
+| 16 Dec 2026 | Arabic removed from the app for now; Arabic stage added (D-20)                       | Claude |

@@ -3,13 +3,12 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 import { Avatar } from '@/components/Avatar';
-import { Badge } from '@/components/Badge';
 import { SiteShell } from '@/components/SiteShell';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { MyTrips, MyTripsSkeleton } from '@/features/account/MyTrips';
 import { RoleModes } from '@/features/account/RoleModes';
 import { formatDayMonth } from '@/lib/listings';
-import { ARABIC_SAMPLE_LISTING, routes } from '@/lib/routes';
+import { routes } from '@/lib/routes';
 import { getCurrentMember } from '@/server/services/session';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -96,15 +95,6 @@ export default async function AccountPage() {
                 </Link>
               </div>
             ))}
-            <div className="li">
-              <span>{t('links.language')}</span>
-              <span className="row" style={{ gap: 8 }}>
-                <Badge tone="on">English</Badge>
-                <Link className="link" href={routes.listingAr(ARABIC_SAMPLE_LISTING)} lang="ar">
-                  العربية
-                </Link>
-              </span>
-            </div>
           </section>
         </div>
       </main>

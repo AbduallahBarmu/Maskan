@@ -9,15 +9,14 @@ import {
   stayCost,
 } from '@/lib/listings';
 import { listings } from '@/server/mock/listings';
-import { tAr, tEn } from '../support/i18n';
+import { tEn } from '../support/i18n';
 
 const byId = (id: string) => listings.find((listing) => listing.id === id)!;
 
 describe('priceParts', () => {
-  it('formats a monthly price in English and Arabic', () => {
+  it('formats a monthly price', () => {
     const price = { amount: 260, currency: 'USD', period: 'month' } as const;
     expect(priceParts(price, tEn)).toEqual({ amount: '$260', unit: 'a month' });
-    expect(priceParts(price, tAr)).toEqual({ amount: '260 دولارًا', unit: 'في الشهر' });
   });
 
   it('shows free stays as Free', () => {
@@ -69,18 +68,17 @@ describe('dates', () => {
     expect(addMonths('2027-01-12', 2)).toBe('2027-03-12');
   });
 
-  it('writes day and month, with Latin digits in Arabic', () => {
+  it('writes day and month', () => {
     expect(formatDayMonth('2027-01-12')).toBe('12 Jan');
     expect(formatDayMonth('2027-01-12', 'en', 'long')).toBe('12 January');
-    expect(formatDayMonth('2027-01-12', 'ar', 'long')).toMatch(/^12 /);
   });
 });
 
 describe('listingCopy', () => {
-  it('uses the written Arabic copy when there is one', () => {
+  it('uses the written copy when there is one', () => {
     const listing = byId('room-near-university');
-    expect(listingCopy(listing, 'ar', tAr).title).toBe('غرفة قريبة من الجامعة');
-    expect(listingTitle(listing, 'ar')).toBe('غرفة قريبة من الجامعة');
+    expect(listingCopy(listing, 'en', tEn).roomDescription).toMatch(/desk/);
+    expect(listingTitle(listing, 'en')).toBe('Room near the university');
   });
 
   it('builds plain copy from card facts when nothing is written', () => {

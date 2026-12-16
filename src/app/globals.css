@@ -1229,10 +1229,6 @@ a.chip {
   -webkit-mask-image: linear-gradient(90deg, #000 0%, transparent 70%);
   mask-image: linear-gradient(90deg, #000 0%, transparent 70%);
 }
-[dir='rtl'] .pat.fade {
-  -webkit-mask-image: linear-gradient(-90deg, #000 0%, transparent 70%);
-  mask-image: linear-gradient(-90deg, #000 0%, transparent 70%);
-}
 .sr-only {
   position: absolute;
   width: 1px;
@@ -1250,52 +1246,6 @@ a.chip {
   gap: 16px;
   align-items: center;
   text-align: center;
-}
-
-/* RTL */
-[dir='rtl'] .mh,
-[dir='rtl'].mh {
-  font-family: var(--arabic);
-  font-weight: 400;
-  font-size: 18px;
-}
-[dir='rtl'] .h1,
-[dir='rtl'] .h2,
-[dir='rtl'] .h3,
-[dir='rtl'] .h4,
-[dir='rtl'] .price,
-[dir='rtl'] .banner h3,
-[dir='rtl'] .serif {
-  font-family: var(--arabic);
-  font-weight: 700;
-  letter-spacing: 0;
-}
-[dir='rtl'] .h2 {
-  font-size: 38px;
-  line-height: 1.5;
-}
-[dir='rtl'] .h3 {
-  font-size: 26px;
-  line-height: 1.5;
-}
-[dir='rtl'] .btn,
-[dir='rtl'] .chip,
-[dir='rtl'] .tag,
-[dir='rtl'] .ver,
-[dir='rtl'] .fld input,
-[dir='rtl'] .fld label,
-[dir='rtl'] .nav a,
-[dir='rtl'] .tabbar a,
-[dir='rtl'] .eyebrow {
-  font-family: var(--arabic);
-  letter-spacing: 0;
-}
-[dir='rtl'] .eyebrow {
-  font-size: 15px;
-}
-[dir='rtl'] .gdiv::before,
-[dir='rtl'] .gdiv::after {
-  transform: scaleX(-1);
 }
 
 /* tablet */
