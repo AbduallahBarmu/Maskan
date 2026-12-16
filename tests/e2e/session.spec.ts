@@ -22,7 +22,7 @@ test.describe('signed out', () => {
   test('members-only pages ask her to sign in, then bring her back', async ({ page }) => {
     await page.goto('/messages');
     await expect(page).toHaveURL(/\/sign-in\?next=%2Fmessages$/);
-    await page.getByLabel('Email or phone number').fill('layla@example.com');
+    await page.getByLabel('Email or phone number').fill('layla@maskan.com');
     await page.getByLabel('Password').fill('salam-istanbul');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page).toHaveURL(/\/messages$/);

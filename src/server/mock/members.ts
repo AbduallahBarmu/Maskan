@@ -9,7 +9,7 @@ export const members: Member[] = [
   {
     id: 'member-layla',
     firstName: 'Layla',
-    contact: 'layla@example.com',
+    contact: 'layla@maskan.com',
     roles: ['traveler'],
     tier: 'verified',
     verification: 'verified',
@@ -27,7 +27,7 @@ export const members: Member[] = [
     id: 'member-maryam',
     firstName: 'Maryam',
     photo: '/images/host-maryam.jpg',
-    contact: 'maryam@example.com',
+    contact: 'maryam@maskan.com',
     roles: ['host'],
     tier: 'verified',
     verification: 'verified',
@@ -59,7 +59,7 @@ export const members: Member[] = [
   {
     id: 'member-hatice',
     firstName: 'Hatice',
-    contact: 'hatice@example.com',
+    contact: 'hatice@maskan.com',
     roles: ['host'],
     tier: 'trusted',
     verification: 'verified',
@@ -75,7 +75,7 @@ export const members: Member[] = [
   {
     id: 'member-sena',
     firstName: 'Sena',
-    contact: 'sena@example.com',
+    contact: 'sena@maskan.com',
     roles: ['host', 'traveler'],
     tier: 'verified',
     verification: 'verified',
@@ -91,7 +91,7 @@ export const members: Member[] = [
   {
     id: 'member-fatima',
     firstName: 'Fatima',
-    contact: 'fatima@example.com',
+    contact: 'fatima@maskan.com',
     roles: ['traveler'],
     tier: 'verified',
     verification: 'verified',
@@ -107,7 +107,7 @@ export const members: Member[] = [
   {
     id: 'member-aisha',
     firstName: 'Aisha',
-    contact: 'aisha@example.com',
+    contact: 'aisha@maskan.com',
     roles: ['traveler'],
     tier: 'verified',
     verification: 'verified',
@@ -123,7 +123,7 @@ export const members: Member[] = [
   {
     id: 'member-noor',
     firstName: 'Noor',
-    contact: 'noor@example.com',
+    contact: 'noor@maskan.com',
     roles: ['traveler'],
     tier: 'verified',
     verification: 'verified',
@@ -139,7 +139,7 @@ export const members: Member[] = [
   {
     id: 'member-sara',
     firstName: 'Sara',
-    contact: 'sara@example.com',
+    contact: 'sara@maskan.com',
     roles: ['traveler'],
     tier: 'verified',
     verification: 'verified',
@@ -156,7 +156,7 @@ export const members: Member[] = [
     // Staff, not a member: she works in the admin console. Never shown in member lists.
     id: 'staff-admin',
     firstName: 'Nadia',
-    contact: 'admin@example.com',
+    contact: 'admin@maskan.com',
     roles: ['admin'],
     tier: 'verified',
     verification: 'verified',
@@ -190,8 +190,8 @@ export const HOSTING_MEMBER_ID = 'member-maryam';
 
 /** Sample passwords, keyed by contact. Mock only: real passwords are hashed (Phase 2). */
 export const samplePasswords: Record<string, string> = {
-  'layla@example.com': 'salam-istanbul', // Guest
-  'maryam@example.com': 'maskan-host', // Host
-  'sena@example.com': 'maskan-both', // Both
-  'admin@example.com': 'maskan-admin', // Admin
+  'layla@maskan.com': 'salam-istanbul', // Guest
+  'maryam@maskan.com': 'maskan-host', // Host
+  'sena@maskan.com': 'maskan-both', // Both
+  'admin@maskan.com': 'maskan-admin', // Admin
 };

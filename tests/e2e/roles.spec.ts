@@ -17,7 +17,7 @@ test.describe('each test account signs in', () => {
   test.use({ storageState: signedOut });
 
   test('Guest: stays and trips, no hosting', async ({ page }) => {
-    await signIn(page, 'layla@example.com');
+    await signIn(page, 'layla@maskan.com');
     await expect(page).toHaveURL(/\/home$/);
     await page.goto('/account');
     await expect(page.getByText(/^Traveler/)).toBeVisible();
@@ -28,7 +28,7 @@ test.describe('each test account signs in', () => {
   });
 
   test('Host: hosting, but does not book stays', async ({ page }) => {
-    await signIn(page, 'maryam@example.com');
+    await signIn(page, 'maryam@maskan.com');
     await expect(page).toHaveURL(/\/home$/);
     await page.goto('/hosting');
     await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
@@ -42,7 +42,7 @@ test.describe('each test account signs in', () => {
   });
 
   test('Both: hosting and booking', async ({ page }) => {
-    await signIn(page, 'sena@example.com');
+    await signIn(page, 'sena@maskan.com');
     await expect(page).toHaveURL(/\/home$/);
     await page.goto('/hosting/listings');
     await expect(page.getByText('Bright room by the sea')).toBeVisible();
@@ -52,7 +52,7 @@ test.describe('each test account signs in', () => {
   });
 
   test('Admin: the admin console, not the member app', async ({ page }) => {
-    await signIn(page, 'admin@example.com');
+    await signIn(page, 'admin@maskan.com');
     await expect(page).toHaveURL(/\/admin$/);
     await expect(page.getByRole('heading', { name: 'Admin console', level: 1 })).toBeVisible();
     for (const path of ['/home', '/messages', '/hosting']) {

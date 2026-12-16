@@ -8,7 +8,7 @@ export const LOCK_MINUTES = 15;
 
 export type ContactKind = 'email' | 'phone';
 
-/** "layla@example.com" is an email; "+90 555 123 45 67" is a phone number. */
+/** "layla@maskan.com" is an email; "+90 555 123 45 67" is a phone number. */
 export function contactKind(contact: string): ContactKind | null {
   const value = contact.trim();
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return 'email';

@@ -17,7 +17,7 @@ const photo = (fileName: string) => ({ fileName, size: 200_000, type: 'image/jpe
 describe('auth service', () => {
   it('refuses an email that already has an account', async () => {
     const result = await startSignUp(
-      { contact: 'Layla@Example.com', password: 'long-enough-pw', displayName: 'Amina' },
+      { contact: 'Layla@Maskan.com', password: 'long-enough-pw', displayName: 'Amina' },
       now,
     );
     expect(result).toEqual({ ok: false, errors: { contact: 'taken' } });
@@ -40,19 +40,19 @@ describe('auth service', () => {
   });
 
   it('gives the same answer for an unknown account and a wrong password', async () => {
-    expect(await signInWithPassword('layla@example.com', 'salam-istanbul')).toEqual({ ok: true });
-    expect(await signInWithPassword('layla@example.com', 'nope')).toEqual({
+    expect(await signInWithPassword('layla@maskan.com', 'salam-istanbul')).toEqual({ ok: true });
+    expect(await signInWithPassword('layla@maskan.com', 'nope')).toEqual({
       ok: false,
       error: 'wrong',
     });
-    expect(await signInWithPassword('nobody@example.com', 'salam-istanbul')).toEqual({
+    expect(await signInWithPassword('nobody@maskan.com', 'salam-istanbul')).toEqual({
       ok: false,
       error: 'wrong',
     });
   });
 
   it('resets a password only after the code is confirmed', async () => {
-    const sent = await sendCode('layla@example.com', 'reset', now);
+    const sent = await sendCode('layla@maskan.com', 'reset', now);
     expect(await resetPassword(sent.challengeId, 'a-new-password')).toEqual({
       ok: false,
       error: 'notVerified',
@@ -63,7 +63,7 @@ describe('auth service', () => {
       error: 'tooShort',
     });
     expect(await resetPassword(sent.challengeId, 'a-new-password')).toEqual({ ok: true });
-    expect(await signInWithPassword('layla@example.com', 'a-new-password')).toEqual({ ok: true });
+    expect(await signInWithPassword('layla@maskan.com', 'a-new-password')).toEqual({ ok: true });
   });
 });
 

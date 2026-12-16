@@ -572,7 +572,7 @@
       "create": "Create an account",
       "wrong": "That email, phone number or password is not right.",
       "contactFirst": "Write your email or phone number first.",
-      "mock": "sign in as layla@example.com with the password salam-istanbul."
+      "mock": "sign in as layla@maskan.com with the password salam-istanbul."
     },
     "forgot": {
       "title": "Reset your password",

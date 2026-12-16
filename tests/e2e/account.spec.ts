@@ -29,7 +29,7 @@ test.describe('joining', () => {
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByText('Write your email or phone number.')).toBeVisible();
 
-    await page.getByLabel('Email or phone number').fill('amina@example.com');
+    await page.getByLabel('Email or phone number').fill('amina@maskan.com');
     await page.getByLabel('Password').fill('short');
     await page.getByLabel('Name others will see').fill('Amina');
     await page.getByRole('button', { name: 'Continue' }).click();
@@ -85,7 +85,7 @@ test.describe('joining', () => {
 
   test('an email that already has an account is refused', async ({ page }) => {
     await page.goto('/join');
-    await page.getByLabel('Email or phone number').fill('layla@example.com');
+    await page.getByLabel('Email or phone number').fill('layla@maskan.com');
     await page.getByLabel('Password').fill('a-long-test-password');
     await page.getByLabel('Name others will see').fill('Layla');
     await page.getByRole('button', { name: 'Continue' }).click();
@@ -133,7 +133,7 @@ test.describe('ID check outcomes', () => {
   });
 
   test('a link cannot send her to another site', async ({ page }) => {
-    await page.goto('/verify?next=https%3A%2F%2Fexample.com');
+    await page.goto('/verify?next=https%3A%2F%2Fmaskan.com');
     await expect(page.getByRole('link', { name: 'I will do this later' })).toHaveAttribute(
       'href',
       '/home',
@@ -146,7 +146,7 @@ test.describe('sign in', () => {
 
   test('with a password', async ({ page }) => {
     await page.goto('/sign-in');
-    await page.getByLabel('Email or phone number').fill('layla@example.com');
+    await page.getByLabel('Email or phone number').fill('layla@maskan.com');
     await page.getByLabel('Password').fill('wrong-password');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(
@@ -177,7 +177,7 @@ test.describe('sign in', () => {
     // which skip hidden elements, rather than labels.
     await page
       .getByRole('textbox', { name: 'Email or phone number' })
-      .fill('reset-test@example.com');
+      .fill('reset-test@maskan.com');
     await page.getByRole('button', { name: 'Send the code' }).click();
     await page.getByLabel('One-time code').fill('123456');
     await page.getByRole('button', { name: 'Confirm' }).click();
@@ -205,7 +205,7 @@ test('editing the profile shows on the public profile', async ({ page }, testInf
   await page.goto('/members/member-layla');
   await expect(page.getByText(bio)).toBeVisible();
   await expect(page.getByText('Age 18 to 24 · Arabic, French, basic English')).toBeVisible();
-  await expect(page.getByText('layla@example.com')).toHaveCount(0);
+  await expect(page.getByText('layla@maskan.com')).toHaveCount(0);
 });
 
 test('a host profile lists her room', async ({ page }) => {

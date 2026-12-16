@@ -93,12 +93,12 @@ Rules: staff never see ID images (we do not store them); a moderator cannot deci
 
 Until real accounts exist (Phase 2), four test accounts cover each kind of user. Sign in at `/sign-in` with the email below; the passwords are in `src/server/mock/members.ts` (`samplePasswords`). The rules live in `src/lib/permissions.ts`; `src/proxy.ts` applies them to pages, and the server actions check them again.
 
-| Account | Who                    | Email                | Roles          | May                                                                                      | May not                                                                       |
-| ------- | ---------------------- | -------------------- | -------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Guest   | Layla, a student       | `layla@example.com`  | Traveler       | Search and book stays, my stays, messages, travel plans, events, account                 | Hosting pages (shows "Hosting is for hosts")                                  |
-| Host    | Maryam, hosts in Fatih | `maryam@example.com` | Host           | Hosting (today, requests, listings, calendar, reviews), messages, plans, events, account | Book a stay; no "My stays"                                                    |
-| Both    | Sena, hosts in Kadıköy | `sena@example.com`   | Host, Traveler | Everything a guest and a host can do                                                     |                                                                               |
-| Admin   | Nadia, staff           | `admin@example.com`  | Admin          | The admin console at `/admin` (its screens come in Stage 1.8)                            | The member app: Home, Messages, Account and Hosting send her back to `/admin` |
+| Account | Who                    | Email               | Roles          | May                                                                                      | May not                                                                       |
+| ------- | ---------------------- | ------------------- | -------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Guest   | Layla, a student       | `layla@maskan.com`  | Traveler       | Search and book stays, my stays, messages, travel plans, events, account                 | Hosting pages (shows "Hosting is for hosts")                                  |
+| Host    | Maryam, hosts in Fatih | `maryam@maskan.com` | Host           | Hosting (today, requests, listings, calendar, reviews), messages, plans, events, account | Book a stay; no "My stays"                                                    |
+| Both    | Sena, hosts in Kadıköy | `sena@maskan.com`   | Host, Traveler | Everything a guest and a host can do                                                     |                                                                               |
+| Admin   | Nadia, staff           | `admin@maskan.com`  | Admin          | The admin console at `/admin` (its screens come in Stage 1.8)                            | The member app: Home, Messages, Account and Hosting send her back to `/admin` |
 
 Everyone, signed in or not, can browse the landing page, search, listings, travel plans and events. Posting a travel plan or an event is open to every member (D-18). Signing up, or signing in with a code to an email with no test account, signs in as the Guest, because new accounts are not stored yet.
 
@@ -419,7 +419,7 @@ How the code is organised from now on:
 Notes for your review:
 
 - **Steps renumbered.** The design shows both the selfie and "A few words about you" as "Step 6 of 6". Now: 1 account, 2 role, 3 code, 4 guidelines, 5 ID and selfie, 6 profile.
-- **Trying it out.** While the backend is sample data, a dashed "Testing" note shows how: the code is always `123456`; sign in as `layla@example.com` with the password `salam-istanbul`; name the ID photo with `blur`, `unsure` or `expired` to see the other outcomes. These notes disappear when `MOCK_MODE` is turned off.
+- **Trying it out.** While the backend is sample data, a dashed "Testing" note shows how: the code is always `123456`; sign in as `layla@maskan.com` with the password `salam-istanbul`; name the ID photo with `blur`, `unsure` or `expired` to see the other outcomes. These notes disappear when `MOCK_MODE` is turned off.
 - **Nothing is stored yet.** New accounts, roles and the ID decision are checked but not saved, because sign-in sessions arrive in Phase 2. Every visitor is the sample member Layla, so edits to her profile are shared and reset when the server restarts.
 - **Photos never leave the phone.** The mock check reads only the photo's name, size and type. In Phase 3 photos go straight to the ID vendor (D-6), never to Maskan.
 - **Public profiles** show the age range, never the date of birth or contact. The listing's "View profile" now opens the host's profile.
