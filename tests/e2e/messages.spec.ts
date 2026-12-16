@@ -47,7 +47,7 @@ test('a paid stay chat shows the payment warning and the stay', async ({ page })
   await expect(aside.getByRole('heading', { name: 'Your stay' })).toBeVisible();
   await expect(aside.getByRole('link', { name: 'Open stay' })).toHaveAttribute(
     'href',
-    '/trips/stay-1042',
+    '/account/stays/stay-1042',
   );
 });
 

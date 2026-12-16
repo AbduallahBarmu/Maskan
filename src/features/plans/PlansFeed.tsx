@@ -4,7 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { canRequestToBook } from '@/lib/booking-rules';
 import type { PlanFilters } from '@/lib/plan-rules';
 import { routes } from '@/lib/routes';
-import { getMyPlans, getPlans, type PlanView } from '@/server/services/plans';
+import { getPlans } from '@/server/services/plans';
 import { getCurrentMember } from '@/server/services/session';
 import type { PlanPurpose } from '@/types/plan';
 import { PlanCard } from './PlanCard';
@@ -42,19 +42,13 @@ export async function PlansFeed({ searchParams }: { searchParams: Promise<Search
   const filters = read(await searchParams);
   const t = await getTranslations('plans');
   const member = await getCurrentMember();
-  const [feed, mine] = await Promise.all([
-    getPlans(member.id, filters, now),
-    getMyPlans(member.id, now),
-  ]);
+  const feed = await getPlans(member.id, filters, now);
   const verified = canRequestToBook(member);
   const filtered = Object.values(filters).some(Boolean);
-  const mineIds = new Set(mine.map((v) => v.plan.id));
-  // Unfiltered, her own plans and ones she is in show above, not again in the feed.
-  // Filtered, they stay in the results with their tag.
-  const others = filtered ? feed : feed.filter((v) => !mineIds.has(v.plan.id));
-  const current = mine.filter((v) => v.state !== 'archived' && v.state !== 'cancelled');
-  const role = (v: PlanView) =>
-    v.state === 'own' ? t('roleOwn') : v.state === 'requested' ? t('roleRequested') : t('roleIn');
+  // Plans she posted, joined or asked to join are on her account, not in the feed.
+  const others = feed.filter(
+    (v) => v.state !== 'own' && v.state !== 'accepted' && v.state !== 'requested',
+  );
 
   return (
     <div className="col-l">
@@ -120,19 +114,6 @@ export async function PlansFeed({ searchParams }: { searchParams: Promise<Search
         </div>
       </form>
 
-      {current.length > 0 && !filtered && (
-        <section className="col" aria-labelledby="my-plans">
-          <h2 className="t2" id="my-plans">
-            {t('yours')}
-          </h2>
-          <div className="g2">
-            {current.map((v) => (
-              <PlanCard key={v.plan.id} view={v} roleLabel={role(v)} />
-            ))}
-          </div>
-        </section>
-      )}
-
       {others.length === 0 ? (
         <section className="card">
           <h2 className="t2">{t('emptyTitle')}</h2>
@@ -146,11 +127,7 @@ export async function PlansFeed({ searchParams }: { searchParams: Promise<Search
       ) : (
         <div className="g2">
           {others.map((v) => (
-            <PlanCard
-              key={v.plan.id}
-              view={v}
-              roleLabel={mineIds.has(v.plan.id) ? role(v) : undefined}
-            />
+            <PlanCard key={v.plan.id} view={v} />
           ))}
         </div>
       )}

@@ -93,7 +93,7 @@ export async function cancelAndBlockAction(threadId: string, note: string): Prom
   if (stay) {
     const cancelled = await cancel(member.id, stay.id, note, now);
     if (!cancelled.ok) return { ok: false, reason: 'activeStay' };
-    revalidatePath(routes.trips);
+    revalidatePath(routes.myStays);
     revalidatePath(routes.stay(stay.id));
   }
   const result = await blockMember(member.id, otherId, now);

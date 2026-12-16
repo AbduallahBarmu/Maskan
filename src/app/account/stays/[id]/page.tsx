@@ -8,7 +8,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('stayPage') };
 }
 
-export default function StayPage({ params }: PageProps<'/trips/[id]'>) {
+export default function StayPage({ params }: PageProps<'/account/stays/[id]'>) {
   return (
     <Suspense fallback={<div className="narrow skel" style={{ height: 420 }} />}>
       <StayDetail params={params} />

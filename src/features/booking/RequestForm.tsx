@@ -271,7 +271,7 @@ export function RequestForm({
               <Link className="btn btn-line" href={routes.stay(receipt.stayId)}>
                 {t('sent.openRequest')}
               </Link>
-              <Link className="btn btn-ghost" href={routes.trips}>
+              <Link className="btn btn-ghost" href={routes.myStays}>
                 {t('sent.myStays')}
               </Link>
             </div>

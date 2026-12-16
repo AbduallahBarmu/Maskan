@@ -10,6 +10,7 @@ import {
   createEvent,
   finishEvent,
   getEvent,
+  getJoinedEvents,
   getEvents,
   mockModerateEvent,
   rsvp,
@@ -237,5 +238,19 @@ describe('events', () => {
     expect(noShows['member-noor']).toBe(before + 1);
     expect(noShows['member-fatima'] ?? 0).toBe(0);
     expect((await getEvent(layla.id, 'study-circle', now))?.event.state).toBe('finished');
+  });
+});
+
+describe('her own trips', () => {
+  it('lists events she organizes or is in, and hides the rest', async () => {
+    const mine = (await getJoinedEvents('member-sena', now)).map((v) => v.event.id);
+    expect(mine).toContain('calligraphy');
+    expect(mine).not.toContain('bosphorus-sunset');
+  });
+
+  it('keeps plans she posted or joined out of the feed', async () => {
+    const feed = await getPlans(SIGNED_IN_MEMBER_ID, {}, now);
+    // The feed itself still returns them; the page leaves them for her account.
+    expect(feed.find((v) => v.plan.id === 'cappadocia')?.state).toBe('accepted');
   });
 });

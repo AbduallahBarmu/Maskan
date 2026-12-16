@@ -1,6 +1,6 @@
 import { SiteShell } from '@/components/SiteShell';
 
-/** Travel plans live under the Trips tab, beside her stays. */
+/** The Trips tab is for finding travel plans to join; her own trips are on her account. */
 export default function PlansLayout({ children }: LayoutProps<'/plans'>) {
   return (
     <SiteShell variant="member" activeTab="trips">

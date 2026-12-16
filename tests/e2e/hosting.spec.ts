@@ -19,7 +19,7 @@ async function requestFromLayla(page: Page) {
   await page.getByLabel('Message to Maryam').fill('Salam Maryam, I study here this term.');
   await page.getByRole('button', { name: 'Send request' }).click();
   await page.getByRole('link', { name: 'Open request' }).click();
-  await expect(page).toHaveURL(/\/trips\/stay-/);
+  await expect(page).toHaveURL(/\/account\/stays\/stay-/);
   const id = new URL(page.url()).pathname.split('/').pop();
   await page.goto(`/hosting/stays/${id}`);
   await expect(page.getByRole('heading', { name: 'Layla asks to stay', level: 1 })).toBeVisible();

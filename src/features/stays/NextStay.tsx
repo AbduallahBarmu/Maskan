@@ -21,7 +21,7 @@ export async function NextStay({ memberId }: { memberId: string }) {
         <p className="muted">{t('staysEmpty')}</p>
         <Link
           className="btn btn-line"
-          href={past.length > 0 ? routes.trips : routes.search}
+          href={past.length > 0 ? routes.myStays : routes.search}
           style={{ alignSelf: 'flex-start' }}
         >
           {past.length > 0 ? t('seeAll') : t('firstStay')}
@@ -36,7 +36,7 @@ export async function NextStay({ memberId }: { memberId: string }) {
         <Link className="btn btn-teal" href={routes.stay(next.stay.id)}>
           {next.status === 'confirmed' ? ts('open.stay') : ts('open.request')}
         </Link>
-        <Link className="btn btn-line" href={routes.trips}>
+        <Link className="btn btn-line" href={routes.myStays}>
           {t('seeAll')}
         </Link>
       </div>

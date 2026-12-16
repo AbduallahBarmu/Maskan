@@ -12,7 +12,7 @@ export type MemberTab = 'home' | 'stays' | 'trips' | 'messages' | 'account';
 const tabs: Array<{ id: MemberTab; href: string; icon: IconName }> = [
   { id: 'home', href: routes.memberHome, icon: 'home' },
   { id: 'stays', href: routes.search, icon: 'search' },
-  { id: 'trips', href: routes.trips, icon: 'map' },
+  { id: 'trips', href: routes.plans, icon: 'map' },
   { id: 'messages', href: routes.messages, icon: 'chat' },
   { id: 'account', href: routes.account, icon: 'user' },
 ];

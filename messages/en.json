@@ -729,6 +729,30 @@
       "trustedBody": "Verified, plus 3 completed stays or events with good reviews and no upheld report in 6 months. A moderator can also grant or remove it.",
       "progress": "{done} of {total}",
       "progressDetail": "Stays completed"
+    },
+    "myTrips": {
+      "stays": "My stays",
+      "staysNext": "Next: {title} · {dates}",
+      "staysNone": "No stays coming up.",
+      "openStays": "Open my stays",
+      "plans": "My travel plans",
+      "plansNone": "You have not posted or joined a plan yet.",
+      "findPlan": "Find a travel plan",
+      "postPlan": "Post a travel plan",
+      "events": "My events",
+      "eventsNone": "You are not going to any events yet.",
+      "findEvent": "See events",
+      "open": "Open",
+      "openLabel": "Open: {name}",
+      "loading": "Loading your trips…",
+      "eventStates": {
+        "going": "Going",
+        "waitlist": "Waitlist",
+        "requested": "Requested · Waiting",
+        "organizing": "You organize this",
+        "underReview": "Under review",
+        "rejected": "Not approved"
+      }
     }
   },
   "profile": {

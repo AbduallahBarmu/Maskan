@@ -8,7 +8,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('trips') };
 }
 
-export default function TripsPage() {
+export default function MyStaysPage() {
   return (
     <Suspense fallback={<MyStaysSkeleton />}>
       <MyStays />
