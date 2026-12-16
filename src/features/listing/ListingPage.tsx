@@ -11,10 +11,10 @@ import { SiteShell } from '@/components/SiteShell';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { AreaMap } from '@/features/listings/AreaMap';
 import { AvailabilityCalendar } from '@/features/listings/AvailabilityCalendar';
-import { languageNames, type Locale } from '@/i18n/locales';
+import type { Locale } from '@/i18n/locales';
 import { addMonths, formatDayMonth, listingCopy, priceParts } from '@/lib/listings';
 import { getListing } from '@/server/services/listings';
-import { arabicListingHref, routes } from '@/lib/routes';
+import { routes } from '@/lib/routes';
 import { BookingPanel } from './BookingPanel';
 
 export interface ListingPageProps {
@@ -22,7 +22,7 @@ export interface ListingPageProps {
   locale: Locale;
 }
 
-/** Listing details in English or Arabic (right to left). */
+/** Listing details. */
 export async function ListingPage({ params, locale }: ListingPageProps) {
   const listing = await getListing((await params).id);
   if (!listing) notFound();
@@ -34,10 +34,6 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
   const price = priceParts(listing.price, root);
   const host = listing.host;
   const hostName = host.names?.[locale] ?? host.firstName;
-  const languageLink =
-    locale === 'ar'
-      ? { href: routes.listing(listing.id), label: languageNames.en, lang: 'en' as const }
-      : { href: arabicListingHref(listing), label: languageNames.ar, lang: 'ar' as const };
   const ctaLabel = listing.instantBook ? tc('bookNow') : tc('requestToBook');
   const weekdays = (['mo', 'tu', 'we', 'th', 'fr', 'sa', 'su'] as const).map((day) =>
     t(`weekdays.${day}`),
@@ -49,9 +45,7 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
   return (
     <SiteShell
       variant="member"
-      locale={locale}
       activeTab="stays"
-      languageLink={languageLink}
       bottomBar={
         <div className="bookbar">
           <div className="col-s" style={{ gap: 0 }}>
@@ -72,7 +66,7 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
       <main className="wrap main tight">
         <div className="col" style={{ gap: 14 }}>
           <Link className="quiet link" href={routes.search}>
-            <Icon name={locale === 'ar' ? 'arrowRight' : 'arrowLeft'} size={16} />
+            <Icon name="arrowLeft" size={16} />
             {t('backToResults')}
           </Link>
           <div className="between" style={{ alignItems: 'flex-end' }}>
@@ -144,11 +138,7 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
                   tier={host.tier}
                   label={tc('verified')}
                   detail={tc('checked', {
-                    date: formatDayMonth(
-                      host.checkedOn,
-                      locale,
-                      locale === 'ar' ? 'long' : 'short',
-                    ),
+                    date: formatDayMonth(host.checkedOn, locale, 'short'),
                   })}
                 />
               </div>

@@ -1,18 +1,9 @@
 import { SiteShell } from '@/components/SiteShell';
-import { languageNames, type Locale } from '@/i18n/locales';
-import { routes } from '@/lib/routes';
 
 /** Shown while a listing streams in. Mirrors the page layout; the chrome stays real. */
-export function ListingPageSkeleton({ locale = 'en' }: { locale?: Locale }) {
+export function ListingPageSkeleton() {
   return (
-    <SiteShell
-      variant="member"
-      locale={locale}
-      activeTab="stays"
-      languageLink={
-        locale === 'ar' ? { href: routes.search, label: languageNames.en, lang: 'en' } : undefined
-      }
-    >
+    <SiteShell variant="member" activeTab="stays">
       <main className="wrap main tight" aria-busy="true">
         <div className="col" style={{ gap: 14 }}>
           <div className="skel" style={{ width: 140 }} />

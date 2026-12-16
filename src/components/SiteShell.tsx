@@ -1,8 +1,7 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
-import { languageNames, rtlLocales, type Locale } from '@/i18n/locales';
-import { ARABIC_SAMPLE_LISTING, routes } from '@/lib/routes';
+import { routes } from '@/lib/routes';
 import { Brand } from './Brand';
 import { Icon, type IconName } from './Icon';
 import { Pattern } from './Pattern';
@@ -17,19 +16,10 @@ const tabs: Array<{ id: MemberTab; href: string; icon: IconName }> = [
   { id: 'account', href: routes.account, icon: 'user' },
 ];
 
-export interface LanguageLink {
-  href: string;
-  label: string;
-  lang: Locale;
-}
-
 export interface SiteShellProps {
   /** Signed-out visitors see the marketing header; members see the five-item pill. */
   variant: 'public' | 'member';
-  locale?: Locale;
   activeTab?: MemberTab;
-  /** Link to the page in the other language. Defaults to the translated sample listing. */
-  languageLink?: LanguageLink;
   /**
    * What sticks to the bottom on phones. Members get the tab bar by default;
    * a listing replaces it with its booking bar.
@@ -38,30 +28,8 @@ export interface SiteShellProps {
   children: ReactNode;
 }
 
-/** Until every page is translated, English pages link to the Arabic sample listing. */
-const defaultLanguageLink: LanguageLink = {
-  href: routes.listingAr(ARABIC_SAMPLE_LISTING),
-  label: languageNames.ar,
-  lang: 'ar',
-};
-
-function LangLink({ link, className }: { link: LanguageLink; className?: string }) {
-  return (
-    <Link className={className} href={link.href} lang={link.lang}>
-      {link.label}
-    </Link>
-  );
-}
-
-export async function SiteShell({
-  variant,
-  locale = 'en',
-  activeTab,
-  languageLink = defaultLanguageLink,
-  bottomBar,
-  children,
-}: SiteShellProps) {
-  const t = await getTranslations({ locale, namespace: 'shell' });
+export async function SiteShell({ variant, activeTab, bottomBar, children }: SiteShellProps) {
+  const t = await getTranslations('shell');
   const tabBar =
     variant === 'member' ? (
       <nav className="tabbar" aria-label={t('mainNav')}>
@@ -80,7 +48,7 @@ export async function SiteShell({
     ) : null;
 
   return (
-    <div className="mh" dir={rtlLocales.has(locale) ? 'rtl' : 'ltr'} lang={locale}>
+    <div className="mh">
       <header className="hdr">
         <div className="wrap">
           <Brand label={t('homeLabel')} />
@@ -98,7 +66,6 @@ export async function SiteShell({
               <Link className="d-only" href={routes.trust}>
                 {t('footer.howTrust')}
               </Link>
-              <LangLink className="d-only" link={languageLink} />
               <Link className="p-hide" href={routes.signIn}>
                 {t('public.signIn')}
               </Link>
@@ -125,7 +92,6 @@ export async function SiteShell({
                 <Link className="d-only" href={routes.hosting}>
                   {t('hosting')}
                 </Link>
-                <LangLink link={languageLink} />
               </div>
             </>
           )}
@@ -157,7 +123,6 @@ export async function SiteShell({
             <h4>{t('footer.maskan')}</h4>
             <Link href={routes.guidelines}>{t('footer.guidelines')}</Link>
             <Link href={routes.account}>{t('footer.privacy')}</Link>
-            <LangLink link={languageLink} />
           </div>
           <div className="legal">
             <span>{t('footer.payment')}</span>

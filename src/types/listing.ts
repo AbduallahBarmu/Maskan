@@ -23,7 +23,7 @@ export interface Host {
   /** Her member profile, /members/[id]. */
   memberId: string;
   firstName: string;
-  /** Her name as written in other languages, e.g. { ar: 'مريم' }. */
+  /** Her name as written in other languages, keyed by language. */
   names?: Partial<Record<Locale, string>>;
   photo?: string;
   tier: VerificationTier;
