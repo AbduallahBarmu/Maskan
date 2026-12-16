@@ -1,0 +1,256 @@
+import { AdminSkeleton } from '@/features/admin/AdminSkeleton';
+import { Suspense } from 'react';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
+import { getTranslations } from 'next-intl/server';
+import { Avatar } from '@/components/Avatar';
+import {
+  AlertLink,
+  DecidePanel,
+  ReadChatButton,
+  ToSupervisor,
+  WriteToThem,
+} from '@/features/admin/CaseForms';
+import { AdminHead, DoneNote, PriorityTag, Sla } from '@/features/admin/ui';
+import { staffCan } from '@/lib/admin-rules';
+import { getStaffList, getStaffViewer, staffName } from '@/server/services/admin/core';
+import { findReport, getCase } from '@/server/services/admin/reports';
+
+export async function generateMetadata({
+  params,
+}: PageProps<'/admin/reports/[id]'>): Promise<Metadata> {
+  const { id } = await params;
+  return { title: findReport(id)?.reference ?? 'Report' };
+}
+
+const time = (iso: string) =>
+  new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Europe/Istanbul',
+  }).format(new Date(iso));
+
+/**
+ * One report: what was reported, the account, what happened so far, and the decision.
+ * The reporter's name is never shown to the reported account.
+ */
+async function AdminCaseContent({ params, searchParams }: PageProps<'/admin/reports/[id]'>) {
+  await connection();
+  const now = new Date();
+  const { id } = await params;
+  const { done } = await searchParams;
+  const view = await getCase(id, now);
+  if (!view) notFound();
+  const t = await getTranslations('admin');
+  const tc = await getTranslations('messages.categories');
+  const { staff } = await getStaffViewer();
+  const { report, subject } = view;
+  const closed = report.status === 'resolved' || report.status === 'dismissed';
+  const doneKey = typeof done === 'string' && t.has(`case.done.${done}` as never) ? done : null;
+
+  return (
+    <>
+      <div className="row" style={{ gap: 8 }}>
+        <Link className="link" href="/admin/reports">
+          {t('case.back')}
+        </Link>
+      </div>
+      <AdminHead
+        eyebrow={t('case.eyebrow', {
+          ref: report.reference,
+          priority: t(`priority.${view.priority}`),
+        })}
+        title={tc(report.category)}
+      >
+        <div className="row" style={{ gap: 8 }}>
+          <PriorityTag priority={view.priority} />
+          {closed ? (
+            <span className="tag tag-grey">{t(`reports.status.${report.status}`)}</span>
+          ) : (
+            view.left && <Sla left={view.left} />
+          )}
+        </div>
+      </AdminHead>
+      {doneKey && <DoneNote>{t(`case.done.${doneKey}` as 'case.done.held')}</DoneNote>}
+      <div className="case">
+        <div className="col">
+          <section className="card" aria-labelledby="reported-title">
+            <h2 className="t2" id="reported-title">
+              {t('case.whatReported')}
+            </h2>
+            <dl className="dl">
+              <dt>{t('case.case')}</dt>
+              <dd>{t('case.received', { ref: report.reference, when: time(report.createdAt) })}</dd>
+              <dt>{t('case.category')}</dt>
+              <dd>
+                <span className={report.urgent ? 'tag tag-red' : 'tag tag-grey'}>
+                  {tc(report.category)}
+                </span>
+              </dd>
+              <dt>{t('case.reportedBy')}</dt>
+              <dd>{t('case.reporter', { name: view.reporterName })}</dd>
+              <dt>{t('case.where')}</dt>
+              <dd>
+                {t(`reports.kind.${view.about.kind}`)}
+                {view.about.label ? ` · ${view.about.label}` : ''}
+                {view.about.detail ? ` · ${view.about.detail}` : ''}
+              </dd>
+            </dl>
+            {view.quote && (
+              <blockquote className="note" style={{ margin: 0 }}>
+                <span>“{view.quote}”</span>
+              </blockquote>
+            )}
+            {report.details && (
+              <div className="col-s" style={{ gap: 4 }}>
+                <span className="lbl">{t('case.theirWords')}</span>
+                <p>{report.details}</p>
+              </div>
+            )}
+            {view.threadId && (
+              <div className="row">
+                <ReadChatButton threadId={view.threadId} caseId={report.id} />
+              </div>
+            )}
+          </section>
+
+          {subject && (
+            <section className="card" aria-labelledby="account-title">
+              <h2 className="t2" id="account-title">
+                {t('case.account')}
+              </h2>
+              <div className="li">
+                <div className="row" style={{ flex: 1, minWidth: 200, flexWrap: 'nowrap' }}>
+                  <Avatar name={subject.member.firstName} />
+                  <div className="col-s" style={{ gap: 0 }}>
+                    <span className="strong nm">{subject.member.firstName}</span>
+                    <span className="muted">
+                      {t('case.joined', {
+                        date: subject.member.memberSince,
+                        check: t(`case.idCheck.${subject.idCheck}`),
+                      })}
+                    </span>
+                  </div>
+                </div>
+                {subject.otherReports > 0 && (
+                  <span className="tag tag-red">
+                    {t('case.otherReports', { count: subject.otherReports })}
+                  </span>
+                )}
+                {subject.member.standing === 'onHold' && (
+                  <span className="tag tag-amber">{t('standing.onHold')}</span>
+                )}
+                {subject.member.standing === 'banned' && (
+                  <span className="tag tag-red">{t('standing.banned')}</span>
+                )}
+              </div>
+              <ul className="checks">
+                <li>
+                  <span>{t('case.messagesSent')}</span>
+                  {t('case.messagesTo', {
+                    count: subject.messagesSent,
+                    women: subject.womenMessaged,
+                  })}
+                </li>
+                <li>
+                  <span>{t('case.idCheckLabel')}</span>
+                  {t(`case.idCheck.${subject.idCheck}`)}
+                </li>
+                <li>
+                  <span>{t('case.stays')}</span>
+                  {subject.stays}
+                </li>
+              </ul>
+              <div className="row">
+                <Link className="btn btn-line" href={`/admin/users/${subject.member.id}`}>
+                  {t('case.openUser')}
+                </Link>
+              </div>
+            </section>
+          )}
+
+          <section className="card" aria-labelledby="chain-title">
+            <h2 className="t2" id="chain-title">
+              {t('case.chain')}
+            </h2>
+            <ol className="tl">
+              {view.history.map((e, i) => (
+                <li key={i}>
+                  <time dateTime={e.at}>{time(e.at)}</time>
+                  <b>
+                    {t(`chain.${e.kind}`, {
+                      name: staffName(e.by),
+                      detail: e.detail ?? '',
+                    })}
+                  </b>
+                  {t.has(`chainNote.${e.kind}` as never) && (
+                    <span className="muted">
+                      {t(`chainNote.${e.kind}` as 'chainNote.paused', { detail: e.detail ?? '' })}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
+
+        <aside className="col">
+          <section className="card" aria-labelledby="decide-title">
+            <h2 className="t2" id="decide-title">
+              {t('case.decide')}
+            </h2>
+            <DecidePanel
+              id={report.id}
+              status={report.status}
+              assignee={view.assignee}
+              staff={getStaffList().map((s) => ({ id: s.id, name: s.name }))}
+              meId={staff.id}
+              incident={view.incident}
+              canRemoveMessage={report.target.kind === 'message' && !closed}
+              hasAccount={
+                !!subject && subject.member.standing !== 'banned' && !subject.member.deletedAt
+              }
+              closed={closed}
+            />
+            {!staffCan(staff.role, 'ban') && !closed && <ToSupervisor id={report.id} />}
+          </section>
+          {view.reporterContacts > 0 && (
+            <section className="card" aria-labelledby="share-title">
+              <h2 className="t2" id="share-title">
+                {t('case.tripShare')}
+              </h2>
+              <p>
+                {view.reporterSharing
+                  ? t('case.sharing', { name: view.reporterName, count: view.reporterContacts })
+                  : t('case.hasContacts', {
+                      name: view.reporterName,
+                      count: view.reporterContacts,
+                    })}
+              </p>
+              <AlertLink id={report.id} />
+              <p className="hint">{t('case.alertWhen')}</p>
+            </section>
+          )}
+          <section className="card" aria-labelledby="write-title">
+            <h2 className="t2" id="write-title">
+              {t('case.write')}
+            </h2>
+            <WriteToThem id={report.id} hasAccount={!!subject} />
+          </section>
+        </aside>
+      </div>
+    </>
+  );
+}
+
+export default function AdminCase(props: PageProps<'/admin/reports/[id]'>) {
+  return (
+    <Suspense fallback={<AdminSkeleton />}>
+      <AdminCaseContent {...props} />
+    </Suspense>
+  );
+}
