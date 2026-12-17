@@ -11,7 +11,6 @@ import {
   checkIn,
   createEvent,
   finishEvent,
-  mockModerateEvent,
   rsvp,
   type CreateResult,
   type EventChange,
@@ -59,17 +58,6 @@ export async function createEventAction(input: EventInput): Promise<CreateResult
   await mockLatency(900);
   const result = await createEvent(await getActingMember(), input, new Date());
   if (result.ok) refresh(result.id);
-  return result;
-}
-
-export async function mockModerateEventAction(
-  id: string,
-  outcome: 'approve' | 'reject',
-): Promise<EventChange> {
-  await mockLatency();
-  const me = await getCurrentMember();
-  const result = await mockModerateEvent(me.id, id, outcome);
-  if (result.ok) refresh(id);
   return result;
 }
 

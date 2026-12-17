@@ -1,0 +1,288 @@
+import { describe, expect, it } from 'vitest';
+import { auditLog, bans, holds, idChecks, rules } from '@/server/mock/admin';
+import { events } from '@/server/mock/events';
+import { hostListings } from '@/server/mock/hosting';
+import { members } from '@/server/mock/members';
+import { appeals, reports } from '@/server/mock/reports';
+import { ban, putOnHold, reverseBan } from '@/server/services/admin/accounts';
+import { decideAppeal } from '@/server/services/admin/appeals';
+import { decideDispute } from '@/server/services/admin/bookings';
+import {
+  addTriggerWord,
+  chatOpenFor,
+  chatView,
+  clearFlag,
+  decideEvent,
+  decidePlan,
+} from '@/server/services/admin/content';
+import { getQueueCounts } from '@/server/services/admin/core';
+import { decideListing, LISTING_CHECKS } from '@/server/services/admin/listings';
+import { closeCase, getCase, getReportRows } from '@/server/services/admin/reports';
+import { changeTier, deleteForMember, getUsers } from '@/server/services/admin/users';
+import { decideIdCheck } from '@/server/services/admin/verifications';
+import { getEvents } from '@/server/services/events';
+import { sendMessage } from '@/server/services/messages';
+import { getPlans } from '@/server/services/plans';
+import type { StaffMember } from '@/types/admin';
+
+const now = new Date();
+const supervisor: StaffMember = {
+  id: 'staff-admin',
+  name: 'Nadia K.',
+  role: 'supervisor',
+  dutyUntil: '17:00',
+};
+const moderator: StaffMember = {
+  id: 'staff-moderator',
+  name: 'Elif S.',
+  role: 'moderator',
+  dutyUntil: '22:00',
+};
+const member = (id: string) => members.find((m) => m.id === id)!;
+const hold = {
+  length: 'review' as const,
+  reason: 'report' as const,
+  message: 'On hold.',
+  signOut: true,
+  hideContent: true,
+};
+
+describe('the report queue', () => {
+  it('puts urgent reports first and keeps a 4 hour clock on them', async () => {
+    const rows = await getReportRows('open', supervisor.id, now);
+    const firstNormal = rows.findIndex((r) => r.priority !== 'urgent');
+    expect(rows.slice(0, firstNormal).every((r) => r.priority === 'urgent')).toBe(true);
+    expect(rows[0].left?.minutes).toBeLessThanOrEqual(240);
+  });
+
+  it('shows the case with the reported words, never to the reported account', async () => {
+    const view = await getCase('report-3', now);
+    expect(view?.subject?.member.id).toBe('member-selin');
+    expect(view?.quote).toBeTruthy();
+    expect(view?.history[0].kind).toBe('received');
+  });
+
+  it('closing tells the reporter, and the case leaves the open queue', async () => {
+    expect((await closeCase(moderator, 'report-6', 'noRuleBroken', now)).ok).toBe(true);
+    expect(reports.find((r) => r.id === 'report-6')?.status).toBe('dismissed');
+    expect((await getCase('report-6', now))?.history.at(-1)?.kind).toBe('toldReporter');
+    expect((await closeCase(moderator, 'report-6', 'actionTaken', now)).ok).toBe(false);
+  });
+});
+
+describe('holds and bans', () => {
+  it('a moderator holds; the hold hides her plans and events', async () => {
+    const before = (await getEvents('member-layla', {}, now)).length;
+    expect((await putOnHold(moderator, 'member-maryam', hold, now)).ok).toBe(true);
+    expect(member('member-maryam').standing).toBe('onHold');
+    expect(holds['member-maryam'].by).toBe('staff-moderator');
+    expect((await getEvents('member-layla', {}, now)).length).toBeLessThan(before);
+  });
+
+  it('only a supervisor bans, and only with BAN typed', async () => {
+    const input = { reason: 'fraud' as const, blockIdentity: true, confirm: 'BAN' };
+    expect(await ban(moderator, 'member-selin', input, now)).toEqual({
+      ok: false,
+      reason: 'notAllowed',
+    });
+    expect(await ban(supervisor, 'member-selin', { ...input, confirm: 'ban it' }, now)).toEqual({
+      ok: false,
+      reason: 'confirm',
+    });
+    expect((await ban(supervisor, 'member-selin', input, now)).ok).toBe(true);
+    expect(member('member-selin').standing).toBe('banned');
+    expect(auditLog.at(-1)).toMatchObject({
+      staffId: 'staff-admin',
+      action: 'ban',
+      about: 'Selin',
+    });
+  });
+
+  it('the supervisor who banned cannot reverse her own ban', async () => {
+    expect((await reverseBan(supervisor, 'member-selin', false, now)).ok).toBe(false);
+    expect(bans['member-selin']).toBeDefined();
+  });
+});
+
+describe('appeals', () => {
+  it('a moderator cannot reverse a ban; another supervisor can', async () => {
+    expect(await decideAppeal(moderator, 'member-rania', 'lift', now)).toEqual({
+      ok: false,
+      reason: 'supervisor',
+    });
+    expect((await decideAppeal(supervisor, 'member-rania', 'warning', now)).ok).toBe(true);
+    expect(member('member-rania').standing).toBe('active');
+    expect(appeals.find((a) => a.memberId === 'member-rania')?.decision).toBe('warning');
+  });
+});
+
+describe('ID checks', () => {
+  it('approving verifies her; rejecting needs a message and counts the try', async () => {
+    expect((await decideIdCheck(moderator, 'idc-nur', { kind: 'approve' }, now)).ok).toBe(true);
+    expect(member('member-nur')).toMatchObject({ verification: 'verified', tier: 'verified' });
+    expect(
+      await decideIdCheck(
+        moderator,
+        'idc-dina',
+        { kind: 'reject', reason: 'unreadable', message: ' ' },
+        now,
+      ),
+    ).toEqual({ ok: false, reason: 'message' });
+    await decideIdCheck(
+      moderator,
+      'idc-dina',
+      { kind: 'reject', reason: 'unreadable', message: 'Try again.' },
+      now,
+    );
+    expect(idChecks.find((c) => c.id === 'idc-dina')).toMatchObject({
+      status: 'rejected',
+      rejections: 2,
+    });
+    expect((await decideIdCheck(moderator, 'idc-dina', { kind: 'approve' }, now)).ok).toBe(false);
+  });
+});
+
+describe('listings in review', () => {
+  it('approves only with every check ticked', async () => {
+    expect(
+      await decideListing(
+        moderator,
+        'hl-zeynep-balcony',
+        { kind: 'approve', checks: ['photos'] },
+        now,
+      ),
+    ).toEqual({ ok: false, reason: 'checks' });
+    expect(
+      (
+        await decideListing(
+          moderator,
+          'hl-zeynep-balcony',
+          { kind: 'approve', checks: [...LISTING_CHECKS] },
+          now,
+        )
+      ).ok,
+    ).toBe(true);
+    expect(hostListings.find((l) => l.id === 'hl-zeynep-balcony')?.state).toBe('live');
+  });
+
+  it('asks for changes with at least one fix she can read', async () => {
+    const changes = { kind: 'changes' as const, fixes: ['', ' '], message: 'Almost.' };
+    expect(await decideListing(moderator, 'hl-hatice-roof', changes, now)).toEqual({
+      ok: false,
+      reason: 'fixes',
+    });
+    await decideListing(moderator, 'hl-hatice-roof', { ...changes, fixes: ['Crop photo 2'] }, now);
+    expect(hostListings.find((l) => l.id === 'hl-hatice-roof')).toMatchObject({
+      state: 'changesNeeded',
+      fixes: ['Crop photo 2'],
+    });
+  });
+});
+
+describe('members', () => {
+  it('lists members only, with contact masked', async () => {
+    const rows = await getUsers({});
+    expect(rows.some((r) => r.member.roles.includes('admin'))).toBe(false);
+    expect(rows.every((r) => r.contact.includes('•'))).toBe(true);
+    expect((await getUsers({ status: 'banned' })).every((r) => r.status === 'banned')).toBe(true);
+  });
+
+  it('Trusted needs a passed ID check and a reason', async () => {
+    expect(await changeTier(moderator, 'member-dina', 'trusted', 'Good stays', now)).toEqual({
+      ok: false,
+      reason: 'notVerified',
+    });
+    expect(await changeTier(moderator, 'member-layla', 'trusted', ' ', now)).toEqual({
+      ok: false,
+      reason: 'empty',
+    });
+  });
+
+  it('only a supervisor deletes an account', async () => {
+    expect(await deleteForMember(moderator, 'member-nur', now)).toEqual({
+      ok: false,
+      reason: 'notAllowed',
+    });
+  });
+});
+
+describe('flagged content and rules', () => {
+  it('a chat opens only when flagged, reported or disputed, and only after a logged read', () => {
+    expect(chatView('thread-selin')).not.toBeNull();
+    expect(chatOpenFor(moderator.id, 'thread-selin', now)).toBe(false);
+  });
+
+  it('only a supervisor adds words or marks a phrase never to flag', async () => {
+    expect(await addTriggerWord(moderator, 'secret meeting', now)).toEqual({
+      ok: false,
+      reason: 'notAllowed',
+    });
+    expect((await addTriggerWord(supervisor, 'secret meeting', now)).ok).toBe(true);
+    expect(rules.triggerWords).toContain('secret meeting');
+    expect(await clearFlag(moderator, 'thread-selin', 'selin-gift', true, now)).toEqual({
+      ok: false,
+      reason: 'notAllowed',
+    });
+  });
+
+  it('new messages use the trigger words, and a threat pauses the sender', async () => {
+    const sent = await sendMessage(
+      'member-layla',
+      'thread-1057',
+      'Lets plan a secret meeting',
+      now,
+    );
+    expect(sent.ok && sent.message.flags).toEqual(['trigger']);
+    await sendMessage('member-layla', 'thread-1057', 'You will regret this', now);
+    expect(member('member-layla').standing).toBe('onHold');
+    expect(holds['member-layla'].by).toBe('system');
+  });
+
+  it('a plan taken down leaves the plan list, and its reports close', async () => {
+    expect((await decidePlan(moderator, 'konya-ankara', 'takeDown', now)).ok).toBe(true);
+    expect(
+      (await getPlans('member-aisha', {}, now)).some((p) => p.plan.id === 'konya-ankara'),
+    ).toBe(false);
+    expect(reports.find((r) => r.id === 'report-4')?.status).toBe('resolved');
+  });
+
+  it("an organizer's first event goes live or is rejected with a reason", async () => {
+    const event = events[0];
+    event.state = 'underReview';
+    expect(await decideEvent(moderator, event.id, false, ' ', now)).toEqual({
+      ok: false,
+      reason: 'invalid',
+    });
+    expect((await decideEvent(moderator, event.id, true, '', now)).ok).toBe(true);
+    expect(event.state).toBe('live');
+  });
+});
+
+describe('disputes', () => {
+  it('records the outcome once, with a message to both', async () => {
+    const decision = {
+      outcome: 'hostBroke' as const,
+      incident: true,
+      recheckListing: true,
+      message: '',
+    };
+    expect(await decideDispute(supervisor, 'dsp-0995', decision, now)).toEqual({
+      ok: false,
+      reason: 'message',
+    });
+    expect(
+      (await decideDispute(supervisor, 'dsp-0995', { ...decision, message: 'We looked.' }, now)).ok,
+    ).toBe(true);
+    expect(
+      (await decideDispute(supervisor, 'dsp-0995', { ...decision, message: 'Again.' }, now)).ok,
+    ).toBe(false);
+  });
+});
+
+describe('queue counts', () => {
+  it('count what waits for a person', async () => {
+    const counts = await getQueueCounts();
+    expect(counts.idChecks).toBe(idChecks.filter((c) => c.status === 'waiting').length);
+    expect(counts.urgentReports).toBeGreaterThanOrEqual(0);
+  });
+});

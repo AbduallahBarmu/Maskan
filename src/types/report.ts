@@ -47,4 +47,8 @@ export interface Appeal {
   at: string;
   /** For which decision: the hold or the ban. */
   about: Exclude<Standing, 'active'>;
+  /** Set by a staff member other than the one who decided the hold or ban. */
+  decision?: 'lift' | 'warning' | 'keep';
+  decidedBy?: string;
+  decidedAt?: string;
 }

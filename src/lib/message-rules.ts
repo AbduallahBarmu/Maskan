@@ -18,7 +18,7 @@ export function validateMessage(body: string): MessageError | null {
  * The safety scan. It never blocks a message: it flags it so a moderator can read the
  * chat, and shows both women a reminder. Word lists are a first cut, English and Turkish.
  */
-const patterns: Record<ScanFlag, RegExp[]> = {
+const patterns: Record<Exclude<ScanFlag, 'trigger'>, RegExp[]> = {
   payment: [
     /\b(iban|western union|moneygram|wire|deposit|kapora|pay (me )?(first|now|before|upfront|in advance)|send (me )?(the )?money|transfer (it )?(now|first|before))\b/i,
     /\b(crypto|bitcoin|usdt|gift card)\b/i,
@@ -33,7 +33,7 @@ const patterns: Record<ScanFlag, RegExp[]> = {
 };
 
 export function scanMessage(body: string): ScanFlag[] {
-  return (Object.keys(patterns) as ScanFlag[]).filter((flag) =>
+  return (Object.keys(patterns) as Array<keyof typeof patterns>).filter((flag) =>
     patterns[flag].some((pattern) => pattern.test(body)),
   );
 }

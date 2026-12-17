@@ -14,13 +14,13 @@ import {
   type EventErrors,
   type EventFilters,
 } from '@/lib/event-rules';
-import { MOCK_MODE } from '@/lib/mock-mode';
 import { isoDay } from '@/lib/stay-rules';
 import type { EventInput, MaskanEvent, Rsvp } from '@/types/event';
 import type { Member, PublicProfile } from '@/types/member';
 import { events, eventsHeldBefore, noShows, rsvps } from '../mock/events';
 import { joinGroupThread, leaveGroupThread, postToGroup } from '../mock/messages';
 import { getPublicProfile } from './members';
+import { contentHidden } from './admin/visibility';
 
 /**
  * Events service. In Phase 6 events and RSVPs live in PostgreSQL, and reminders and
@@ -122,7 +122,7 @@ export async function getEvents(
 ): Promise<EventView[]> {
   const today = isoDay(now);
   const found = events
-    .filter((e) => matchesEvent(e, filters, today))
+    .filter((e) => matchesEvent(e, filters, today) && !contentHidden(e.organizerId))
     .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
   const views = await Promise.all(found.map((e) => view(e, viewerId, now)));
   return views.filter((v): v is EventView => v !== null);
@@ -277,22 +277,6 @@ export async function createEvent(
     createdAt: now.toISOString(),
   });
   return { ok: true, id, state };
-}
-
-/** Testing only, until moderators exist (Stage 1.8): approve or refuse an event in review. */
-export async function mockModerateEvent(
-  organizerId: string,
-  id: string,
-  outcome: 'approve' | 'reject',
-): Promise<EventChange> {
-  if (!MOCK_MODE) return { ok: false, reason: 'notAllowed' };
-  const event = events.find((e) => e.id === id && e.organizerId === organizerId);
-  if (!event || event.state !== 'underReview') return { ok: false, reason: 'notFound' };
-  event.state = outcome === 'approve' ? 'live' : 'rejected';
-  if (outcome === 'reject') {
-    event.rejectionReason = 'the venue is mixed. Choose a private room or a women-only hour.';
-  }
-  return { ok: true };
 }
 
 /** Everyone going is told; in Phase 6 by email and SMS too. */

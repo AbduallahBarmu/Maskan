@@ -11,7 +11,6 @@ import {
   cancelAsHost,
   createDraft,
   declineRequest,
-  mockModerate,
   saveDraft,
   setPaused,
   submitForReview,
@@ -93,13 +92,6 @@ export async function saveDraftAction(id: string, draft: ListingDraft) {
 export async function submitListingAction(id: string) {
   await mockLatency();
   const result = await submitForReview(await actingHostId(), id, new Date());
-  if (result.ok) refreshListing(id);
-  return { ok: result.ok };
-}
-
-export async function mockModerateAction(id: string, outcome: 'approve' | 'changes' | 'reject') {
-  await mockLatency(300);
-  const result = await mockModerate(await hostId(), id, outcome);
   if (result.ok) refreshListing(id);
   return { ok: result.ok };
 }

@@ -54,7 +54,9 @@ test.describe('each test account signs in', () => {
   test('Admin: the admin console, not the member app', async ({ page }) => {
     await signIn(page, 'admin@maskan.com');
     await expect(page).toHaveURL(/\/admin$/);
-    await expect(page.getByRole('heading', { name: 'Admin console', level: 1 })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /^Good (morning|afternoon|evening), Nadia$/, level: 1 }),
+    ).toBeVisible();
     for (const path of ['/home', '/messages', '/hosting']) {
       await page.goto(path);
       await expect(page).toHaveURL(/\/admin$/);

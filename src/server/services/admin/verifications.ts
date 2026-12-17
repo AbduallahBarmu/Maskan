@@ -1,0 +1,113 @@
+import 'server-only';
+import { ID_CHECK_HOURS, timeLeft, type TimeLeft } from '@/lib/admin-rules';
+import type { IdCheck, IdRejectReason, StaffMember } from '@/types/admin';
+import type { Member } from '@/types/member';
+import { idChecks, idLooks } from '../../mock/admin';
+import { members } from '../../mock/members';
+import { reports } from '../../mock/reports';
+import { audit } from './core';
+
+/**
+ * ID checks the system could not decide (Stage 1.8). Photos stay with the ID vendor
+ * (D-6): the console shows them blurred, and each look is logged. Proposal: the files
+ * are deleted 30 days after the decision; only the result and date stay on her record.
+ */
+
+export type IdFilter = 'waiting' | 'approved' | 'rejected';
+
+export interface IdCheckView {
+  check: IdCheck;
+  member: Member;
+  left: TimeLeft;
+  reported: boolean;
+}
+
+function view(check: IdCheck, now: Date): IdCheckView | null {
+  const member = members.find((m) => m.id === check.memberId);
+  if (!member) return null;
+  return {
+    check,
+    member,
+    left: timeLeft(check.submittedAt, ID_CHECK_HOURS, now),
+    reported: reports.some((r) => r.subjectId === member.id),
+  };
+}
+
+export async function getIdChecks(filter: IdFilter, now: Date): Promise<IdCheckView[]> {
+  const keep = (c: IdCheck) =>
+    filter === 'waiting'
+      ? c.status === 'waiting'
+      : filter === 'approved'
+        ? c.status === 'approved'
+        : c.status === 'rejected' || c.status === 'newSelfie';
+  return idChecks
+    .filter(keep)
+    .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt))
+    .map((c) => view(c, now))
+    .filter((v): v is IdCheckView => !!v);
+}
+
+export async function getIdCheck(id: string, now: Date): Promise<IdCheckView | null> {
+  const check = idChecks.find((c) => c.id === id);
+  return check ? view(check, now) : null;
+}
+
+/** Looking at the ID or the selfie is logged with her name. */
+export async function lookAtId(by: StaffMember, id: string, what: 'id' | 'selfie', now: Date) {
+  const v = idChecks.find((c) => c.id === id);
+  if (!v) return { ok: false as const };
+  const name = members.find((m) => m.id === v.memberId)?.firstName ?? '';
+  audit(by.id, 'lookedAtId', name, what === 'id' ? 'ID photo' : 'Live selfie', now);
+  idLooks.add(`${by.id}:${id}:${what}`);
+  return { ok: true as const };
+}
+
+/** Did this staff member already choose to look (so the picture stays open for her)? */
+export function hasLooked(staffId: string, id: string, what: 'id' | 'selfie'): boolean {
+  return idLooks.has(`${staffId}:${id}:${what}`);
+}
+
+export type IdDecision =
+  | { kind: 'approve'; note?: string }
+  | { kind: 'newSelfie'; message: string; note?: string }
+  | { kind: 'reject'; reason: IdRejectReason; message: string; note?: string };
+
+export type IdResult = { ok: true } | { ok: false; reason: 'notFound' | 'decided' | 'message' };
+
+/** She is told by email and text (Phase 6). A second rejection lets her appeal to a person. */
+export async function decideIdCheck(
+  by: StaffMember,
+  id: string,
+  decision: IdDecision,
+  now: Date,
+): Promise<IdResult> {
+  const check = idChecks.find((c) => c.id === id);
+  const member = members.find((m) => m.id === check?.memberId);
+  if (!check || !member) return { ok: false, reason: 'notFound' };
+  if (check.status !== 'waiting') return { ok: false, reason: 'decided' };
+  if (decision.kind !== 'approve' && !decision.message.trim()) {
+    return { ok: false, reason: 'message' };
+  }
+  check.decidedBy = by.id;
+  check.decidedAt = now.toISOString();
+  check.note = decision.note?.trim() || undefined;
+  if (decision.kind === 'approve') {
+    check.status = 'approved';
+    member.verification = 'verified';
+    if (member.tier === 'pending') member.tier = 'verified';
+    member.checkedOn = now.toISOString().slice(0, 10);
+    audit(by.id, 'approvedId', member.firstName, check.note, now);
+  } else if (decision.kind === 'newSelfie') {
+    check.status = 'newSelfie';
+    check.message = decision.message.trim();
+    audit(by.id, 'askedSelfie', member.firstName, check.note, now);
+  } else {
+    check.status = 'rejected';
+    check.rejections += 1;
+    check.rejectReason = decision.reason;
+    check.message = decision.message.trim();
+    member.verification = 'rejected';
+    audit(by.id, 'rejectedId', member.firstName, decision.reason, now);
+  }
+  return { ok: true };
+}

@@ -218,6 +218,22 @@ export const stays: Stay[] = [
     sentAt: '2026-11-20T08:00:00Z',
     expiresAt: '2026-11-21T08:00:00Z',
   },
+  {
+    // Noor's stay at Zeynep's ended early and is in dispute (admin console, Stage 1.8).
+    id: 'stay-0995',
+    reference: 'MSK-0995',
+    listingId: 'family-spare-room',
+    guestId: 'member-noor',
+    guests: 1,
+    shareWithContacts: false,
+    checkIn: addDays(today, -40),
+    checkOut: addDays(today, -37),
+    message: 'Salam, three nights for a conference.',
+    status: 'completed',
+    instant: false,
+    sentAt: hours(-24 * 50),
+    confirmedAt: hours(-24 * 49),
+  },
 ];
 
 /** Bookings by other guests, so instant book can find dates already taken. */

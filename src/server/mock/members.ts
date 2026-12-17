@@ -1,5 +1,7 @@
 import type { Member } from '@/types/member';
 
+const daysAgoDay = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+
 /**
  * Sample members until real accounts exist (Phase 2). The array is changed in
  * place by the mock services, so edits last until the server restarts.
@@ -168,6 +170,99 @@ export const members: Member[] = [
     memberSince: '2026-11-01',
     completedStays: 0,
   },
+  {
+    // Staff: a moderator. Reviews queues and puts accounts on hold; a supervisor bans.
+    id: 'staff-moderator',
+    firstName: 'Elif',
+    contact: 'moderator@maskan.com',
+    roles: ['moderator'],
+    tier: 'verified',
+    verification: 'verified',
+    checkedOn: '2026-11-01',
+    birthDate: '1992-07-03',
+    city: 'Istanbul',
+    bio: 'Maskan moderator.',
+    languages: ['English', 'Turkish'],
+    memberSince: '2026-11-01',
+    completedStays: 0,
+  },
+  // Members the admin console has to deal with (Stage 1.8). None of them has content
+  // the member app shows, except Rabia's reported plan.
+  {
+    id: 'member-selin',
+    firstName: 'Selin',
+    contact: 'selin.ist@mail.com',
+    roles: ['traveler'],
+    tier: 'pending',
+    verification: 'pending',
+    birthDate: '2001-01-20',
+    city: 'Istanbul',
+    bio: '',
+    languages: ['Turkish'],
+    memberSince: daysAgoDay(3),
+    completedStays: 0,
+    standing: 'onHold',
+  },
+  {
+    id: 'member-nur',
+    firstName: 'Nur',
+    contact: 'nur.ahmad@mail.com',
+    roles: ['traveler'],
+    tier: 'pending',
+    verification: 'pending',
+    birthDate: '1999-09-12',
+    city: 'Kuala Lumpur',
+    bio: 'Coming to Istanbul for a semester.',
+    languages: ['Malay', 'English'],
+    memberSince: daysAgoDay(2),
+    completedStays: 0,
+  },
+  {
+    id: 'member-dina',
+    firstName: 'Dina',
+    contact: '+20 100 555 7788',
+    roles: ['traveler'],
+    tier: 'pending',
+    verification: 'pending',
+    birthDate: '1996-04-30',
+    city: 'Cairo',
+    bio: '',
+    languages: ['Arabic', 'English'],
+    memberSince: daysAgoDay(1),
+    completedStays: 0,
+  },
+  {
+    id: 'member-rabia',
+    firstName: 'Rabia',
+    contact: 'rabia.k@mail.com',
+    roles: ['traveler'],
+    tier: 'verified',
+    verification: 'verified',
+    checkedOn: '2026-10-02',
+    birthDate: '1994-12-01',
+    city: 'Konya',
+    bio: 'Travelling for work.',
+    languages: ['Turkish'],
+    memberSince: '2026-10-01',
+    completedStays: 1,
+    standing: 'onHold',
+  },
+  {
+    id: 'member-rania',
+    firstName: 'Rania',
+    contact: 'rania.events@mail.com',
+    roles: ['traveler', 'organizer'],
+    tier: 'verified',
+    verification: 'verified',
+    checkedOn: '2026-09-10',
+    birthDate: '1991-03-15',
+    city: 'Istanbul',
+    bio: '',
+    languages: ['Arabic', 'Turkish'],
+    memberSince: '2026-09-01',
+    completedStays: 0,
+    standing: 'banned',
+  },
 ];
 
 /**
@@ -180,6 +275,7 @@ export const TEST_ACCOUNTS = {
   host: 'member-maryam',
   both: 'member-sena',
   admin: 'staff-admin',
+  moderator: 'staff-moderator',
 } as const;
 
 /** Signs in when a code is sent to a contact with no sample account (sign up, mock). */
@@ -193,5 +289,6 @@ export const samplePasswords: Record<string, string> = {
   'layla@maskan.com': 'salam-istanbul', // Guest
   'maryam@maskan.com': 'maskan-host', // Host
   'sena@maskan.com': 'maskan-both', // Both
-  'admin@maskan.com': 'maskan-admin', // Admin
+  'admin@maskan.com': 'maskan-admin', // Admin (supervisor)
+  'moderator@maskan.com': 'maskan-moderator', // Moderator
 };

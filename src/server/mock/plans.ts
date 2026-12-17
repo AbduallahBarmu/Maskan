@@ -177,4 +177,21 @@ export const plans: TravelPlan[] = [
     ],
     createdAt: daysAgo(55),
   },
+  {
+    // Reported twice for asking companions to move to WhatsApp (admin console, Stage 1.8).
+    id: 'konya-ankara',
+    posterId: 'member-rabia',
+    route: ['Konya', 'Ankara'],
+    startDate: addDays(today, 4),
+    endDate: addDays(today, 8),
+    purpose: 'other',
+    transport: 'bus',
+    companions: true,
+    meetups: false,
+    description: 'Work trip, happy to share the bus. Message me on WhatsApp to plan.',
+    visibility: 'all',
+    places: 2,
+    members: [],
+    createdAt: daysAgo(3),
+  },
 ];

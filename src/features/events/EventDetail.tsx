@@ -4,12 +4,11 @@ import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
-import { MOCK_MODE } from '@/lib/mock-mode';
 import { routes } from '@/lib/routes';
 import { getEvent } from '@/server/services/events';
 import { getMemberViewer } from '@/server/services/session';
 import { SignInPrompt } from '@/components/SignInPrompt';
-import { CancelEvent, CannotCome, ModerateEvent, RsvpButton, WithdrawRsvp } from './EventActions';
+import { CancelEvent, CannotCome, RsvpButton, WithdrawRsvp } from './EventActions';
 import { eventDay } from './format';
 
 export async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
@@ -56,7 +55,6 @@ export async function EventDetail({ params }: { params: Promise<{ id: string }> 
           <span>
             <span className="tag tag-gold">{t('detail.reviewTag')}</span>
           </span>
-          {MOCK_MODE && <ModerateEvent eventId={event.id} />}
         </>
       ) : event.state === 'rejected' ? (
         <>

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { decideListing } from '@/server/services/admin/listings';
 import { HOSTING_MEMBER_ID } from '@/server/mock/members';
 import {
   acceptRequest,
@@ -8,8 +9,8 @@ import {
   declineRequest,
   getCalendar,
   getDashboard,
+  getHostListing,
   getHostStay,
-  mockModerate,
   saveDraft,
   setPaused,
   submitForReview,
@@ -131,8 +132,15 @@ describe('listings', () => {
     });
     expect((await submitForReview(host, draft.id, now)).ok).toBe(true);
     expect((await saveDraft(host, draft.id, draft.draft)).ok).toBe(false);
-    const decided = await mockModerate(host, draft.id, 'changes');
-    expect(decided.ok && decided.listing.state).toBe('changesNeeded');
+    // A moderator decides it in the admin console (Stage 1.8).
+    const decided = await decideListing(
+      { id: 'staff-moderator', name: 'Elif S.', role: 'moderator', dutyUntil: '22:00' },
+      draft.id,
+      { kind: 'changes', fixes: ['Crop photo 4'], message: 'Almost ready.' },
+      now,
+    );
+    expect(decided.ok).toBe(true);
+    expect((await getHostListing(host, draft.id))?.state).toBe('changesNeeded');
   });
 
   it('pausing hides the listing from search and from booking', async () => {

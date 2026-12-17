@@ -1,0 +1,170 @@
+import 'server-only';
+import {
+  staffRoleOf,
+  timeLeft,
+  ID_CHECK_HOURS,
+  LISTING_HOURS,
+  URGENT_HOURS,
+} from '@/lib/admin-rules';
+import { isStaff } from '@/lib/account-rules';
+import type { AuditAction, AuditEntry, StaffMember } from '@/types/admin';
+import type { Member } from '@/types/member';
+import { auditLog, clearedFlags, disputes, idChecks, staff } from '../../mock/admin';
+import { events } from '../../mock/events';
+import { hostListings } from '../../mock/hosting';
+import { members } from '../../mock/members';
+import { threads } from '../../mock/messages';
+import { appeals, reports } from '../../mock/reports';
+import { stays } from '../../mock/stays';
+import { getCurrentMember } from '../session';
+
+/**
+ * The admin console's shared pieces (Stage 1.8): who is working, the audit log and the
+ * queue counts in the sidebar. Every function that changes something calls `audit`.
+ */
+
+export interface StaffViewer {
+  member: Member;
+  staff: StaffMember;
+}
+
+/** The signed-in staff member. Throws for anyone else, so actions are guarded too. */
+export async function getStaffViewer(): Promise<StaffViewer> {
+  const member = await getCurrentMember('staff');
+  const found = staff.find((s) => s.id === member.id);
+  const role = staffRoleOf(member.roles) ?? 'moderator';
+  return {
+    member,
+    staff: found ?? { id: member.id, name: member.firstName, role, dutyUntil: '17:00' },
+  };
+}
+
+export function staffName(id: string | undefined): string {
+  if (!id || id === 'system') return 'Maskan';
+  return staff.find((s) => s.id === id)?.name ?? id;
+}
+
+export function getStaffList(): StaffMember[] {
+  return staff;
+}
+
+export function memberName(id: string | undefined): string {
+  return members.find((m) => m.id === id)?.firstName ?? '';
+}
+
+/** Members, never staff. */
+export function realMembers(): Member[] {
+  return members.filter((m) => !isStaff(m.roles));
+}
+
+let audited = 0;
+
+export function audit(
+  staffId: string,
+  action: AuditAction,
+  about: string,
+  reason: string | undefined,
+  now: Date,
+): void {
+  audited += 1;
+  auditLog.push({
+    id: `aud-${Date.now()}-${audited}`,
+    at: now.toISOString(),
+    staffId,
+    action,
+    about,
+    reason: reason?.trim() || undefined,
+  });
+}
+
+export interface AuditFilter {
+  staffId?: string;
+  action?: AuditAction;
+  /** Days back; none for all. */
+  days?: number;
+  about?: string;
+}
+
+export async function getAuditLog(filter: AuditFilter, now: Date): Promise<AuditEntry[]> {
+  const since = filter.days ? now.getTime() - filter.days * 86_400_000 : 0;
+  const about = filter.about?.trim().toLowerCase();
+  return auditLog
+    .filter(
+      (e) =>
+        (!filter.staffId || e.staffId === filter.staffId) &&
+        (!filter.action || e.action === filter.action) &&
+        Date.parse(e.at) >= since &&
+        (!about ||
+          e.about.toLowerCase().includes(about) ||
+          (e.reason ?? '').toLowerCase().includes(about)),
+    )
+    .sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/** Flagged messages nobody has looked at yet. */
+export function openFlaggedMessages() {
+  return threads.flatMap((thread) =>
+    thread.messages
+      .filter((m) => (m.flags?.length ?? 0) > 0 && !m.removedAt && !clearedFlags.has(m.id))
+      .map((message) => ({ thread, message })),
+  );
+}
+
+export interface QueueCounts {
+  urgentReports: number;
+  openReports: number;
+  idChecks: number;
+  listings: number;
+  disputes: number;
+  flagged: number;
+  appeals: number;
+  events: number;
+}
+
+export async function getQueueCounts(): Promise<QueueCounts> {
+  const open = reports.filter((r) => r.status === 'open' || r.status === 'investigating');
+  return {
+    urgentReports: open.filter((r) => r.urgent).length,
+    openReports: open.length,
+    idChecks: idChecks.filter((c) => c.status === 'waiting').length,
+    listings: hostListings.filter((l) => l.state === 'underReview').length,
+    disputes: disputes.filter((d) => d.status === 'open').length,
+    flagged: openFlaggedMessages().length,
+    appeals: appeals.filter((a) => !a.decision).length,
+    events: events.filter((e) => e.state === 'underReview').length,
+  };
+}
+
+/** The oldest item's time left in each queue, for the overview cards. */
+export async function getOldest(now: Date) {
+  const urgent = reports
+    .filter((r) => r.urgent && (r.status === 'open' || r.status === 'investigating'))
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
+  const check = idChecks
+    .filter((c) => c.status === 'waiting')
+    .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt))[0];
+  const listing = hostListings
+    .filter((l) => l.state === 'underReview' && l.submittedAt)
+    .sort((a, b) => a.submittedAt!.localeCompare(b.submittedAt!))[0];
+  const flaggedToday = openFlaggedMessages().filter(
+    ({ message }) => now.getTime() - Date.parse(message.sentAt) < 86_400_000,
+  ).length;
+  return {
+    urgent: urgent ? timeLeft(urgent.createdAt, URGENT_HOURS, now) : null,
+    idCheck: check ? Math.floor((now.getTime() - Date.parse(check.submittedAt)) / 3_600_000) : null,
+    listing: listing?.submittedAt
+      ? Math.floor((now.getTime() - Date.parse(listing.submittedAt)) / 3_600_000)
+      : null,
+    flaggedToday,
+    hours: { idCheck: ID_CHECK_HOURS, listing: LISTING_HOURS },
+  };
+}
+
+/** A case (RPT-0003) or booking (MSK-0995) number, to its console page. */
+export function findByReference(query: string): string | null {
+  const upper = query.trim().toUpperCase();
+  const report = reports.find((r) => r.reference === upper);
+  if (report) return `/admin/reports/${report.id}`;
+  const stay = stays.find((s) => s.reference === upper);
+  return stay ? `/admin/bookings/${stay.id}` : null;
+}

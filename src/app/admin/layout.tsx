@@ -1,0 +1,100 @@
+import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
+import { Suspense } from 'react';
+import { Avatar } from '@/components/Avatar';
+import { Pattern } from '@/components/Pattern';
+import { AdminNav } from '@/features/admin/AdminNav';
+import { signOutAction } from '@/server/actions/auth';
+import { getQueueCounts, getStaffViewer } from '@/server/services/admin/core';
+
+/** Sidebar with live queue counts, and who is on duty. Reads the session. */
+async function Side() {
+  const t = await getTranslations('admin');
+  const { staff } = await getStaffViewer();
+  const c = await getQueueCounts();
+  return (
+    <>
+      <AdminNav
+        counts={{
+          reports: { n: c.urgentReports, urgent: true },
+          verifications: { n: c.idChecks },
+          listings: { n: c.listings },
+          bookings: { n: c.disputes },
+          content: { n: c.flagged + c.events },
+          appeals: { n: c.appeals },
+        }}
+      />
+      <div className="side-me">
+        <Avatar name={staff.name} size="sm" />
+        <div>
+          <b>{staff.name}</b>
+          {t('shell.onDuty', { role: t(`roles.${staff.role}`) })}
+          <form action={signOutAction}>
+            <button type="submit" className="link" style={{ color: 'inherit', padding: 0 }}>
+              {t('shell.signOut')}
+            </button>
+          </form>
+        </div>
+      </div>
+    </>
+  );
+}
+
+async function Duty() {
+  const t = await getTranslations('admin.shell');
+  const { staff } = await getStaffViewer();
+  return <span className="duty">{t('dutyUntil', { time: staff.dutyUntil })}</span>;
+}
+
+/**
+ * The admin console's frame (Stage 1.8, the design's admin board): a dark sidebar with
+ * the queues, a search, who is on duty and a way back to the member site.
+ */
+export default async function AdminLayout({ children }: LayoutProps<'/admin'>) {
+  const t = await getTranslations('admin');
+  return (
+    <div className="adm">
+      <nav className="side" aria-label={t('shell.nav')}>
+        <Pattern tone="gold" />
+        <Link className="brand" href="/admin">
+          <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+            <path fill="currentColor" d="M21 4.5a12 12 0 1 0 6.5 20.3A10 10 0 1 1 21 4.5z" />
+            <path
+              fill="currentColor"
+              d="M24 9l1 2.3 2.4.2-1.8 1.6.6 2.4-2.2-1.3-2.1 1.3.5-2.4-1.8-1.6 2.4-.2z"
+            />
+          </svg>
+          <div>
+            Maskan<small>{t('shell.admin')}</small>
+          </div>
+        </Link>
+        <Suspense fallback={null}>
+          <Side />
+        </Suspense>
+      </nav>
+      <main className="adm-main" id="main">
+        <div className="atop">
+          <form className="fld" action="/admin/search" role="search">
+            <label htmlFor="admin-q">{t('shell.search')}</label>
+            <input id="admin-q" name="q" type="search" placeholder={t('shell.searchHint')} />
+          </form>
+          <div className="row" style={{ gap: 16 }}>
+            <Suspense fallback={null}>
+              <Duty />
+            </Suspense>
+            <Link className="btn btn-line btn-sm" href="/">
+              {t('shell.openMaskan')}
+            </Link>
+            {/* The sidebar's footer, with Sign out, is hidden on phones. */}
+            <form action={signOutAction} className="atop-out">
+              <button type="submit" className="btn btn-ghost btn-sm">
+                {t('shell.signOut')}
+              </button>
+            </form>
+          </div>
+        </div>
+        {children}
+      </main>
+    </div>
+  );
+}

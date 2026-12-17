@@ -2,11 +2,11 @@ import 'server-only';
 import type { Listing } from '@/types/listing';
 import { hostListings } from '../mock/hosting';
 import { listings } from '../mock/listings';
-import { members } from '../mock/members';
+import { contentHidden } from './admin/visibility';
 
-/** A deleted host's rooms are gone (Stage 1.7). */
+/** A deleted or banned host's rooms are gone; a held host's too, if a moderator chose. */
 function hostGone(listing: Listing): boolean {
-  return !!members.find((m) => m.id === listing.host.memberId)?.deletedAt;
+  return contentHidden(listing.host.memberId);
 }
 
 /**

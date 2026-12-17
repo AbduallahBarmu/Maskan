@@ -1,5 +1,6 @@
 /** Why the safety scan held a message for a moderator. */
-export type ScanFlag = 'payment' | 'offPlatform' | 'threat';
+/** `trigger`: a word or phrase on the moderators' list (admin > Moderation rules). */
+export type ScanFlag = 'payment' | 'offPlatform' | 'threat' | 'trigger';
 
 export interface Message {
   id: string;
@@ -8,6 +9,8 @@ export interface Message {
   sentAt: string;
   /** Set by the safety scan; a moderator can read the thread. */
   flags?: ScanFlag[];
+  /** A moderator removed it: the chat shows that it was removed, not what it said. */
+  removedAt?: string;
 }
 
 /** A stay chat opens with the request; plan and event chats arrive in Stage 1.6. */

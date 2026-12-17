@@ -3,14 +3,12 @@
 import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
 import { ActionButton, ConfirmButton } from '@/components/ConfirmButton';
-import { MockHint } from '@/components/MockHint';
 import {
   answerRsvpAction,
   cancelEventAction,
   cancelRsvpAction,
   checkInAction,
   finishEventAction,
-  mockModerateEventAction,
   rsvpAction,
 } from '@/server/actions/events';
 
@@ -94,30 +92,6 @@ export function CancelEvent({ eventId }: { eventId: string }) {
       failedLabel={t('failed')}
       action={() => cancelEventAction(eventId)}
     />
-  );
-}
-
-export function ModerateEvent({ eventId }: { eventId: string }) {
-  const t = useTranslations('events.detail');
-  const tc = useTranslations('common');
-  return (
-    <div className="col-s">
-      <MockHint>{tc('mockHint', { hint: t('mockModerate') })}</MockHint>
-      <div className="row">
-        <ActionButton
-          className="btn btn-line btn-sm"
-          label={t('approve')}
-          failedLabel={t('failed')}
-          action={() => mockModerateEventAction(eventId, 'approve')}
-        />
-        <ActionButton
-          className="btn btn-line btn-sm"
-          label={t('reject')}
-          failedLabel={t('failed')}
-          action={() => mockModerateEventAction(eventId, 'reject')}
-        />
-      </div>
-    </div>
   );
 }
 

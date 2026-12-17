@@ -7,7 +7,6 @@ import {
   requestsClosedByAccepting,
   stepsComplete,
 } from '@/lib/hosting-rules';
-import { MOCK_MODE } from '@/lib/mock-mode';
 import { addDays, currentStatus, isoDay, isWaiting, restartedDeadline } from '@/lib/stay-rules';
 import type { HostListing, ListingDraft } from '@/types/hosting';
 import type { PublicProfile } from '@/types/member';
@@ -218,31 +217,6 @@ export async function submitForReview(hostId: string, id: string, now: Date): Pr
   listing.submittedAt = now.toISOString();
   listing.fixes = undefined;
   listing.rejectionReason = undefined;
-  return { ok: true, listing };
-}
-
-/**
- * Stands in for the moderator while there is none (Phase 9). Only in mock mode.
- * Approved drafts show as live here but do not join search until listings are stored.
- */
-export async function mockModerate(
-  hostId: string,
-  id: string,
-  outcome: 'approve' | 'changes' | 'reject',
-): Promise<DraftSave> {
-  if (!MOCK_MODE) return { ok: false, reason: 'notAllowed' };
-  const listing = await getHostListing(hostId, id);
-  if (!listing || listing.state !== 'underReview') return { ok: false, reason: 'notAllowed' };
-  if (outcome === 'approve') listing.state = 'live';
-  if (outcome === 'changes') {
-    listing.state = 'changesNeeded';
-    listing.fixes = ['Photo 4 shows a door number.', 'Say who else is at home during stays.'];
-  }
-  if (outcome === 'reject') {
-    listing.state = 'rejected';
-    listing.rejectionReason =
-      'The home is marked fully women-only, but the description says a man lives there.';
-  }
   return { ok: true, listing };
 }
 

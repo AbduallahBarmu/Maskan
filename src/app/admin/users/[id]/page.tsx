@@ -1,0 +1,217 @@
+import { AdminSkeleton } from '@/features/admin/AdminSkeleton';
+import { Suspense } from 'react';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
+import { getTranslations } from 'next-intl/server';
+import { LiftHoldForm } from '@/features/admin/AccountForms';
+import { AdminHead, DoneNote } from '@/features/admin/ui';
+import { DeleteMember, NoteForm, SendData, SignOutAll, TierForm } from '@/features/admin/UserForms';
+import { staffCan } from '@/lib/admin-rules';
+import { banOf, holdOf } from '@/server/services/admin/accounts';
+import { getStaffViewer, staffName } from '@/server/services/admin/core';
+import { getUser } from '@/server/services/admin/users';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('admin.user');
+  return { title: t('metadata') };
+}
+
+const day = (iso: string) =>
+  new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Europe/Istanbul',
+  }).format(new Date(iso));
+
+/** A member's record: details (masked), verification, activity, notes and account actions. */
+async function UserRecordPageContent({ params, searchParams }: PageProps<'/admin/users/[id]'>) {
+  await connection();
+  const { id } = await params;
+  const { done } = await searchParams;
+  const record = await getUser(id, staffName);
+  if (!record) notFound();
+  const t = await getTranslations('admin');
+  const { staff } = await getStaffViewer();
+  const { member, status } = record;
+  const name = member.firstName;
+  const hold = holdOf(id);
+  const ban = banOf(id);
+  const doneKey = typeof done === 'string' && t.has(`user.done.${done}` as never) ? done : null;
+
+  return (
+    <>
+      <Link className="link" href="/admin/users">
+        {t('user.back')}
+      </Link>
+      <AdminHead eyebrow={t('user.eyebrow', { date: day(member.memberSince) })} title={name}>
+        <span
+          className={
+            status === 'banned'
+              ? 'tag tag-red'
+              : status === 'onHold'
+                ? 'tag tag-amber'
+                : status === 'pending'
+                  ? 'tag tag-grey'
+                  : 'tag tag-teal'
+          }
+        >
+          {t(`standing.${status}`)}
+        </span>
+      </AdminHead>
+      {doneKey && <DoneNote>{t(`user.done.${doneKey}` as 'user.done.held', { name })}</DoneNote>}
+      <div className="case">
+        <div className="col">
+          <section className="card" aria-labelledby="details-title">
+            <h2 className="t2" id="details-title">
+              {t('user.details')}
+            </h2>
+            <dl className="dl">
+              <dt>{t('user.contact')}</dt>
+              <dd>{record.contact}</dd>
+              <dt>{t('user.city')}</dt>
+              <dd>{member.city}</dd>
+              <dt>{t('user.roles')}</dt>
+              <dd>{member.roles.map((r) => t(`memberRoles.${r as 'traveler'}`)).join(', ')}</dd>
+              <dt>{t('user.stays')}</dt>
+              <dd>{member.completedStays}</dd>
+            </dl>
+          </section>
+          <section className="card" aria-labelledby="verif-title">
+            <h2 className="t2" id="verif-title">
+              {t('user.verification')}
+            </h2>
+            <dl className="dl">
+              <dt>{t('user.tier')}</dt>
+              <dd>{t(`tier.${member.tier}`)}</dd>
+              <dt>{t('user.idCheck')}</dt>
+              <dd>
+                {t(`user.verificationStatus.${member.verification}`)}
+                {member.checkedOn && ` · ${day(member.checkedOn)}`}
+              </dd>
+            </dl>
+            <TierForm
+              memberId={id}
+              tier={member.tier}
+              verified={member.verification === 'verified'}
+            />
+            {record.idCheckId && (
+              <Link className="btn btn-line" href={`/admin/verifications/${record.idCheckId}`}>
+                {t('user.openIdCheck')}
+              </Link>
+            )}
+          </section>
+          {(hold || ban) && (
+            <section className="card" aria-labelledby="standing-title">
+              <h2 className="t2" id="standing-title">
+                {t(ban ? 'user.banTitle' : 'user.holdTitle')}
+              </h2>
+              <dl className="dl">
+                <dt>{t('user.by')}</dt>
+                <dd>{staffName((ban ?? hold)!.by)}</dd>
+                <dt>{t('user.when')}</dt>
+                <dd>{day((ban ?? hold)!.at)}</dd>
+                <dt>{t('user.reason')}</dt>
+                <dd>
+                  {ban
+                    ? t(`ban.reasons.${ban.reason as 'man'}`)
+                    : t(`hold.reasons.${hold!.reason as 'report'}`)}
+                </dd>
+                {(ban ?? hold)!.caseRef && (
+                  <>
+                    <dt>{t('user.case')}</dt>
+                    <dd>{(ban ?? hold)!.caseRef}</dd>
+                  </>
+                )}
+                {hold?.until && (
+                  <>
+                    <dt>{t('user.until')}</dt>
+                    <dd>{day(hold.until)}</dd>
+                  </>
+                )}
+              </dl>
+            </section>
+          )}
+          <section className="card" aria-labelledby="activity-title">
+            <h2 className="t2" id="activity-title">
+              {t('user.activity')}
+            </h2>
+            <ol className="tl">
+              {record.activity.map((a, i) => (
+                <li key={i}>
+                  <time dateTime={a.at}>{day(a.at)}</time>
+                  <b>{t(`user.act.${a.kind}`, { detail: a.detail ?? '' })}</b>
+                </li>
+              ))}
+            </ol>
+          </section>
+          <section className="card" aria-labelledby="notes-title">
+            <h2 className="t2" id="notes-title">
+              {t('user.notes')}
+            </h2>
+            <p className="hint">{t('user.notesHint')}</p>
+            {record.notes.length > 0 && (
+              <ul className="col-s" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+                {record.notes.map((n, i) => (
+                  <li key={i} className="note">
+                    <span>
+                      {n.text}
+                      <br />
+                      <small className="muted">
+                        {t('user.noteBy', { name: n.byName, date: day(n.at) })}
+                      </small>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <NoteForm memberId={id} />
+          </section>
+        </div>
+        <aside className="col">
+          <section className="card" aria-labelledby="actions-title">
+            <h2 className="t2" id="actions-title">
+              {t('user.actions')}
+            </h2>
+            {member.standing === 'onHold' && <LiftHoldForm memberId={id} />}
+            <div className="col-s" style={{ gap: 10 }}>
+              {member.standing !== 'onHold' && member.standing !== 'banned' && (
+                <Link className="btn btn-teal btn-full" href={`/admin/users/${id}/hold`}>
+                  {t('case.hold')}
+                </Link>
+              )}
+              {member.standing !== 'banned' && (
+                <Link className="btn btn-danger btn-full" href={`/admin/users/${id}/ban`}>
+                  {t('case.ban')}
+                </Link>
+              )}
+            </div>
+            <SignOutAll memberId={id} />
+          </section>
+          <section className="card" aria-labelledby="data-title">
+            <h2 className="t2" id="data-title">
+              {t('user.data')}
+            </h2>
+            <p className="hint">{t('user.dataHint')}</p>
+            <SendData memberId={id} />
+            {staffCan(staff.role, 'deleteAccount') ? (
+              <DeleteMember memberId={id} name={name} />
+            ) : (
+              <p className="hint">{t('user.deleteSupervisor')}</p>
+            )}
+          </section>
+        </aside>
+      </div>
+    </>
+  );
+}
+
+export default function UserRecordPage(props: PageProps<'/admin/users/[id]'>) {
+  return (
+    <Suspense fallback={<AdminSkeleton />}>
+      <UserRecordPageContent {...props} />
+    </Suspense>
+  );
+}
