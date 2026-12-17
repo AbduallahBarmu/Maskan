@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { hashPassword } from 'better-auth/crypto';
 import { contactKind, normaliseContact } from '@/lib/account-rules';
 import { sampleListingRecords } from './sample';
@@ -5,15 +6,19 @@ import { members, samplePasswords } from './sample/members';
 import { eventsHeldBefore, events as sampleEvents, rsvps as sampleRsvps } from './sample/events';
 import { blocks as sampleBlocks, threads as sampleThreads } from './sample/messages';
 import { plans as samplePlans } from './sample/plans';
+import { appeals as sampleAppeals, reports as sampleReports } from './sample/reports';
+import { reviews as sampleReviews } from './sample/reviews';
 import { tripShares as sampleShares, trustedContacts as sampleContacts } from './sample/safety';
 import { addresses, otherGuestsDates, stays as sampleStays } from './sample/stays';
 import type { Db } from './connect';
 import * as t from './schema';
+import { toAppealRow as appealRow, toReportRow as reportRow } from '../store/reports-db';
+import { toRow as reviewRow } from '../store/reviews-db';
 
 /**
  * Fills an empty database with the design's sample data: the members and test accounts,
  * Maryam's, Zeynep's, Hatice's and Sena's listings, the sample stays, travel plans,
- * events, chats, trusted contacts and Trip Share links. The same ids as
+ * events, chats, trusted contacts, Trip Share links, reviews, reports and appeals. The same ids as
  * the unit tests' in-memory data (src/server/db/sample), so both see the same women and rooms.
  * The five test accounts (TEST_ACCOUNTS) get their sample passwords, hashed as real ones.
  */
@@ -359,6 +364,14 @@ export async function seed(db: Db) {
         createdAt: new Date(share.createdAt),
         stoppedAt: share.stoppedAt ? new Date(share.stoppedAt) : null,
       });
+    }
+
+    // Reviews, reports and appeals. New reports are numbered after the sample ones.
+    if (sampleReviews.length > 0) await tx.insert(t.reviews).values(sampleReviews.map(reviewRow));
+    if (sampleReports.length > 0) await tx.insert(t.reports).values(sampleReports.map(reportRow));
+    if (sampleAppeals.length > 0) await tx.insert(t.appeals).values(sampleAppeals.map(appealRow));
+    if (sampleReports.length > 0) {
+      await tx.execute(sql`select setval('report_numbers', ${sampleReports.length})`);
     }
   });
 }

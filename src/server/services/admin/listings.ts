@@ -5,10 +5,10 @@ import type { HostListing } from '@/types/hosting';
 import type { Member } from '@/types/member';
 import { listingStore } from '../../store/listings';
 import { memberStore } from '../../store/members';
+import { reportStore } from '../../store/reports';
+import { reviewStore } from '../../store/reviews';
 import { stayStore } from '../../store/stays';
 import { getAllHostListings, getAllListings } from '../listings';
-import { reports } from '../../mock/reports';
-import { reviews } from '../../mock/reviews';
 import { audit } from './core';
 
 /** New listings go live only after a person checks them (Stage 1.8, D-12). */
@@ -145,7 +145,12 @@ export interface HostPerformance {
 /** The last 90 days, from stays, reviews and reports. */
 export async function getHostPerformance(now: Date): Promise<HostPerformance[]> {
   const since = now.getTime() - 90 * 86_400_000;
-  const [listings, stays] = await Promise.all([getAllListings(), stayStore().all()]);
+  const [listings, stays, reviews, reports] = await Promise.all([
+    getAllListings(),
+    stayStore().all(),
+    reviewStore().all(),
+    reportStore().all(),
+  ]);
   const hostIds = [...new Set(listings.map((l) => l.host.memberId))];
   const hosts = await memberStore().getMany(hostIds);
   return hostIds

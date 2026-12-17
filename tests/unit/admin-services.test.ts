@@ -3,7 +3,7 @@ import { auditLog, bans, holds, idChecks, rules } from '@/server/mock/admin';
 import { events } from '@/server/db/sample/events';
 import { listingStore } from '@/server/store/listings';
 import { members } from '@/server/db/sample/members';
-import { appeals, reports } from '@/server/mock/reports';
+import { appeals, reports } from '@/server/db/sample/reports';
 import { ban, putOnHold, reverseBan } from '@/server/services/admin/accounts';
 import { decideAppeal } from '@/server/services/admin/appeals';
 import { decideDispute } from '@/server/services/admin/bookings';

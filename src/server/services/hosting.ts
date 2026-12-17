@@ -1,5 +1,6 @@
 import { postToStay } from './chats';
 import 'server-only';
+import { getHostReplies, type HostReplies } from './host-stats';
 import {
   canSubmit,
   emptyDraft,
@@ -59,6 +60,8 @@ export interface Dashboard {
   /** Confirmed stays starting in the next 7 days. */
   arrivals: HostStayView[];
   staysHosted: number;
+  /** Her response rate and reply speed, from her real requests. */
+  replies: HostReplies;
   hasListings: boolean;
 }
 
@@ -76,6 +79,7 @@ export async function getDashboard(hostId: string, now: Date): Promise<Dashboard
       )
       .sort((a, b) => a.stay.checkIn.localeCompare(b.stay.checkIn)),
     staysHosted: views.filter((v) => v.status === 'completed').length,
+    replies: (await getHostReplies())(hostId),
     hasListings: (await listingStore().forHost(hostId)).length > 0,
   };
 }

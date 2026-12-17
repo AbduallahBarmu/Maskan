@@ -33,8 +33,8 @@ Status words used everywhere:
 ## 1. Where we are now
 
 - **Built:** Phase 1 is done. Every screen from the design, member side and admin console, works on sample data, on a phone and on a desktop. The exit check walked all six flow boards against the app and closed the gaps it found (see Phase 1).
-- **Data:** members, sign-in, listings, stays, hosting, travel plans, events, messages, trusted contacts and Trip Share are in the local Docker database (Stages 2.3 and 2.4). Reviews, reports and the admin console's records are still sample data in `src/server/mock/` until Stage 2.4 part 4. The five test accounts sign in with their passwords (section 2.3).
-- **Next:** Stage 2.4 part 4 (reviews, reports and admin records); the EU server (Stage 2.1) needs your server account; Resend and Twilio before real members.
+- **Data:** members, sign-in, listings, stays, hosting, travel plans, events, messages, trusted contacts, Trip Share, reviews, reports and appeals are in the local Docker database (Stages 2.3 and 2.4). The admin console's own records (ID checks, holds, bans, rules, audit log) are still sample data in `src/server/mock/` until Stage 2.4 part 4b. The five test accounts sign in with their passwords (section 2.3).
+- **Next:** Stage 2.4 part 4b (the admin console's records, then `src/server/mock/` is deleted); the EU server (Stage 2.1) needs your server account; Resend and Twilio before real members.
 - **Checks:** typecheck, lint, unit tests (Vitest), end-to-end tests (Playwright, desktop and phone) and the build run on every pull request.
 
 ---
@@ -642,7 +642,8 @@ Asked for on 17 Dec 2026: real data, no sample data in the app. Four parts, one 
 - [x] Part 1: rooms, stays and hosting (listings, booking requests, stays, the host's listings, drafts and calendar)
 - [x] Part 2: travel plans and events
 - [x] Part 3: messages, trusted contacts and Trip Share
-- [ ] Part 4: reviews, reports and the admin console's records; then `src/server/mock/` is gone and the "[rating]" placeholders show real numbers
+- [x] Part 4a: reviews, reports and appeals; the "[rating]" placeholders show real numbers
+- [ ] Part 4b: the admin console's records (ID checks, holds, bans, disputes, rules, audit log, case history); then `src/server/mock/` is gone
 
 Decided with you (17 Dec 2026):
 
@@ -674,6 +675,18 @@ Notes for your review (part 3, 17 Dec 2026):
 - **No more built-in fake failure.** A message with the word "heater" used to fail once on purpose, to show "Not sent". The end-to-end test now drops the connection itself instead, and the app never fails on purpose.
 - **Design notes removed** from the chat ("Testing:" hints) and the host's stay page ("Proposal: clock restarts once").
 - **Left for part 4:** the "Proposal:" badges on the account and admin pages, and the one-time code hint on sign-in, which stays until codes go out by email and SMS (Resend and Twilio).
+
+Notes for your review (part 4a, 17 Dec 2026):
+
+- **Reviews, reports and appeals are in the database.** A woman can review the same person for the same stay, plan or event only once, and the database itself refuses a second one.
+- **Report numbers come from the database** (`report_numbers`), so two reports filed at the same moment never share an RPT number. New ones continue after the sample reports.
+- **Real numbers instead of "[rating]" placeholders**, on cards, search, the listing page, the request form, profiles, the host's Today page, the guest card, plans and events:
+  - Ratings come only from published reviews (both sides wrote, or 14 days passed), so a waiting review never counts.
+  - Response rate is the share of requests a host answered before they expired. Instant bookings, withdrawn requests and requests still waiting do not count.
+  - Reply speed is the median time to her first answer: accepting, asking a question or writing in the chat.
+  - A line with no data yet is left out ("No reviews yet" for ratings). Nothing is made up.
+- **The landing page's hero card** now says "ID checked by our team" instead of a made-up date and reply time.
+- **Left for part 4b:** the admin console's own records, the "Proposal:" badges (on the listing page too), and the fake waits (`mockLatency`) that slow every action by up to 1.5 seconds.
 
 ---
 
@@ -1066,6 +1079,8 @@ These are the design's open questions and proposals. Each one changes something 
 | 16 Dec 2026 | Stage 1.8 built (admin and moderation console from the admin design); Moderator test account; D-38, D-39                                     | Claude |
 | 17 Dec 2026 | Phase 1 exit check: the six flow boards walked against the app, gaps built; Phase 1 done. D-1, D-4, D-5, D-38, D-39 answered                 | Claude |
 | 17 Dec 2026 | D-3, D-9: Docker everywhere (own EU server); Phase 2 started with the local Docker database, schema, migrations and seed                     | Claude |
+| 17 Dec 2026 | Members' Home is the main page (`/home` removed); hosting moves into the account at `/account/hosting`; old links redirect                   | Claude |
+| 17 Dec 2026 | Stage 2.4 part 4a: reviews, reports and appeals in the database; real ratings, response rates and reply speeds instead of placeholders       | Claude |
 | 17 Dec 2026 | Stage 2.4 part 3: messages, trusted contacts and Trip Share in the database; no built-in send failure                                        | Claude |
 | 17 Dec 2026 | Stage 2.4 part 2: travel plans and events in the database; design notes removed from hosting, plans and events                               | Claude |
 | 17 Dec 2026 | Stage 2.4 part 1: rooms, stays and hosting in the database; sample content moves to `src/server/db/sample`                                   | Claude |

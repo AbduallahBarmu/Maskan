@@ -6,6 +6,7 @@ import { PageSkeleton } from '@/components/PageSkeleton';
 import { Avatar } from '@/components/Avatar';
 import { SiteShell } from '@/components/SiteShell';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
+import { HostingSection, HostingSectionSkeleton } from '@/features/account/HostingSection';
 import { MyTrips, MyTripsSkeleton } from '@/features/account/MyTrips';
 import { RoleModes } from '@/features/account/RoleModes';
 import { formatDayMonth } from '@/lib/listings';
@@ -73,6 +74,13 @@ async function AccountPageContent() {
             </div>
           </section>
 
+          {/* Requests waiting on her come first. */}
+          {member.roles.includes('host') && (
+            <Suspense fallback={<HostingSectionSkeleton />}>
+              <HostingSection hostId={member.id} />
+            </Suspense>
+          )}
+
           <Suspense fallback={<MyTripsSkeleton />}>
             <MyTrips memberId={member.id} traveler={member.roles.includes('traveler')} />
           </Suspense>
@@ -81,9 +89,6 @@ async function AccountPageContent() {
             <h2 className="h4">{t('yourRoles')}</h2>
             <RoleModes roles={member.roles} />
             <div className="row">
-              <Link className="btn btn-line" href={routes.hosting}>
-                {t('openHosting')}
-              </Link>
               <Link className="btn btn-line" href={routes.createEvent}>
                 {t('createEvent')}
               </Link>

@@ -7,8 +7,8 @@ import type { Member } from '@/types/member';
 import type { Standing } from '@/types/report';
 import { bans, holds, idChecks, notes } from '../../mock/admin';
 import { memberStore } from '../../store/members';
-import { reports } from '../../mock/reports';
 import { messageStore } from '../../store/messages';
+import { reportStore } from '../../store/reports';
 import { stayStore } from '../../store/stays';
 import { deleteAccount, exportData } from '../privacy';
 import { audit } from './core';
@@ -73,7 +73,7 @@ export async function getUser(
   const member = await memberStore().get(id);
   if (!member || isStaff(member.roles)) return null;
   const activity: ActivityItem[] = [{ at: `${member.memberSince}T00:00:00Z`, kind: 'joined' }];
-  for (const r of reports) {
+  for (const r of await reportStore().all()) {
     if (r.subjectId === id)
       activity.push({ at: r.createdAt, kind: 'reported', detail: r.reference });
     if (r.reporterId === id)

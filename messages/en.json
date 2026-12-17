@@ -18,7 +18,6 @@
     "forgotPassword": "Reset your password",
     "verify": "Check your identity",
     "joinProfile": "A few words about you",
-    "memberHome": "Home",
     "accountProfile": "Edit profile",
     "accountVerification": "Verification and tiers",
     "accountPrivacy": "Privacy and data",
@@ -108,8 +107,15 @@
     "findStay": "Find a stay",
     "close": "Close",
     "tryAgain": "Try again",
-    "ratingSlot": "[rating]",
-    "reviewsSlot": "[rating] · [n] reviews",
+    "rating": "{average} · {count, plural, one {# review} other {# reviews}}",
+    "noReviews": "No reviews yet",
+    "responseRate": "Response rate {rate}%",
+    "replySpeed": {
+      "hour": "Replies within an hour",
+      "fewHours": "Replies within a few hours",
+      "day": "Replies within a day",
+      "days": "Replies in a few days"
+    },
     "languages": {
       "Arabic": "Arabic",
       "English": "English",
@@ -186,7 +192,7 @@
     },
     "heroAlt": "Women laughing over breakfast",
     "heroHost": "Maryam, host in Fatih",
-    "heroHostMeta": "Checked 12 Nov · replies in [time]",
+    "heroHostMeta": "ID checked by our team",
     "waysEyebrow": "Three ways to use Maskan",
     "waysTitle": "Stay, travel and belong",
     "ways": {
@@ -302,8 +308,7 @@
       "note": "Circles show an area, never an address."
     },
     "card": {
-      "viewAndRequest": "View and request",
-      "meta": "[rating] · [n] reviews · replies in [time]"
+      "viewAndRequest": "View and request"
     },
     "filters": {
       "whoIsHome": "Who is in the home",
@@ -332,8 +337,6 @@
     },
     "yourHost": "Your host",
     "tierVerified": "Tier 2 verified",
-    "responseRate": "Response rate [rate]",
-    "repliesIn": "Replies in [time]",
     "ask": "Ask {name}",
     "viewProfile": "View profile",
     "reportHost": "Report host",
@@ -623,21 +626,6 @@
       "languages": "Add at least one language."
     }
   },
-  "memberHome": {
-    "eyebrow": "Welcome to Maskan",
-    "title": "Salam, {name}",
-    "lead": "Where would you like to stay?",
-    "search": "Search stays",
-    "createListing": "Create a listing",
-    "postPlan": "Post a travel plan",
-    "staysTitle": "Your stays",
-    "staysEmpty": "No stays yet. When you send a request, it shows here.",
-    "firstStay": "Find a first stay",
-    "eventsTitle": "This week in {city}",
-    "eventsEmpty": "Events near you appear here.",
-    "seeEvents": "See events",
-    "seeAll": "See my stays"
-  },
   "account": {
     "title": "Your account",
     "roleLine": "{role} · {city}",
@@ -655,7 +643,17 @@
       "hosting": "Hosting",
       "organizing": "Organizing"
     },
-    "openHosting": "Open hosting",
+    "hostingSection": {
+      "title": "Hosting",
+      "waiting": "{count, plural, one {# request waiting} other {# requests waiting}}",
+      "noListings": "You have no listing yet. Create one from Your listings.",
+      "links": {
+        "today": "Requests and arrivals",
+        "listings": "Your listings",
+        "calendar": "Calendar",
+        "reviews": "Reviews from guests"
+      }
+    },
     "createEvent": "Create an event",
     "links": {
       "public": "See my profile as others do",
@@ -722,12 +720,10 @@
       "tier2": "Tier 2 verified",
       "trusted": "Trusted member",
       "memberSince": "Member since {date}",
-      "completedStays": "[n] completed stays",
-      "staysHosted": "[n] stays hosted",
+      "completedStays": "{count, plural, one {# completed stay} other {# completed stays}}",
+      "staysHosted": "{count, plural, one {# stay hosted} other {# stays hosted}}",
       "from": "From {city}",
       "age": "Age {range}",
-      "responseRate": "Response rate [rate]",
-      "repliesIn": "Replies in [time]",
       "hostCancellations": "{count, plural, one {Cancelled # stay as host this year} other {Cancelled # stays as host this year}}"
     },
     "proposal": "Proposal: guest profile fields",
@@ -870,6 +866,7 @@
   },
   "hosting": {
     "mode": "Hosting mode",
+    "backToAccount": "Your account",
     "nav": {
       "label": "Hosting",
       "today": "Today",
@@ -882,8 +879,10 @@
       "arrivalsWeek": "{count, plural, one {arrival this week} other {arrivals this week}}",
       "waiting": "{count, plural, one {request waiting} other {requests waiting}}",
       "hosted": "{count, plural, one {stay hosted} other {stays hosted}}",
-      "rate": "[rate] · [time]",
-      "rateLabel": "response rate and time",
+      "rate": "{rate}%",
+      "noRate": "–",
+      "rateLabel": "response rate",
+      "speed": "{speed, select, hour {within an hour} fewHours {within a few hours} day {within a day} other {in a few days}}",
       "needsAnswer": "Needs your answer",
       "nothingWaiting": "No requests waiting.",
       "requestLine": "{dates} · {hours, plural, one {# hour left} other {# hours left}}",
@@ -907,7 +906,8 @@
       "title": "{guest} asks to stay",
       "whoSheIs": "Who she is",
       "meta": "Age {age} · {languages} · member since {since}",
-      "facts": "Tier 2 verified · [rating] from [n] hosts · {stays, plural, one {# completed stay} other {# completed stays}}",
+      "facts": "Tier 2 verified · {stays, plural, one {# completed stay} other {# completed stays}}",
+      "rated": "{average} from {count, plural, one {# host} other {# hosts}}",
       "viewProfile": "View profile",
       "report": "Report guest",
       "herMessage": "Her message",
@@ -1308,7 +1308,9 @@
     },
     "companions": "Open to companions",
     "meetups": "Open to meetups",
-    "posterMeta": "Verified · [rating] · [n] past plans",
+    "posterMeta": "Verified",
+    "pastPlans": "{count, plural, one {# past plan} other {# past plans}}",
+    "rated": "{average} from {count, plural, one {# companion} other {# companions}}",
     "view": "View plan",
     "viewLabel": "View plan: {route}",
     "manageLabel": "Manage plan: {route}",
@@ -1331,7 +1333,6 @@
       "datesCities": "{dates} · cities only",
       "back": "All plans",
       "posterLine": "Age {age} · {languages}",
-      "posterFacts": "[rating] from [n] companions · [n] past plans",
       "viewProfile": "View profile",
       "thePlan": "The plan",
       "purposeBy": "{purpose} by {transport, select, flight {flight} bus {bus} train {train} car {car} other {road}}.",
@@ -1477,7 +1478,8 @@
     "detail": {
       "back": "All events",
       "organizerLine": "Organizer · {languages}",
-      "organizerFacts": "[rating] from [n] attendees · {count, plural, one {# event held} other {# events held}}",
+      "organizerFacts": "{count, plural, one {# event held} other {# events held}}",
+      "organizerRated": "{average} from {count, plural, one {# attendee} other {# attendees}}",
       "about": "About",
       "womenOnly": "Women only, venue confirmed",
       "capacity": "{count, plural, one {# place} other {# places}}",

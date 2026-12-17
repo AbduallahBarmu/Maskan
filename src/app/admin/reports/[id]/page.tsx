@@ -22,7 +22,7 @@ export async function generateMetadata({
   params,
 }: PageProps<'/admin/reports/[id]'>): Promise<Metadata> {
   const { id } = await params;
-  return { title: findReport(id)?.reference ?? 'Report' };
+  return { title: (await findReport(id))?.reference ?? 'Report' };
 }
 
 const time = (iso: string) =>

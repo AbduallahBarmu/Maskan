@@ -111,9 +111,11 @@ test('the day before arrival she gets the reminder', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'I have arrived' })).toBeVisible();
 });
 
-test('the home page shows her next stay', async ({ page }) => {
+test('Home is the main page, without the invitation to join', async ({ page }) => {
   await page.goto('/home');
-  await expect(page.getByRole('link', { name: 'See my stays' })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('heading', { name: 'Sisters who open their homes' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Every woman is welcome' })).toHaveCount(0);
 });
 
 test('a stay that is not hers is not found', async ({ page }) => {

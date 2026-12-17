@@ -26,10 +26,12 @@ export function SignInFlow() {
   const [code, setCode] = useState<CodeSent | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // Back to the page that asked her to sign in, if any.
+  // Back to the page that asked her to sign in, if any. Otherwise reload sign in: the
+  // proxy sends a signed-in account on to where it starts (homeFor: members to the main
+  // page, staff to the admin console), so that choice is made in one place.
   const signedIn = () => {
     const next = safeNextPath(new URLSearchParams(window.location.search).get('next'));
-    router.push(next ?? routes.memberHome);
+    router.push(next ?? routes.signIn);
     router.refresh();
   };
 

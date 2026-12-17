@@ -12,8 +12,8 @@ import type { Member } from '@/types/member';
 import { auditLog, clearedFlags, disputes, idChecks, staff } from '../../mock/admin';
 import { eventStore } from '../../store/events';
 import { messageStore } from '../../store/messages';
+import { reportStore } from '../../store/reports';
 import { memberStore } from '../../store/members';
-import { appeals, reports } from '../../mock/reports';
 import { stayStore } from '../../store/stays';
 import { getAllHostListings } from '../listings';
 import { getCurrentMember } from '../session';
@@ -130,7 +130,9 @@ export interface QueueCounts {
 }
 
 export async function getQueueCounts(): Promise<QueueCounts> {
-  const open = reports.filter((r) => r.status === 'open' || r.status === 'investigating');
+  const open = (await reportStore().all()).filter(
+    (r) => r.status === 'open' || r.status === 'investigating',
+  );
   return {
     urgentReports: open.filter((r) => r.urgent).length,
     openReports: open.length,
@@ -138,14 +140,14 @@ export async function getQueueCounts(): Promise<QueueCounts> {
     listings: (await getAllHostListings()).filter((l) => l.state === 'underReview').length,
     disputes: disputes.filter((d) => d.status === 'open').length,
     flagged: (await openFlaggedMessages()).length,
-    appeals: appeals.filter((a) => !a.decision).length,
+    appeals: (await reportStore().appeals()).filter((a) => !a.decision).length,
     events: (await eventStore().all()).filter((e) => e.state === 'underReview').length,
   };
 }
 
 /** The oldest item's time left in each queue, for the overview cards. */
 export async function getOldest(now: Date) {
-  const urgent = reports
+  const urgent = (await reportStore().all())
     .filter((r) => r.urgent && (r.status === 'open' || r.status === 'investigating'))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
   const check = idChecks
@@ -171,7 +173,7 @@ export async function getOldest(now: Date) {
 /** A case (RPT-0003) or booking (MSK-0995) number, to its console page. */
 export async function findByReference(query: string): Promise<string | null> {
   const upper = query.trim().toUpperCase();
-  const report = reports.find((r) => r.reference === upper);
+  const report = (await reportStore().all()).find((r) => r.reference === upper);
   if (report) return `/admin/reports/${report.id}`;
   const stay = (await stayStore().all()).find((s) => s.reference === upper);
   return stay ? `/admin/bookings/${stay.id}` : null;

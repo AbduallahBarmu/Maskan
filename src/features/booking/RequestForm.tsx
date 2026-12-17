@@ -18,6 +18,7 @@ import {
   type BookingRequestInput,
 } from '@/lib/booking-rules';
 import { formatDayMonth, stayCost } from '@/lib/listings';
+import { ratingText } from '@/lib/member-stats';
 import { timeZone } from '@/i18n/locales';
 import { routes } from '@/lib/routes';
 import { bookAction } from '@/server/actions/stays';
@@ -452,7 +453,8 @@ export function RequestForm({
                 <span className="meta">{tc('hostedBy', { name: host })}</span>
               </div>
               <span className="small">
-                {tc('reviewsSlot')} · {tc(`homeType.${listing.homeType}`)}
+                {listing.stats && `${ratingText(listing.stats.rating, root)} · `}
+                {tc(`homeType.${listing.homeType}`)}
               </span>
             </div>
             <div className="divider" />

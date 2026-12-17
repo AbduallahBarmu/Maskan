@@ -4,7 +4,7 @@ import type { IdCheck, IdRejectReason, StaffMember } from '@/types/admin';
 import type { Member } from '@/types/member';
 import { idChecks, idLooks } from '../../mock/admin';
 import { memberStore } from '../../store/members';
-import { reports } from '../../mock/reports';
+import { reportStore } from '../../store/reports';
 import { audit } from './core';
 
 /**
@@ -22,14 +22,24 @@ export interface IdCheckView {
   reported: boolean;
 }
 
-function view(check: IdCheck, member: Member | undefined, now: Date): IdCheckView | null {
+function view(
+  check: IdCheck,
+  member: Member | undefined,
+  reported: Set<string>,
+  now: Date,
+): IdCheckView | null {
   if (!member) return null;
   return {
     check,
     member,
     left: timeLeft(check.submittedAt, ID_CHECK_HOURS, now),
-    reported: reports.some((r) => r.subjectId === member.id),
+    reported: reported.has(member.id),
   };
+}
+
+/** Members someone has reported, to warn the desk. */
+async function reportedMembers(): Promise<Set<string>> {
+  return new Set((await reportStore().all()).flatMap((r) => (r.subjectId ? [r.subjectId] : [])));
 }
 
 export async function getIdChecks(filter: IdFilter, now: Date): Promise<IdCheckView[]> {
@@ -41,12 +51,16 @@ export async function getIdChecks(filter: IdFilter, now: Date): Promise<IdCheckV
         : c.status === 'rejected' || c.status === 'newSelfie';
   const kept = idChecks.filter(keep).sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
   const found = await memberStore().getMany(kept.map((c) => c.memberId));
-  return kept.map((c) => view(c, found.get(c.memberId), now)).filter((v): v is IdCheckView => !!v);
+  const reported = await reportedMembers();
+  return kept
+    .map((c) => view(c, found.get(c.memberId), reported, now))
+    .filter((v): v is IdCheckView => !!v);
 }
 
 export async function getIdCheck(id: string, now: Date): Promise<IdCheckView | null> {
   const check = idChecks.find((c) => c.id === id);
-  return check ? view(check, await memberStore().get(check.memberId), now) : null;
+  if (!check) return null;
+  return view(check, await memberStore().get(check.memberId), await reportedMembers(), now);
 }
 
 /** Looking at the ID or the selfie is logged with her name. */

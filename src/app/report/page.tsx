@@ -45,7 +45,7 @@ function backFor(target: ReportTarget): string {
     case 'review':
       return routes.accountReviews;
     case 'general':
-      return routes.memberHome;
+      return routes.home;
   }
 }
 

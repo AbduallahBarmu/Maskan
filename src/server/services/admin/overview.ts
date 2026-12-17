@@ -1,7 +1,7 @@
 import 'server-only';
 import { isoDay } from '@/lib/stay-rules';
 import { incidents } from '../../mock/admin';
-import { reports } from '../../mock/reports';
+import { reportStore } from '../../store/reports';
 import { stayStore } from '../../store/stays';
 import { getAllListings, getSearchableListings } from '../listings';
 import { realMembers } from './core';
@@ -21,7 +21,7 @@ export async function getPlatformNumbers(now: Date) {
     staysThisWeek: (await stayStore().all()).filter(
       (s) => s.status === 'completed' && s.checkOut >= weekAgoDay && s.checkOut <= today,
     ).length,
-    incidentsThisWeek: reports.filter(
+    incidentsThisWeek: (await reportStore().all()).filter(
       (r) => incidents.has(r.id) && Date.parse(r.createdAt) >= weekAgo,
     ).length,
     firstAnswerMinutes: await averageFirstAnswer(),

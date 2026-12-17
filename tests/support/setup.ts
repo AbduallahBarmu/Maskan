@@ -5,6 +5,8 @@ import { events, eventsHeldBefore, noShows, rsvps } from '@/server/db/sample/eve
 import { members } from '@/server/db/sample/members';
 import { blocks, threads } from '@/server/db/sample/messages';
 import { plans } from '@/server/db/sample/plans';
+import { appeals, reports } from '@/server/db/sample/reports';
+import { reviews } from '@/server/db/sample/reviews';
 import { tripShares, trustedContacts } from '@/server/db/sample/safety';
 import { addresses, otherGuestsDates, stays } from '@/server/db/sample/stays';
 import { memoryEventStore, setEventStore } from '@/server/store/events';
@@ -12,6 +14,8 @@ import { memoryListingStore, setListingStore } from '@/server/store/listings';
 import { memoryMemberStore, setMemberStore } from '@/server/store/members';
 import { memoryMessageStore, setMessageStore } from '@/server/store/messages';
 import { memoryPlanStore, setPlanStore } from '@/server/store/plans';
+import { memoryReportStore, setReportStore } from '@/server/store/reports';
+import { memoryReviewStore, setReviewStore } from '@/server/store/reviews';
 import { memorySafetyStore, setSafetyStore } from '@/server/store/safety';
 import { memoryStayStore, setStayStore } from '@/server/store/stays';
 
@@ -26,3 +30,5 @@ setPlanStore(memoryPlanStore(plans));
 setEventStore(memoryEventStore(events, rsvps, noShows, eventsHeldBefore));
 setMessageStore(memoryMessageStore(threads, blocks));
 setSafetyStore(memorySafetyStore(trustedContacts, tripShares));
+setReviewStore(memoryReviewStore(reviews));
+setReportStore(memoryReportStore(reports, appeals));

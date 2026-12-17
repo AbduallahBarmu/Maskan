@@ -17,12 +17,12 @@ async function requestFromLayla(page: Page) {
   await expect(page).toHaveURL(/\/account\/stays\/stay-/);
   const id = new URL(page.url()).pathname.split('/').pop();
   await switchTo(page.context(), 'host');
-  await page.goto(`/hosting/stays/${id}`);
+  await page.goto(`/account/hosting/stays/${id}`);
   await expect(page.getByRole('heading', { name: 'Layla asks to stay', level: 1 })).toBeVisible();
 }
 
 test('today shows requests to answer and arrivals', async ({ page }) => {
-  await page.goto('/hosting');
+  await page.goto('/account/hosting');
   await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
   // The loading placeholder has the same header while the page streams: the visible one.
   await expect(page.getByText('Hosting mode').filter({ visible: true })).toBeVisible();
@@ -35,7 +35,7 @@ test('today shows requests to answer and arrivals', async ({ page }) => {
 });
 
 test('the request screen shows who she is', async ({ page }) => {
-  await page.goto('/hosting/stays/stay-1080');
+  await page.goto('/account/hosting/stays/stay-1080');
   await expect(page.getByRole('heading', { name: 'Fatima asks to stay', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Who she is' })).toBeVisible();
   await expect(page.getByText(/Malay, English/)).toBeVisible();
@@ -78,7 +78,7 @@ test('asking a question waits for her answer', async ({ page }) => {
 });
 
 test('a new listing goes through six steps to review', async ({ page }) => {
-  await page.goto('/hosting/listings');
+  await page.goto('/account/hosting/listings');
   await page.getByRole('button', { name: 'Create listing' }).click();
   await expect(page.getByRole('heading', { name: 'Tell us about the room' })).toBeVisible();
 
@@ -142,7 +142,7 @@ test('a new listing goes through six steps to review', async ({ page }) => {
 
 test('save draft and leave keeps the work', async ({ page }) => {
   const title = `Draft left for later ${Math.random().toString(36).slice(2, 8)}`;
-  await page.goto('/hosting/listings');
+  await page.goto('/account/hosting/listings');
   await page.getByRole('button', { name: 'Create listing' }).click();
   await page.getByLabel('Title').fill(title);
   await page.getByRole('button', { name: 'Save draft and leave' }).click();
@@ -152,7 +152,7 @@ test('save draft and leave keeps the work', async ({ page }) => {
 
 test('the calendar closes and opens a free day', async ({ page }) => {
   const from = uniqueDates(1).in;
-  await page.goto(`/hosting/calendar?from=${from}`);
+  await page.goto(`/account/hosting/calendar?from=${from}`);
   await expect(page.getByRole('heading', { name: 'Calendar', level: 1 })).toBeVisible();
   const day = page.getByRole('button', { name: /^Room near the university, .*, Free$/ }).first();
   const label = (await day.getAttribute('aria-label'))!.replace(/, Free$/, '');

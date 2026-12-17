@@ -9,7 +9,7 @@ import { formatDayMonth } from '@/lib/listings';
 import { isArchived } from '@/lib/plan-rules';
 import { routes } from '@/lib/routes';
 import { isoDay } from '@/lib/stay-rules';
-import { getPlan } from '@/server/services/plans';
+import { getPlan, posterFacts } from '@/server/services/plans';
 import { getMemberViewer } from '@/server/services/session';
 import { SignInPrompt } from '@/components/SignInPrompt';
 import { VerifyFirst } from '@/components/VerifyFirst';
@@ -29,6 +29,7 @@ export async function PlanDetail({ params }: { params: Promise<{ id: string }> }
   const t = await getTranslations('plans');
   const tc = await getTranslations('common');
   const { plan, poster, state } = view;
+  const facts = posterFacts(view.posterStats, t);
   const name = poster.firstName;
   const dates = tc('dateRange', {
     from: formatDayMonth(plan.startDate),
@@ -191,7 +192,7 @@ export async function PlanDetail({ params }: { params: Promise<{ id: string }> }
                 }
               />
             </div>
-            <p className="small">{t('detail.posterFacts')}</p>
+            {facts.length > 0 && <p className="small">{facts.join(' · ')}</p>}
             <div>
               <Link className="btn btn-line btn-sm" href={routes.member(poster.id)}>
                 {t('detail.viewProfile')}

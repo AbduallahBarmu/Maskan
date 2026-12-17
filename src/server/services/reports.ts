@@ -11,12 +11,12 @@ import type { Appeal, Report, ReportCategory, ReportTarget, Standing } from '@/t
 import { eventStore } from '../store/events';
 import { listingStore } from '../store/listings';
 import { messageStore } from '../store/messages';
+import { reportStore } from '../store/reports';
+import { reviewStore } from '../store/reviews';
 import { planStore } from '../store/plans';
 import { memberStore } from '../store/members';
 import { stayStore } from '../store/stays';
 import { caseHistory, holds } from '../mock/admin';
-import { appeals, reports } from '../mock/reports';
-import { reviews } from '../mock/reviews';
 
 /**
  * Reports and account standing. In Phase 7 moderators work these from the admin console;
@@ -73,7 +73,8 @@ async function resolve(
       return msg ? { subjectId: msg.senderId, label: msg.body.slice(0, 80) } : null;
     }
     case 'review': {
-      const r = reviews.find((x) => x.id === target.reviewId && !x.deleted && !x.removed);
+      const found = await reviewStore().get(target.reviewId);
+      const r = found && !found.deleted && !found.removed ? found : undefined;
       return r ? { subjectId: r.authorId, label: r.text.slice(0, 80) } : null;
     }
   }
@@ -110,9 +111,11 @@ export async function fileReport(
   if (!found) return { ok: false, reason: 'notFound' };
   if (found.subjectId === reporter.id) return { ok: false, reason: 'self' };
   const urgent = isUrgent(category);
-  const reference = reportReference(reports.length + 1);
-  reports.push({
-    id: `report-${reports.length + 1}`,
+  const n = await reportStore().nextNumber();
+  const id = `report-${n}`;
+  const reference = reportReference(n);
+  await reportStore().insert({
+    id,
     reference,
     reporterId: reporter.id,
     target,
@@ -125,7 +128,7 @@ export async function fileReport(
     createdAt: now.toISOString(),
   });
   const at = now.toISOString();
-  caseHistory[`report-${reports.length}`] = [
+  caseHistory[id] = [
     { at, kind: 'received' },
     ...(urgent ? [{ at, kind: 'markedUrgent' as const }] : []),
   ];
@@ -140,11 +143,11 @@ export async function fileReport(
         message: 'Your account is on hold while we review a report.',
         caseRef: reference,
       };
-      caseHistory[`report-${reports.length}`].push({ at, kind: 'paused' });
+      caseHistory[id].push({ at, kind: 'paused' });
     }
   }
   if (target.kind === 'member' && found.subjectId) {
-    await holdRequestsFrom(found.subjectId, reporter.id, `report-${reports.length}`, now);
+    await holdRequestsFrom(found.subjectId, reporter.id, id, now);
   }
   return { ok: true, reference, urgent };
 }
@@ -192,7 +195,7 @@ export interface ReportView {
 
 /** Her reports, newest first. */
 export async function getMyReports(memberId: string): Promise<ReportView[]> {
-  const mine = reports
+  const mine = (await reportStore().all())
     .filter((r) => r.reporterId === memberId)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return Promise.all(
@@ -201,7 +204,8 @@ export async function getMyReports(memberId: string): Promise<ReportView[]> {
 }
 
 export async function getMyReport(memberId: string, id: string): Promise<ReportView | null> {
-  const report = reports.find((r) => r.id === id && r.reporterId === memberId);
+  const found = await reportStore().get(id);
+  const report = found?.reporterId === memberId ? found : undefined;
   return report ? { report, target: await describeTarget(report.target, memberId) } : null;
 }
 
@@ -214,15 +218,12 @@ export function canAct(member: Member): boolean {
   return standingOf(member) === 'active';
 }
 
-function nextAppealId(): string {
-  return `appeal-${appeals.length + 1}`;
-}
-
 export async function getAppeal(memberId: string): Promise<Appeal | null> {
   const member = await memberStore().get(memberId);
   if (!member) return null;
   const standing = standingOf(member);
-  return appeals.find((a) => a.memberId === memberId && a.about === standing) ?? null;
+  const all = await reportStore().appeals();
+  return all.find((a) => a.memberId === memberId && a.about === standing) ?? null;
 }
 
 export const APPEAL_MAX_LENGTH = 2000;
@@ -238,8 +239,8 @@ export async function appeal(member: Member, text: string, now: Date): Promise<A
   const trimmed = text.trim();
   if (!trimmed) return { ok: false, reason: 'empty' };
   if (trimmed.length > APPEAL_MAX_LENGTH) return { ok: false, reason: 'tooLong' };
-  appeals.push({
-    id: nextAppealId(),
+  await reportStore().insertAppeal({
+    id: crypto.randomUUID(),
     memberId: member.id,
     text: trimmed,
     at: now.toISOString(),
@@ -254,10 +255,10 @@ export async function getDecisionAppeal(
   about: 'listing' | 'event',
   subjectId: string,
 ): Promise<Appeal | null> {
+  const all = await reportStore().appeals();
   return (
-    appeals.find(
-      (a) => a.memberId === memberId && a.about === about && a.subjectId === subjectId,
-    ) ?? null
+    all.find((a) => a.memberId === memberId && a.about === about && a.subjectId === subjectId) ??
+    null
   );
 }
 
@@ -285,8 +286,8 @@ export async function appealDecision(
   const trimmed = text.trim();
   if (!trimmed) return { ok: false, reason: 'empty' };
   if (trimmed.length > APPEAL_MAX_LENGTH) return { ok: false, reason: 'tooLong' };
-  appeals.push({
-    id: nextAppealId(),
+  await reportStore().insertAppeal({
+    id: crypto.randomUUID(),
     memberId: member.id,
     text: trimmed,
     at: now.toISOString(),

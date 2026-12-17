@@ -10,10 +10,10 @@ async function HostingHold() {
   return me && !canAct(me) ? <HeldNotice /> : null;
 }
 
-/** Hosting keeps the member header and tab bar; its own sections sit under the title. */
-export default function HostingLayout({ children }: LayoutProps<'/hosting'>) {
+/** Hosting is part of the account: the Account tab stays lit; its sections sit under the title. */
+export default function HostingLayout({ children }: LayoutProps<'/account/hosting'>) {
   return (
-    <SiteShell>
+    <SiteShell activeTab="account">
       <main className="wrap main tight">
         <Suspense fallback={null}>
           <HostingHold />

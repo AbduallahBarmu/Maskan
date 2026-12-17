@@ -6,6 +6,7 @@ import { Icon } from '@/components/Icon';
 import { Photo } from '@/components/Photo';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { formatDayMonth, priceParts } from '@/lib/listings';
+import { ratingText, replyTexts } from '@/lib/member-stats';
 import { routes } from '@/lib/routes';
 import type { Listing } from '@/types/listing';
 
@@ -73,7 +74,11 @@ export function ResultCard({ listing, eager = false }: { listing: Listing; eager
             </Link>
           </span>
         </div>
-        <span className="small">{t('search.card.meta')}</span>
+        {listing.stats && (
+          <span className="small">
+            {[ratingText(listing.stats.rating, t), ...replyTexts(listing.stats, t)].join(' · ')}
+          </span>
+        )}
       </div>
     </article>
   );

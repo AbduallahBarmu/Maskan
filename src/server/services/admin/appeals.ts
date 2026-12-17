@@ -5,10 +5,11 @@ import type { Appeal } from '@/types/report';
 import { bans, holds } from '../../mock/admin';
 import type { MaskanEvent } from '@/types/event';
 import type { HostListing } from '@/types/hosting';
+import type { Report } from '@/types/report';
 import { eventStore } from '../../store/events';
+import { reportStore } from '../../store/reports';
 import { listingStore } from '../../store/listings';
 import { getAllHostListings } from '../listings';
-import { appeals, reports } from '../../mock/reports';
 import { liftHold, reverseBan } from './accounts';
 import { audit, memberName, memberNames } from './core';
 
@@ -34,11 +35,16 @@ export interface AppealView {
 interface Subjects {
   hostListings: HostListing[];
   events: MaskanEvent[];
+  reports: Report[];
 }
 
 async function loadSubjects(): Promise<Subjects> {
-  const [hostListings, events] = await Promise.all([getAllHostListings(), eventStore().all()]);
-  return { hostListings, events };
+  const [hostListings, events, reports] = await Promise.all([
+    getAllHostListings(),
+    eventStore().all(),
+    reportStore().all(),
+  ]);
+  return { hostListings, events, reports };
 }
 
 function originalOf(appeal: Appeal, { hostListings, events }: Subjects): AppealView['original'] {
@@ -81,12 +87,13 @@ function view(by: StaffMember, appeal: Appeal, name: string, subjects: Subjects)
     name,
     original,
     subject: subjectOf(appeal, subjects),
-    evidence: reports.filter((r) => r.subjectId === appeal.memberId).length,
+    evidence: subjects.reports.filter((r) => r.subjectId === appeal.memberId).length,
     blocked,
   };
 }
 
 export async function getAppeals(by: StaffMember): Promise<AppealView[]> {
+  const appeals = await reportStore().appeals();
   const nameOf = await memberNames(appeals.map((a) => a.memberId));
   const subjects = await loadSubjects();
   return appeals
@@ -115,7 +122,7 @@ export async function decideAppeal(
   decision: AppealDecision,
   now: Date,
 ): Promise<AppealResult> {
-  const appeal = appeals.find((a) => a.id === appealId);
+  const appeal = (await reportStore().appeals()).find((a) => a.id === appealId);
   if (!appeal) return { ok: false, reason: 'notFound' };
   if (appeal.decision) return { ok: false, reason: 'decided' };
   if (decision === 'warning' && appeal.about !== 'banned') return { ok: false, reason: 'invalid' };
@@ -146,6 +153,7 @@ export async function decideAppeal(
   appeal.decision = decision;
   appeal.decidedBy = by.id;
   appeal.decidedAt = now.toISOString();
+  await reportStore().saveAppeal(appeal);
   audit(by.id, 'decidedAppeal', v.subject?.title ?? v.name, decision, now);
   return { ok: true };
 }

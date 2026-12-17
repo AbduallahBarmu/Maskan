@@ -1,4 +1,6 @@
 import 'server-only';
+import { formatAverage, type Rating } from '@/lib/member-stats';
+import { getRatings, type Ratings } from './reviews';
 import { canRequestToBook } from '@/lib/booking-rules';
 import {
   canManage,
@@ -27,6 +29,20 @@ export interface PlanMemberView extends PlanMember {
   expired: boolean;
 }
 
+/** "4.5 from 2 companions · 3 past plans": only the parts there is data for. */
+export function posterFacts(
+  stats: PlanView['posterStats'],
+  t: (key: 'rated' | 'pastPlans', values: Record<string, string | number>) => string,
+): string[] {
+  const { rating, pastPlans } = stats;
+  return [
+    ...(rating.average !== null
+      ? [t('rated', { average: formatAverage(rating.average), count: rating.count })]
+      : []),
+    ...(pastPlans > 0 ? [t('pastPlans', { count: pastPlans })] : []),
+  ];
+}
+
 export interface PlanView {
   plan: TravelPlan;
   poster: PublicProfile;
@@ -37,13 +53,31 @@ export interface PlanView {
   members: PlanMemberView[];
   /** Set once she is in the group. */
   threadId?: string;
+  /** The poster's rating from companions and the plans she has finished. */
+  posterStats: { rating: Rating; pastPlans: number };
+}
+
+/** What every plan view needs about its poster, read once per page. */
+interface PosterStats {
+  ratings: Ratings;
+  plans: TravelPlan[];
+}
+
+async function posterStats(now: Date, plans?: TravelPlan[]): Promise<PosterStats> {
+  const [ratings, all] = await Promise.all([getRatings(now), plans ?? planStore().all()]);
+  return { ratings, plans: all };
 }
 
 function title(plan: TravelPlan): string {
   return plan.route.join(' → ');
 }
 
-async function view(plan: TravelPlan, viewerId: string, now: Date): Promise<PlanView | null> {
+async function view(
+  plan: TravelPlan,
+  viewerId: string,
+  now: Date,
+  stats: PosterStats,
+): Promise<PlanView | null> {
   const poster = await getPublicProfile(plan.posterId, now);
   if (!poster) return null;
   const manage = canManage(plan, viewerId);
@@ -69,6 +103,12 @@ async function view(plan: TravelPlan, viewerId: string, now: Date): Promise<Plan
     canManage: manage,
     members,
     threadId,
+    posterStats: {
+      rating: stats.ratings.about(plan.posterId, 'companion'),
+      pastPlans: stats.plans.filter(
+        (p) => p.posterId === plan.posterId && !p.cancelled && p.endDate < isoDay(now),
+      ).length,
+    },
   };
 }
 
@@ -83,7 +123,8 @@ export async function getPlans(
   const found = plans
     .filter((p) => matchesPlan(p, filters, today) && !gone.has(p.posterId))
     .sort((a, b) => a.startDate.localeCompare(b.startDate));
-  const views = await Promise.all(found.map((p) => view(p, viewerId, now)));
+  const stats = await posterStats(now, plans);
+  const views = await Promise.all(found.map((p) => view(p, viewerId, now, stats)));
   return views.filter((v): v is PlanView => v !== null);
 }
 
@@ -96,13 +137,14 @@ export async function getMyPlans(viewerId: string, now: Date): Promise<PlanView[
         (m) => m.memberId === viewerId && (m.status === 'accepted' || m.status === 'requested'),
       ),
   );
-  const views = await Promise.all(mine.map((p) => view(p, viewerId, now)));
+  const stats = await posterStats(now);
+  const views = await Promise.all(mine.map((p) => view(p, viewerId, now, stats)));
   return views.filter((v): v is PlanView => v !== null);
 }
 
 export async function getPlan(viewerId: string, id: string, now: Date): Promise<PlanView | null> {
   const plan = await planStore().get(id);
-  return plan ? view(plan, viewerId, now) : null;
+  return plan ? view(plan, viewerId, now, await posterStats(now)) : null;
 }
 
 export type PostResult =

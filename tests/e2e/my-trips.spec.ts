@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('the Trips tab shows her own plans first, marked as hers', async ({ page }) => {
-  await page.goto('/home');
+  await page.goto('/');
   await page.getByRole('navigation').getByRole('link', { name: 'Trips' }).first().click();
   await expect(page).toHaveURL(/\/plans$/);
   await expect(page.getByRole('heading', { name: 'Travel plans', level: 1 })).toBeVisible();

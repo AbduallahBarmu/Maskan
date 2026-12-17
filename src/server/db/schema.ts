@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import type { ListingDraft } from '../../types/hosting';
 import type { ListingPresentation } from '../../types/listing';
+import type { ReportTarget } from '../../types/report';
 import {
   bigserial,
   boolean,
@@ -13,6 +14,7 @@ import {
   jsonb,
   numeric,
   pgEnum,
+  pgSequence,
   pgTable,
   primaryKey,
   text,
@@ -23,8 +25,8 @@ import {
 /**
  * The database (plan section 4.1), Stage 2.2: accounts, profiles, roles, ID checks,
  * listings with their rooms, prices, photos and availability, booking requests and stays.
- * Stage 2.4 adds travel plans, events, messages, trusted contacts and Trip Share;
- * reviews and reports follow.
+ * Stage 2.4 adds travel plans, events, messages, trusted contacts, Trip Share, reviews,
+ * reports and appeals; the admin console's own records follow.
  *
  * Enum values use the app's own names (src/types), so services read rows without
  * translating. Ids are text: generated UUIDs for real rows, readable ids for sample data.
@@ -796,4 +798,119 @@ export const tripShares = pgTable(
     stoppedAt: timestamp('stopped_at', { withTimezone: true }),
   },
   (t) => [index('trip_shares_member').on(t.memberId)],
+);
+
+// ----- Reviews, reports and appeals (Stage 2.4 part 4a) ----------------------------
+
+export const reviewSubject = pgEnum('review_subject', ['stay', 'plan', 'event']);
+
+/**
+ * A review one woman writes about another after they met: guest and host, travel
+ * companions, an attendee about the organizer. One per writer, meeting and woman.
+ */
+export const reviews = pgTable(
+  'reviews',
+  {
+    id: id(),
+    subjectKind: reviewSubject('subject_kind').notNull(),
+    subjectId: text('subject_id').notNull(),
+    authorId: text('author_id')
+      .notNull()
+      .references(() => users.id),
+    aboutId: text('about_id')
+      .notNull()
+      .references(() => users.id),
+    rating: integer('rating').notNull(),
+    /** Stays only: would she stay (or host her) again? */
+    again: boolean('again'),
+    text: text('text').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    editedAt: timestamp('edited_at', { withTimezone: true }),
+    /** The reviewed woman replies once, in public. */
+    replyText: text('reply_text'),
+    replyAt: timestamp('reply_at', { withTimezone: true }),
+    /** The writer deleted it within 48 hours; she cannot write another for this. */
+    deleted: boolean('deleted').notNull().default(false),
+    /** A moderator removed it for breaking the rules. */
+    removed: boolean('removed').notNull().default(false),
+  },
+  (t) => [
+    uniqueIndex('reviews_one_each').on(t.subjectKind, t.subjectId, t.authorId, t.aboutId),
+    index('reviews_about').on(t.aboutId),
+    index('reviews_author').on(t.authorId),
+    check('reviews_rating', sql`${t.rating} between 1 and 5`),
+  ],
+);
+
+export const reportCategory = pgEnum('report_category', [
+  'safety',
+  'suspectedMan',
+  'harassment',
+  'fraud',
+  'rules',
+  'spam',
+  'other',
+]);
+export const reportStatus = pgEnum('report_status', [
+  'open',
+  'investigating',
+  'resolved',
+  'dismissed',
+]);
+export const reportOutcome = pgEnum('report_outcome', ['actionTaken', 'noRuleBroken']);
+
+/** Report numbers, RPT-0001 on: never reused, even if two arrive at once. */
+export const reportNumbers = pgSequence('report_numbers');
+
+/** A report from any Report link. The woman it is about never learns who sent it. */
+export const reports = pgTable(
+  'reports',
+  {
+    id: text('id').primaryKey(),
+    /** RPT-####, shown to the reporter. */
+    reference: text('reference').notNull().unique(),
+    reporterId: text('reporter_id')
+      .notNull()
+      .references(() => users.id),
+    /** What it is about: a member, listing, plan, event, message, review, or nothing. */
+    target: jsonb('target').$type<ReportTarget>().notNull(),
+    /** The member it is about. None for a general report. */
+    subjectId: text('subject_id').references(() => users.id),
+    category: reportCategory('category').notNull(),
+    details: text('details').notNull(),
+    pictures: text('pictures').array(),
+    urgent: boolean('urgent').notNull(),
+    status: reportStatus('status').notNull(),
+    outcome: reportOutcome('outcome'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    index('reports_status').on(t.status, t.createdAt),
+    index('reports_reporter').on(t.reporterId),
+    index('reports_subject').on(t.subjectId),
+  ],
+);
+
+export const appealAbout = pgEnum('appeal_about', ['onHold', 'banned', 'listing', 'event']);
+export const appealDecision = pgEnum('appeal_decision', ['lift', 'warning', 'keep']);
+
+/** She appeals her hold or ban, or a rejected listing or event. */
+export const appeals = pgTable(
+  'appeals',
+  {
+    id: id(),
+    memberId: text('member_id')
+      .notNull()
+      .references(() => users.id),
+    about: appealAbout('about').notNull(),
+    /** The listing or event, for those appeals. */
+    subjectId: text('subject_id'),
+    text: text('text').notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+    /** A staff member other than the one who made the first decision. */
+    decision: appealDecision('decision'),
+    decidedBy: text('decided_by').references(() => users.id),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+  },
+  (t) => [index('appeals_member').on(t.memberId)],
 );

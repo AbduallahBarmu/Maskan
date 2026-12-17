@@ -14,10 +14,9 @@ export type Need = 'member' | 'traveler' | 'host' | 'staff';
 
 const RULES: Array<[RegExp, Need]> = [
   [/^\/admin(\/|$)/, 'staff'],
-  [/^\/hosting(\/|$)/, 'host'],
+  [/^\/account\/hosting(\/|$)/, 'host'],
   [/^\/listing\/[^/]+\/request$/, 'traveler'],
   [/^\/account\/stays(\/|$)/, 'traveler'],
-  [/^\/home$/, 'member'],
   [/^\/report$/, 'member'],
   [/^\/messages(\/|$)/, 'member'],
   [/^\/account(\/|$)/, 'member'],
@@ -40,7 +39,7 @@ export function needFor(path: string): Need | null {
 
 /** Where she starts once signed in. */
 export function homeFor(roles: readonly Role[]): string {
-  return isStaff(roles) ? '/admin' : '/home';
+  return isStaff(roles) ? '/admin' : '/';
 }
 
 export type Decision =

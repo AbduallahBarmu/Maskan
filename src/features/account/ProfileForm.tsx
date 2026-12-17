@@ -101,7 +101,7 @@ export function ProfileForm({ mode, initial, todayIso }: ProfileFormProps) {
     try {
       const result = await (mode === 'setup' ? setupProfileAction : saveProfileAction)(update());
       if (!result.ok) return setErrors(result.errors);
-      if (mode === 'setup') router.push(routes.memberHome);
+      if (mode === 'setup') router.push(routes.home);
       else toast.show(te('saved'));
     } catch {
       setSaveFailed(true);

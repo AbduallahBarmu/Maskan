@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('hostingEdit') };
 }
 
-async function Editor({ params, searchParams }: PageProps<'/hosting/listings/[id]/edit'>) {
+async function Editor({ params, searchParams }: PageProps<'/account/hosting/listings/[id]/edit'>) {
   const { id } = await params;
   const { step } = await searchParams;
   const host = await getHostingMember();
@@ -28,7 +28,7 @@ async function Editor({ params, searchParams }: PageProps<'/hosting/listings/[id
   return <ListingEditor id={id} initial={listing.draft} step={allowed} />;
 }
 
-export default function EditListingPage(props: PageProps<'/hosting/listings/[id]/edit'>) {
+export default function EditListingPage(props: PageProps<'/account/hosting/listings/[id]/edit'>) {
   return (
     <Suspense fallback={<div className="narrow skel" style={{ height: 420 }} />}>
       <Editor {...props} />

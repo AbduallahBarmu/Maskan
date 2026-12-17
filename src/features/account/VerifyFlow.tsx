@@ -149,7 +149,7 @@ export function VerifyFlow() {
             <PhotoButton capture="environment" onPick={(f) => void sendId(f)} disabled={busy}>
               {t('takePhoto')}
             </PhotoButton>
-            <Link className="btn btn-ghost" href={next ?? routes.memberHome}>
+            <Link className="btn btn-ghost" href={next ?? routes.home}>
               {t('later')}
             </Link>
           </section>

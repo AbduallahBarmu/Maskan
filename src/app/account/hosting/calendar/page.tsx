@@ -8,7 +8,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('hostingCalendar') };
 }
 
-export default function CalendarPage({ searchParams }: PageProps<'/hosting/calendar'>) {
+export default function CalendarPage({ searchParams }: PageProps<'/account/hosting/calendar'>) {
   return (
     <Suspense fallback={<div className="skel" style={{ height: 320 }} />}>
       <Calendar searchParams={searchParams} />
