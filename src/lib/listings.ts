@@ -21,11 +21,6 @@ export function priceParts(price: Price, t: Translator<never>): PriceParts {
   };
 }
 
-/** Short price for a map pin. */
-export function pinLabel(price: Price, t: Translator<never>): string {
-  return priceParts(price, t).amount;
-}
-
 /** The listing title in a language, for page titles. */
 export function listingTitle(listing: Listing, locale: Locale): string {
   return listing.details?.[locale]?.title ?? listing.title;
