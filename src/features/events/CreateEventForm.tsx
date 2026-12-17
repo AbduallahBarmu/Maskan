@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/Badge';
 import { ChoiceChips } from '@/components/ChoiceChips';
@@ -10,26 +11,37 @@ import { TextField } from '@/components/TextField';
 import { Toast } from '@/components/Toast';
 import { validateEvent, type EventErrors } from '@/lib/event-rules';
 import { routes } from '@/lib/routes';
-import { createEventAction } from '@/server/actions/events';
+import { createEventAction, editEventAction } from '@/server/actions/events';
 import type { EventCategory, EventInput } from '@/types/event';
 
 const categories: EventCategory[] = ['walk', 'study', 'craft', 'social'];
 const languageOptions = ['Arabic', 'English', 'Turkish', 'French', 'Urdu'];
 
-export function CreateEventForm({ today, reviewed }: { today: string; reviewed: boolean }) {
+/** Creates an event, or with `editing` changes one she organizes and goes back to it. */
+export function CreateEventForm({
+  today,
+  reviewed,
+  editing,
+}: {
+  today: string;
+  reviewed: boolean;
+  editing?: { id: string; input: EventInput };
+}) {
   const t = useTranslations('events');
-  const [title, setTitle] = useState('');
-  const [date, setDate] = useState('');
-  const [startTime, setStartTime] = useState('');
-  const [area, setArea] = useState('');
-  const [meetingPoint, setMeetingPoint] = useState('');
-  const [capacity, setCapacity] = useState('');
-  const [price, setPrice] = useState('');
-  const [category, setCategory] = useState<EventCategory>('walk');
-  const [languages, setLanguages] = useState<string[]>(['Arabic']);
-  const [who, setWho] = useState<'anyone' | 'approve'>('anyone');
-  const [description, setDescription] = useState('');
-  const [venueConfirmed, setVenueConfirmed] = useState(false);
+  const router = useRouter();
+  const start = editing?.input;
+  const [title, setTitle] = useState(start?.title ?? '');
+  const [date, setDate] = useState(start?.date ?? '');
+  const [startTime, setStartTime] = useState(start?.startTime ?? '');
+  const [area, setArea] = useState(start?.area ?? '');
+  const [meetingPoint, setMeetingPoint] = useState(start?.meetingPoint ?? '');
+  const [capacity, setCapacity] = useState(start ? String(start.capacity) : '');
+  const [price, setPrice] = useState(start?.price != null ? String(start.price) : '');
+  const [category, setCategory] = useState<EventCategory>(start?.category ?? 'walk');
+  const [languages, setLanguages] = useState<string[]>(start?.languages ?? ['Arabic']);
+  const [who, setWho] = useState<'anyone' | 'approve'>(start?.approval ? 'approve' : 'anyone');
+  const [description, setDescription] = useState(start?.description ?? '');
+  const [venueConfirmed, setVenueConfirmed] = useState(start?.venueConfirmed ?? false);
   const [errors, setErrors] = useState<EventErrors>({});
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -48,7 +60,9 @@ export function CreateEventForm({ today, reviewed }: { today: string; reviewed: 
   const err = (key: keyof EventErrors) => {
     const e = errors[key];
     if (!e) return undefined;
-    if (key === 'capacity') return t('form.errors.capacity');
+    if (key === 'capacity') {
+      return t(e === 'belowGoing' ? 'form.errors.belowGoing' : 'form.errors.capacity');
+    }
     if (key === 'price') return t('form.errors.price');
     if (key === 'venue') return t('form.errors.venue');
     return t(`form.errors.${e === 'past' ? 'past' : 'required'}`);
@@ -76,6 +90,13 @@ export function CreateEventForm({ today, reviewed }: { today: string; reviewed: 
     setBusy(true);
     setFailed(false);
     try {
+      if (editing) {
+        const result = await editEventAction(editing.id, input);
+        if (result.ok) router.push(routes.event(editing.id));
+        else if (result.reason === 'invalid') setErrors(result.errors);
+        else setFailed(true);
+        return;
+      }
       const result = await createEventAction(input);
       if (result.ok) setCreated({ id: result.id, state: result.state });
       else if (result.reason === 'invalid') setErrors(result.errors);
@@ -115,7 +136,7 @@ export function CreateEventForm({ today, reviewed }: { today: string; reviewed: 
 
   return (
     <form className="narrow col" onSubmit={submit} noValidate>
-      <h1 className="d2">{t('form.title')}</h1>
+      <h1 className="d2">{t(editing ? 'form.editTitle' : 'form.title')}</h1>
       <span>
         <Badge tone="proposal">{t('form.proposal')}</Badge>
       </span>
@@ -251,7 +272,7 @@ export function CreateEventForm({ today, reviewed }: { today: string; reviewed: 
         )}
         <div>
           <button type="submit" className="btn btn-teal" disabled={busy}>
-            {reviewed ? t('form.send') : t('form.publish')}
+            {editing ? t('form.save') : reviewed ? t('form.send') : t('form.publish')}
           </button>
         </div>
       </section>

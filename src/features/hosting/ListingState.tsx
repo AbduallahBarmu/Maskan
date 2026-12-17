@@ -8,6 +8,8 @@ import { routes } from '@/lib/routes';
 import { getHostListing } from '@/server/services/hosting';
 import { getHostingMember } from '@/server/services/session';
 import { PauseButton } from './HostActions';
+import { DecisionAppeal } from '@/features/safety/DecisionAppeal';
+import { getDecisionAppeal } from '@/server/services/reports';
 
 /** Where a listing is in review: under review, changes needed, not approved, live. */
 export async function ListingState({ params }: { params: Promise<{ id: string }> }) {
@@ -18,6 +20,8 @@ export async function ListingState({ params }: { params: Promise<{ id: string }>
   if (!listing) notFound();
   const t = await getTranslations('hosting.state');
   const tl = await getTranslations('hosting.listings');
+  const appeal =
+    listing.state === 'rejected' ? await getDecisionAppeal(host.id, 'listing', listing.id) : null;
 
   let title: string;
   let body: React.ReactNode;
@@ -71,10 +75,8 @@ export async function ListingState({ params }: { params: Promise<{ id: string }>
             <Link className="btn btn-teal" href={routes.hostingEdit(listing.id, 1)}>
               {t('editListing')}
             </Link>
-            <Link className="btn btn-line" href={routes.report({ kind: 'general' })}>
-              {t('appeal')}
-            </Link>
           </div>
+          <DecisionAppeal appeal={appeal} kind="listing" id={listing.id} />
         </section>
       );
       break;

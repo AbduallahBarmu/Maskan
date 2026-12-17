@@ -18,7 +18,7 @@ import {
   type SendResult,
 } from '../services/messages';
 import { getActingMember, getCurrentMember } from '../services/session';
-import { cancel } from '../services/stays';
+import { cancel, markTermsAgreed, type TermsResult } from '../services/stays';
 
 /**
  * Server Actions are public endpoints: the member is read on the server, and each
@@ -108,4 +108,12 @@ export async function unblockAction(threadId: string): Promise<{ ok: boolean }> 
   await unblockMember(member.id, otherId);
   refresh(threadId);
   return { ok: true };
+}
+
+/** "We agreed how I pay", from a paid stay's chat. */
+export async function termsAgreedAction(threadId: string, stayId: string): Promise<TermsResult> {
+  await mockLatency(300);
+  const result = await markTermsAgreed((await getCurrentMember()).id, stayId, new Date());
+  if (result.ok) refresh(threadId);
+  return result;
 }

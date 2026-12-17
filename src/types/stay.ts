@@ -50,6 +50,13 @@ export interface Stay {
   declineReason?: DeclineReason;
   hostCancelReason?: HostCancelReason;
   shareWithContacts: boolean;
+  /**
+   * The host reported her while the request waited: it is held, and the clock stopped with
+   * `leftMs` to go, until a moderator closes the report. Never shown to the guest.
+   */
+  heldForReport?: { reportId: string; leftMs: number };
+  /** A paid stay: when each side marked how she pays as agreed (ISO timestamps). */
+  termsAgreed?: { guest?: string; host?: string };
 }
 
 export type DeclineReason = 'datesTaken' | 'tooLong' | 'notFit' | 'safety';

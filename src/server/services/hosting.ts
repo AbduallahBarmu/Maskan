@@ -11,7 +11,7 @@ import { addDays, currentStatus, isoDay, isWaiting, restartedDeadline } from '@/
 import type { HostListing, ListingDraft } from '@/types/hosting';
 import type { PublicProfile } from '@/types/member';
 import type { DeclineReason, HostCancelReason, Stay } from '@/types/stay';
-import { hostListings } from '../mock/hosting';
+import { hostListings, removedListings } from '../mock/hosting';
 import { stays } from '../mock/stays';
 import { getListings } from './listings';
 import { getPublicProfile } from './members';
@@ -96,7 +96,8 @@ export async function acceptRequest(
   now: Date,
 ): Promise<HostAnswer> {
   const stay = await waitingStay(hostId, stayId, now);
-  if (!stay) return { ok: false, reason: 'notAllowed' };
+  // Held while we check her report: she can decline, not accept.
+  if (!stay || stay.heldForReport) return { ok: false, reason: 'notAllowed' };
   stay.status = 'confirmed';
   stay.confirmedAt = now.toISOString();
   stay.expiresAt = undefined;
@@ -231,6 +232,32 @@ export async function setPaused(hostId: string, id: string, paused: boolean): Pr
   return { ok: true, listing };
 }
 
+export type RemoveResult =
+  | { ok: true; listingId?: string }
+  | { ok: false; reason: 'notFound' | 'underReview' | 'staysBooked'; count?: number };
+
+/**
+ * Removes a listing for good. Refused while a stay or a waiting request on it is still to
+ * come: she honours or cancels each one first. Past stays keep their history.
+ */
+export async function removeListing(hostId: string, id: string, now: Date): Promise<RemoveResult> {
+  const listing = await getHostListing(hostId, id);
+  if (!listing) return { ok: false, reason: 'notFound' };
+  if (listing.state === 'underReview') return { ok: false, reason: 'underReview' };
+  const today = isoDay(now);
+  const booked = listing.listingId
+    ? stays.filter((s) => {
+        if (s.listingId !== listing.listingId || s.checkOut < today) return false;
+        const status = currentStatus(s, now);
+        return status === 'confirmed' || isWaiting(status);
+      }).length
+    : 0;
+  if (booked > 0) return { ok: false, reason: 'staysBooked', count: booked };
+  if (listing.listingId) removedListings.add(listing.listingId);
+  hostListings.splice(hostListings.indexOf(listing), 1);
+  return { ok: true, listingId: listing.listingId };
+}
+
 // Calendar -------------------------------------------------------------------
 
 export interface CalendarDay {
@@ -296,4 +323,22 @@ export async function toggleDay(
     ? closed.filter((d) => d !== date)
     : [...closed, date];
   return { ok: true, listing };
+}
+
+/**
+ * Confirmed stays she cancelled as host in the last 12 months, shown on her profile.
+ * A cancellation for a safety reason never counts: she reports it instead.
+ */
+export async function countHostCancellations(hostId: string, now: Date): Promise<number> {
+  const mine = new Set(
+    (await getListings()).filter((l) => l.host.memberId === hostId).map((l) => l.id),
+  );
+  const since = addDays(isoDay(now), -365);
+  return stays.filter(
+    (s) =>
+      mine.has(s.listingId) &&
+      s.status === 'cancelledByHost' &&
+      s.hostCancelReason !== 'safety' &&
+      s.checkIn >= since,
+  ).length;
 }

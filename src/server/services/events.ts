@@ -280,6 +280,100 @@ export async function createEvent(
 }
 
 /** Everyone going is told; in Phase 6 by email and SMS too. */
+/** Her event as the form shows it, if she organizes it and it has not happened. */
+export async function getEventToEdit(organizerId: string, id: string): Promise<EventInput | null> {
+  const e = events.find((x) => x.id === id);
+  if (!e || e.organizerId !== organizerId || (e.state !== 'live' && e.state !== 'underReview')) {
+    return null;
+  }
+  return {
+    title: e.title,
+    date: e.date,
+    startTime: e.startTime,
+    area: e.area,
+    meetingPoint: e.meetingPoint,
+    capacity: e.capacity,
+    price: e.price,
+    approval: e.approval,
+    description: e.description,
+    category: e.category,
+    languages: [...e.languages],
+    // She confirmed it when she created the event.
+    venueConfirmed: true,
+  };
+}
+
+export type EditEventResult =
+  | { ok: true }
+  | { ok: false; reason: 'notFound' | 'notAllowed' }
+  | { ok: false; reason: 'invalid'; errors: EventErrors };
+
+/**
+ * The organizer changes her event before it happens. A new date, time or meeting point
+ * asks every woman going whether she still comes, and the group is told in its chat.
+ */
+export async function editEvent(
+  organizerId: string,
+  id: string,
+  input: EventInput,
+  now: Date,
+): Promise<EditEventResult> {
+  const event = events.find((e) => e.id === id);
+  if (!event) return { ok: false, reason: 'notFound' };
+  if (
+    event.organizerId !== organizerId ||
+    (event.state !== 'live' && event.state !== 'underReview')
+  ) {
+    return { ok: false, reason: 'notAllowed' };
+  }
+  const errors = validateEvent(input, isoDay(now));
+  const list = eventRsvps(id);
+  if (input.capacity < goingCount(list)) errors.capacity = 'belowGoing';
+  if (Object.keys(errors).length > 0) return { ok: false, reason: 'invalid', errors };
+  const moved =
+    input.date !== event.date ||
+    input.startTime !== event.startTime ||
+    input.meetingPoint.trim() !== event.meetingPoint;
+  Object.assign(event, {
+    title: input.title.trim(),
+    description: input.description.trim(),
+    area: input.area.trim(),
+    meetingPoint: input.meetingPoint.trim(),
+    date: input.date,
+    startTime: input.startTime,
+    languages: input.languages,
+    category: input.category,
+    capacity: input.capacity,
+    price: input.price,
+    approval: input.approval,
+  });
+  if (moved && event.state === 'live') {
+    for (const r of list) if (r.status === 'going') r.askStillComing = true;
+    postToGroup(
+      'event',
+      id,
+      organizerId,
+      `The time or place changed: ${input.date} at ${input.startTime}. Please confirm you still come.`,
+      now,
+    );
+  }
+  // More places may let women on the waitlist in.
+  while (placesLeft(event, list) > 0 && list.some((r) => r.status === 'waitlist')) {
+    const before = list.filter((r) => r.status === 'waitlist').length;
+    fillFromWaitlist(event, now);
+    if (list.filter((r) => r.status === 'waitlist').length === before) break;
+  }
+  return { ok: true };
+}
+
+/** "Yes, I am still coming", after the organizer changed the time or place. */
+export async function confirmStillComing(memberId: string, id: string): Promise<EventChange> {
+  const entry = eventRsvps(id).find((r) => r.memberId === memberId && r.status === 'going');
+  if (!entry) return { ok: false, reason: 'notFound' };
+  entry.askStillComing = false;
+  return { ok: true };
+}
+
 export async function cancelEvent(
   organizerId: string,
   id: string,

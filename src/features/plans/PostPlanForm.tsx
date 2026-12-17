@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ChoiceChips } from '@/components/ChoiceChips';
@@ -9,7 +10,7 @@ import { Toast } from '@/components/Toast';
 import { formatDayMonth } from '@/lib/listings';
 import { PLAN_DESCRIPTION_MAX, validatePlan, type PlanErrors } from '@/lib/plan-rules';
 import { routes } from '@/lib/routes';
-import { postPlanAction } from '@/server/actions/plans';
+import { editPlanAction, postPlanAction } from '@/server/actions/plans';
 import type { PlanInput, PlanPurpose, PlanVisibility, Transport } from '@/types/plan';
 
 const purposes: PlanPurpose[] = [
@@ -24,19 +25,28 @@ const purposes: PlanPurpose[] = [
 const transports: Transport[] = ['flight', 'bus', 'train', 'car'];
 const visibilities: PlanVisibility[] = ['all', 'cities', 'link'];
 
-export function PostPlanForm({ today }: { today: string }) {
+/** Posts a plan, or with `editing` changes one she posted and goes back to it. */
+export function PostPlanForm({
+  today,
+  editing,
+}: {
+  today: string;
+  editing?: { id: string; input: PlanInput };
+}) {
   const t = useTranslations('plans');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState<string[]>(['']);
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
-  const [purpose, setPurpose] = useState<PlanPurpose>();
-  const [transport, setTransport] = useState<Transport>();
-  const [companions, setCompanions] = useState(true);
-  const [meetups, setMeetups] = useState(true);
-  const [places, setPlaces] = useState(3);
-  const [description, setDescription] = useState('');
-  const [visibility, setVisibility] = useState<PlanVisibility>('all');
+  const router = useRouter();
+  const start = editing?.input;
+  const [from, setFrom] = useState(start?.route[0] ?? '');
+  const [to, setTo] = useState<string[]>(start ? start.route.slice(1) : ['']);
+  const [startDate, setStartDate] = useState(start?.startDate ?? '');
+  const [endDate, setEndDate] = useState(start?.endDate ?? '');
+  const [purpose, setPurpose] = useState<PlanPurpose | undefined>(start?.purpose);
+  const [transport, setTransport] = useState<Transport | undefined>(start?.transport);
+  const [companions, setCompanions] = useState(start?.companions ?? true);
+  const [meetups, setMeetups] = useState(start?.meetups ?? true);
+  const [places, setPlaces] = useState(start?.places ?? 3);
+  const [description, setDescription] = useState(start?.description ?? '');
+  const [visibility, setVisibility] = useState<PlanVisibility>(start?.visibility ?? 'all');
   const [errors, setErrors] = useState<PlanErrors>({});
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -71,11 +81,20 @@ export function PostPlanForm({ today }: { today: string }) {
       places,
     };
     const found = validatePlan(input, today);
+    // A plan already under way keeps its start date.
+    if (found.startDate === 'past' && startDate === start?.startDate) delete found.startDate;
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     setBusy(true);
     setFailed(false);
     try {
+      if (editing) {
+        const result = await editPlanAction(editing.id, input);
+        if (result.ok) router.push(routes.plan(editing.id));
+        else if (result.reason === 'invalid') setErrors(result.errors);
+        else setFailed(true);
+        return;
+      }
       const result = await postPlanAction(input);
       if (result.ok) setPosted({ id: result.id, endDate });
       else if (result.reason === 'invalid') setErrors(result.errors);
@@ -109,7 +128,7 @@ export function PostPlanForm({ today }: { today: string }) {
 
   return (
     <form className="narrow col" onSubmit={submit} noValidate>
-      <h1 className="d2">{t('form.title')}</h1>
+      <h1 className="d2">{t(editing ? 'form.editTitle' : 'form.title')}</h1>
       <section className="card">
         <TextField
           id="plan-from"
@@ -233,7 +252,7 @@ export function PostPlanForm({ today }: { today: string }) {
         )}
         <div>
           <button type="submit" className="btn btn-teal" disabled={busy}>
-            {t('form.publish')}
+            {t(editing ? 'form.save' : 'form.publish')}
           </button>
         </div>
       </section>

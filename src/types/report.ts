@@ -27,6 +27,8 @@ export interface Report {
   subjectId?: string;
   category: ReportCategory;
   details: string;
+  /** Screenshots she attached: file names only until photos are stored (Phase 4). */
+  pictures?: string[];
   urgent: boolean;
   status: ReportStatus;
   /** What the reporter is told when it closes. Never who did what to whom. */
@@ -41,12 +43,17 @@ export interface Report {
  */
 export type Standing = 'active' | 'onHold' | 'banned';
 
+/** What she appeals: her hold or ban, or a rejected listing or event. */
+export type AppealAbout = Exclude<Standing, 'active'> | 'listing' | 'event';
+
 export interface Appeal {
+  id: string;
   memberId: string;
   text: string;
   at: string;
-  /** For which decision: the hold or the ban. */
-  about: Exclude<Standing, 'active'>;
+  about: AppealAbout;
+  /** The listing (host listing id) or event, for those appeals. */
+  subjectId?: string;
   /** Set by a staff member other than the one who decided the hold or ban. */
   decision?: 'lift' | 'warning' | 'keep';
   decidedBy?: string;

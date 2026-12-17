@@ -297,7 +297,10 @@ export async function decideEvent(
   if (!event) return { ok: false, reason: 'notFound' };
   if (!approve && !reason.trim()) return { ok: false, reason: 'invalid' };
   event.state = approve ? 'live' : 'rejected';
-  if (!approve) event.rejectionReason = reason.trim();
+  if (!approve) {
+    event.rejectionReason = reason.trim();
+    event.rejectedBy = by.id;
+  }
   audit(
     by.id,
     approve ? 'approvedEvent' : 'rejectedEvent',

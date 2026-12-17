@@ -10,6 +10,7 @@ import {
   checkInAction,
   finishEventAction,
   rsvpAction,
+  stillComingAction,
 } from '@/server/actions/events';
 
 /** "I am coming", "Ask to come" or "Join the waitlist": the server decides which. */
@@ -62,6 +63,18 @@ export function CannotCome({ eventId }: { eventId: string }) {
       keepLabel={t('keepIt')}
       failedLabel={t('failed')}
       action={() => cancelRsvpAction(eventId)}
+    />
+  );
+}
+
+/** "Yes, I am still coming", after the organizer changed the time or place. */
+export function StillComing({ eventId }: { eventId: string }) {
+  const t = useTranslations('events.detail');
+  return (
+    <ActionButton
+      label={t('stillComingYes')}
+      failedLabel={t('failed')}
+      action={() => stillComingAction(eventId)}
     />
   );
 }

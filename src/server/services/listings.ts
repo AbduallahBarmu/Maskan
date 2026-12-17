@@ -1,6 +1,6 @@
 import 'server-only';
 import type { Listing } from '@/types/listing';
-import { hostListings } from '../mock/hosting';
+import { hostListings, removedListings } from '../mock/hosting';
 import { listings } from '../mock/listings';
 import { contentHidden } from './admin/visibility';
 
@@ -31,10 +31,17 @@ export async function isPaused(listingId: string): Promise<boolean> {
   return hostListings.some((l) => l.listingId === listingId && l.state === 'paused');
 }
 
+/** Its host removed it: the listing page is gone; past stays keep their history. */
+export async function isRemoved(listingId: string): Promise<boolean> {
+  return removedListings.has(listingId);
+}
+
 /** Listings guests can find and book: every listing that is not paused. */
 export async function getSearchableListings(): Promise<Listing[]> {
   const paused = new Set(hostListings.filter((l) => l.state === 'paused').map((l) => l.listingId));
-  return listings.filter((listing) => !paused.has(listing.id) && !hostGone(listing));
+  return listings.filter(
+    (listing) => !paused.has(listing.id) && !removedListings.has(listing.id) && !hostGone(listing),
+  );
 }
 
 /** Days a host closed on her calendar, as one-night ranges. */

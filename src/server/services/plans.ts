@@ -2,6 +2,7 @@ import 'server-only';
 import { canRequestToBook } from '@/lib/booking-rules';
 import {
   canManage,
+  isArchived,
   isExpired,
   joinState,
   matchesPlan,
@@ -231,6 +232,84 @@ export async function leavePlan(member: Member, id: string, now: Date): Promise<
   mine.status = 'left';
   postToGroup('plan', plan.id, member.id, `${member.firstName} left the plan.`, now);
   leaveGroupThread('plan', plan.id, member.id);
+  return { ok: true };
+}
+
+/** Her plan as the form shows it, if she posted it and it has not ended. */
+export async function getPlanToEdit(
+  posterId: string,
+  id: string,
+  now: Date,
+): Promise<PlanInput | null> {
+  const plan = plans.find((p) => p.id === id);
+  if (!plan || plan.posterId !== posterId || plan.cancelled || isArchived(plan, isoDay(now))) {
+    return null;
+  }
+  return {
+    route: [...plan.route],
+    startDate: plan.startDate,
+    endDate: plan.endDate,
+    purpose: plan.purpose,
+    transport: plan.transport,
+    companions: plan.companions,
+    meetups: plan.meetups,
+    description: plan.description,
+    visibility: plan.visibility,
+    places: plan.places,
+  };
+}
+
+export type EditResult =
+  | { ok: true }
+  | { ok: false; reason: 'notFound' | 'notAllowed' }
+  | { ok: false; reason: 'invalid'; errors: PlanErrors };
+
+/** The poster changes her plan while it is still to come; the group is told in its chat. */
+export async function editPlan(
+  posterId: string,
+  id: string,
+  input: PlanInput,
+  now: Date,
+): Promise<EditResult> {
+  const plan = plans.find((p) => p.id === id);
+  if (!plan) return { ok: false, reason: 'notFound' };
+  if (plan.posterId !== posterId || plan.cancelled || isArchived(plan, isoDay(now))) {
+    return { ok: false, reason: 'notAllowed' };
+  }
+  const route = input.route.map((c) => c.trim()).filter(Boolean);
+  const clean = { ...input, route, description: input.description.trim() };
+  const errors = validatePlan(clean, isoDay(now));
+  // A plan already under way keeps its start date.
+  if (errors.startDate === 'past' && clean.startDate === plan.startDate) delete errors.startDate;
+  // She cannot make fewer places than women already with her.
+  const accepted = plan.members.filter((m) => m.status === 'accepted').length;
+  if (clean.places < accepted) errors.places = 'belowAccepted';
+  if (Object.keys(errors).length > 0) return { ok: false, reason: 'invalid', errors };
+  const datesOrRouteChanged =
+    clean.startDate !== plan.startDate ||
+    clean.endDate !== plan.endDate ||
+    clean.route.join('|') !== plan.route.join('|');
+  Object.assign(plan, {
+    route,
+    startDate: clean.startDate,
+    endDate: clean.endDate,
+    purpose: clean.purpose!,
+    transport: clean.transport!,
+    companions: clean.companions,
+    meetups: clean.meetups,
+    description: clean.description,
+    visibility: clean.visibility,
+    places: clean.places,
+  });
+  if (datesOrRouteChanged) {
+    postToGroup(
+      'plan',
+      plan.id,
+      posterId,
+      `I changed the plan: ${route.join(' → ')}, ${clean.startDate} to ${clean.endDate}.`,
+      now,
+    );
+  }
   return { ok: true };
 }
 

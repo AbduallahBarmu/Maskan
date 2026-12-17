@@ -111,6 +111,9 @@ async function AdminCaseContent({ params, searchParams }: PageProps<'/admin/repo
                 <p>{report.details}</p>
               </div>
             )}
+            {report.pictures && report.pictures.length > 0 && (
+              <p className="hint">{t('case.pictures', { count: report.pictures.length })}</p>
+            )}
             {view.threadId && (
               <div className="row">
                 <ReadChatButton threadId={view.threadId} caseId={report.id} />

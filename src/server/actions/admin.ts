@@ -458,7 +458,7 @@ export async function appealAction(_: FormState, fd: FormData): Promise<FormStat
   const by = await who();
   const decision = text(fd, 'decision') as AppealDecision;
   if (!['lift', 'warning', 'keep'].includes(decision)) return { error: 'invalid' };
-  const result = await decideAppeal(by, text(fd, 'memberId'), decision, new Date());
+  const result = await decideAppeal(by, text(fd, 'appealId'), decision, new Date());
   if (!result.ok) return { error: result.reason };
   refresh();
   return { done: `appeal_${decision}` };

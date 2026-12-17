@@ -13,8 +13,11 @@ import { isoDay } from '@/lib/stay-rules';
 import { getPlan } from '@/server/services/plans';
 import { getMemberViewer } from '@/server/services/session';
 import { SignInPrompt } from '@/components/SignInPrompt';
+import { VerifyFirst } from '@/components/VerifyFirst';
+import { canRequestToBook } from '@/lib/booking-rules';
 import { AnswerRequest, AskToJoin, CancelPlan, LeavePlan, MemberControls } from './PlanActions';
 import { TripShareCard } from '@/features/safety/TripShareCard';
+import { WriteReviewsLink } from '@/features/reviews/WriteReviewsLink';
 
 export async function PlanDetail({ params }: { params: Promise<{ id: string }> }) {
   await connection();
@@ -42,10 +45,17 @@ export async function PlanDetail({ params }: { params: Promise<{ id: string }> }
   let answer: React.ReactNode;
   switch (shown) {
     case 'open':
-      answer = viewer ? (
+      answer = !viewer ? (
+        <SignInPrompt title={t('signInTitle')} next={routes.plan(plan.id)} />
+      ) : canRequestToBook(viewer) ? (
         <AskToJoin planId={plan.id} poster={name} />
       ) : (
-        <SignInPrompt title={t('signInTitle')} next={routes.plan(plan.id)} />
+        <VerifyFirst
+          title={t('gateTitle')}
+          body={t('gateBody')}
+          action={t('verify')}
+          next={routes.plan(plan.id)}
+        />
       );
       break;
     case 'requested':
@@ -138,7 +148,7 @@ export async function PlanDetail({ params }: { params: Promise<{ id: string }> }
             </span>
           </span>
           <p>{t('detail.archivedBody')}</p>
-          <p className="hint">{t('detail.reviewsSoon')}</p>
+          <WriteReviewsLink memberId={viewerId} kind="plan" subjectId={plan.id} now={now} />
           <div>
             <Link className="btn btn-line" href={routes.plans}>
               {t('detail.backToPlans')}
@@ -297,6 +307,11 @@ export async function PlanDetail({ params }: { params: Promise<{ id: string }> }
                 {view.threadId && (
                   <Link className="btn btn-line" href={routes.thread(view.threadId)}>
                     {t('manage.groupChat')}
+                  </Link>
+                )}
+                {plan.posterId === viewerId && (
+                  <Link className="btn btn-line" href={routes.editPlan(plan.id)}>
+                    {t('detail.edit')}
                   </Link>
                 )}
                 {plan.posterId === viewerId && <CancelPlan planId={plan.id} />}

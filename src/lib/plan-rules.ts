@@ -23,7 +23,7 @@ export function hasPlaceDetail(text: string): boolean {
 export type PlanErrors = Partial<
   Record<
     'from' | 'to' | 'startDate' | 'endDate' | 'purpose' | 'transport' | 'description' | 'places',
-    'required' | 'past' | 'beforeStart' | 'placeDetail' | 'tooLong' | 'range'
+    'required' | 'past' | 'beforeStart' | 'placeDetail' | 'tooLong' | 'range' | 'belowAccepted'
   >
 >;
 

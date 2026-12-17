@@ -10,7 +10,7 @@ export const EVENT_MAX_CAPACITY = 200;
 export type EventErrors = Partial<
   Record<
     'title' | 'date' | 'startTime' | 'area' | 'meetingPoint' | 'capacity' | 'price' | 'venue',
-    'required' | 'past' | 'range'
+    'required' | 'past' | 'range' | 'belowGoing'
   >
 >;
 

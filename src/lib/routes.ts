@@ -14,9 +14,11 @@ export const routes = {
   plans: '/plans',
   plan: (id: string) => `/plans/${id}`,
   postPlan: '/plans/new',
+  editPlan: (id: string) => `/plans/${id}/edit`,
   events: '/events',
   event: (id: string) => `/events/${id}`,
   createEvent: '/events/new',
+  editEvent: (id: string) => `/events/${id}/edit`,
   /** The organizer's list: requests, who is going, check-in. */
   eventAttendees: (id: string) => `/events/${id}/attendees`,
   messages: '/messages',

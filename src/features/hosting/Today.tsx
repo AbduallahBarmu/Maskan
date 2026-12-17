@@ -79,15 +79,17 @@ export async function Today() {
                 <div className="col-s" style={{ gap: 0 }}>
                   <span className="strong">{guest.firstName}</span>
                   <span className="muted">
-                    {status === 'question'
-                      ? t('questionLine', { hours: hoursLeft(stay, now) })
-                      : t('requestLine', {
-                          dates: tc('dateRange', {
-                            from: formatDayMonth(stay.checkIn),
-                            to: formatDayMonth(stay.checkOut),
-                          }),
-                          hours: hoursLeft(stay, now),
-                        })}
+                    {stay.heldForReport
+                      ? t('heldLine')
+                      : status === 'question'
+                        ? t('questionLine', { hours: hoursLeft(stay, now) })
+                        : t('requestLine', {
+                            dates: tc('dateRange', {
+                              from: formatDayMonth(stay.checkIn),
+                              to: formatDayMonth(stay.checkOut),
+                            }),
+                            hours: hoursLeft(stay, now),
+                          })}
                   </span>
                 </div>
               </div>

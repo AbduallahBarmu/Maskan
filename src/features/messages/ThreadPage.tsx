@@ -15,6 +15,7 @@ import { routes } from '@/lib/routes';
 import { getThread } from '@/server/services/messages';
 import { getCurrentMember } from '@/server/services/session';
 import { Conversation, type ShownMessage } from './Conversation';
+import { TermsAgreed } from './TermsAgreed';
 import { chatTime } from './time';
 import { UnblockButton } from './UnblockButton';
 import { HeldNotice } from '@/features/safety/StandingBanner';
@@ -29,6 +30,16 @@ export async function ThreadPage({ params }: { params: Promise<{ id: string }> }
   if (!view) notFound();
 
   const t = await getTranslations('messages');
+  // A plan's or event's group chat links back to it (its id follows `thread-plan-` or `thread-event-`).
+  const groupKind =
+    view.thread.kind === 'plan' || view.thread.kind === 'event' ? view.thread.kind : null;
+  const groupId = groupKind ? view.thread.id.slice(`thread-${groupKind}-`.length) : '';
+  const groupSubject = groupKind
+    ? {
+        href: groupKind === 'plan' ? routes.plan(groupId) : routes.event(groupId),
+        label: groupKind === 'plan' ? t('openPlan') : t('openEvent'),
+      }
+    : null;
   const tc = await getTranslations('common');
   const root = await getTranslations();
   const { thread, other, stay, name } = view;
@@ -169,6 +180,23 @@ export async function ThreadPage({ params }: { params: Promise<{ id: string }> }
                 </span>
               </span>
             )}
+            {paid && stay.status === 'confirmed' && (
+              <div className="col-s">
+                <span className="lbl">{t('terms.title')}</span>
+                {stay.stay.termsAgreed?.guest && stay.stay.termsAgreed?.host ? (
+                  <span>
+                    <span className="tag tag-teal">{t('terms.both')}</span>
+                  </span>
+                ) : stay.stay.termsAgreed?.[isHost ? 'host' : 'guest'] ? (
+                  <p className="hint">{t('terms.waiting', { name })}</p>
+                ) : (
+                  <>
+                    <p className="hint">{t('terms.body')}</p>
+                    <TermsAgreed threadId={thread.id} stayId={stay.stay.id} />
+                  </>
+                )}
+              </div>
+            )}
             <div>
               <Link
                 className="btn btn-line"
@@ -191,7 +219,13 @@ export async function ThreadPage({ params }: { params: Promise<{ id: string }> }
                 </Link>
               </div>
             ))}
-            <p className="hint">{t('groupSoon')}</p>
+            {groupSubject && (
+              <div>
+                <Link className="btn btn-line" href={groupSubject.href}>
+                  {groupSubject.label}
+                </Link>
+              </div>
+            )}
           </aside>
         )}
       </div>

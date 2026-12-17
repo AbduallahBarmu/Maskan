@@ -452,43 +452,9 @@
       "search": "Search again"
     }
   },
-  "placeholders": {
-    "notFound": {
-      "title": "We could not find that page",
-      "body": "It may have moved, or the stay is no longer listed."
-    },
-    "trips": {
-      "title": "My stays",
-      "body": "Your stays, travel plans and events will appear here."
-    },
-    "plans": {
-      "title": "Travel plans",
-      "body": "Share your route and find companions. This page is coming soon."
-    },
-    "events": {
-      "title": "Events",
-      "body": "Study circles, food walks and shared meals. This page is coming soon."
-    },
-    "messages": {
-      "title": "Messages",
-      "body": "Your conversations with hosts will appear here."
-    },
-    "account": {
-      "title": "Your account",
-      "body": "Profile, verification and privacy settings are coming soon."
-    },
-    "hosting": {
-      "title": "Open your home",
-      "body": "Creating a listing is coming soon."
-    },
-    "join": {
-      "title": "Join Maskan",
-      "body": "Sign up and verification are coming soon."
-    },
-    "report": {
-      "title": "Report a problem",
-      "body": "In danger now? Call 112, then report to us. Reporting is coming soon."
-    }
+  "notFound": {
+    "title": "We could not find that page",
+    "body": "It may have moved, or the stay is no longer listed."
   },
   "auth": {
     "contact": "Email or phone number",
@@ -760,7 +726,8 @@
       "from": "From {city}",
       "age": "Age {range}",
       "responseRate": "Response rate [rate]",
-      "repliesIn": "Replies in [time]"
+      "repliesIn": "Replies in [time]",
+      "hostCancellations": "{count, plural, one {Cancelled # stay as host this year} other {Cancelled # stays as host this year}}"
     },
     "proposal": "Proposal: guest profile fields",
     "reviews": "Reviews",
@@ -933,7 +900,8 @@
       "loading": "Loading…",
       "errorTitle": "We could not load your dashboard",
       "errorBody": "Your bookings are safe. Try again in a moment.",
-      "tryAgain": "Try again"
+      "tryAgain": "Try again",
+      "heldLine": "Held while we check your report"
     },
     "request": {
       "title": "{guest} asks to stay",
@@ -989,7 +957,7 @@
       "completedTitle": "{guest} stayed with you",
       "guestCancelledTitle": "{guest} cancelled",
       "cancelTitle": "Cancel {guest}'s stay?",
-      "cancelBody": "She arrives on {date}. Late cancellations show on your profile.",
+      "cancelBody": "She arrives on {date}. Cancelling shows on your profile for a year, unless it is for your safety.",
       "cancelReasons": {
         "ill": "I am ill",
         "unavailable": "Home no longer available",
@@ -1006,7 +974,8 @@
         "declined": "Closed · Declined by you",
         "cancelledByHost": "Closed · Cancelled by you",
         "cancelledByGuest": "Closed · Cancelled by guest"
-      }
+      },
+      "heldNote": "You reported her, so this request is held while we check. You can still decline. We will tell you when you can answer."
     },
     "calendar": {
       "title": "Calendar",
@@ -1039,7 +1008,13 @@
       "resume": "Turn back on",
       "pausedNote": "Confirmed stays still happen. Cancel each one if you cannot host.",
       "notVerified": "Check your identity before you create a listing.",
-      "verify": "Start the check"
+      "verify": "Start the check",
+      "remove": "Remove listing",
+      "removeConfirm": "Remove this listing for good?",
+      "removeYes": "Yes, remove it",
+      "removeNo": "Keep it",
+      "removeBooked": "{count, plural, one {One stay or request is still to come. Honour or cancel it first.} other {# stays or requests are still to come. Honour or cancel each one first.}}",
+      "removeUnderReview": "A moderator is checking it. You can remove it once they answer."
     },
     "state": {
       "underReviewTitle": "We are checking your listing",
@@ -1050,9 +1025,8 @@
       "fix": "Fix and send again",
       "rejectedTitle": "This listing was not approved",
       "reasonLabel": "Reason:",
-      "rejectedBody": "Change the women-only setting and send again, or appeal.",
+      "rejectedBody": "Change it and send it again, or appeal below.",
       "editListing": "Edit listing",
-      "appeal": "Appeal",
       "liveTitle": "Your listing is live",
       "liveBadge": "Guests can find your room now",
       "liveBody": "No requests yet. Response time starts counting with the first one.",
@@ -1257,7 +1231,6 @@
     "stayLine": "{dates} · {guests, plural, one {# guest} other {# guests}} · hosted by {host}",
     "openStay": "Open stay",
     "inChat": "In this chat",
-    "groupSoon": "Plans and events arrive in Stage 1.6.",
     "blockedBanner": "You blocked {name}. She cannot message you or ask to stay with you.",
     "unblock": "Unblock",
     "blockedBy": "You cannot reply in this chat.",
@@ -1295,7 +1268,18 @@
     "backToMessages": "Back to messages",
     "failed": "That did not go through. Check your connection and try again.",
     "cancelNote": "I am sorry, I have to cancel this stay.",
-    "mockAsHost": "this chat opens as Maryam, the host the hosting pages show."
+    "mockAsHost": "this chat opens as Maryam, the host the hosting pages show.",
+    "openPlan": "Open the plan",
+    "openEvent": "Open the event",
+    "offlineToast": "You are offline. Your message sends when you are back.",
+    "terms": {
+      "title": "How you pay",
+      "body": "Once you agree the method and the amount here, mark it. Never pay before your stay is confirmed.",
+      "mark": "We agreed how to pay",
+      "waiting": "You marked it. Waiting for {name} to mark it too.",
+      "both": "Payment agreed by both",
+      "failed": "That did not go through. Try again."
+    }
   },
   "plans": {
     "title": "Travel plans",
@@ -1336,7 +1320,7 @@
     "emptyTitle": "No plans match yet",
     "emptyBody": "Post yours and women on the same route can ask to join.",
     "gateTitle": "Verify to post or join",
-    "gateBody": "Plans are only for verified women.",
+    "gateBody": "Plans are only for verified women. Check your identity, then come back.",
     "verify": "Verify me",
     "yours": "Your plans",
     "yoursEmpty": "You have no plans yet.",
@@ -1384,12 +1368,11 @@
       "archivedTitle": "This plan has ended",
       "archivedTag": "Archived · {date}",
       "archivedBody": "Review the women you travelled with within 14 days.",
-      "writeReviews": "Write reviews",
-      "reviewsSoon": "Reviews arrive in Stage 1.7.",
       "backToPlans": "Back to plans",
       "reportPlan": "Report this plan",
       "failed": "That did not go through. Check your connection and try again.",
-      "notVerified": "Verify your identity first."
+      "notVerified": "Verify your identity first.",
+      "edit": "Edit plan"
     },
     "manage": {
       "title": "Your group",
@@ -1441,13 +1424,16 @@
         "beforeStart": "The end date is before the start date.",
         "placeDetail": "Remove the hotel name, street or phone number. Plans show cities only.",
         "tooLong": "Keep it under 500 characters.",
-        "range": "Between 1 and 10."
+        "range": "Between 1 and 10.",
+        "belowAccepted": "More women are already with you. Remove someone first."
       },
       "liveTitle": "Your plan is live",
       "liveToast": "Plan published.",
       "liveBody": "Verified women can see it now. It archives by itself after {date}.",
       "manage": "Manage plan",
-      "back": "Back to plans"
+      "back": "Back to plans",
+      "editTitle": "Edit your plan",
+      "save": "Save changes"
     },
     "signInTitle": "Sign in to post or join a plan"
   },
@@ -1533,8 +1519,6 @@
       "cancelledBody": "Everyone was told by email and text.",
       "finishedTitle": "How was it?",
       "finishedBody": "Only women checked in can review. Organizers can review attendees too.",
-      "writeReview": "Write a review",
-      "reviewsSoon": "Reviews arrive in Stage 1.7.",
       "limitedTitle": "You cannot say you are coming for now",
       "limitedBody": "You missed 3 events without cancelling. Talk to us if this is a mistake.",
       "organizerTitle": "Your event",
@@ -1546,12 +1530,18 @@
       "reviewTag": "Under review · First 2 events only",
       "rejectedTitle": "This event was not approved",
       "reasonLabel": "Reason:",
-      "appeal": "Appeal",
       "liveTitle": "Your event is live",
       "liveToast": "Published.",
       "failed": "That did not go through. Check your connection and try again.",
       "notVerified": "Verify your identity first.",
-      "signInTitle": "Sign in to say you are coming"
+      "signInTitle": "Sign in to say you are coming",
+      "gateTitle": "Verify to join events",
+      "gateBody": "Events are only for verified women. Check your identity, then come back to this event.",
+      "verify": "Verify me",
+      "edit": "Edit event",
+      "stillComingTitle": "The time or place changed",
+      "stillComingBody": "Are you still coming?",
+      "stillComingYes": "Yes, I am still coming"
     },
     "attendees": {
       "title": "Check in, {count} going",
@@ -1568,7 +1558,8 @@
       "reportSomeone": "Report someone",
       "messageEveryone": "Message everyone",
       "back": "Back to the event",
-      "refuseNote": "If someone you do not know, or a man, comes: do not let them in, and report it."
+      "refuseNote": "If someone you do not know, or a man, comes: do not let them in, and report it.",
+      "notConfirmed": "Not confirmed the change yet"
     },
     "form": {
       "title": "Create an event",
@@ -1605,8 +1596,11 @@
         "past": "Choose a date after today.",
         "capacity": "Say how many can come.",
         "price": "Enter a price above 0, or leave it empty.",
-        "venue": "Confirm the venue is women only."
-      }
+        "venue": "Confirm the venue is women only.",
+        "belowGoing": "More women are already going. Keep at least that many places."
+      },
+      "editTitle": "Edit your event",
+      "save": "Save changes"
     }
   },
   "noAccess": {
@@ -1879,7 +1873,8 @@
         "banned": "Account banned. The reporter was told that we acted.",
         "alerted": "Her trusted contacts were alerted. This is logged with your name.",
         "toSupervisor": "Sent to the supervisor queue."
-      }
+      },
+      "pictures": "{count, plural, one {# screenshot} other {# screenshots}} attached. They open here once photos are stored (Phase 4)."
     },
     "chain": {
       "received": "Report received",
@@ -2023,7 +2018,7 @@
       "selfie": "Live selfie",
       "showId": "Show ID",
       "showSelfie": "Show selfie",
-      "vendor": "Logged. The picture opens from the ID provider once it is connected (Phase 2).",
+      "vendor": "Logged. The picture opens from the ID provider once it is connected (Phase 3).",
       "blurred": "Pictures stay blurred until you choose to see them. Each look is logged with your name.",
       "automatic": "Automatic checks",
       "faceMatch": "Face match",
@@ -2445,7 +2440,14 @@
       "warning": "Change to a warning",
       "keepBan": "Keep the ban",
       "keepHold": "Keep the hold",
-      "rule": "A different admin must decide an appeal."
+      "rule": "A different admin must decide an appeal.",
+      "approve": "Approve it",
+      "keepRejection": "Keep the rejection",
+      "originalRejected": "{what} rejected for \"{reason}\", by {name}",
+      "what": {
+        "listing": "Listing",
+        "event": "Event"
+      }
     },
     "audit": {
       "title": "Audit log",
@@ -2663,8 +2665,15 @@
       "banner": "Your account is on hold while we look at a report.",
       "bannerClosed": "Your account is closed.",
       "bannerLink": "What this means",
-      "blocked": "Your account is on hold, so you cannot do this now."
-    }
+      "blocked": "Your account is on hold, so you cannot do this now.",
+      "appealKept": "A different moderator read your appeal. The decision stands.",
+      "appealDecisionTitle": "Appeal this decision"
+    },
+    "pictures": "Screenshots (optional)",
+    "addPictures": "Add screenshots",
+    "picturesHint": "Up to {max}. A screenshot of the message or page helps us act faster.",
+    "pictureAlt": "Screenshot {n}",
+    "removePicture": "Remove screenshot {n}"
   },
   "reviews": {
     "title": "Reviews",
@@ -2759,7 +2768,9 @@
     "replyPrivate": "Remove phone numbers, emails and links. Replies are public.",
     "summary": "{average} from {count, plural, one {# review} other {# reviews}}",
     "noneYet": "No reviews yet.",
-    "lockedHint": "Locked: reviews can be changed for 48 hours after writing."
+    "lockedHint": "Locked: reviews can be changed for 48 hours after writing.",
+    "writeFor": "Review {name}",
+    "writeCount": "{count, plural, one {Write # review} other {Write # reviews}}"
   },
   "safety": {
     "contacts": {

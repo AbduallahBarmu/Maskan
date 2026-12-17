@@ -3,12 +3,15 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { TextField } from '@/components/TextField';
-import { appealAction } from '@/server/actions/reports';
+import { appealAction, appealDecisionAction } from '@/server/actions/reports';
 
 const MAX = 2000;
 
-/** One appeal per decision; a different moderator answers. */
-export function AppealForm() {
+/**
+ * One appeal per decision; a different moderator answers. Without `about` it appeals her
+ * hold or ban; with it, a rejected listing (host listing id) or event.
+ */
+export function AppealForm({ about }: { about?: { kind: 'listing' | 'event'; id: string } }) {
   const t = useTranslations('report.standing');
   const tr = useTranslations('report');
   const [text, setText] = useState('');
@@ -22,7 +25,9 @@ export function AppealForm() {
     setBusy(true);
     setError(null);
     try {
-      const result = await appealAction(text);
+      const result = about
+        ? await appealDecisionAction(about.kind, about.id, text)
+        : await appealAction(text);
       if (result.ok || result.reason === 'already') setSent(true);
       else setError(result.reason === 'tooLong' ? t('appealTooLong') : tr('failed'));
     } catch {
@@ -41,7 +46,7 @@ export function AppealForm() {
   }
   return (
     <section className="card">
-      <h2 className="t2">{t('appealTitle')}</h2>
+      <h2 className="t2">{t(about ? 'appealDecisionTitle' : 'appealTitle')}</h2>
       <TextField
         multiline
         id="appeal"

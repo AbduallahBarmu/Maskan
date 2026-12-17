@@ -28,6 +28,7 @@ import {
   getListings,
   getSearchableListings,
   isPaused,
+  isRemoved,
 } from './listings';
 
 /**
@@ -109,7 +110,9 @@ export async function book(
 ): Promise<BookResult> {
   if (!canRequestToBook(member)) return { ok: false, reason: 'notVerified' };
   const listing = await getListing(input.listingId);
-  if (!listing || (await isPaused(listing.id))) return { ok: false, reason: 'notFound' };
+  if (!listing || (await isPaused(listing.id)) || (await isRemoved(listing.id))) {
+    return { ok: false, reason: 'notFound' };
+  }
   // Blocked either way: she cannot ask to stay, and is not told why.
   const host = listing.host.memberId;
   if (
@@ -230,4 +233,32 @@ export async function similarStays(stay: Stay, limit = 2): Promise<Listing[]> {
     .filter((l) => l.id !== stay.listingId && l.city === city && l.availableFrom <= stay.checkIn)
     .concat(listings.filter((l) => l.id !== stay.listingId && l.availableFrom > stay.checkIn))
     .slice(0, limit);
+}
+
+export type TermsResult = { ok: true } | { ok: false; reason: 'notFound' | 'notAllowed' };
+
+/**
+ * "We agreed how I pay": the guest or the host of a confirmed, paid stay marks the terms
+ * agreed. Maskan never takes the money; this only records that both sides agree.
+ */
+export async function markTermsAgreed(
+  memberId: string,
+  stayId: string,
+  now: Date,
+): Promise<TermsResult> {
+  const stay = stays.find((s) => s.id === stayId);
+  if (!stay) return { ok: false, reason: 'notFound' };
+  const listing = await getListing(stay.listingId);
+  if (!listing) return { ok: false, reason: 'notFound' };
+  const role =
+    stay.guestId === memberId ? 'guest' : listing.host.memberId === memberId ? 'host' : null;
+  if (!role) return { ok: false, reason: 'notFound' };
+  if (currentStatus(stay, now) !== 'confirmed' || listing.price.amount === null) {
+    return { ok: false, reason: 'notAllowed' };
+  }
+  stay.termsAgreed ??= {};
+  if (stay.termsAgreed[role]) return { ok: true };
+  stay.termsAgreed[role] = now.toISOString();
+  postToStay(stay, memberId, 'I marked how we agreed to pay as agreed.', now);
+  return { ok: true };
 }

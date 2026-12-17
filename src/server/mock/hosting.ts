@@ -169,3 +169,6 @@ export const hostListings: HostListing[] = [
     submittedAt: hoursAgo(42),
   },
 ];
+
+/** Public listing ids whose host removed them: gone from search and closed to booking. */
+export const removedListings = new Set<string>();
