@@ -1,7 +1,7 @@
 import type { TripShare, TrustedContact } from '@/types/safety';
-import { SIGNED_IN_MEMBER_ID } from '../db/sample/members';
+import { SIGNED_IN_MEMBER_ID } from './members';
 
-/** Trusted contacts per member, and Trip Share links. Changed in place by the service. */
+/** Trusted contacts per member, and Trip Share links. Loaded by the seed. */
 export const trustedContacts: Record<string, TrustedContact[]> = {
   [SIGNED_IN_MEMBER_ID]: [{ id: 'contact-1', name: 'Amina (sister)', contact: '+212 600 111 222' }],
 };

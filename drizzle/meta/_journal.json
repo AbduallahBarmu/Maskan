@@ -43,6 +43,13 @@
       "when": 1797505501171,
       "tag": "0005_plans_events",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797506254800,
+      "tag": "0006_messages_safety",
+      "breakpoints": true
     }
   ]
 }

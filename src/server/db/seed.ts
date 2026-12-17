@@ -3,15 +3,17 @@ import { contactKind, normaliseContact } from '@/lib/account-rules';
 import { sampleListingRecords } from './sample';
 import { members, samplePasswords } from './sample/members';
 import { eventsHeldBefore, events as sampleEvents, rsvps as sampleRsvps } from './sample/events';
+import { blocks as sampleBlocks, threads as sampleThreads } from './sample/messages';
 import { plans as samplePlans } from './sample/plans';
+import { tripShares as sampleShares, trustedContacts as sampleContacts } from './sample/safety';
 import { addresses, otherGuestsDates, stays as sampleStays } from './sample/stays';
 import type { Db } from './connect';
 import * as t from './schema';
 
 /**
  * Fills an empty database with the design's sample data: the members and test accounts,
- * Maryam's, Zeynep's, Hatice's and Sena's listings, the sample stays, travel plans and
- * events. The same ids as
+ * Maryam's, Zeynep's, Hatice's and Sena's listings, the sample stays, travel plans,
+ * events, chats, trusted contacts and Trip Share links. The same ids as
  * the unit tests' in-memory data (src/server/db/sample), so both see the same women and rooms.
  * The five test accounts (TEST_ACCOUNTS) get their sample passwords, hashed as real ones.
  */
@@ -305,6 +307,59 @@ export async function seed(db: Db) {
       heldBefore,
     }));
     if (records.length > 0) await tx.insert(t.eventRecords).values(records);
+
+    // Chats, in order, with who is in each and when she last read it.
+    for (const thread of sampleThreads) {
+      await tx.insert(t.threads).values({
+        id: thread.id,
+        kind: thread.kind,
+        title: thread.title ?? null,
+        stayId: thread.stayId ?? null,
+      });
+      const gone = Object.keys(thread.readAt).filter((id) => !thread.memberIds.includes(id));
+      await tx.insert(t.threadMembers).values(
+        [...thread.memberIds, ...gone].map((memberId, position) => ({
+          threadId: thread.id,
+          memberId,
+          active: thread.memberIds.includes(memberId),
+          readAt: thread.readAt[memberId] ? new Date(thread.readAt[memberId]) : null,
+          position,
+        })),
+      );
+      if (thread.messages.length > 0) {
+        await tx.insert(t.messages).values(
+          thread.messages.map((m) => ({
+            id: m.id,
+            threadId: thread.id,
+            senderId: m.senderId,
+            body: m.body,
+            sentAt: new Date(m.sentAt),
+            flags: m.flags ?? null,
+            removedAt: m.removedAt ? new Date(m.removedAt) : null,
+          })),
+        );
+      }
+    }
+    if (sampleBlocks.length > 0) await tx.insert(t.blocks).values(sampleBlocks);
+
+    // Trusted contacts and Trip Share links.
+    for (const [memberId, list] of Object.entries(sampleContacts)) {
+      for (const [i, c] of list.entries()) {
+        await tx.insert(t.trustedContacts).values({
+          ...c,
+          memberId,
+          // In the order she added them.
+          createdAt: new Date(Date.now() - (list.length - i) * 1000),
+        });
+      }
+    }
+    for (const share of sampleShares) {
+      await tx.insert(t.tripShares).values({
+        ...share,
+        createdAt: new Date(share.createdAt),
+        stoppedAt: share.stoppedAt ? new Date(share.stoppedAt) : null,
+      });
+    }
   });
 }
 
