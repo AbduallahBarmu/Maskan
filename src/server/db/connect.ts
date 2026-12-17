@@ -14,6 +14,13 @@ export function openDb(url: string, max = 10) {
 
 export type Db = ReturnType<typeof openDb>['db'];
 
+/** A database on this machine (Docker on your laptop or in CI), never a server's. */
+export function isLocalDatabase(url: string | undefined): boolean {
+  if (!url) return false;
+  const host = new URL(url).hostname;
+  return host === '127.0.0.1' || host === 'localhost';
+}
+
 /** Wipes every table and runs all migrations: a clean database. Never on production. */
 export async function resetDb(db: Db) {
   await db.execute('DROP SCHEMA IF EXISTS drizzle CASCADE');

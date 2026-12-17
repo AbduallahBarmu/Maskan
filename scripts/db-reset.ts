@@ -3,7 +3,7 @@
  * sample data. Refuses anything but a database on this machine.
  */
 import { loadEnvConfig } from '@next/env';
-import { openDb, resetDb } from '../src/server/db/connect';
+import { isLocalDatabase, openDb, resetDb } from '../src/server/db/connect';
 import { seed } from '../src/server/db/seed';
 
 loadEnvConfig(process.cwd());
@@ -11,9 +11,8 @@ loadEnvConfig(process.cwd());
 async function main() {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL is not set. Copy .env.example to .env.local.');
-  const host = new URL(url).hostname;
-  if (host !== '127.0.0.1' && host !== 'localhost') {
-    throw new Error(`Refusing to reset a database that is not on this machine (${host}).`);
+  if (!isLocalDatabase(url)) {
+    throw new Error(`Refusing to reset a database that is not on this machine.`);
   }
   const { db, pool } = openDb(url, 1);
   try {

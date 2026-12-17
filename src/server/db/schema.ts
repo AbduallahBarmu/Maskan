@@ -47,6 +47,13 @@ export const standing = pgEnum('standing', ['active', 'onHold', 'banned']);
 /** Plan 6.3: contact confirmed ("pending" in the app), Verified, Trusted. */
 export const tier = pgEnum('tier', ['pending', 'verified', 'trusted']);
 export const role = pgEnum('role', ['traveler', 'host', 'organizer', 'moderator', 'admin']);
+/** Her ID check as the app shows it: the latest check's outcome, or none yet. */
+export const memberVerification = pgEnum('member_verification', [
+  'none',
+  'pending',
+  'verified',
+  'rejected',
+]);
 export const verificationStatus = pgEnum('verification_status', [
   'pending',
   'verified',
@@ -54,26 +61,49 @@ export const verificationStatus = pgEnum('verification_status', [
   'needsReview',
 ]);
 
-/** One row per woman (and per staff member). Contact details are private. */
+/**
+ * One row per woman (and per staff member). Contact details are private. Also Better
+ * Auth's user model (src/server/auth): an account has an email or a phone, and is only
+ * created once a code sent to it was confirmed, so the contact is always proven.
+ */
 export const users = pgTable(
   'users',
   {
     id: id(),
+    /** The name she signed up with; her profile's first name starts as this. */
+    name: text('name').notNull().default(''),
     email: citext('email').unique(),
+    emailVerified: boolean('email_verified').notNull().default(false),
     phone: text('phone').unique(),
+    phoneVerified: boolean('phone_verified').notNull().default(false),
+    /** Better Auth's picture field; unused, profiles hold the photo. */
+    image: text('image'),
     locale: text('locale').notNull().default('en'),
     standing: standing('standing').notNull().default('active'),
     tier: tier('tier').notNull().default('pending'),
     tierSince: timestamp('tier_since', { withTimezone: true }),
     /** A moderator who granted Trusted by hand. */
     tierGrantedBy: text('tier_granted_by'),
+    /** Her ID check as shown in the app; each attempt is in `verifications`. */
+    verification: memberVerification('verification').notNull().default('none'),
+    /** The day of her last successful ID check. */
+    checkedOn: date('checked_on'),
     /** Private: others see only the age range. */
     birthDate: date('birth_date'),
+    /** When she agreed to the community guidelines (sign up, step 4). */
+    guidelinesAgreedAt: timestamp('guidelines_agreed_at', { withTimezone: true }),
     createdAt: createdAt(),
+    updatedAt: updatedAt(),
     /** Her account is deleted: nothing about her is shown any more. */
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
   },
-  (t) => [check('users_contact', sql`${t.email} is not null or ${t.phone} is not null`)],
+  (t) => [
+    // A deleted account's contact is cleared, so she can sign up again with it.
+    check(
+      'users_contact',
+      sql`${t.deletedAt} is not null or ${t.email} is not null or ${t.phone} is not null`,
+    ),
+  ],
 );
 
 /** What other verified women may see. */
@@ -94,6 +124,8 @@ export const profiles = pgTable('profiles', {
   prayerFoodNeeds: text('prayer_food_needs'),
   /** For hosts: why she hosts. */
   hostingNote: text('hosting_note'),
+  /** Counted from stays once they move here (Phase 4); kept from the sample data until then. */
+  completedStays: integer('completed_stays').notNull().default(0),
   updatedAt: updatedAt(),
 });
 
@@ -126,6 +158,103 @@ export const verifications = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index('verifications_user').on(t.userId, t.createdAt)],
+);
+
+// ----- Sign-in (Better Auth, src/server/auth) --------------------------------------
+
+/** A signed-in browser. The cookie holds the token, signed with BETTER_AUTH_SECRET. */
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: id(),
+    token: text('token').notNull().unique(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    ipAddress: text('ip_address'),
+    userAgent: text('user_agent'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('sessions_user').on(t.userId)],
+);
+
+/** How she signs in: provider `credential` holds her password, hashed (scrypt). */
+export const accounts = pgTable(
+  'accounts',
+  {
+    id: id(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    accountId: text('account_id').notNull(),
+    providerId: text('provider_id').notNull(),
+    password: text('password'),
+    accessToken: text('access_token'),
+    refreshToken: text('refresh_token'),
+    idToken: text('id_token'),
+    accessTokenExpiresAt: timestamp('access_token_expires_at', { withTimezone: true }),
+    refreshTokenExpiresAt: timestamp('refresh_token_expires_at', { withTimezone: true }),
+    scope: text('scope'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex('accounts_provider').on(t.providerId, t.accountId)],
+);
+
+/** Better Auth's own short-lived tokens. Our sign-in codes are in `sign_in_codes`. */
+export const authVerifications = pgTable(
+  'auth_verifications',
+  {
+    id: id(),
+    identifier: text('identifier').notNull(),
+    value: text('value').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('auth_verifications_identifier').on(t.identifier)],
+);
+
+export const codePurpose = pgEnum('code_purpose', ['signUp', 'signIn', 'reset']);
+
+/**
+ * A one-time code sent by email or SMS. Only a hash of the code is kept. A sign-up keeps
+ * what she typed until the code is confirmed (her password already hashed), and the
+ * account is created only then.
+ */
+export const signInCodes = pgTable(
+  'sign_in_codes',
+  {
+    id: id(),
+    /** Her email (lower case) or phone number (digits, with +). */
+    contact: text('contact').notNull(),
+    purpose: codePurpose('purpose').notNull(),
+    codeHash: text('code_hash').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    triesLeft: integer('tries_left').notNull(),
+    lockedUntil: timestamp('locked_until', { withTimezone: true }),
+    confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+    /** Set once the code has done its job, so it can never be used twice. */
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    signUpName: text('sign_up_name'),
+    signUpPasswordHash: text('sign_up_password_hash'),
+    signUpRoles: role('sign_up_roles').array(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('sign_in_codes_contact').on(t.contact, t.createdAt)],
+);
+
+/** Wrong passwords, by contact, to slow down guessing (see src/lib/sign-in-limits.ts). */
+export const signInFailures = pgTable(
+  'sign_in_failures',
+  {
+    id: id(),
+    contact: text('contact').notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('sign_in_failures_contact').on(t.contact, t.at)],
 );
 
 // ----- Listings --------------------------------------------------------------------

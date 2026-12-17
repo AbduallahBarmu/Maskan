@@ -1,6 +1,8 @@
+import { hashPassword } from 'better-auth/crypto';
+import { contactKind, normaliseContact } from '@/lib/account-rules';
 import { hostListings } from '../mock/hosting';
 import { listings as publicListings } from '../mock/listings';
-import { members } from '../mock/members';
+import { members, samplePasswords } from '../mock/members';
 import { addresses, stays as sampleStays } from '../mock/stays';
 import type { Db } from './connect';
 import * as t from './schema';
@@ -9,21 +11,40 @@ import * as t from './schema';
  * Fills an empty database with the design's sample data: the members and test accounts,
  * Maryam's, Zeynep's, Hatice's and Sena's listings, and the sample stays. The same ids as
  * the sample data in src/server/mock, so pages and tests see the same women and rooms.
+ * The five test accounts (TEST_ACCOUNTS) get their sample passwords, hashed as real ones.
  */
 export async function seed(db: Db) {
+  // Hashing is slow on purpose, so do it before the transaction.
+  const passwords = await Promise.all(
+    Object.entries(samplePasswords).map(async ([contact, password]) => ({
+      contact: normaliseContact(contact),
+      hash: await hashPassword(password),
+    })),
+  );
   await db.transaction(async (tx) => {
     // ----- Members and staff
-    const contacts = members.map((m) => ({
-      id: m.id,
-      email: m.contact.includes('@') ? m.contact : null,
-      phone: m.contact.includes('@') ? null : m.contact,
-      standing: m.standing ?? 'active',
-      tier: m.tier,
-      tierSince: m.checkedOn ? new Date(m.checkedOn) : null,
-      birthDate: m.birthDate,
-      createdAt: new Date(m.memberSince),
-      deletedAt: m.deletedAt ? new Date(m.deletedAt) : null,
-    }));
+    const contacts = members.map((m) => {
+      const contact = normaliseContact(m.contact);
+      const email = contactKind(contact) === 'email';
+      return {
+        id: m.id,
+        name: m.firstName,
+        ...(m.deletedAt
+          ? {}
+          : email
+            ? { email: contact, emailVerified: true }
+            : { phone: contact, phoneVerified: true }),
+        standing: m.standing ?? 'active',
+        tier: m.tier,
+        tierSince: m.checkedOn ? new Date(m.checkedOn) : null,
+        verification: m.verification,
+        checkedOn: m.checkedOn ?? null,
+        birthDate: m.birthDate || null,
+        guidelinesAgreedAt: new Date(m.memberSince),
+        createdAt: new Date(m.memberSince),
+        deletedAt: m.deletedAt ? new Date(m.deletedAt) : null,
+      };
+    });
     await tx.insert(t.users).values(contacts);
     await tx.insert(t.profiles).values(
       members.map((m) => ({
@@ -36,7 +57,16 @@ export async function seed(db: Db) {
         photoKey: m.photo ?? null,
         prayerFoodNeeds: m.prayerFoodNeeds ?? null,
         hostingNote: m.hostingNote ?? null,
+        completedStays: m.completedStays,
       })),
+    );
+    const byContact = new Map(members.map((m) => [normaliseContact(m.contact), m.id]));
+    await tx.insert(t.accounts).values(
+      passwords.map(({ contact, hash }) => {
+        const userId = byContact.get(contact);
+        if (!userId) throw new Error(`No sample member for ${contact}`);
+        return { userId, accountId: userId, providerId: 'credential', password: hash };
+      }),
     );
     await tx
       .insert(t.userRoles)
