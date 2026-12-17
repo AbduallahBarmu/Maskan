@@ -8,8 +8,13 @@ import { routes } from '@/lib/routes';
 import { getEvent } from '@/server/services/events';
 import { getMemberViewer } from '@/server/services/session';
 import { SignInPrompt } from '@/components/SignInPrompt';
-import { CancelEvent, CannotCome, RsvpButton, WithdrawRsvp } from './EventActions';
+import { VerifyFirst } from '@/components/VerifyFirst';
+import { canRequestToBook } from '@/lib/booking-rules';
+import { CancelEvent, CannotCome, RsvpButton, StillComing, WithdrawRsvp } from './EventActions';
 import { eventDay } from './format';
+import { WriteReviewsLink } from '@/features/reviews/WriteReviewsLink';
+import { DecisionAppeal } from '@/features/safety/DecisionAppeal';
+import { getDecisionAppeal } from '@/server/services/reports';
 
 export async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
   await connection();
@@ -44,7 +49,7 @@ export async function EventDetail({ params }: { params: Promise<{ id: string }> 
       <>
         <h2 className="t2">{t('detail.finishedTitle')}</h2>
         <p>{t('detail.finishedBody')}</p>
-        <p className="hint">{t('detail.reviewsSoon')}</p>
+        <WriteReviewsLink memberId={viewer?.id ?? ''} kind="event" subjectId={event.id} now={now} />
       </>
     );
   } else if (view.isOrganizer) {
@@ -55,6 +60,11 @@ export async function EventDetail({ params }: { params: Promise<{ id: string }> 
           <span>
             <span className="tag tag-gold">{t('detail.reviewTag')}</span>
           </span>
+          <div>
+            <Link className="btn btn-line" href={routes.editEvent(event.id)}>
+              {t('detail.edit')}
+            </Link>
+          </div>
         </>
       ) : event.state === 'rejected' ? (
         <>
@@ -62,11 +72,11 @@ export async function EventDetail({ params }: { params: Promise<{ id: string }> 
           <p>
             <span className="strong">{t('detail.reasonLabel')}</span> {event.rejectionReason}
           </p>
-          <div>
-            <Link className="btn btn-line" href={routes.report({ kind: 'general' })}>
-              {t('detail.appeal')}
-            </Link>
-          </div>
+          <DecisionAppeal
+            appeal={await getDecisionAppeal(organizer.id, 'event', event.id)}
+            kind="event"
+            id={event.id}
+          />
         </>
       ) : (
         <>
@@ -81,10 +91,27 @@ export async function EventDetail({ params }: { params: Promise<{ id: string }> 
                 {t('detail.chat')}
               </Link>
             )}
+            <Link className="btn btn-line" href={routes.editEvent(event.id)}>
+              {t('detail.edit')}
+            </Link>
             <CancelEvent eventId={event.id} />
           </div>
         </>
       );
+  } else if (mine?.status === 'going' && mine.askStillComing) {
+    panel = (
+      <>
+        <h2 className="t2">{t('detail.stillComingTitle')}</h2>
+        <p>
+          {t('when', { date: eventDay(event.date), time: event.startTime })} · {event.meetingPoint}
+        </p>
+        <p className="strong">{t('detail.stillComingBody')}</p>
+        <div className="row">
+          <StillComing eventId={event.id} />
+          <CannotCome eventId={event.id} />
+        </div>
+      </>
+    );
   } else if (mine?.status === 'going') {
     panel = (
       <>
@@ -136,6 +163,15 @@ export async function EventDetail({ params }: { params: Promise<{ id: string }> 
     );
   } else if (!viewer) {
     panel = <SignInPrompt title={t('detail.signInTitle')} next={routes.event(event.id)} />;
+  } else if (!canRequestToBook(viewer)) {
+    panel = (
+      <VerifyFirst
+        title={t('detail.gateTitle')}
+        body={t('detail.gateBody')}
+        action={t('detail.verify')}
+        next={routes.event(event.id)}
+      />
+    );
   } else if (view.limited) {
     panel = (
       <>

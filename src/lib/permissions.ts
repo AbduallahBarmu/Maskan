@@ -26,6 +26,8 @@ const RULES: Array<[RegExp, Need]> = [
   [/^\/join\/profile$/, 'member'],
   [/^\/plans\/new$/, 'member'],
   [/^\/events\/new$/, 'member'],
+  [/^\/plans\/[^/]+\/edit$/, 'member'],
+  [/^\/events\/[^/]+\/edit$/, 'member'],
   [/^\/events\/[^/]+\/attendees$/, 'member'],
 ];
 

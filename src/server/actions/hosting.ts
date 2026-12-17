@@ -12,6 +12,7 @@ import {
   createDraft,
   declineRequest,
   saveDraft,
+  removeListing,
   setPaused,
   submitForReview,
   toggleDay,
@@ -94,6 +95,18 @@ export async function submitListingAction(id: string) {
   const result = await submitForReview(await actingHostId(), id, new Date());
   if (result.ok) refreshListing(id);
   return { ok: result.ok };
+}
+
+export async function removeListingAction(id: string) {
+  await mockLatency(300);
+  const result = await removeListing(await hostId(), id, new Date());
+  if (result.ok) {
+    if (result.listingId) revalidatePath(routes.listing(result.listingId));
+    revalidatePath(routes.hostingListings);
+    revalidatePath(routes.home);
+    revalidatePath(routes.search);
+  }
+  return result;
 }
 
 export async function setPausedAction(id: string, paused: boolean) {

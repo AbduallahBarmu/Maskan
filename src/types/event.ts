@@ -25,6 +25,8 @@ export interface MaskanEvent {
   approval: boolean;
   state: EventState;
   rejectionReason?: string;
+  /** The moderator who rejected it, so a different one answers an appeal. */
+  rejectedBy?: string;
   createdAt: string;
 }
 
@@ -36,6 +38,8 @@ export interface Rsvp {
   status: RsvpStatus;
   at: string;
   checkedIn?: boolean;
+  /** The date, time or meeting point changed after she said she is coming: is she still? */
+  askStillComing?: boolean;
 }
 
 export interface EventInput {

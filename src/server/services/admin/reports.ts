@@ -1,4 +1,5 @@
 import 'server-only';
+import { releaseHeldRequests } from '../reports';
 import {
   byPriority,
   priorityOf,
@@ -274,6 +275,7 @@ export async function closeCase(
     return { ok: false, reason: 'closed' };
   report.status = outcome === 'actionTaken' ? 'resolved' : 'dismissed';
   report.outcome = outcome;
+  releaseHeldRequests(report.id, now);
   logCase(id, outcome === 'actionTaken' ? 'resolved' : 'dismissed', by.id, now);
   logCase(id, 'toldReporter', undefined, now, outcome);
   audit(

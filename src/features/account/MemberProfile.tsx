@@ -7,6 +7,7 @@ import { SiteShell } from '@/components/SiteShell';
 import { listingCopy, priceParts } from '@/lib/listings';
 import { routes } from '@/lib/routes';
 import { today } from '@/server/clock';
+import { countHostCancellations } from '@/server/services/hosting';
 import { getListings } from '@/server/services/listings';
 import { getPublicProfile } from '@/server/services/members';
 import type { IconName } from '@/components/Icon';
@@ -35,6 +36,7 @@ export async function MemberProfile({ params }: { params: Promise<{ id: string }
     : [];
   const languages = profile.languages.join(', ');
   const area = rooms[0]?.neighbourhood ?? profile.city;
+  const hostCancellations = isHost ? await countHostCancellations(profile.id, await today()) : 0;
   const tierFact = profile.tier === 'trusted' ? t('facts.trusted') : t('facts.tier2');
 
   const facts: Array<{ icon: IconName; text: string }> = isHost
@@ -44,6 +46,14 @@ export async function MemberProfile({ params }: { params: Promise<{ id: string }
         { icon: 'chat' as const, text: t('facts.responseRate') },
         { icon: 'clock' as const, text: t('facts.repliesIn') },
         { icon: 'heart' as const, text: t('facts.staysHosted') },
+        ...(hostCancellations > 0
+          ? [
+              {
+                icon: 'calendar' as const,
+                text: t('facts.hostCancellations', { count: hostCancellations }),
+              },
+            ]
+          : []),
         {
           icon: 'user' as const,
           text: t('facts.age', { range: tc(`ageRange.${profile.ageRange}`) }),

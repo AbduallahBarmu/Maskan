@@ -60,6 +60,8 @@ export interface HostListing {
   /** From the moderator. */
   fixes?: string[];
   rejectionReason?: string;
+  /** The moderator who rejected it, so a different one answers an appeal. */
+  rejectedBy?: string;
   /** ISO timestamp. */
   submittedAt?: string;
 }

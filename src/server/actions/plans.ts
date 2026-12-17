@@ -8,10 +8,12 @@ import {
   answerJoin,
   askToJoin,
   cancelPlan,
+  editPlan,
   leavePlan,
   postPlan,
   removeMember,
   setCohost,
+  type EditResult,
   type PlanChange,
   type PostResult,
 } from '../services/plans';
@@ -29,6 +31,13 @@ export async function postPlanAction(input: PlanInput): Promise<PostResult> {
   await mockLatency();
   const result = await postPlan(await getActingMember(), input, new Date());
   if (result.ok) refresh(result.id);
+  return result;
+}
+
+export async function editPlanAction(id: string, input: PlanInput): Promise<EditResult> {
+  await mockLatency();
+  const result = await editPlan((await getActingMember()).id, id, input, new Date());
+  if (result.ok) refresh(id);
   return result;
 }
 

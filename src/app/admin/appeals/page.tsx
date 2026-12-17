@@ -6,7 +6,8 @@ import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { AppealForm } from '@/features/admin/AppealForm';
 import { AdminHead, Who } from '@/features/admin/ui';
-import { getAppeals } from '@/server/services/admin/appeals';
+import { getAppeals, type AppealView } from '@/server/services/admin/appeals';
+import type { AppealAbout } from '@/types/report';
 import { getStaffViewer, staffName } from '@/server/services/admin/core';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -27,6 +28,27 @@ async function AdminAppealsContent() {
       timeZone: 'Europe/Istanbul',
     }).format(new Date(iso));
 
+  const originalText = (about: AppealAbout, original: AppealView['original']) => {
+    if (about === 'listing' || about === 'event') {
+      return original
+        ? t('appeals.originalRejected', {
+            what: t(`appeals.what.${about}`),
+            reason: original.reason,
+            name: staffName(original.by),
+          })
+        : t(`appeals.what.${about}`);
+    }
+    if (!original) return t(`standing.${about}`);
+    return t('appeals.originalBy', {
+      what: t(`standing.${about}`),
+      reason:
+        about === 'banned'
+          ? t(`ban.reasons.${original.reason as 'man'}`)
+          : t(`hold.reasons.${original.reason as 'report'}`),
+      name: staffName(original.by),
+    });
+  };
+
   return (
     <>
       <AdminHead eyebrow={t('appeals.eyebrow')} title={t('appeals.title')} />
@@ -35,12 +57,8 @@ async function AdminAppealsContent() {
           <p className="muted">{t('appeals.empty')}</p>
         </section>
       )}
-      {rows.map(({ appeal, name, original, evidence, blocked }) => (
-        <section
-          key={appeal.memberId + appeal.at}
-          className="card"
-          aria-label={t('appeals.from', { name })}
-        >
+      {rows.map(({ appeal, name, original, subject, evidence, blocked }) => (
+        <section key={appeal.id} className="card" aria-label={t('appeals.from', { name })}>
           <div className="li">
             <Who name={name} sub={t('appeals.sent', { date: day(appeal.at) })} />
             <span className={appeal.decision ? 'tag tag-grey' : 'tag tag-amber'}>
@@ -52,18 +70,17 @@ async function AdminAppealsContent() {
           </blockquote>
           <dl className="dl">
             <dt>{t('appeals.original')}</dt>
-            <dd>
-              {original
-                ? t('appeals.originalBy', {
-                    what: t(`standing.${appeal.about}`),
-                    reason:
-                      appeal.about === 'banned'
-                        ? t(`ban.reasons.${original.reason as 'man'}`)
-                        : t(`hold.reasons.${original.reason as 'report'}`),
-                    name: staffName(original.by),
-                  })
-                : t(`standing.${appeal.about}`)}
-            </dd>
+            <dd>{originalText(appeal.about, original)}</dd>
+            {subject && (
+              <>
+                <dt>{t(`appeals.what.${appeal.about as 'listing'}`)}</dt>
+                <dd>
+                  <Link className="link" href={subject.href}>
+                    {subject.title}
+                  </Link>
+                </dd>
+              </>
+            )}
             <dt>{t('appeals.evidence')}</dt>
             <dd>
               <Link className="link" href={`/admin/users/${appeal.memberId}`}>
@@ -81,7 +98,7 @@ async function AdminAppealsContent() {
           ) : blocked ? (
             <p className="hint">{t(`appeals.blocked.${blocked}`)}</p>
           ) : (
-            <AppealForm memberId={appeal.memberId} about={appeal.about} />
+            <AppealForm appealId={appeal.id} about={appeal.about} />
           )}
         </section>
       ))}

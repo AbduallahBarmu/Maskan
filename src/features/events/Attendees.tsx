@@ -70,6 +70,7 @@ export async function Attendees({ params }: { params: Promise<{ id: string }> })
                 <div className="col-s" style={{ gap: 0 }}>
                   <span className="strong">{profile.firstName}</span>
                   <span className="muted">{profile.languages.join(', ')}</span>
+                  {rsvp.askStillComing && <span className="tag tag-gold">{t('notConfirmed')}</span>}
                 </div>
               </div>
               {view.canCheckIn && (
@@ -85,7 +86,7 @@ export async function Attendees({ params }: { params: Promise<{ id: string }> })
           {view.canCheckIn && <Note icon="shield">{t('refuseNote')}</Note>}
           <div className="row">
             {view.canCheckIn && <FinishEvent eventId={id} />}
-            <Link className="btn btn-ghost" href={routes.report({ kind: 'general' })}>
+            <Link className="btn btn-ghost" href={routes.report({ kind: 'event', id })}>
               {t('reportSomeone')}
             </Link>
             {view.threadId && (

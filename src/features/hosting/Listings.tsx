@@ -9,7 +9,7 @@ import { getHostingMember } from '@/server/services/session';
 import type { HostListing } from '@/types/hosting';
 import { CreateListingButton } from './CreateListingButton';
 import { draftPrice } from './draft-price';
-import { PauseButton } from './HostActions';
+import { PauseButton, RemoveListing } from './HostActions';
 import { HostingHeader } from './HostingHeader';
 
 export async function Listings() {
@@ -72,6 +72,7 @@ export async function Listings() {
             </div>
           </div>
           {l.state === 'paused' && <p className="hint">{t('pausedNote')}</p>}
+          {l.state !== 'underReview' && <RemoveListing hostListingId={l.id} />}
         </section>
       ))}
       {verified ? (

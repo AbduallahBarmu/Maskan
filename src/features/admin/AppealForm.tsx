@@ -2,21 +2,37 @@
 
 import { useTranslations } from 'next-intl';
 import { appealAction } from '@/server/actions/admin';
+import type { AppealAbout } from '@/types/report';
 import { ActionForm } from './ActionForm';
 
-export function AppealForm({ memberId, about }: { memberId: string; about: 'banned' | 'onHold' }) {
+/** Uphold or keep the decision; a ban can also become a warning. */
+export function AppealForm({ appealId, about }: { appealId: string; about: AppealAbout }) {
   const t = useTranslations('admin.appeals');
+  const uphold = {
+    banned: 'reverse',
+    onHold: 'lift',
+    listing: 'approve',
+    event: 'approve',
+  } as const;
+  const keep = {
+    banned: 'keepBan',
+    onHold: 'keepHold',
+    listing: 'keepRejection',
+    event: 'keepRejection',
+  } as const;
   return (
-    <ActionForm action={appealAction} hidden={{ memberId }} label={t('decide')}>
+    <ActionForm action={appealAction} hidden={{ appealId }} label={t('decide')}>
       <div className="row">
         <button type="submit" name="decision" value="lift" className="btn btn-teal btn-sm">
-          {t(about === 'banned' ? 'reverse' : 'lift')}
+          {t(uphold[about])}
         </button>
-        <button type="submit" name="decision" value="warning" className="btn btn-line btn-sm">
-          {t('warning')}
-        </button>
+        {about === 'banned' && (
+          <button type="submit" name="decision" value="warning" className="btn btn-line btn-sm">
+            {t('warning')}
+          </button>
+        )}
         <button type="submit" name="decision" value="keep" className="btn btn-ghost btn-sm">
-          {t(about === 'banned' ? 'keepBan' : 'keepHold')}
+          {t(keep[about])}
         </button>
       </div>
     </ActionForm>

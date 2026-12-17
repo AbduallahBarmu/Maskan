@@ -9,6 +9,7 @@ import {
   askAction,
   declineAction,
   hostCancelAction,
+  removeListingAction,
   setPausedAction,
 } from '@/server/actions/hosting';
 import type { DeclineReason, HostCancelReason } from '@/types/stay';
@@ -81,7 +82,16 @@ function ChoiceGroup<T extends string>({
   );
 }
 
-export function RequestAnswer({ stayId, guest }: { stayId: string; guest: string }) {
+/** Accept, ask or decline. A request held for her report can only be declined. */
+export function RequestAnswer({
+  stayId,
+  guest,
+  held = false,
+}: {
+  stayId: string;
+  guest: string;
+  held?: boolean;
+}) {
   const t = useTranslations('hosting.request');
   const tc = useTranslations('common');
   const { pending, run, errorLine } = useHostAction();
@@ -127,17 +137,21 @@ export function RequestAnswer({ stayId, guest }: { stayId: string; guest: string
       ) : (
         <>
           <div className="row">
-            <button
-              type="button"
-              className="btn btn-teal"
-              disabled={pending}
-              onClick={() => run(() => acceptAction(stayId))}
-            >
-              {t('accept')}
-            </button>
-            <button type="button" className="btn btn-line" onClick={() => setMode('ask')}>
-              {t('ask')}
-            </button>
+            {!held && (
+              <button
+                type="button"
+                className="btn btn-teal"
+                disabled={pending}
+                onClick={() => run(() => acceptAction(stayId))}
+              >
+                {t('accept')}
+              </button>
+            )}
+            {!held && (
+              <button type="button" className="btn btn-line" onClick={() => setMode('ask')}>
+                {t('ask')}
+              </button>
+            )}
             <button type="button" className="btn btn-ghost" onClick={() => setDeclining(true)}>
               {t('decline')}
             </button>
@@ -294,6 +308,61 @@ export function PauseButton({
         {label}
       </button>
       {errorLine}
+    </>
+  );
+}
+
+/**
+ * Removes a listing for good, after she confirms. Refused while a stay or a request on it
+ * is still to come.
+ */
+export function RemoveListing({ hostListingId }: { hostListingId: string }) {
+  const t = useTranslations('hosting.listings');
+  const tr = useTranslations('hosting.request');
+  const [pending, start] = useTransition();
+  const [asking, setAsking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  function remove() {
+    setError(null);
+    start(async () => {
+      try {
+        const result = await removeListingAction(hostListingId);
+        if (result.ok) return;
+        setAsking(false);
+        setError(
+          result.reason === 'staysBooked'
+            ? t('removeBooked', { count: result.count ?? 1 })
+            : result.reason === 'underReview'
+              ? t('removeUnderReview')
+              : tr('failed'),
+        );
+      } catch {
+        setError(tr('failed'));
+      }
+    });
+  }
+  return (
+    <>
+      {asking ? (
+        <div className="row" role="group" aria-label={t('removeConfirm')}>
+          <span>{t('removeConfirm')}</span>
+          <button type="button" className="btn btn-line" disabled={pending} onClick={remove}>
+            {t('removeYes')}
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={() => setAsking(false)}>
+            {t('removeNo')}
+          </button>
+        </div>
+      ) : (
+        <button type="button" className="btn btn-ghost" onClick={() => setAsking(true)}>
+          {t('remove')}
+        </button>
+      )}
+      {error && (
+        <div className="err" role="alert">
+          {error}
+        </div>
+      )}
     </>
   );
 }

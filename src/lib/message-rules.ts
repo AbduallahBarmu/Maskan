@@ -1,6 +1,9 @@
 import type { Message, ReportCategory, ScanFlag, Thread } from '@/types/message';
 
 export const MESSAGE_MAX_LENGTH = 2000;
+/** Screenshots on one report. */
+export const REPORT_MAX_PICTURES = 4;
+
 export const REPORT_DETAILS_MAX_LENGTH = 1000;
 /** Urgent reports get an answer within this many hours and a temporary hold. */
 export const URGENT_REPORT_HOURS = 4;

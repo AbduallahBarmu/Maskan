@@ -2,7 +2,7 @@ import type { Appeal, Report } from '@/types/report';
 import { SIGNED_IN_MEMBER_ID } from './members';
 
 /**
- * Reports, from every page that has a Report link, and appeals against a hold or ban.
+ * Reports, from every page that has a Report link, and appeals against a hold, a ban, or a rejected listing or event.
  * Changed in place by the reports service. Layla has followed two earlier reports.
  */
 const start = new Date();
@@ -101,6 +101,7 @@ export const reports: Report[] = [
 
 export const appeals: Appeal[] = [
   {
+    id: 'appeal-1',
     memberId: 'member-rania',
     about: 'banned',
     at: daysAgo(1),

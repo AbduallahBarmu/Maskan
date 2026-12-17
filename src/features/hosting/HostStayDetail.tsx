@@ -85,7 +85,8 @@ export async function HostStayDetail({ params }: { params: Promise<{ id: string 
               </>
             )}
           </section>
-          <RequestAnswer stayId={stay.id} guest={name} />
+          {stay.heldForReport && <Note icon="shield">{t('heldNote')}</Note>}
+          <RequestAnswer stayId={stay.id} guest={name} held={!!stay.heldForReport} />
         </>
       );
       break;

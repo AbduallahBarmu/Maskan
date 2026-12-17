@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { TextField } from '@/components/TextField';
-import { REPORT_DETAILS_MAX_LENGTH } from '@/lib/message-rules';
+import { REPORT_DETAILS_MAX_LENGTH, REPORT_MAX_PICTURES } from '@/lib/message-rules';
 import { routes } from '@/lib/routes';
 import { fileReportAction } from '@/server/actions/reports';
 import type { ReportCategory, ReportTarget } from '@/types/report';
@@ -26,6 +26,9 @@ export function ReportForm({ target, backHref }: { target: ReportTarget; backHre
   const [category, setCategory] = useState<ReportCategory | null>(null);
   const [missing, setMissing] = useState(false);
   const [details, setDetails] = useState('');
+  // Screenshots stay on her phone for now: only their names travel (stored in Phase 4).
+  const [pictures, setPictures] = useState<Array<{ name: string; url: string }>>([]);
+  const fileInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const [done, setDone] = useState<{ reference: string; urgent: boolean } | null>(null);
@@ -42,7 +45,12 @@ export function ReportForm({ target, backHref }: { target: ReportTarget; backHre
     setBusy(true);
     setFailed(null);
     try {
-      const result = await fileReportAction(target, category, details);
+      const result = await fileReportAction(
+        target,
+        category,
+        details,
+        pictures.map((p) => p.name),
+      );
       if (result.ok) setDone({ reference: result.reference, urgent: result.urgent });
       else setFailed(result.reason === 'self' ? t('self') : t('failed'));
     } catch {
@@ -111,6 +119,63 @@ export function ReportForm({ target, backHref }: { target: ReportTarget; backHre
         onChange={(e) => setDetails(e.target.value)}
         error={tooLong ? t('detailsTooLong') : undefined}
       />
+      <div className="col-s">
+        <span className="lbl">{t('pictures')}</span>
+        {pictures.length > 0 && (
+          <ul className="row" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+            {pictures.map((p, i) => (
+              <li key={p.url} className="col-s" style={{ gap: 4, alignItems: 'center' }}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- a local preview, never uploaded */}
+                <img
+                  src={p.url}
+                  alt={t('pictureAlt', { n: i + 1 })}
+                  width={72}
+                  height={72}
+                  style={{ objectFit: 'cover', borderRadius: 8 }}
+                />
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  aria-label={t('removePicture', { n: i + 1 })}
+                  onClick={() => setPictures(pictures.filter((x) => x.url !== p.url))}
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/*"
+          multiple
+          hidden
+          onChange={(event) => {
+            const files = Array.from(event.target.files ?? []).filter((f) =>
+              f.type.startsWith('image/'),
+            );
+            event.target.value = '';
+            const room = REPORT_MAX_PICTURES - pictures.length;
+            setPictures([
+              ...pictures,
+              ...files.slice(0, room).map((f) => ({ name: f.name, url: URL.createObjectURL(f) })),
+            ]);
+          }}
+        />
+        {pictures.length < REPORT_MAX_PICTURES && (
+          <div>
+            <button
+              type="button"
+              className="btn btn-line btn-sm"
+              onClick={() => fileInput.current?.click()}
+            >
+              {t('addPictures')}
+            </button>
+          </div>
+        )}
+        <span className="hint">{t('picturesHint', { max: REPORT_MAX_PICTURES })}</span>
+      </div>
       <p className="hint">{t('anonymous')}</p>
       {failed && (
         <div className="err" role="alert">

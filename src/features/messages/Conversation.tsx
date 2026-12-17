@@ -44,6 +44,7 @@ export function Conversation({
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending[]>([]);
+  const [offline, setOffline] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
 
@@ -61,6 +62,16 @@ export function Conversation({
   }, [messages.length, pending.length]);
 
   async function deliver(item: Pending) {
+    // Offline: keep it as "Not sent"; it goes when she is back online.
+    if (!navigator.onLine) {
+      setOffline(true);
+      setPending((list) =>
+        list.some((p) => p.key === item.key)
+          ? list.map((p) => (p.key === item.key ? { ...p, state: 'failed' } : p))
+          : [...list, { ...item, state: 'failed' }],
+      );
+      return;
+    }
     setPending((list) =>
       list.some((p) => p.key === item.key)
         ? list.map((p) => (p.key === item.key ? { ...p, state: 'sending' } : p))
@@ -114,6 +125,27 @@ export function Conversation({
   const failed = pending.filter((p) => p.state === 'failed');
   const now = new Date();
 
+  // Back online: send what waited, in order.
+  const waiting = useRef(failed);
+  useEffect(() => {
+    waiting.current = failed;
+  });
+  useEffect(() => {
+    const goOffline = () => setOffline(true);
+    const goOnline = () => {
+      setOffline(false);
+      waiting.current.forEach((p) => void deliver(p));
+    };
+    window.addEventListener('offline', goOffline);
+    window.addEventListener('online', goOnline);
+    return () => {
+      window.removeEventListener('offline', goOffline);
+      window.removeEventListener('online', goOnline);
+    };
+    // `deliver` only reads stable setters and the thread id.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [threadId]);
+
   return (
     <>
       <div className="col" role="log" aria-label={t('conversation')}>
@@ -146,7 +178,7 @@ export function Conversation({
             <i>
               <Icon name="flag" size={14} />
             </i>
-            <span>{t('notSentToast')}</span>
+            <span>{offline ? t('offlineToast') : t('notSentToast')}</span>
             <button
               type="button"
               className="btn btn-gold btn-sm"

@@ -1,8 +1,15 @@
 import 'server-only';
-import { isUrgent, REPORT_DETAILS_MAX_LENGTH, reportReference } from '@/lib/message-rules';
+import {
+  isUrgent,
+  REPORT_DETAILS_MAX_LENGTH,
+  REPORT_MAX_PICTURES,
+  reportReference,
+} from '@/lib/message-rules';
+import { currentStatus, isWaiting } from '@/lib/stay-rules';
 import type { Member } from '@/types/member';
 import type { Appeal, Report, ReportCategory, ReportTarget, Standing } from '@/types/report';
 import { events } from '../mock/events';
+import { hostListings } from '../mock/hosting';
 import { listings } from '../mock/listings';
 import { members } from '../mock/members';
 import { threads } from '../mock/messages';
@@ -10,6 +17,7 @@ import { plans } from '../mock/plans';
 import { caseHistory, holds } from '../mock/admin';
 import { appeals, reports } from '../mock/reports';
 import { reviews } from '../mock/reviews';
+import { stays } from '../mock/stays';
 
 /**
  * Reports and account standing. In Phase 7 moderators work these from the admin console;
@@ -83,7 +91,7 @@ export async function describeTarget(
 
 export type FileReportResult =
   | { ok: true; reference: string; urgent: boolean }
-  | { ok: false; reason: 'notFound' | 'self' | 'category' | 'tooLong' };
+  | { ok: false; reason: 'notFound' | 'self' | 'category' | 'tooLong' | 'tooManyPictures' };
 
 /**
  * Files a report. The woman it is about is never told who sent it. Safety and suspected
@@ -95,9 +103,11 @@ export async function fileReport(
   category: ReportCategory,
   details: string,
   now: Date,
+  pictures: string[] = [],
 ): Promise<FileReportResult> {
   if (!REPORT_CATEGORIES.includes(category)) return { ok: false, reason: 'category' };
   if (details.length > REPORT_DETAILS_MAX_LENGTH) return { ok: false, reason: 'tooLong' };
+  if (pictures.length > REPORT_MAX_PICTURES) return { ok: false, reason: 'tooManyPictures' };
   const found = resolve(target, reporter.id);
   if (!found) return { ok: false, reason: 'notFound' };
   if (found.subjectId === reporter.id) return { ok: false, reason: 'self' };
@@ -111,6 +121,7 @@ export async function fileReport(
     subjectId: found.subjectId,
     category,
     details: details.trim(),
+    ...(pictures.length > 0 && { pictures: pictures.map((p) => p.slice(0, 120)) }),
     urgent,
     status: 'open',
     createdAt: now.toISOString(),
@@ -134,7 +145,41 @@ export async function fileReport(
       caseHistory[`report-${reports.length}`].push({ at, kind: 'paused' });
     }
   }
+  if (target.kind === 'member' && found.subjectId) {
+    holdRequestsFrom(found.subjectId, reporter.id, `report-${reports.length}`, now);
+  }
   return { ok: true, reference, urgent };
+}
+
+/**
+ * A host reports a woman whose request waits on her: the request is held, its clock
+ * stopped, until a moderator closes the report.
+ */
+function holdRequestsFrom(guestId: string, hostId: string, reportId: string, now: Date) {
+  const hostRooms = new Set(listings.filter((l) => l.host.memberId === hostId).map((l) => l.id));
+  for (const stay of stays) {
+    if (
+      stay.guestId !== guestId ||
+      !hostRooms.has(stay.listingId) ||
+      stay.heldForReport ||
+      !isWaiting(currentStatus(stay, now))
+    ) {
+      continue;
+    }
+    const leftMs = stay.expiresAt ? Date.parse(stay.expiresAt) - now.getTime() : 0;
+    stay.heldForReport = { reportId, leftMs };
+    stay.expiresAt = undefined;
+  }
+}
+
+/** A report closed: requests it held wait again, with the time they had left. */
+export function releaseHeldRequests(reportId: string, now: Date): void {
+  for (const stay of stays) {
+    if (stay.heldForReport?.reportId !== reportId) continue;
+    const left = Math.max(stay.heldForReport.leftMs, 60 * 60 * 1000);
+    stay.expiresAt = new Date(now.getTime() + left).toISOString();
+    stay.heldForReport = undefined;
+  }
 }
 
 export interface ReportView {
@@ -166,6 +211,10 @@ export function canAct(member: Member): boolean {
   return standingOf(member) === 'active';
 }
 
+function nextAppealId(): string {
+  return `appeal-${appeals.length + 1}`;
+}
+
 export async function getAppeal(memberId: string): Promise<Appeal | null> {
   const standing = standingOf(members.find((m) => m.id === memberId)!);
   return appeals.find((a) => a.memberId === memberId && a.about === standing) ?? null;
@@ -184,6 +233,60 @@ export async function appeal(member: Member, text: string, now: Date): Promise<A
   const trimmed = text.trim();
   if (!trimmed) return { ok: false, reason: 'empty' };
   if (trimmed.length > APPEAL_MAX_LENGTH) return { ok: false, reason: 'tooLong' };
-  appeals.push({ memberId: member.id, text: trimmed, at: now.toISOString(), about: standing });
+  appeals.push({
+    id: nextAppealId(),
+    memberId: member.id,
+    text: trimmed,
+    at: now.toISOString(),
+    about: standing,
+  });
+  return { ok: true };
+}
+
+/** Her appeal against a rejected listing (host listing id) or event, if she sent one. */
+export async function getDecisionAppeal(
+  memberId: string,
+  about: 'listing' | 'event',
+  subjectId: string,
+): Promise<Appeal | null> {
+  return (
+    appeals.find(
+      (a) => a.memberId === memberId && a.about === about && a.subjectId === subjectId,
+    ) ?? null
+  );
+}
+
+/**
+ * One appeal against a rejected listing or event, from the woman who made it. A different
+ * moderator from the one who rejected it answers; upheld, it goes live.
+ */
+export async function appealDecision(
+  member: Member,
+  about: 'listing' | 'event',
+  subjectId: string,
+  text: string,
+  now: Date,
+): Promise<AppealResult> {
+  const rejected =
+    about === 'listing'
+      ? hostListings.some(
+          (l) => l.id === subjectId && l.hostId === member.id && l.state === 'rejected',
+        )
+      : events.some(
+          (e) => e.id === subjectId && e.organizerId === member.id && e.state === 'rejected',
+        );
+  if (!rejected) return { ok: false, reason: 'notNeeded' };
+  if (await getDecisionAppeal(member.id, about, subjectId)) return { ok: false, reason: 'already' };
+  const trimmed = text.trim();
+  if (!trimmed) return { ok: false, reason: 'empty' };
+  if (trimmed.length > APPEAL_MAX_LENGTH) return { ok: false, reason: 'tooLong' };
+  appeals.push({
+    id: nextAppealId(),
+    memberId: member.id,
+    text: trimmed,
+    at: now.toISOString(),
+    about,
+    subjectId,
+  });
   return { ok: true };
 }

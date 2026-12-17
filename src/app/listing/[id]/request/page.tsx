@@ -5,7 +5,7 @@ import { Suspense } from 'react';
 import { SiteShell } from '@/components/SiteShell';
 import { RequestForm } from '@/features/booking/RequestForm';
 import { addMonths } from '@/lib/listings';
-import { getListing, getListingIds } from '@/server/services/listings';
+import { getListing, getListingIds, isRemoved } from '@/server/services/listings';
 import { today } from '@/server/clock';
 import { toPublicProfile } from '@/server/services/members';
 import { getCurrentMember } from '@/server/services/session';
@@ -22,8 +22,9 @@ export async function generateStaticParams() {
 }
 
 async function Request({ params }: { params: Promise<{ id: string }> }) {
-  const listing = await getListing((await params).id);
-  if (!listing) notFound();
+  const id = (await params).id;
+  const listing = await getListing(id);
+  if (!listing || (await isRemoved(id))) notFound();
   const me = await getCurrentMember('traveler');
   if (!canAct(me)) return <HeldNotice />;
   const member = toPublicProfile(me, await today());

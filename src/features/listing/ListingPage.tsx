@@ -14,7 +14,7 @@ import { AreaMap } from '@/features/listings/AreaMap';
 import { AvailabilityCalendar } from '@/features/listings/AvailabilityCalendar';
 import type { Locale } from '@/i18n/locales';
 import { addMonths, formatDayMonth, listingCopy, priceParts } from '@/lib/listings';
-import { getListing } from '@/server/services/listings';
+import { getListing, isRemoved } from '@/server/services/listings';
 import { routes } from '@/lib/routes';
 import { BookingPanel } from './BookingPanel';
 import { ReviewsSection } from '@/features/reviews/ReviewsSection';
@@ -26,8 +26,9 @@ export interface ListingPageProps {
 
 /** Listing details. */
 export async function ListingPage({ params, locale }: ListingPageProps) {
-  const listing = await getListing((await params).id);
-  if (!listing) notFound();
+  const id = (await params).id;
+  const listing = await getListing(id);
+  if (!listing || (await isRemoved(id))) notFound();
 
   const root = await getTranslations({ locale });
   const t = await getTranslations({ locale, namespace: 'listing' });

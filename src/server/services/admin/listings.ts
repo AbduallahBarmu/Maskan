@@ -114,6 +114,7 @@ export async function decideListing(
     if (!decision.reason.trim()) return { ok: false, reason: 'reason' };
     listing.state = 'rejected';
     listing.rejectionReason = decision.reason.trim();
+    listing.rejectedBy = by.id;
     audit(by.id, 'rejectedListing', title, decision.reason, now);
   }
   return { ok: true };
