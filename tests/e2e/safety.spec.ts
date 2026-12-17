@@ -128,8 +128,10 @@ test.describe('trusted contacts and Trip Share', () => {
   test('a shared stay gives a view-only link without the address', async ({ page, browser }) => {
     await page.goto('/account/stays/stay-1071');
     await expect(page.getByRole('heading', { name: 'Trip Share' })).toBeVisible();
-    const link = await page.getByLabel('Trip link').inputValue();
-    expect(link).toMatch(/\/share\/tsh-/);
+    // The full address appears once the page is interactive; the server sends the path.
+    const field = page.getByLabel('Trip link');
+    await expect(field).toHaveValue(/^https?:\/\/.+\/share\/tsh-/);
+    const link = await field.inputValue();
 
     // Her sister opens it with no account.
     const sister = await browser.newContext({ storageState: signedOut });
