@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
-import { Badge } from '@/components/Badge';
 import { routes } from '@/lib/routes';
 import { addDays, isoDay } from '@/lib/stay-rules';
 import { getCalendar } from '@/server/services/hosting';
@@ -74,9 +73,6 @@ export async function Calendar({
             </Link>
           </div>
         </div>
-        <span>
-          <Badge tone="proposal">{t('proposal')}</Badge>
-        </span>
         {rows.length === 0 ? (
           <p className="muted">{t('empty')}</p>
         ) : (

@@ -877,7 +877,6 @@
       "listings": "Listings",
       "reviews": "Reviews"
     },
-    "mockHost": "hosting shows Maryam's home, so there are requests to answer.",
     "today": {
       "title": "Today",
       "arrivalsWeek": "{count, plural, one {arrival this week} other {arrivals this week}}",
@@ -987,7 +986,6 @@
       "dayLabel": "{room}, {date}, {state}",
       "earlier": "Earlier",
       "later": "Later",
-      "proposal": "Proposal: one listing, a calendar per room",
       "empty": "Your calendar appears once a listing is live."
     },
     "listings": {
@@ -1351,7 +1349,6 @@
       "sentTitle": "Request sent.",
       "sentTag": "Requested · Waiting",
       "sentBody": "{name} can accept, decline or ask a question. It closes after 7 days.",
-      "proposal7": "Proposal: 7 day limit",
       "expiredTitle": "Your request closed",
       "expiredBody": "{name} did not answer in 7 days. You can ask again.",
       "askAgain": "Ask again",
@@ -1443,7 +1440,6 @@
     "title": "Events in Istanbul",
     "create": "Create an event",
     "plans": "Travel plans",
-    "proposal": "Proposal: the doc has no event flows",
     "filters": {
       "label": "Filter events",
       "week": "This week",
@@ -1565,7 +1561,6 @@
     },
     "form": {
       "title": "Create an event",
-      "proposal": "Proposal: not in the doc",
       "name": "Title",
       "date": "Date",
       "startTime": "Start time",

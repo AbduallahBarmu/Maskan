@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
-import { Badge } from '@/components/Badge';
 import { EVENT_FILTER_KEYS, type EventFilters } from '@/lib/event-rules';
 import { routes } from '@/lib/routes';
 import { getEvents } from '@/server/services/events';
@@ -46,9 +45,6 @@ export async function EventsList({ searchParams }: { searchParams: Promise<Searc
           </Link>
         </div>
       </div>
-      <span>
-        <Badge tone="proposal">{t('proposal')}</Badge>
-      </span>
       <nav className="row" aria-label={t('filters.label')}>
         {EVENT_FILTER_KEYS.map((k) => (
           <Link

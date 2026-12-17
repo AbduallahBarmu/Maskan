@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { Avatar } from '@/components/Avatar';
-import { Badge } from '@/components/Badge';
 import { Icon } from '@/components/Icon';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { formatDayMonth } from '@/lib/listings';
@@ -66,9 +65,6 @@ export async function PlanDetail({ params }: { params: Promise<{ id: string }> }
             <span className="tag tag-gold">{t('detail.sentTag')}</span>
           </span>
           <p>{t('detail.sentBody', { name })}</p>
-          <span>
-            <Badge tone="proposal">{t('detail.proposal7')}</Badge>
-          </span>
         </>
       );
       break;
