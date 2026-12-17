@@ -10,7 +10,7 @@ import { isStaff } from '@/lib/account-rules';
 import type { AuditAction, AuditEntry, StaffMember } from '@/types/admin';
 import type { Member } from '@/types/member';
 import { auditLog, clearedFlags, disputes, idChecks, staff } from '../../mock/admin';
-import { events } from '../../mock/events';
+import { eventStore } from '../../store/events';
 import { memberStore } from '../../store/members';
 import { threads } from '../../mock/messages';
 import { appeals, reports } from '../../mock/reports';
@@ -139,7 +139,7 @@ export async function getQueueCounts(): Promise<QueueCounts> {
     disputes: disputes.filter((d) => d.status === 'open').length,
     flagged: openFlaggedMessages().length,
     appeals: appeals.filter((a) => !a.decision).length,
-    events: events.filter((e) => e.state === 'underReview').length,
+    events: (await eventStore().all()).filter((e) => e.state === 'underReview').length,
   };
 }
 

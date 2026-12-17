@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Badge } from '@/components/Badge';
 import { ChoiceChips } from '@/components/ChoiceChips';
 import { Note } from '@/components/Note';
 import { TextField } from '@/components/TextField';
@@ -137,9 +136,6 @@ export function CreateEventForm({
   return (
     <form className="narrow col" onSubmit={submit} noValidate>
       <h1 className="d2">{t(editing ? 'form.editTitle' : 'form.title')}</h1>
-      <span>
-        <Badge tone="proposal">{t('form.proposal')}</Badge>
-      </span>
       <section className="card">
         <TextField
           id="ev-title"

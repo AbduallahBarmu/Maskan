@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { members } from '@/server/db/sample/members';
 import { listings } from '@/server/db/sample/listings';
-import { plans } from '@/server/mock/plans';
+import { plans } from '@/server/db/sample/plans';
 import { stays } from '@/server/db/sample/stays';
 import { getListings } from '@/server/services/listings';
 import { getPublicProfile } from '@/server/services/members';

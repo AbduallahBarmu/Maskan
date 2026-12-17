@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, isoDay } from '@/lib/stay-rules';
-import { events, rsvps } from '@/server/mock/events';
+import { events, rsvps } from '@/server/db/sample/events';
 import { listingStore } from '@/server/store/listings';
 import { members, SIGNED_IN_MEMBER_ID } from '@/server/db/sample/members';
 import { stays } from '@/server/db/sample/stays';

@@ -22,7 +22,7 @@ import {
 /**
  * The database (plan section 4.1), Stage 2.2: accounts, profiles, roles, ID checks,
  * listings with their rooms, prices, photos and availability, booking requests and stays.
- * Plans, events, messages, reviews and reports follow in their own phases.
+ * Stage 2.4 adds travel plans and events; messages, reviews and reports follow.
  *
  * Enum values use the app's own names (src/types), so services read rows without
  * translating. Ids are text: generated UUIDs for real rows, readable ids for sample data.
@@ -523,4 +523,161 @@ export const stays = pgTable('stays', {
   /** A paid stay: when each side marked how she pays as agreed. */
   guestAgreedTermsAt: timestamp('guest_agreed_terms_at', { withTimezone: true }),
   hostAgreedTermsAt: timestamp('host_agreed_terms_at', { withTimezone: true }),
+});
+
+// ----- Travel plans and events (Stage 2.4 part 2) ------------------------------------
+
+export const planPurpose = pgEnum('plan_purpose', [
+  'tourism',
+  'umrah',
+  'ziyarah',
+  'study',
+  'relocation',
+  'family',
+  'other',
+]);
+export const transport = pgEnum('transport', ['flight', 'bus', 'train', 'car']);
+export const planVisibility = pgEnum('plan_visibility', ['all', 'cities', 'link']);
+export const planMemberStatus = pgEnum('plan_member_status', [
+  'requested',
+  'accepted',
+  'declined',
+  'left',
+  'removed',
+]);
+export const planRole = pgEnum('plan_role', ['member', 'cohost']);
+
+/** A travel plan: cities in order and dates, never an address or a hotel (plan 6.4). */
+export const travelPlans = pgTable(
+  'travel_plans',
+  {
+    id: id(),
+    posterId: text('poster_id')
+      .notNull()
+      .references(() => users.id),
+    route: text('route').array().notNull(),
+    startDate: date('start_date').notNull(),
+    endDate: date('end_date').notNull(),
+    purpose: planPurpose('purpose').notNull(),
+    transport: transport('transport').notNull(),
+    companions: boolean('companions').notNull(),
+    meetups: boolean('meetups').notNull(),
+    description: text('description').notNull(),
+    visibility: planVisibility('visibility').notNull(),
+    /** Places for companions, not counting her. */
+    places: integer('places').notNull(),
+    cancelled: boolean('cancelled').notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('travel_plans_dates').on(t.startDate),
+    index('travel_plans_poster').on(t.posterId),
+    check('travel_plans_dates', sql`${t.endDate} >= ${t.startDate}`),
+    check('travel_plans_places', sql`${t.places} >= 1`),
+  ],
+);
+
+/** Women who asked to join a plan, and what became of it. One row per woman. */
+export const planMembers = pgTable(
+  'plan_members',
+  {
+    planId: text('plan_id')
+      .notNull()
+      .references(() => travelPlans.id, { onDelete: 'cascade' }),
+    memberId: text('member_id')
+      .notNull()
+      .references(() => users.id),
+    status: planMemberStatus('status').notNull(),
+    role: planRole('role').notNull().default('member'),
+    message: text('message').notNull().default(''),
+    requestedAt: timestamp('requested_at', { withTimezone: true }).notNull(),
+    /** Keeps the order she was added in. */
+    position: integer('position').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.planId, t.memberId] }),
+    index('plan_members_member').on(t.memberId),
+  ],
+);
+
+export const eventCategory = pgEnum('event_category', ['walk', 'study', 'craft', 'social']);
+export const eventState = pgEnum('event_state', [
+  'underReview',
+  'rejected',
+  'live',
+  'cancelled',
+  'finished',
+]);
+export const rsvpStatus = pgEnum('rsvp_status', [
+  'requested',
+  'going',
+  'waitlist',
+  'declined',
+  'cancelled',
+]);
+
+/** A women-only event. The meeting point is shown only to women going (plan 6.5). */
+export const events = pgTable(
+  'events',
+  {
+    id: id(),
+    organizerId: text('organizer_id')
+      .notNull()
+      .references(() => users.id),
+    title: text('title').notNull(),
+    description: text('description').notNull(),
+    city: text('city').notNull(),
+    area: text('area').notNull(),
+    meetingPoint: text('meeting_point').notNull(),
+    date: date('date').notNull(),
+    startTime: text('start_time').notNull(),
+    endTime: text('end_time'),
+    languages: text('languages').array().notNull(),
+    category: eventCategory('category').notNull(),
+    capacity: integer('capacity').notNull(),
+    /** null: free. Paid to the organizer, never to Maskan. */
+    price: numeric('price', { precision: 10, scale: 2, mode: 'number' }),
+    approval: boolean('approval').notNull().default(false),
+    state: eventState('state').notNull(),
+    rejectionReason: text('rejection_reason'),
+    rejectedBy: text('rejected_by').references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('events_date').on(t.date),
+    index('events_organizer').on(t.organizerId),
+    check('events_capacity', sql`${t.capacity} >= 1`),
+  ],
+);
+
+/** "I am coming": one row per woman per event. */
+export const rsvps = pgTable(
+  'rsvps',
+  {
+    eventId: text('event_id')
+      .notNull()
+      .references(() => events.id, { onDelete: 'cascade' }),
+    memberId: text('member_id')
+      .notNull()
+      .references(() => users.id),
+    status: rsvpStatus('status').notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+    checkedIn: boolean('checked_in'),
+    askStillComing: boolean('ask_still_coming').notNull().default(false),
+    /** Keeps the order she answered in, for the waitlist. */
+    position: integer('position').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.eventId, t.memberId] }), index('rsvps_member').on(t.memberId)],
+);
+
+/**
+ * Per member: no-shows, counted when an organizer finishes an event, and events she
+ * held before Maskan counted them (for the first-two-reviewed rule, D-18).
+ */
+export const eventRecords = pgTable('event_records', {
+  memberId: text('member_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  noShows: integer('no_shows').notNull().default(0),
+  heldBefore: integer('held_before').notNull().default(0),
 });

@@ -2,7 +2,7 @@ import 'server-only';
 import { isShareOpen, validateContact, type ContactErrors } from '@/lib/safety-rules';
 import type { TripShare, TrustedContact } from '@/types/safety';
 import type { StayStatus } from '@/types/stay';
-import { plans } from '../mock/plans';
+import { planStore } from '../store/plans';
 import { tripShares, trustedContacts } from '../mock/safety';
 import { listingStore } from '../store/listings';
 import { memberStore } from '../store/members';
@@ -58,7 +58,8 @@ async function ownTrip(
       ? { endDate: stay.checkOut }
       : null;
   }
-  const plan = plans.find((p) => p.id === subjectId && !p.cancelled);
+  const found = await planStore().get(subjectId);
+  const plan = found && !found.cancelled ? found : undefined;
   const inPlan =
     plan &&
     (plan.posterId === memberId ||
@@ -161,7 +162,7 @@ export async function getSharedTrip(token: string, now: Date): Promise<SharedTri
       arrivedAt: stay.arrivedAt,
     };
   }
-  const plan = plans.find((p) => p.id === share.subjectId);
+  const plan = await planStore().get(share.subjectId);
   if (!plan) return null;
   const otherIds = [
     plan.posterId,

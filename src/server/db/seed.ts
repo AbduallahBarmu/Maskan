@@ -2,13 +2,16 @@ import { hashPassword } from 'better-auth/crypto';
 import { contactKind, normaliseContact } from '@/lib/account-rules';
 import { sampleListingRecords } from './sample';
 import { members, samplePasswords } from './sample/members';
+import { eventsHeldBefore, events as sampleEvents, rsvps as sampleRsvps } from './sample/events';
+import { plans as samplePlans } from './sample/plans';
 import { addresses, otherGuestsDates, stays as sampleStays } from './sample/stays';
 import type { Db } from './connect';
 import * as t from './schema';
 
 /**
  * Fills an empty database with the design's sample data: the members and test accounts,
- * Maryam's, Zeynep's, Hatice's and Sena's listings, and the sample stays. The same ids as
+ * Maryam's, Zeynep's, Hatice's and Sena's listings, the sample stays, travel plans and
+ * events. The same ids as
  * the unit tests' in-memory data (src/server/db/sample), so both see the same women and rooms.
  * The five test accounts (TEST_ACCOUNTS) get their sample passwords, hashed as real ones.
  */
@@ -239,6 +242,69 @@ export async function seed(db: Db) {
         });
       }
     }
+
+    // Travel plans, with the women in each, in the order they asked.
+    for (const plan of samplePlans) {
+      await tx.insert(t.travelPlans).values({
+        id: plan.id,
+        posterId: plan.posterId,
+        route: plan.route,
+        startDate: plan.startDate,
+        endDate: plan.endDate,
+        purpose: plan.purpose,
+        transport: plan.transport,
+        companions: plan.companions,
+        meetups: plan.meetups,
+        description: plan.description,
+        visibility: plan.visibility,
+        places: plan.places,
+        cancelled: plan.cancelled ?? false,
+        createdAt: new Date(plan.createdAt),
+      });
+      if (plan.members.length > 0) {
+        await tx.insert(t.planMembers).values(
+          plan.members.map((m, position) => ({
+            planId: plan.id,
+            memberId: m.memberId,
+            status: m.status,
+            role: m.role,
+            message: m.message,
+            requestedAt: new Date(m.requestedAt),
+            position,
+          })),
+        );
+      }
+    }
+
+    // Events, the answers to them, and the events organizers held before.
+    for (const e of sampleEvents) {
+      await tx.insert(t.events).values({
+        ...e,
+        endTime: e.endTime ?? null,
+        rejectionReason: e.rejectionReason ?? null,
+        rejectedBy: e.rejectedBy ?? null,
+        createdAt: new Date(e.createdAt),
+      });
+      const answers = sampleRsvps.filter((r) => r.eventId === e.id);
+      if (answers.length > 0) {
+        await tx.insert(t.rsvps).values(
+          answers.map((r, position) => ({
+            eventId: r.eventId,
+            memberId: r.memberId,
+            status: r.status,
+            at: new Date(r.at),
+            checkedIn: r.checkedIn ?? null,
+            askStillComing: r.askStillComing ?? false,
+            position,
+          })),
+        );
+      }
+    }
+    const records = Object.entries(eventsHeldBefore).map(([memberId, heldBefore]) => ({
+      memberId,
+      heldBefore,
+    }));
+    if (records.length > 0) await tx.insert(t.eventRecords).values(records);
   });
 }
 

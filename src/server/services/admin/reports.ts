@@ -12,14 +12,16 @@ import type { CaseEvent, CaseEventKind, StaffMember } from '@/types/admin';
 import type { Member } from '@/types/member';
 import type { Report, ReportCategory, ReportStatus } from '@/types/report';
 import { assignments, caseHistory, holds, idChecks, incidents } from '../../mock/admin';
-import { events } from '../../mock/events';
 import { memberStore } from '../../store/members';
 import { threads } from '../../mock/messages';
-import { plans } from '../../mock/plans';
 import { reports } from '../../mock/reports';
 import { tripShares, trustedContacts } from '../../mock/safety';
 import { reviews } from '../../mock/reviews';
+import type { MaskanEvent } from '@/types/event';
 import type { Listing } from '@/types/listing';
+import type { TravelPlan } from '@/types/plan';
+import { eventStore } from '../../store/events';
+import { planStore } from '../../store/plans';
 import { stayStore } from '../../store/stays';
 import { getAllListings } from '../listings';
 import { audit, memberName, memberNames, staffName } from './core';
@@ -39,10 +41,26 @@ export interface ReportRow {
   assignedTo?: string;
 }
 
+/** What reports are about, read once per request. */
+interface Subjects {
+  listings: Listing[];
+  plans: TravelPlan[];
+  events: MaskanEvent[];
+}
+
+async function loadSubjects(): Promise<Subjects> {
+  const [listings, plans, events] = await Promise.all([
+    getAllListings(),
+    planStore().all(),
+    eventStore().all(),
+  ]);
+  return { listings, plans, events };
+}
+
 function aboutOf(
   report: Report,
   nameOf: (id: string | undefined) => string,
-  listings: Listing[],
+  { listings, plans, events }: Subjects,
 ): ReportRow['about'] {
   const t = report.target;
   switch (t.kind) {
@@ -71,14 +89,14 @@ function row(
   report: Report,
   now: Date,
   nameOf: (id: string | undefined) => string,
-  listings: Listing[],
+  subjects: Subjects,
 ): ReportRow {
   const live = report.status === 'open' || report.status === 'investigating';
   return {
     report,
     priority: priorityOf(report.category, report.urgent),
     createdAt: report.createdAt,
-    about: aboutOf(report, nameOf, listings),
+    about: aboutOf(report, nameOf, subjects),
     left: report.urgent && live ? timeLeft(report.createdAt, URGENT_HOURS, now) : null,
     assignedTo: assignments[report.id],
   };
@@ -105,8 +123,8 @@ export async function getReportRows(
   };
   const kept = reports.filter(keep[filter]);
   const nameOf = await memberNames(kept.flatMap(namedIn));
-  const listings = await getAllListings();
-  const rows = kept.map((r) => row(r, now, nameOf, listings));
+  const subjects = await loadSubjects();
+  const rows = kept.map((r) => row(r, now, nameOf, subjects));
   const closed = filter === 'resolved' || filter === 'dismissed';
   return closed
     ? rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -181,7 +199,7 @@ export async function getCase(id: string, now: Date): Promise<CaseView | null> {
   const sharing = tripShares.some((s) => s.memberId === report.reporterId && !s.stoppedAt);
   const nameOf = await memberNames([...namedIn(report), report.reporterId]);
   return {
-    ...row(report, now, nameOf, await getAllListings()),
+    ...row(report, now, nameOf, await loadSubjects()),
     reporterName: nameOf(report.reporterId),
     subject: report.subjectId ? await subjectView(report.subjectId, report.id) : null,
     history: caseHistory[report.id] ?? [{ at: report.createdAt, kind: 'received' }],

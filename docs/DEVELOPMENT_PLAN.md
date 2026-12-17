@@ -33,8 +33,8 @@ Status words used everywhere:
 ## 1. Where we are now
 
 - **Built:** Phase 1 is done. Every screen from the design, member side and admin console, works on sample data, on a phone and on a desktop. The exit check walked all six flow boards against the app and closed the gaps it found (see Phase 1).
-- **Data:** members, sign-in, listings, stays and hosting are in the local Docker database (Stages 2.3 and 2.4). Plans, events, messages, reviews and reports are still sample data in `src/server/mock/` until the rest of Stage 2.4. The five test accounts sign in with their passwords (section 2.3).
-- **Next:** Stage 2.4 parts 2 to 4 (plans and events, then messages, then reviews, reports and admin records); the EU server (Stage 2.1) needs your server account; Resend and Twilio before real members.
+- **Data:** members, sign-in, listings, stays, hosting, travel plans and events are in the local Docker database (Stages 2.3 and 2.4). Messages, reviews and reports are still sample data in `src/server/mock/` until the rest of Stage 2.4. The five test accounts sign in with their passwords (section 2.3).
+- **Next:** Stage 2.4 parts 3 and 4 (messages, then reviews, reports and admin records); the EU server (Stage 2.1) needs your server account; Resend and Twilio before real members.
 - **Checks:** typecheck, lint, unit tests (Vitest), end-to-end tests (Playwright, desktop and phone) and the build run on every pull request.
 
 ---
@@ -640,7 +640,7 @@ Notes for your review (sign-in, 17 Dec 2026):
 Asked for on 17 Dec 2026: real data, no sample data in the app. Four parts, one pull request each, so each can be tested and merged on its own. As each part lands, its files leave `src/server/mock/`.
 
 - [x] Part 1: rooms, stays and hosting (listings, booking requests, stays, the host's listings, drafts and calendar)
-- [ ] Part 2: travel plans and events
+- [x] Part 2: travel plans and events
 - [ ] Part 3: messages, trusted contacts and Trip Share
 - [ ] Part 4: reviews, reports and the admin console's records; then `src/server/mock/` is gone and the "[rating]" placeholders show real numbers
 
@@ -657,6 +657,14 @@ Notes for your review (part 1, 17 Dec 2026):
 - **A host's listing and its public page now share one id** (it was two in the sample data). Links to `/hosting/listings/<id>` for live listings changed accordingly.
 - **Gap found: the listing form has no address step.** A newly approved listing gets a public page only once it has an address and city, which the six steps do not ask for yet. Stage 4.1 adds it; until then only the sample listings show in search.
 - **Your local database needs `npm run db:reset` once** after this part, to add the new columns and reload the sample content. It wipes accounts you created by signing up.
+
+Notes for your review (part 2, 17 Dec 2026):
+
+- **Plans and events are saved whole.** A plan is written together with the women in it, an event's answers together, each in one transaction, so a half-saved join or waitlist move cannot happen.
+- **The waitlist keeps its order** in the database (`rsvps.position`), so the first woman waiting still gets the next place.
+- **No-shows and events held before** live in `event_records`. "Held before" only exists for the sample organizers; real organizers start at 0, and their finished events count.
+- **Design notes removed** from hosting, the calendar, plans and events ("Testing: hosting shows Maryam's home", five "Proposal:" badges). The ones left on the admin and account pages go with parts 3 and 4.
+- **Sample dates are set when the database is filled.** Sample plans and events are dated from the day of `npm run db:reset`; after a few weeks they are in the past. Reset again for fresh dates.
 
 ---
 
@@ -1049,6 +1057,7 @@ These are the design's open questions and proposals. Each one changes something 
 | 16 Dec 2026 | Stage 1.8 built (admin and moderation console from the admin design); Moderator test account; D-38, D-39                                     | Claude |
 | 17 Dec 2026 | Phase 1 exit check: the six flow boards walked against the app, gaps built; Phase 1 done. D-1, D-4, D-5, D-38, D-39 answered                 | Claude |
 | 17 Dec 2026 | D-3, D-9: Docker everywhere (own EU server); Phase 2 started with the local Docker database, schema, migrations and seed                     | Claude |
+| 17 Dec 2026 | Stage 2.4 part 2: travel plans and events in the database; design notes removed from hosting, plans and events                               | Claude |
 | 17 Dec 2026 | Stage 2.4 part 1: rooms, stays and hosting in the database; sample content moves to `src/server/db/sample`                                   | Claude |
 | 17 Dec 2026 | D-34 changed: her own plans show in the Trips feed, marked as hers (no join or report button on them)                                        | Claude |
 | 17 Dec 2026 | Stage 2.3: real sign-in (Better Auth, password and codes), members in the database, `/admin` not found for non-staff                         | Claude |

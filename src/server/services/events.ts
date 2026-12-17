@@ -17,14 +17,14 @@ import {
 import { isoDay } from '@/lib/stay-rules';
 import type { EventInput, MaskanEvent, Rsvp } from '@/types/event';
 import type { Member, PublicProfile } from '@/types/member';
-import { events, eventsHeldBefore, noShows, rsvps } from '../mock/events';
 import { joinGroupThread, leaveGroupThread, postToGroup } from '../mock/messages';
+import { eventStore } from '../store/events';
 import { getPublicProfile } from './members';
 import { hiddenAmong } from './admin/visibility';
 
 /**
- * Events service. In Phase 6 events and RSVPs live in PostgreSQL, and reminders and
- * changes go out by email and SMS; these functions keep the same shape.
+ * Events service: events and RSVPs, through the event store. In Phase 6 reminders and
+ * changes go out by email and SMS too.
  */
 
 export interface AttendeeView {
@@ -52,21 +52,19 @@ export interface EventView {
   limited: boolean;
 }
 
-function eventRsvps(eventId: string): Rsvp[] {
-  return rsvps.filter((r) => r.eventId === eventId);
+function eventRsvps(eventId: string): Promise<Rsvp[]> {
+  return eventStore().rsvps(eventId);
 }
 
-function held(organizerId: string): number {
-  return (
-    (eventsHeldBefore[organizerId] ?? 0) +
-    events.filter((e) => e.organizerId === organizerId && e.state === 'finished').length
-  );
+async function held(organizerId: string): Promise<number> {
+  const finished = (await eventStore().all()).filter(
+    (e) => e.organizerId === organizerId && e.state === 'finished',
+  ).length;
+  return (await eventStore().heldBefore(organizerId)) + finished;
 }
 
-function threadFor(event: MaskanEvent): string {
-  const going = eventRsvps(event.id)
-    .filter((r) => r.status === 'going')
-    .map((r) => r.memberId);
+function threadFor(event: MaskanEvent, list: Rsvp[]): string {
+  const going = list.filter((r) => r.status === 'going').map((r) => r.memberId);
   return joinGroupThread('event', event.id, event.title, [event.organizerId, ...going]);
 }
 
@@ -82,14 +80,14 @@ async function withProfiles(list: Rsvp[], now: Date): Promise<AttendeeView[]> {
 async function view(event: MaskanEvent, viewerId: string, now: Date): Promise<EventView | null> {
   const organizer = await getPublicProfile(event.organizerId, now);
   if (!organizer) return null;
-  const list = eventRsvps(event.id);
+  const list = await eventRsvps(event.id);
   const mine = list.find((r) => r.memberId === viewerId);
   const isOrganizer = event.organizerId === viewerId;
   const isGoing = mine?.status === 'going';
   return {
     event,
     organizer,
-    eventsHeld: held(event.organizerId),
+    eventsHeld: await held(event.organizerId),
     isOrganizer,
     mine,
     going: goingCount(list),
@@ -97,7 +95,9 @@ async function view(event: MaskanEvent, viewerId: string, now: Date): Promise<Ev
     waitlistPosition: waitlistPosition(list, viewerId),
     meetingPoint: isGoing || isOrganizer ? event.meetingPoint : undefined,
     threadId:
-      (isGoing || isOrganizer) && event.state !== 'underReview' ? threadFor(event) : undefined,
+      (isGoing || isOrganizer) && event.state !== 'underReview'
+        ? threadFor(event, list)
+        : undefined,
     attendees: isOrganizer
       ? await withProfiles(
           list.filter((r) => r.status === 'going'),
@@ -111,7 +111,7 @@ async function view(event: MaskanEvent, viewerId: string, now: Date): Promise<Ev
         )
       : undefined,
     canCheckIn: isOrganizer && canCheckIn(event, isoDay(now)),
-    limited: !canRsvp(noShows[viewerId] ?? 0),
+    limited: !canRsvp(await eventStore().noShows(viewerId)),
   };
 }
 
@@ -121,6 +121,7 @@ export async function getEvents(
   now: Date,
 ): Promise<EventView[]> {
   const today = isoDay(now);
+  const events = await eventStore().all();
   const gone = await hiddenAmong(events.map((e) => e.organizerId));
   const found = events
     .filter((e) => matchesEvent(e, filters, today) && !gone.has(e.organizerId))
@@ -137,13 +138,14 @@ export async function getJoinedEvents(viewerId: string, now: Date): Promise<Even
   const today = isoDay(now);
   const open = (r: Rsvp) =>
     r.status === 'going' || r.status === 'waitlist' || r.status === 'requested';
-  const found = events
+  const answered = new Set(
+    (await eventStore().rsvpsOf(viewerId)).filter(open).map((r) => r.eventId),
+  );
+  const found = (await eventStore().all())
     .filter((e) =>
       e.organizerId === viewerId
         ? e.state !== 'finished' && e.state !== 'cancelled'
-        : e.state === 'live' &&
-          e.date >= today &&
-          eventRsvps(e.id).some((r) => r.memberId === viewerId && open(r)),
+        : e.state === 'live' && e.date >= today && answered.has(e.id),
     )
     .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
   const views = await Promise.all(found.map((e) => view(e, viewerId, now)));
@@ -151,7 +153,7 @@ export async function getJoinedEvents(viewerId: string, now: Date): Promise<Even
 }
 
 export async function getEvent(viewerId: string, id: string, now: Date): Promise<EventView | null> {
-  const event = events.find((e) => e.id === id);
+  const event = await eventStore().get(id);
   if (!event) return null;
   // Events in review or refused are only for their organizer.
   if (
@@ -169,47 +171,49 @@ export type RsvpResult =
 
 /** "I am coming": going, a request to the organizer, or the waitlist when full. */
 export async function rsvp(member: Member, id: string, now: Date): Promise<RsvpResult> {
-  const event = events.find((e) => e.id === id);
+  const event = await eventStore().get(id);
   if (!event || event.state !== 'live' || event.date < isoDay(now))
     return { ok: false, reason: 'notFound' };
   if (!canRequestToBook(member)) return { ok: false, reason: 'notVerified' };
   if (event.organizerId === member.id) return { ok: false, reason: 'notAllowed' };
-  if (!canRsvp(noShows[member.id] ?? 0)) return { ok: false, reason: 'limited' };
-  const list = eventRsvps(id);
+  if (!canRsvp(await eventStore().noShows(member.id))) return { ok: false, reason: 'limited' };
+  const list = await eventRsvps(id);
   const existing = list.find((r) => r.memberId === member.id);
   if (existing && existing.status !== 'cancelled') return { ok: false, reason: 'notAllowed' };
   const status = rsvpOutcome(event, list);
   const entry: Rsvp = { eventId: id, memberId: member.id, status, at: now.toISOString() };
   if (existing) Object.assign(existing, entry);
-  else rsvps.push(entry);
-  if (status === 'going') threadFor(event);
+  else list.push(entry);
+  await eventStore().saveRsvps(id, list);
+  if (status === 'going') threadFor(event, list);
   return { ok: true, status };
 }
 
 export type EventChange = { ok: true } | { ok: false; reason: 'notFound' | 'notAllowed' };
 
-/** Moves the first woman on the waitlist into a freed place. */
-function fillFromWaitlist(event: MaskanEvent, now: Date) {
-  const list = eventRsvps(event.id);
+/** Moves the first woman on the waitlist into a freed place. The caller saves the list. */
+function fillFromWaitlist(event: MaskanEvent, list: Rsvp[], now: Date) {
   if (placesLeft(event, list) === 0) return;
   const next = nextOnWaitlist(list);
   if (!next) return;
   // TODO(Phase 6): offer the place for 12 hours by SMS before giving it away.
   next.status = event.approval ? 'requested' : 'going';
   next.at = now.toISOString();
-  if (next.status === 'going') threadFor(event);
+  if (next.status === 'going') threadFor(event, list);
 }
 
 /** "I cannot come" or "Leave waitlist": her place goes to the next woman. */
 export async function cancelRsvp(memberId: string, id: string, now: Date): Promise<EventChange> {
-  const event = events.find((e) => e.id === id);
-  const mine = eventRsvps(id).find((r) => r.memberId === memberId && r.status !== 'cancelled');
+  const event = await eventStore().get(id);
+  const list = await eventRsvps(id);
+  const mine = list.find((r) => r.memberId === memberId && r.status !== 'cancelled');
   if (!event || !mine) return { ok: false, reason: 'notFound' };
   if (mine.status === 'declined') return { ok: false, reason: 'notAllowed' };
   mine.status = 'cancelled';
   mine.at = now.toISOString();
   leaveGroupThread('event', id, memberId);
-  fillFromWaitlist(event, now);
+  fillFromWaitlist(event, list, now);
+  await eventStore().saveRsvps(id, list);
   return { ok: true };
 }
 
@@ -221,23 +225,26 @@ export async function answerRsvp(
   answer: 'accept' | 'decline',
   now: Date,
 ): Promise<EventChange> {
-  const event = events.find((e) => e.id === id);
-  const request = eventRsvps(id).find((r) => r.memberId === memberId && r.status === 'requested');
+  const event = await eventStore().get(id);
+  const list = await eventRsvps(id);
+  const request = list.find((r) => r.memberId === memberId && r.status === 'requested');
   if (!event || !request) return { ok: false, reason: 'notFound' };
   if (event.organizerId !== organizerId) return { ok: false, reason: 'notAllowed' };
   if (answer === 'decline') {
     request.status = 'declined';
+    await eventStore().saveRsvps(id, list);
     return { ok: true };
   }
-  request.status = placesLeft(event, eventRsvps(id)) > 0 ? 'going' : 'waitlist';
+  request.status = placesLeft(event, list) > 0 ? 'going' : 'waitlist';
   request.at = now.toISOString();
-  if (request.status === 'going') threadFor(event);
+  await eventStore().saveRsvps(id, list);
+  if (request.status === 'going') threadFor(event, list);
   return { ok: true };
 }
 
 /** Whether her next event waits for a moderator: true for her first 2. */
 export async function nextEventReviewed(memberId: string): Promise<boolean> {
-  return needsReview(held(memberId));
+  return needsReview(await held(memberId));
 }
 
 export type CreateResult =
@@ -257,9 +264,9 @@ export async function createEvent(
   if (!canRequestToBook(member)) return { ok: false, reason: 'notVerified' };
   const errors = validateEvent(input, isoDay(now));
   if (Object.keys(errors).length > 0) return { ok: false, reason: 'invalid', errors };
-  const state = needsReview(held(member.id)) ? 'underReview' : 'live';
+  const state = needsReview(await held(member.id)) ? 'underReview' : 'live';
   const id = `event-${now.getTime().toString(36)}-${++created}`;
-  events.push({
+  await eventStore().insert({
     id,
     organizerId: member.id,
     title: input.title.trim(),
@@ -283,7 +290,7 @@ export async function createEvent(
 /** Everyone going is told; in Phase 6 by email and SMS too. */
 /** Her event as the form shows it, if she organizes it and it has not happened. */
 export async function getEventToEdit(organizerId: string, id: string): Promise<EventInput | null> {
-  const e = events.find((x) => x.id === id);
+  const e = await eventStore().get(id);
   if (!e || e.organizerId !== organizerId || (e.state !== 'live' && e.state !== 'underReview')) {
     return null;
   }
@@ -319,7 +326,7 @@ export async function editEvent(
   input: EventInput,
   now: Date,
 ): Promise<EditEventResult> {
-  const event = events.find((e) => e.id === id);
+  const event = await eventStore().get(id);
   if (!event) return { ok: false, reason: 'notFound' };
   if (
     event.organizerId !== organizerId ||
@@ -328,7 +335,7 @@ export async function editEvent(
     return { ok: false, reason: 'notAllowed' };
   }
   const errors = validateEvent(input, isoDay(now));
-  const list = eventRsvps(id);
+  const list = await eventRsvps(id);
   if (input.capacity < goingCount(list)) errors.capacity = 'belowGoing';
   if (Object.keys(errors).length > 0) return { ok: false, reason: 'invalid', errors };
   const moved =
@@ -361,17 +368,21 @@ export async function editEvent(
   // More places may let women on the waitlist in.
   while (placesLeft(event, list) > 0 && list.some((r) => r.status === 'waitlist')) {
     const before = list.filter((r) => r.status === 'waitlist').length;
-    fillFromWaitlist(event, now);
+    fillFromWaitlist(event, list, now);
     if (list.filter((r) => r.status === 'waitlist').length === before) break;
   }
+  await eventStore().save(event);
+  await eventStore().saveRsvps(id, list);
   return { ok: true };
 }
 
 /** "Yes, I am still coming", after the organizer changed the time or place. */
 export async function confirmStillComing(memberId: string, id: string): Promise<EventChange> {
-  const entry = eventRsvps(id).find((r) => r.memberId === memberId && r.status === 'going');
+  const list = await eventRsvps(id);
+  const entry = list.find((r) => r.memberId === memberId && r.status === 'going');
   if (!entry) return { ok: false, reason: 'notFound' };
   entry.askStillComing = false;
+  await eventStore().saveRsvps(id, list);
   return { ok: true };
 }
 
@@ -380,7 +391,7 @@ export async function cancelEvent(
   id: string,
   now: Date,
 ): Promise<EventChange> {
-  const event = events.find((e) => e.id === id);
+  const event = await eventStore().get(id);
   if (!event) return { ok: false, reason: 'notFound' };
   if (
     event.organizerId !== organizerId ||
@@ -389,6 +400,7 @@ export async function cancelEvent(
     return { ok: false, reason: 'notAllowed' };
   }
   event.state = 'cancelled';
+  await eventStore().save(event);
   postToGroup('event', id, organizerId, 'I am sorry, I had to cancel this event.', now);
   return { ok: true };
 }
@@ -400,13 +412,15 @@ export async function checkIn(
   arrived: boolean,
   now: Date,
 ): Promise<EventChange> {
-  const event = events.find((e) => e.id === id);
-  const entry = eventRsvps(id).find((r) => r.memberId === memberId && r.status === 'going');
+  const event = await eventStore().get(id);
+  const list = await eventRsvps(id);
+  const entry = list.find((r) => r.memberId === memberId && r.status === 'going');
   if (!event || !entry) return { ok: false, reason: 'notFound' };
   if (event.organizerId !== organizerId || !canCheckIn(event, isoDay(now))) {
     return { ok: false, reason: 'notAllowed' };
   }
   entry.checkedIn = arrived;
+  await eventStore().saveRsvps(id, list);
   return { ok: true };
 }
 
@@ -416,14 +430,14 @@ export async function finishEvent(
   id: string,
   now: Date,
 ): Promise<EventChange> {
-  const event = events.find((e) => e.id === id);
+  const event = await eventStore().get(id);
   if (!event) return { ok: false, reason: 'notFound' };
   if (event.organizerId !== organizerId || !canCheckIn(event, isoDay(now))) {
     return { ok: false, reason: 'notAllowed' };
   }
   event.state = 'finished';
-  for (const r of eventRsvps(id)) {
-    if (r.status === 'going' && !r.checkedIn) noShows[r.memberId] = (noShows[r.memberId] ?? 0) + 1;
-  }
+  await eventStore().save(event);
+  const missed = (await eventRsvps(id)).filter((r) => r.status === 'going' && !r.checkedIn);
+  await eventStore().addNoShows(missed.map((r) => r.memberId));
   return { ok: true };
 }

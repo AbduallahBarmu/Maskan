@@ -3,8 +3,8 @@ import { BAN_CONFIRM_WORD, staffCan } from '@/lib/admin-rules';
 import type { BanReason, HoldLength, HoldReason, StaffMember } from '@/types/admin';
 import type { Member } from '@/types/member';
 import { bans, holds, warnings } from '../../mock/admin';
-import { events } from '../../mock/events';
-import { plans } from '../../mock/plans';
+import { eventStore } from '../../store/events';
+import { planStore } from '../../store/plans';
 import { tripShares } from '../../mock/safety';
 import { memberStore } from '../../store/members';
 import { audit } from './core';
@@ -107,9 +107,15 @@ export async function ban(
     blockIdentity: input.blockIdentity,
     caseRef: input.caseRef,
   };
-  for (const plan of plans) if (plan.posterId === memberId) plan.cancelled = true;
-  for (const event of events) {
-    if (event.organizerId === memberId && event.state !== 'finished') event.state = 'cancelled';
+  for (const plan of await planStore().forMember(memberId)) {
+    if (plan.posterId === memberId && !plan.cancelled) {
+      await planStore().save({ ...plan, cancelled: true });
+    }
+  }
+  for (const event of await eventStore().all()) {
+    if (event.organizerId === memberId && event.state !== 'finished') {
+      await eventStore().save({ ...event, state: 'cancelled' });
+    }
   }
   for (const share of tripShares) if (share.memberId === memberId) share.stoppedAt ??= at;
   audit(by.id, 'ban', member.firstName, input.caseRef ?? input.reason, now);

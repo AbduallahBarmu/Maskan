@@ -3,8 +3,9 @@ import { staffCan } from '@/lib/admin-rules';
 import type { AppealDecision, StaffMember } from '@/types/admin';
 import type { Appeal } from '@/types/report';
 import { bans, holds } from '../../mock/admin';
-import { events } from '../../mock/events';
+import type { MaskanEvent } from '@/types/event';
 import type { HostListing } from '@/types/hosting';
+import { eventStore } from '../../store/events';
 import { listingStore } from '../../store/listings';
 import { getAllHostListings } from '../listings';
 import { appeals, reports } from '../../mock/reports';
@@ -29,7 +30,18 @@ export interface AppealView {
   blocked?: 'sameStaff' | 'supervisor';
 }
 
-function originalOf(appeal: Appeal, hostListings: HostListing[]): AppealView['original'] {
+/** The listings and events appeals are about, read once per request. */
+interface Subjects {
+  hostListings: HostListing[];
+  events: MaskanEvent[];
+}
+
+async function loadSubjects(): Promise<Subjects> {
+  const [hostListings, events] = await Promise.all([getAllHostListings(), eventStore().all()]);
+  return { hostListings, events };
+}
+
+function originalOf(appeal: Appeal, { hostListings, events }: Subjects): AppealView['original'] {
   switch (appeal.about) {
     case 'banned':
     case 'onHold': {
@@ -47,7 +59,7 @@ function originalOf(appeal: Appeal, hostListings: HostListing[]): AppealView['or
   }
 }
 
-function subjectOf(appeal: Appeal, hostListings: HostListing[]): AppealView['subject'] {
+function subjectOf(appeal: Appeal, { hostListings, events }: Subjects): AppealView['subject'] {
   if (appeal.about === 'listing') {
     const l = hostListings.find((x) => x.id === appeal.subjectId);
     return l && { title: l.draft.title, href: `/admin/listings/${l.id}` };
@@ -59,13 +71,8 @@ function subjectOf(appeal: Appeal, hostListings: HostListing[]): AppealView['sub
   return undefined;
 }
 
-function view(
-  by: StaffMember,
-  appeal: Appeal,
-  name: string,
-  hostListings: HostListing[],
-): AppealView {
-  const original = originalOf(appeal, hostListings);
+function view(by: StaffMember, appeal: Appeal, name: string, subjects: Subjects): AppealView {
+  const original = originalOf(appeal, subjects);
   let blocked: AppealView['blocked'];
   if (original?.by === by.id) blocked = 'sameStaff';
   else if (appeal.about === 'banned' && !staffCan(by.role, 'reverseBan')) blocked = 'supervisor';
@@ -73,7 +80,7 @@ function view(
     appeal,
     name,
     original,
-    subject: subjectOf(appeal, hostListings),
+    subject: subjectOf(appeal, subjects),
     evidence: reports.filter((r) => r.subjectId === appeal.memberId).length,
     blocked,
   };
@@ -81,9 +88,9 @@ function view(
 
 export async function getAppeals(by: StaffMember): Promise<AppealView[]> {
   const nameOf = await memberNames(appeals.map((a) => a.memberId));
-  const hostListings = await getAllHostListings();
+  const subjects = await loadSubjects();
   return appeals
-    .map((a) => view(by, a, nameOf(a.memberId), hostListings))
+    .map((a) => view(by, a, nameOf(a.memberId), subjects))
     .sort(
       (a, b) =>
         Number(!!a.appeal.decision) - Number(!!b.appeal.decision) ||
@@ -112,7 +119,7 @@ export async function decideAppeal(
   if (!appeal) return { ok: false, reason: 'notFound' };
   if (appeal.decision) return { ok: false, reason: 'decided' };
   if (decision === 'warning' && appeal.about !== 'banned') return { ok: false, reason: 'invalid' };
-  const v = view(by, appeal, await memberName(appeal.memberId), await getAllHostListings());
+  const v = view(by, appeal, await memberName(appeal.memberId), await loadSubjects());
   if (v.blocked) return { ok: false, reason: v.blocked };
   if (decision !== 'keep') {
     if (appeal.about === 'listing' || appeal.about === 'event') {
@@ -122,10 +129,11 @@ export async function decideAppeal(
         await listingStore().publish(listing.id, now);
         await listingStore().update(listing.id, { rejectionReason: null });
       } else {
-        const event = events.find((x) => x.id === appeal.subjectId);
+        const event = await eventStore().get(appeal.subjectId ?? '');
         if (!event || event.state !== 'rejected') return { ok: false, reason: 'failed' };
         event.state = 'live';
-        event.rejectionReason = undefined;
+        delete event.rejectionReason;
+        await eventStore().save(event);
       }
     } else {
       const done =

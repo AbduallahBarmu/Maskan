@@ -13,12 +13,14 @@ import {
 } from '@/lib/review-rules';
 import type { Member } from '@/types/member';
 import type { Review, ReviewSubjectKind } from '@/types/review';
-import { events, rsvps } from '../mock/events';
-import { plans } from '../mock/plans';
 import { reviews } from '../mock/reviews';
+import type { MaskanEvent } from '@/types/event';
 import type { Listing } from '@/types/listing';
+import type { TravelPlan } from '@/types/plan';
 import type { Stay } from '@/types/stay';
+import { eventStore } from '../store/events';
 import { listingStore } from '../store/listings';
+import { planStore } from '../store/plans';
 import { memberStore } from '../store/members';
 import { stayStore } from '../store/stays';
 import { getAllListings } from './listings';
@@ -60,20 +62,32 @@ async function namer(ids: Iterable<string>): Promise<(id: string) => string> {
   };
 }
 
-/** The stays and rooms reviews are about, read once per request. */
+/** The stays, rooms, plans and events reviews are about, read once per request. */
 interface Context {
   stays: Stay[];
   listings: Listing[];
+  plans: TravelPlan[];
+  events: MaskanEvent[];
 }
 
 async function context(): Promise<Context> {
-  const [stays, listings] = await Promise.all([stayStore().all(), getAllListings()]);
-  return { stays, listings };
+  const [stays, listings, plans, events] = await Promise.all([
+    stayStore().all(),
+    getAllListings(),
+    planStore().all(),
+    eventStore().all(),
+  ]);
+  return { stays, listings, plans, events };
 }
 
 /** Everyone she met and can review, in any window state. */
 async function allSlots(memberId: string, now: Date): Promise<ReviewSlot[]> {
-  const { stays, listings } = await context();
+  const { stays, listings, plans, events } = await context();
+  const went = new Set(
+    (await eventStore().rsvpsOf(memberId))
+      .filter((r) => r.status === 'going' && r.checkedIn)
+      .map((r) => r.eventId),
+  );
   const slots: Omit<ReviewSlot, 'window' | 'daysLeft' | 'mine' | 'aboutName'>[] = [];
   for (const stay of stays) {
     if (stay.status !== 'completed') continue;
@@ -116,11 +130,7 @@ async function allSlots(memberId: string, now: Date): Promise<ReviewSlot[]> {
   }
   for (const event of events) {
     if (event.state !== 'finished' || event.organizerId === memberId) continue;
-    const went = rsvps.some(
-      (r) =>
-        r.eventId === event.id && r.memberId === memberId && r.status === 'going' && r.checkedIn,
-    );
-    if (went) {
+    if (went.has(event.id)) {
       slots.push({
         kind: 'event',
         subjectId: event.id,
@@ -189,10 +199,10 @@ function subjectInfo(review: Review, ctx: Context): { endDate: string; twoWay: b
     return stay ? { endDate: stay.checkOut, twoWay: true } : null;
   }
   if (kind === 'plan') {
-    const plan = plans.find((p) => p.id === id);
+    const plan = ctx.plans.find((p) => p.id === id);
     return plan ? { endDate: plan.endDate, twoWay: true } : null;
   }
-  const event = events.find((e) => e.id === id);
+  const event = ctx.events.find((e) => e.id === id);
   return event ? { endDate: event.date, twoWay: false } : null;
 }
 
@@ -233,8 +243,8 @@ function titleOf(review: Review, ctx: Context): string {
     const stay = ctx.stays.find((s) => s.id === id);
     return ctx.listings.find((l) => l.id === stay?.listingId)?.title ?? '';
   }
-  if (kind === 'plan') return plans.find((p) => p.id === id)?.route.join(' → ') ?? '';
-  return events.find((e) => e.id === id)?.title ?? '';
+  if (kind === 'plan') return ctx.plans.find((p) => p.id === id)?.route.join(' → ') ?? '';
+  return ctx.events.find((e) => e.id === id)?.title ?? '';
 }
 
 function view(review: Review, now: Date, nameOf: (id: string) => string, ctx: Context): ReviewView {

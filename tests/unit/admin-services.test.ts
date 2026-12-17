@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { auditLog, bans, holds, idChecks, rules } from '@/server/mock/admin';
-import { events } from '@/server/mock/events';
+import { events } from '@/server/db/sample/events';
 import { listingStore } from '@/server/store/listings';
 import { members } from '@/server/db/sample/members';
 import { appeals, reports } from '@/server/mock/reports';
