@@ -1,6 +1,6 @@
 import { addDays, isoDay } from '@/lib/stay-rules';
 import type { MaskanEvent, Rsvp } from '@/types/event';
-import { SIGNED_IN_MEMBER_ID } from '../db/sample/members';
+import { SIGNED_IN_MEMBER_ID } from './members';
 
 /**
  * Sample events in Istanbul, dated from when the server starts. Layla is going to the

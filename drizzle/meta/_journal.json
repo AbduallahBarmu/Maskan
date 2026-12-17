@@ -36,6 +36,13 @@
       "when": 1797495279916,
       "tag": "0004_stays_data",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797505501171,
+      "tag": "0005_plans_events",
+      "breakpoints": true
     }
   ]
 }

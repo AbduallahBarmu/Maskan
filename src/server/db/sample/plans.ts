@@ -1,6 +1,6 @@
 import { addDays, isoDay } from '@/lib/stay-rules';
 import type { TravelPlan } from '@/types/plan';
-import { SIGNED_IN_MEMBER_ID } from '../db/sample/members';
+import { SIGNED_IN_MEMBER_ID } from './members';
 
 /**
  * Sample travel plans, dated from when the server starts. Layla is a companion on
