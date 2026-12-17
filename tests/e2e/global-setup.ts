@@ -3,7 +3,7 @@ import { makeSignature } from 'better-auth/crypto';
 import { openDb, resetDb } from '../../src/server/db/connect';
 import * as t from '../../src/server/db/schema';
 import { seed } from '../../src/server/db/seed';
-import { members } from '../../src/server/mock/members';
+import { members } from '../../src/server/db/sample/members';
 import { accounts } from './support/accounts';
 import { AUTH_DIR, e2eEnv } from './support/env';
 

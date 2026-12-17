@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyFilters, emptyFilters, toggle, type SearchFilters } from '@/features/search/filters';
-import { listings } from '@/server/mock/listings';
+import { listings } from '@/server/db/sample/listings';
 
 const ids = (items: { id: string }[]) => items.map((item) => item.id);
 

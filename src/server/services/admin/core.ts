@@ -11,11 +11,11 @@ import type { AuditAction, AuditEntry, StaffMember } from '@/types/admin';
 import type { Member } from '@/types/member';
 import { auditLog, clearedFlags, disputes, idChecks, staff } from '../../mock/admin';
 import { events } from '../../mock/events';
-import { hostListings } from '../../mock/hosting';
 import { memberStore } from '../../store/members';
 import { threads } from '../../mock/messages';
 import { appeals, reports } from '../../mock/reports';
-import { stays } from '../../mock/stays';
+import { stayStore } from '../../store/stays';
+import { getAllHostListings } from '../listings';
 import { getCurrentMember } from '../session';
 
 /**
@@ -135,7 +135,7 @@ export async function getQueueCounts(): Promise<QueueCounts> {
     urgentReports: open.filter((r) => r.urgent).length,
     openReports: open.length,
     idChecks: idChecks.filter((c) => c.status === 'waiting').length,
-    listings: hostListings.filter((l) => l.state === 'underReview').length,
+    listings: (await getAllHostListings()).filter((l) => l.state === 'underReview').length,
     disputes: disputes.filter((d) => d.status === 'open').length,
     flagged: openFlaggedMessages().length,
     appeals: appeals.filter((a) => !a.decision).length,
@@ -151,7 +151,7 @@ export async function getOldest(now: Date) {
   const check = idChecks
     .filter((c) => c.status === 'waiting')
     .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt))[0];
-  const listing = hostListings
+  const listing = (await getAllHostListings())
     .filter((l) => l.state === 'underReview' && l.submittedAt)
     .sort((a, b) => a.submittedAt!.localeCompare(b.submittedAt!))[0];
   const flaggedToday = openFlaggedMessages().filter(
@@ -169,10 +169,10 @@ export async function getOldest(now: Date) {
 }
 
 /** A case (RPT-0003) or booking (MSK-0995) number, to its console page. */
-export function findByReference(query: string): string | null {
+export async function findByReference(query: string): Promise<string | null> {
   const upper = query.trim().toUpperCase();
   const report = reports.find((r) => r.reference === upper);
   if (report) return `/admin/reports/${report.id}`;
-  const stay = stays.find((s) => s.reference === upper);
+  const stay = (await stayStore().all()).find((s) => s.reference === upper);
   return stay ? `/admin/bookings/${stay.id}` : null;
 }

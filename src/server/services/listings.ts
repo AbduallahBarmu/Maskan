@@ -1,7 +1,6 @@
 import 'server-only';
 import type { Listing } from '@/types/listing';
-import { hostListings, removedListings } from '../mock/hosting';
-import { listings } from '../mock/listings';
+import { listingStore, type ListingRecord } from '../store/listings';
 import { contentHidden, hiddenAmong } from './admin/visibility';
 
 /** A deleted or banned host's rooms are gone; a held host's too, if a moderator chose. */
@@ -10,48 +9,59 @@ async function withoutGoneHosts(list: Listing[]): Promise<Listing[]> {
   return list.filter((l) => !gone.has(l.host.memberId));
 }
 
+const published = (records: ListingRecord[]) =>
+  records.flatMap((r) => (r.listing ? [r.listing] : []));
+
 /**
- * Listings service. Today it reads sample data; in Phase 4 the same functions
- * query PostgreSQL, so pages and components do not change.
+ * Every listing with a public page, paused and removed ones included, so past stays keep
+ * their room. Search uses getSearchableListings.
  */
 export async function getListings(): Promise<Listing[]> {
-  return withoutGoneHosts(listings);
+  return withoutGoneHosts(published(await listingStore().all()));
 }
 
 export async function getListing(id: string): Promise<Listing | undefined> {
-  const listing = listings.find((l) => l.id === id);
+  const listing = (await listingStore().get(id))?.listing;
   return listing && !(await contentHidden(listing.host.memberId)) ? listing : undefined;
-}
-
-export async function getListingIds(): Promise<string[]> {
-  return listings.map((listing) => listing.id);
 }
 
 /** A host paused it: hidden from search and closed to new bookings. */
 export async function isPaused(listingId: string): Promise<boolean> {
-  return hostListings.some((l) => l.listingId === listingId && l.state === 'paused');
+  const record = await listingStore().get(listingId);
+  return !!record && !record.removed && record.host.state === 'paused';
 }
 
 /** Its host removed it: the listing page is gone; past stays keep their history. */
 export async function isRemoved(listingId: string): Promise<boolean> {
-  return removedListings.has(listingId);
+  return (await listingStore().get(listingId))?.removed ?? false;
 }
 
-/** Listings guests can find and book: every listing that is not paused. */
+/** Listings guests can find and book: live, not paused or removed. */
 export async function getSearchableListings(): Promise<Listing[]> {
-  const paused = new Set(hostListings.filter((l) => l.state === 'paused').map((l) => l.listingId));
-  return withoutGoneHosts(
-    listings.filter((listing) => !paused.has(listing.id) && !removedListings.has(listing.id)),
-  );
+  const records = await listingStore().all();
+  return withoutGoneHosts(published(records.filter((r) => !r.removed && r.host.state === 'live')));
 }
 
 /** Days a host closed on her calendar, as one-night ranges. */
 export async function getClosedNights(
   listingId: string,
 ): Promise<Array<{ checkIn: string; checkOut: string }>> {
-  const closed = hostListings.find((l) => l.listingId === listingId)?.draft.closedDates ?? [];
+  const closed = (await listingStore().get(listingId))?.host.draft.closedDates ?? [];
   return closed.map((date) => ({
     checkIn: date,
     checkOut: new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10),
   }));
+}
+
+/**
+ * Every listing with a public page, whatever its host's standing: for records, reviews
+ * and the admin console, never for search.
+ */
+export async function getAllListings(): Promise<Listing[]> {
+  return published(await listingStore().all());
+}
+
+/** Every host's side of every listing that is not removed: for the admin console. */
+export async function getAllHostListings(): Promise<import('@/types/hosting').HostListing[]> {
+  return (await listingStore().all()).filter((r) => !r.removed).map((r) => r.host);
 }

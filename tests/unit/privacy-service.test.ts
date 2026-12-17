@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { members } from '@/server/mock/members';
-import { listings } from '@/server/mock/listings';
+import { members } from '@/server/db/sample/members';
+import { listings } from '@/server/db/sample/listings';
 import { plans } from '@/server/mock/plans';
-import { stays } from '@/server/mock/stays';
+import { stays } from '@/server/db/sample/stays';
 import { getListings } from '@/server/services/listings';
 import { getPublicProfile } from '@/server/services/members';
 import { deleteAccount, exportData, upcomingStays } from '@/server/services/privacy';

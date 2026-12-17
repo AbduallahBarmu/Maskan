@@ -9,7 +9,7 @@ import {
   startShare,
   stopShare,
 } from '@/server/services/safety';
-import { stays } from '@/server/mock/stays';
+import { stays } from '@/server/db/sample/stays';
 
 const now = new Date();
 

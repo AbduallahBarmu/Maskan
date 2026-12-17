@@ -3,12 +3,12 @@ import { LISTING_HOURS, timeLeft, type TimeLeft } from '@/lib/admin-rules';
 import type { StaffMember } from '@/types/admin';
 import type { HostListing } from '@/types/hosting';
 import type { Member } from '@/types/member';
-import { hostListings } from '../../mock/hosting';
-import { listings } from '../../mock/listings';
+import { listingStore } from '../../store/listings';
 import { memberStore } from '../../store/members';
+import { stayStore } from '../../store/stays';
+import { getAllHostListings, getAllListings } from '../listings';
 import { reports } from '../../mock/reports';
 import { reviews } from '../../mock/reviews';
-import { stays } from '../../mock/stays';
 import { audit } from './core';
 
 /** New listings go live only after a person checks them (Stage 1.8, D-12). */
@@ -32,7 +32,12 @@ export interface ListingReview {
  */
 const RISKY_PHOTO = /door|street|sign|face|selfie|number/i;
 
-function view(listing: HostListing, host: Member | undefined, now: Date): ListingReview | null {
+function view(
+  listing: HostListing,
+  host: Member | undefined,
+  now: Date,
+  hostListings: HostListing[],
+): ListingReview | null {
   if (!host) return null;
   return {
     listing,
@@ -53,16 +58,20 @@ export async function getListingQueue(filter: ListingFilter, now: Date): Promise
     changes: 'changesNeeded',
     rejected: 'rejected',
   }[filter];
+  const hostListings = await getAllHostListings();
   const kept = hostListings
     .filter((l) => l.state === state)
     .sort((a, b) => (a.submittedAt ?? '').localeCompare(b.submittedAt ?? ''));
   const hosts = await memberStore().getMany(kept.map((l) => l.hostId));
-  return kept.map((l) => view(l, hosts.get(l.hostId), now)).filter((v): v is ListingReview => !!v);
+  return kept
+    .map((l) => view(l, hosts.get(l.hostId), now, hostListings))
+    .filter((v): v is ListingReview => !!v);
 }
 
 export async function getListingReview(id: string, now: Date): Promise<ListingReview | null> {
+  const hostListings = await getAllHostListings();
   const listing = hostListings.find((l) => l.id === id);
-  return listing ? view(listing, await memberStore().get(listing.hostId), now) : null;
+  return listing ? view(listing, await memberStore().get(listing.hostId), now, hostListings) : null;
 }
 
 /** What the moderator ticks before she approves. */
@@ -94,26 +103,28 @@ export async function decideListing(
   decision: ListingDecision,
   now: Date,
 ): Promise<ListingResult> {
-  const listing = hostListings.find((l) => l.id === id);
+  const record = await listingStore().get(id);
+  const listing = record && !record.removed ? record.host : undefined;
   if (!listing) return { ok: false, reason: 'notFound' };
   if (listing.state !== 'underReview') return { ok: false, reason: 'decided' };
   const title = listing.draft.title || 'Listing';
   if (decision.kind === 'approve') {
     if (LISTING_CHECKS.some((c) => !decision.checks.includes(c)))
       return { ok: false, reason: 'checks' };
-    listing.state = 'live';
+    await listingStore().publish(id, now);
     audit(by.id, 'approvedListing', title, undefined, now);
   } else if (decision.kind === 'changes') {
     const fixes = decision.fixes.map((f) => f.trim()).filter(Boolean);
     if (fixes.length === 0) return { ok: false, reason: 'fixes' };
-    listing.state = 'changesNeeded';
-    listing.fixes = fixes;
+    await listingStore().update(id, { state: 'changesNeeded', fixes });
     audit(by.id, 'askedChanges', title, fixes.join('; '), now);
   } else {
     if (!decision.reason.trim()) return { ok: false, reason: 'reason' };
-    listing.state = 'rejected';
-    listing.rejectionReason = decision.reason.trim();
-    listing.rejectedBy = by.id;
+    await listingStore().update(id, {
+      state: 'rejected',
+      rejectionReason: decision.reason.trim(),
+      rejectedBy: by.id,
+    });
     audit(by.id, 'rejectedListing', title, decision.reason, now);
   }
   return { ok: true };
@@ -134,6 +145,7 @@ export interface HostPerformance {
 /** The last 90 days, from stays, reviews and reports. */
 export async function getHostPerformance(now: Date): Promise<HostPerformance[]> {
   const since = now.getTime() - 90 * 86_400_000;
+  const [listings, stays] = await Promise.all([getAllListings(), stayStore().all()]);
   const hostIds = [...new Set(listings.map((l) => l.host.memberId))];
   const hosts = await memberStore().getMany(hostIds);
   return hostIds

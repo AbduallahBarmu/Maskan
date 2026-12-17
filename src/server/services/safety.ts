@@ -2,11 +2,11 @@ import 'server-only';
 import { isShareOpen, validateContact, type ContactErrors } from '@/lib/safety-rules';
 import type { TripShare, TrustedContact } from '@/types/safety';
 import type { StayStatus } from '@/types/stay';
-import { listings } from '../mock/listings';
 import { plans } from '../mock/plans';
 import { tripShares, trustedContacts } from '../mock/safety';
-import { stays } from '../mock/stays';
+import { listingStore } from '../store/listings';
 import { memberStore } from '../store/members';
+import { stayStore } from '../store/stays';
 
 /** Stays that can be shared: still to come. */
 const LIVE: StayStatus[] = ['requested', 'question', 'confirmed'];
@@ -47,16 +47,16 @@ export async function removeContact(memberId: string, id: string): Promise<{ ok:
 }
 
 /** A trip she can share: her stay (asked for or confirmed), or a plan she posted or is in. */
-function ownTrip(
+async function ownTrip(
   memberId: string,
   kind: TripShare['kind'],
   subjectId: string,
-): { endDate: string } | null {
+): Promise<{ endDate: string } | null> {
   if (kind === 'stay') {
-    const stay = stays.find(
-      (s) => s.id === subjectId && s.guestId === memberId && LIVE.includes(s.status),
-    );
-    return stay ? { endDate: stay.checkOut } : null;
+    const stay = await stayStore().get(subjectId);
+    return stay && stay.guestId === memberId && LIVE.includes(stay.status)
+      ? { endDate: stay.checkOut }
+      : null;
   }
   const plan = plans.find((p) => p.id === subjectId && !p.cancelled);
   const inPlan =
@@ -79,7 +79,7 @@ export async function getShareState(
   subjectId: string,
   now: Date,
 ): Promise<ShareState> {
-  const trip = ownTrip(memberId, kind, subjectId);
+  const trip = await ownTrip(memberId, kind, subjectId);
   const share =
     tripShares.find(
       (s) =>
@@ -107,10 +107,7 @@ export async function startShare(
   if (state.share) return { ok: true, token: state.share.token };
   const token = `tsh-${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
   tripShares.push({ token, memberId, kind, subjectId, createdAt: now.toISOString() });
-  if (kind === 'stay') {
-    const stay = stays.find((s) => s.id === subjectId);
-    if (stay) stay.shareWithContacts = true;
-  }
+  if (kind === 'stay') await stayStore().update(subjectId, { shareWithContacts: true });
   return { ok: true, token };
 }
 
@@ -125,9 +122,8 @@ export async function stopShare(
   );
   if (!share) return { ok: false };
   share.stoppedAt = now.toISOString();
-  if (kind === 'stay') {
-    const stay = stays.find((s) => s.id === subjectId);
-    if (stay) stay.shareWithContacts = false;
+  if (kind === 'stay' && (await stayStore().get(subjectId))) {
+    await stayStore().update(subjectId, { shareWithContacts: false });
   }
   return { ok: true };
 }
@@ -151,8 +147,8 @@ export async function getSharedTrip(token: string, now: Date): Promise<SharedTri
   if (!share) return null;
   const firstName = (await memberStore().get(share.memberId))?.firstName ?? '';
   if (share.kind === 'stay') {
-    const stay = stays.find((s) => s.id === share.subjectId);
-    const listing = listings.find((l) => l.id === stay?.listingId);
+    const stay = await stayStore().get(share.subjectId);
+    const listing = stay && (await listingStore().get(stay.listingId))?.listing;
     if (!stay || !listing) return null;
     return {
       open: LIVE.includes(stay.status) && isShareOpen(stay.checkOut, !!share.stoppedAt, now),

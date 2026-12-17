@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { decideListing } from '@/server/services/admin/listings';
-import { HOSTING_MEMBER_ID } from '@/server/mock/members';
+import { HOSTING_MEMBER_ID } from '@/server/db/sample/members';
 import {
   acceptRequest,
   askGuest,
@@ -18,7 +18,7 @@ import {
 } from '@/server/services/hosting';
 import { book, getStay } from '@/server/services/stays';
 import { getSearchableListings } from '@/server/services/listings';
-import { members } from '@/server/mock/members';
+import { members } from '@/server/db/sample/members';
 import { addDays, isoDay } from '@/lib/stay-rules';
 
 const host = HOSTING_MEMBER_ID;
@@ -144,10 +144,10 @@ describe('listings', () => {
   });
 
   it('pausing hides the listing from search and from booking', async () => {
-    expect((await setPaused(host, 'hl-room-near-university', true)).ok).toBe(true);
+    expect((await setPaused(host, 'room-near-university', true)).ok).toBe(true);
     expect((await getSearchableListings()).map((l) => l.id)).not.toContain('room-near-university');
     await expect(request('2029-09-01', '2029-10-01')).rejects.toThrow();
-    expect((await setPaused(host, 'hl-room-near-university', false)).ok).toBe(true);
+    expect((await setPaused(host, 'room-near-university', false)).ok).toBe(true);
     expect((await getSearchableListings()).map((l) => l.id)).toContain('room-near-university');
   });
 });
@@ -161,11 +161,9 @@ describe('calendar', () => {
       guest: 'Aisha',
     });
     const day = addDays(today, 10);
-    expect((await toggleDay(host, 'hl-room-near-university', day, now)).ok).toBe(true);
+    expect((await toggleDay(host, 'room-near-university', day, now)).ok).toBe(true);
     const [after] = await getCalendar(host, day, 1, now);
     expect(after.days[0].state).toBe('closed');
-    expect((await toggleDay(host, 'hl-room-near-university', addDays(today, 2), now)).ok).toBe(
-      false,
-    );
+    expect((await toggleDay(host, 'room-near-university', addDays(today, 2), now)).ok).toBe(false);
   });
 });

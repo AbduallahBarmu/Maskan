@@ -13,7 +13,7 @@ async function AdminSearchContent({ searchParams }: PageProps<'/admin/search'>):
   await getStaffViewer();
   const { q } = await searchParams;
   const query = typeof q === 'string' ? q.trim() : '';
-  const found = findByReference(query);
+  const found = await findByReference(query);
   if (found) redirect(found);
   redirect(query ? `/admin/users?q=${encodeURIComponent(query)}` : '/admin/users');
 }

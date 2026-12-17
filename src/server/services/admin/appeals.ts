@@ -4,7 +4,9 @@ import type { AppealDecision, StaffMember } from '@/types/admin';
 import type { Appeal } from '@/types/report';
 import { bans, holds } from '../../mock/admin';
 import { events } from '../../mock/events';
-import { hostListings } from '../../mock/hosting';
+import type { HostListing } from '@/types/hosting';
+import { listingStore } from '../../store/listings';
+import { getAllHostListings } from '../listings';
 import { appeals, reports } from '../../mock/reports';
 import { liftHold, reverseBan } from './accounts';
 import { audit, memberName, memberNames } from './core';
@@ -27,7 +29,7 @@ export interface AppealView {
   blocked?: 'sameStaff' | 'supervisor';
 }
 
-function originalOf(appeal: Appeal): AppealView['original'] {
+function originalOf(appeal: Appeal, hostListings: HostListing[]): AppealView['original'] {
   switch (appeal.about) {
     case 'banned':
     case 'onHold': {
@@ -45,7 +47,7 @@ function originalOf(appeal: Appeal): AppealView['original'] {
   }
 }
 
-function subjectOf(appeal: Appeal): AppealView['subject'] {
+function subjectOf(appeal: Appeal, hostListings: HostListing[]): AppealView['subject'] {
   if (appeal.about === 'listing') {
     const l = hostListings.find((x) => x.id === appeal.subjectId);
     return l && { title: l.draft.title, href: `/admin/listings/${l.id}` };
@@ -57,8 +59,13 @@ function subjectOf(appeal: Appeal): AppealView['subject'] {
   return undefined;
 }
 
-function view(by: StaffMember, appeal: Appeal, name: string): AppealView {
-  const original = originalOf(appeal);
+function view(
+  by: StaffMember,
+  appeal: Appeal,
+  name: string,
+  hostListings: HostListing[],
+): AppealView {
+  const original = originalOf(appeal, hostListings);
   let blocked: AppealView['blocked'];
   if (original?.by === by.id) blocked = 'sameStaff';
   else if (appeal.about === 'banned' && !staffCan(by.role, 'reverseBan')) blocked = 'supervisor';
@@ -66,7 +73,7 @@ function view(by: StaffMember, appeal: Appeal, name: string): AppealView {
     appeal,
     name,
     original,
-    subject: subjectOf(appeal),
+    subject: subjectOf(appeal, hostListings),
     evidence: reports.filter((r) => r.subjectId === appeal.memberId).length,
     blocked,
   };
@@ -74,8 +81,9 @@ function view(by: StaffMember, appeal: Appeal, name: string): AppealView {
 
 export async function getAppeals(by: StaffMember): Promise<AppealView[]> {
   const nameOf = await memberNames(appeals.map((a) => a.memberId));
+  const hostListings = await getAllHostListings();
   return appeals
-    .map((a) => view(by, a, nameOf(a.memberId)))
+    .map((a) => view(by, a, nameOf(a.memberId), hostListings))
     .sort(
       (a, b) =>
         Number(!!a.appeal.decision) - Number(!!b.appeal.decision) ||
@@ -104,17 +112,21 @@ export async function decideAppeal(
   if (!appeal) return { ok: false, reason: 'notFound' };
   if (appeal.decision) return { ok: false, reason: 'decided' };
   if (decision === 'warning' && appeal.about !== 'banned') return { ok: false, reason: 'invalid' };
-  const v = view(by, appeal, await memberName(appeal.memberId));
+  const v = view(by, appeal, await memberName(appeal.memberId), await getAllHostListings());
   if (v.blocked) return { ok: false, reason: v.blocked };
   if (decision !== 'keep') {
     if (appeal.about === 'listing' || appeal.about === 'event') {
-      const item =
-        appeal.about === 'listing'
-          ? hostListings.find((x) => x.id === appeal.subjectId)
-          : events.find((x) => x.id === appeal.subjectId);
-      if (!item || item.state !== 'rejected') return { ok: false, reason: 'failed' };
-      item.state = 'live';
-      item.rejectionReason = undefined;
+      if (appeal.about === 'listing') {
+        const listing = (await listingStore().get(appeal.subjectId ?? ''))?.host;
+        if (!listing || listing.state !== 'rejected') return { ok: false, reason: 'failed' };
+        await listingStore().publish(listing.id, now);
+        await listingStore().update(listing.id, { rejectionReason: null });
+      } else {
+        const event = events.find((x) => x.id === appeal.subjectId);
+        if (!event || event.state !== 'rejected') return { ok: false, reason: 'failed' };
+        event.state = 'live';
+        event.rejectionReason = undefined;
+      }
     } else {
       const done =
         appeal.about === 'banned'
