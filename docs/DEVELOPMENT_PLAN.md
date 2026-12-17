@@ -33,8 +33,8 @@ Status words used everywhere:
 ## 1. Where we are now
 
 - **Built:** Phase 1 is done. Every screen from the design, member side and admin console, works on sample data, on a phone and on a desktop. The exit check walked all six flow boards against the app and closed the gaps it found (see Phase 1).
-- **Data:** everything runs on sample data in `src/server/mock/`, read only through `src/server/services/`. There is no database and no real sign-in yet; five test accounts stand in (section 2.3).
-- **Next:** Phase 2, the database and real sign-in (D-1, D-4 and D-5 answered on 17 Dec 2026; D-3 and D-9 are still open).
+- **Data:** members and sign-in are in the local Docker database (Stage 2.3). Listings, stays, plans, events, messages, reviews and reports are still sample data in `src/server/mock/`, read only through `src/server/services/`. The five test accounts sign in with their passwords (section 2.3).
+- **Next:** Phase 2: move the rest of the data to the database; the EU server (Stage 2.1) needs your server account; Resend and Twilio before real members.
 - **Checks:** typecheck, lint, unit tests (Vitest), end-to-end tests (Playwright, desktop and phone) and the build run on every pull request.
 
 ---
@@ -598,7 +598,7 @@ Notes for your review:
 - [ ] Migrations run automatically on deploy
 - [x] Seed script with the design's sample stays (Maryam, Zeynep, Hatice, Sena) and test members
 - [ ] Database backups: nightly copies to storage outside the server, and a tested restore
-- [ ] Services read and write the database instead of the sample data (with sign-in, Stage 2.3)
+- [ ] Services read and write the database instead of the sample data: members done (Stage 2.3); listings, stays, plans, events, messages, reviews and reports next
 
 Notes for your review (local database, 17 Dec 2026):
 
@@ -612,11 +612,26 @@ Notes for your review (local database, 17 Dec 2026):
 
 **Stage 2.3, sign-in**
 
-- [ ] Better Auth with email and phone one-time codes (Twilio Verify, Resend)
-- [ ] Sessions, sign-out, recovery, rate limits
-- [ ] Role and tier checks as shared helpers, with tests
-- [ ] Staff-only `/admin` area: a member who is not staff gets "not found", never a hint that it exists
-- [ ] Replace the mock "current member" with the real session
+- [x] Better Auth with a password and one-time codes by email or phone (D-5)
+- [ ] Codes really sent: Resend for email, Twilio Verify for phone (until then they print in the `npm run dev` terminal, on a local database only)
+- [x] Sessions, sign-out, recovery, rate limits
+- [x] Role and tier checks as shared helpers, with tests
+- [x] Staff-only `/admin` area: a member who is not staff gets "not found", never a hint that it exists
+- [x] Replace the mock "current member" with the real session
+- [ ] Turn off the testing hints (`MOCK_MODE` in `src/lib/mock-mode.ts`) before the preview server: they show the test password
+
+Notes for your review (sign-in, 17 Dec 2026):
+
+- **Members live in the database now.** Every page and action reads and writes members through one place (`src/server/store/members.ts`), so a hold, a ban or a tier change is seen everywhere at once. Listings, stays, plans, events, messages, reviews and reports are still the sample data.
+- **Sign in:** a password, or a 6-digit code sent to her email or phone. Sign up: email or phone, password and name, then a code. Passwords are stored hashed (scrypt), never as written; codes are stored hashed too.
+- **Codes for now:** printed in the terminal where `npm run dev` runs. The app refuses to print them anywhere but a local database, so they can never leak from a server. Tests use a fixed code from the environment.
+- **Limits:** 5 wrong codes lock that code for 15 minutes; 10 wrong passwords in 15 minutes pause password sign-in for that email or phone (a code still works); at most 5 codes an hour to one email or phone. Sign in answers the same whether or not the account exists, so nobody can find out who is a member.
+- **Sessions:** a cookie that pages cannot read (`maskan.session_token`, signed), 30 days, renewed daily while she uses the app. Signing out ends it in the database, so a copied cookie stops working too. Hold with "sign her out", ban and "sign out everywhere" in the admin console really end her sessions now.
+- **Guidelines:** the date she agreed is saved on her account.
+- **Deleting an account** removes her sign-in and frees her email or phone; the account itself stays, marked deleted, as before.
+- **Pages that show listings** (landing page, search, a listing) now read at request time, so a banned host's rooms disappear at once instead of at the next deploy.
+- **`/admin`** answers 404 to visitors and members alike; staff sign in at `/sign-in` as before.
+- **End-to-end tests** run against the test database, wiped and filled at the start of every run, with a real session for each test account. Start Docker (`npm run db:up`) before `npm run test:e2e`.
 
 **Exit check:** you can sign up with a real phone or email, sign in and out, and see your own profile, on the preview link.
 
@@ -1011,3 +1026,4 @@ These are the design's open questions and proposals. Each one changes something 
 | 16 Dec 2026 | Stage 1.8 built (admin and moderation console from the admin design); Moderator test account; D-38, D-39                                     | Claude |
 | 17 Dec 2026 | Phase 1 exit check: the six flow boards walked against the app, gaps built; Phase 1 done. D-1, D-4, D-5, D-38, D-39 answered                 | Claude |
 | 17 Dec 2026 | D-3, D-9: Docker everywhere (own EU server); Phase 2 started with the local Docker database, schema, migrations and seed                     | Claude |
+| 17 Dec 2026 | Stage 2.3: real sign-in (Better Auth, password and codes), members in the database, `/admin` not found for non-staff                         | Claude |
