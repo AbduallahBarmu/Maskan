@@ -2,7 +2,7 @@ import 'server-only';
 import { ID_CHECK_HOURS, timeLeft, type TimeLeft } from '@/lib/admin-rules';
 import type { IdCheck, IdRejectReason, StaffMember } from '@/types/admin';
 import type { Member } from '@/types/member';
-import { idChecks, idLooks } from '../../mock/admin';
+import { adminStore } from '../../store/admin';
 import { memberStore } from '../../store/members';
 import { reportStore } from '../../store/reports';
 import { audit } from './core';
@@ -49,7 +49,9 @@ export async function getIdChecks(filter: IdFilter, now: Date): Promise<IdCheckV
       : filter === 'approved'
         ? c.status === 'approved'
         : c.status === 'rejected' || c.status === 'newSelfie';
-  const kept = idChecks.filter(keep).sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
+  const kept = (await adminStore().idChecks())
+    .filter(keep)
+    .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
   const found = await memberStore().getMany(kept.map((c) => c.memberId));
   const reported = await reportedMembers();
   return kept
@@ -58,24 +60,24 @@ export async function getIdChecks(filter: IdFilter, now: Date): Promise<IdCheckV
 }
 
 export async function getIdCheck(id: string, now: Date): Promise<IdCheckView | null> {
-  const check = idChecks.find((c) => c.id === id);
+  const check = (await adminStore().idChecks()).find((c) => c.id === id);
   if (!check) return null;
   return view(check, await memberStore().get(check.memberId), await reportedMembers(), now);
 }
 
 /** Looking at the ID or the selfie is logged with her name. */
 export async function lookAtId(by: StaffMember, id: string, what: 'id' | 'selfie', now: Date) {
-  const v = idChecks.find((c) => c.id === id);
+  const v = (await adminStore().idChecks()).find((c) => c.id === id);
   if (!v) return { ok: false as const };
   const name = (await memberStore().get(v.memberId))?.firstName ?? '';
-  audit(by.id, 'lookedAtId', name, what === 'id' ? 'ID photo' : 'Live selfie', now);
-  idLooks.add(`${by.id}:${id}:${what}`);
+  await audit(by.id, 'lookedAtId', name, what === 'id' ? 'ID photo' : 'Live selfie', now);
+  await adminStore().look(by.id, id, what);
   return { ok: true as const };
 }
 
 /** Did this staff member already choose to look (so the picture stays open for her)? */
-export function hasLooked(staffId: string, id: string, what: 'id' | 'selfie'): boolean {
-  return idLooks.has(`${staffId}:${id}:${what}`);
+export function hasLooked(staffId: string, id: string, what: 'id' | 'selfie'): Promise<boolean> {
+  return adminStore().hasLooked(staffId, id, what);
 }
 
 export type IdDecision =
@@ -92,7 +94,7 @@ export async function decideIdCheck(
   decision: IdDecision,
   now: Date,
 ): Promise<IdResult> {
-  const check = idChecks.find((c) => c.id === id);
+  const check = (await adminStore().idChecks()).find((c) => c.id === id);
   const member = check && (await memberStore().get(check.memberId));
   if (!check || !member) return { ok: false, reason: 'notFound' };
   if (check.status !== 'waiting') return { ok: false, reason: 'decided' };
@@ -109,18 +111,21 @@ export async function decideIdCheck(
       checkedOn: now.toISOString().slice(0, 10),
       ...(member.tier === 'pending' && { tier: 'verified' as const }),
     });
-    audit(by.id, 'approvedId', member.firstName, check.note, now);
+    await audit(by.id, 'approvedId', member.firstName, check.note, now);
   } else if (decision.kind === 'newSelfie') {
     check.status = 'newSelfie';
     check.message = decision.message.trim();
-    audit(by.id, 'askedSelfie', member.firstName, check.note, now);
+    await audit(by.id, 'askedSelfie', member.firstName, check.note, now);
   } else {
     check.status = 'rejected';
     check.rejections += 1;
     check.rejectReason = decision.reason;
     check.message = decision.message.trim();
     await memberStore().update(member.id, { verification: 'rejected' });
-    audit(by.id, 'rejectedId', member.firstName, decision.reason, now);
+  }
+  await adminStore().saveIdCheck(check);
+  if (decision.kind === 'reject') {
+    await audit(by.id, 'rejectedId', member.firstName, decision.reason, now);
   }
   return { ok: true };
 }

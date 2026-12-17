@@ -3,7 +3,6 @@
 import { revalidatePath } from 'next/cache';
 import { routes } from '@/lib/routes';
 import type { ReportCategory, ReportTarget } from '@/types/report';
-import { mockLatency } from '../mock/latency';
 import {
   appeal,
   appealDecision,
@@ -20,7 +19,6 @@ export async function fileReportAction(
   details: string,
   pictures: string[] = [],
 ): Promise<FileReportResult & { id?: string }> {
-  await mockLatency();
   const result = await fileReport(
     await getCurrentMember(),
     target,
@@ -34,7 +32,6 @@ export async function fileReportAction(
 }
 
 export async function appealAction(text: string): Promise<AppealResult> {
-  await mockLatency();
   const result = await appeal(await getCurrentMember(), text, new Date());
   if (result.ok) revalidatePath(routes.accountStanding);
   return result;
@@ -46,7 +43,6 @@ export async function appealDecisionAction(
   subjectId: string,
   text: string,
 ): Promise<AppealResult> {
-  await mockLatency();
   const result = await appealDecision(await getCurrentMember(), about, subjectId, text, new Date());
   if (result.ok) {
     revalidatePath(

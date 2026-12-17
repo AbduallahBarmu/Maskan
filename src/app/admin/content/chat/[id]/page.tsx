@@ -29,7 +29,7 @@ async function FlaggedChatContent({ params, searchParams }: PageProps<'/admin/co
   const t = await getTranslations('admin.chat');
   const { staff } = await getStaffViewer();
   const title = Object.values(view.names).join(' and ');
-  const open = chatOpenFor(staff.id, id, new Date());
+  const open = await chatOpenFor(staff.id, id, new Date());
   if (!open) {
     return (
       <>

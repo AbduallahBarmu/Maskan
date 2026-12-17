@@ -3,7 +3,6 @@
 import { revalidatePath } from 'next/cache';
 import type { ReportCategory } from '@/types/message';
 import { routes } from '@/lib/routes';
-import { mockLatency } from '../mock/latency';
 import {
   activeStayWith,
   blockMember,
@@ -30,7 +29,6 @@ function refresh(threadId: string) {
 }
 
 export async function sendMessageAction(threadId: string, body: string): Promise<SendResult> {
-  await mockLatency(400);
   const member = await getActingMember();
   const result = await sendMessage(member.id, threadId, body, new Date());
   if (result.ok) refresh(threadId);
@@ -49,7 +47,6 @@ export async function reportMessageAction(
   category: ReportCategory,
   details: string,
 ): Promise<ReportResult> {
-  await mockLatency();
   const member = await getCurrentMember();
   return reportMessage(member.id, threadId, messageId, category, details, new Date());
 }
@@ -61,7 +58,6 @@ async function otherInThread(threadId: string) {
 }
 
 export async function blockAction(threadId: string): Promise<BlockResult> {
-  await mockLatency();
   const { member, otherId } = await otherInThread(threadId);
   if (!otherId) return { ok: false, reason: 'notFound' };
   const result = await blockMember(member.id, otherId, new Date());
@@ -71,7 +67,6 @@ export async function blockAction(threadId: string): Promise<BlockResult> {
 
 /** "Cancel stay and block": cancels her confirmed stay with the other member, then blocks. */
 export async function cancelAndBlockAction(threadId: string, note: string): Promise<BlockResult> {
-  await mockLatency();
   const { member, otherId } = await otherInThread(threadId);
   if (!otherId) return { ok: false, reason: 'notFound' };
   const now = new Date();
@@ -88,7 +83,6 @@ export async function cancelAndBlockAction(threadId: string, note: string): Prom
 }
 
 export async function unblockAction(threadId: string): Promise<{ ok: boolean }> {
-  await mockLatency();
   const { member, otherId } = await otherInThread(threadId);
   if (!otherId) return { ok: false };
   await unblockMember(member.id, otherId);
@@ -98,7 +92,6 @@ export async function unblockAction(threadId: string): Promise<{ ok: boolean }> 
 
 /** "We agreed how I pay", from a paid stay's chat. */
 export async function termsAgreedAction(threadId: string, stayId: string): Promise<TermsResult> {
-  await mockLatency(300);
   const result = await markTermsAgreed((await getCurrentMember()).id, stayId, new Date());
   if (result.ok) refresh(threadId);
   return result;

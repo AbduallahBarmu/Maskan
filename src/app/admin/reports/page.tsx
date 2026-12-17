@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { AdminHead, FilterTabs, PriorityTag, Sla, Who } from '@/features/admin/ui';
-import { getStaffViewer, staffName } from '@/server/services/admin/core';
+import { getStaffNames, getStaffViewer } from '@/server/services/admin/core';
 import { getReportCounts, getReportRows, type ReportFilter } from '@/server/services/admin/reports';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -33,6 +33,7 @@ async function AdminReportsContent({ searchParams }: PageProps<'/admin/reports'>
     ? (show as ReportFilter)
     : 'open';
   const { staff } = await getStaffViewer();
+  const staffName = await getStaffNames();
   const [rows, counts] = await Promise.all([
     getReportRows(filter, staff.id, now),
     getReportCounts(staff.id),

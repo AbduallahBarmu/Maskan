@@ -209,10 +209,7 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
             </section>
 
             <section className="sec">
-              <div className="row">
-                <h2 className="h3">{t(`cancellationTitle.${listing.cancellation}`)}</h2>
-                <span className="tag tag-prop">{t('proposedDefinition')}</span>
-              </div>
+              <h2 className="h3">{t(`cancellationTitle.${listing.cancellation}`)}</h2>
               <p className="meta">{t(`cancellationBody.${listing.cancellation}`)}</p>
             </section>
 

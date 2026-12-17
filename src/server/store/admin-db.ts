@@ -1,0 +1,349 @@
+import { and, asc, eq, isNotNull } from 'drizzle-orm';
+import type {
+  AccountDecision,
+  AuditAction,
+  CaseEvent,
+  CaseEventKind,
+  Dispute,
+  IdCheck,
+  ModerationRules,
+} from '@/types/admin';
+import type { Db } from '../db/connect';
+import {
+  accountDecisions,
+  auditLog,
+  caseEvents,
+  chatReads,
+  clearedFlags,
+  disputes,
+  idChecks,
+  idLooks,
+  moderationRules,
+  neverFlag,
+  reports,
+  staff,
+  staffNotes,
+  takenDownPlans,
+  warnings,
+} from '../db/schema';
+import type { AdminStore, DecisionKind } from './admin';
+
+const iso = (d: Date) => d.toISOString();
+const isoOrNone = (d: Date | null) => (d ? d.toISOString() : undefined);
+const orNone = <T>(v: T | null): T | undefined => v ?? undefined;
+
+type DecisionRow = typeof accountDecisions.$inferSelect;
+type IdCheckRow = typeof idChecks.$inferSelect;
+type DisputeRow = typeof disputes.$inferSelect;
+
+function toDecision(r: DecisionRow): AccountDecision {
+  return {
+    by: r.by,
+    at: iso(r.at),
+    reason: r.reason as AccountDecision['reason'],
+    until: isoOrNone(r.until),
+    message: orNone(r.message),
+    hideContent: r.hideContent || undefined,
+    blockIdentity: r.blockIdentity || undefined,
+    caseRef: orNone(r.caseRef),
+  };
+}
+
+function toIdCheck(r: IdCheckRow): IdCheck {
+  return {
+    id: r.id,
+    memberId: r.memberId,
+    country: r.country,
+    document: r.document,
+    reason: r.reason,
+    submittedAt: iso(r.submittedAt),
+    faceMatch: r.faceMatch,
+    liveness: r.liveness,
+    documentReal: r.documentReal,
+    expires: r.expires,
+    nameMatches: r.nameMatches,
+    age: r.age,
+    status: r.status,
+    rejections: r.rejections,
+    decidedBy: orNone(r.decidedBy),
+    decidedAt: isoOrNone(r.decidedAt),
+    rejectReason: orNone(r.rejectReason),
+    message: orNone(r.message),
+    note: orNone(r.note),
+  };
+}
+
+export function idCheckRow(c: IdCheck): IdCheckRow {
+  return {
+    ...c,
+    submittedAt: new Date(c.submittedAt),
+    decidedBy: c.decidedBy ?? null,
+    decidedAt: c.decidedAt ? new Date(c.decidedAt) : null,
+    rejectReason: c.rejectReason ?? null,
+    message: c.message ?? null,
+    note: c.note ?? null,
+  };
+}
+
+function toDispute(r: DisputeRow): Dispute {
+  return {
+    id: r.id,
+    stayId: r.stayId,
+    openedBy: r.openedBy,
+    openedAt: iso(r.openedAt),
+    guestSays: r.guestSays,
+    hostSays: r.hostSays,
+    status: r.status,
+    outcome: orNone(r.outcome),
+    incident: orNone(r.incident),
+    recheckListing: orNone(r.recheckListing),
+    message: orNone(r.message),
+    decidedBy: orNone(r.decidedBy),
+  };
+}
+
+export function disputeRow(d: Dispute): DisputeRow {
+  return {
+    ...d,
+    openedAt: new Date(d.openedAt),
+    outcome: d.outcome ?? null,
+    incident: d.incident ?? null,
+    recheckListing: d.recheckListing ?? null,
+    message: d.message ?? null,
+    decidedBy: d.decidedBy ?? null,
+  };
+}
+
+export function decisionRow(kind: DecisionKind, memberId: string, d: AccountDecision): DecisionRow {
+  return {
+    memberId,
+    kind,
+    by: d.by,
+    at: new Date(d.at),
+    reason: d.reason,
+    until: d.until ? new Date(d.until) : null,
+    message: d.message ?? null,
+    hideContent: !!d.hideContent,
+    blockIdentity: !!d.blockIdentity,
+    caseRef: d.caseRef ?? null,
+  };
+}
+
+export function caseEventRows(reportId: string, events: CaseEvent[]) {
+  return events.map((e) => ({
+    reportId,
+    at: new Date(e.at),
+    kind: e.kind,
+    by: e.by ?? null,
+    detail: e.detail ?? null,
+  }));
+}
+
+/** The admin console's records in PostgreSQL. The audit log only ever grows. */
+export function databaseAdminStore(db: () => Db): AdminStore {
+  const decisionWhere = (kind: DecisionKind, memberId: string) =>
+    and(eq(accountDecisions.kind, kind), eq(accountDecisions.memberId, memberId));
+
+  return {
+    async staff() {
+      return db().select().from(staff).orderBy(asc(staff.id));
+    },
+
+    async caseHistory() {
+      const rows = await db().select().from(caseEvents).orderBy(asc(caseEvents.id));
+      const out = new Map<string, CaseEvent[]>();
+      for (const r of rows) {
+        const list = out.get(r.reportId) ?? [];
+        list.push({
+          at: iso(r.at),
+          kind: r.kind as CaseEventKind,
+          by: orNone(r.by),
+          detail: orNone(r.detail),
+        });
+        out.set(r.reportId, list);
+      }
+      return out;
+    },
+    async addCaseEvents(reportId, events) {
+      if (events.length === 0) return;
+      await db().insert(caseEvents).values(caseEventRows(reportId, events));
+    },
+    async assignments() {
+      const rows = await db()
+        .select({ id: reports.id, to: reports.assignedTo })
+        .from(reports)
+        .where(isNotNull(reports.assignedTo));
+      return new Map(rows.map((r) => [r.id, r.to!]));
+    },
+    async assign(reportId, staffId) {
+      await db().update(reports).set({ assignedTo: staffId }).where(eq(reports.id, reportId));
+    },
+    async incidents() {
+      const rows = await db()
+        .select({ id: reports.id })
+        .from(reports)
+        .where(eq(reports.incident, true));
+      return new Set(rows.map((r) => r.id));
+    },
+    async markIncident(reportId) {
+      await db().update(reports).set({ incident: true }).where(eq(reports.id, reportId));
+    },
+
+    async decisions(kind) {
+      const rows = await db()
+        .select()
+        .from(accountDecisions)
+        .where(eq(accountDecisions.kind, kind));
+      return new Map(rows.map((r) => [r.memberId, toDecision(r)]));
+    },
+    async decision(kind, memberId) {
+      const [row] = await db().select().from(accountDecisions).where(decisionWhere(kind, memberId));
+      return row ? toDecision(row) : undefined;
+    },
+    async setDecision(kind, memberId, decision) {
+      const row = decisionRow(kind, memberId, decision);
+      await db()
+        .insert(accountDecisions)
+        .values(row)
+        .onConflictDoUpdate({
+          target: [accountDecisions.memberId, accountDecisions.kind],
+          set: row,
+        });
+    },
+    async endDecision(kind, memberId) {
+      await db().delete(accountDecisions).where(decisionWhere(kind, memberId));
+    },
+    async warnings(memberId) {
+      const rows = await db()
+        .select({ text: warnings.text })
+        .from(warnings)
+        .where(eq(warnings.memberId, memberId))
+        .orderBy(asc(warnings.id));
+      return rows.map((r) => r.text);
+    },
+    async warn(memberId, text) {
+      await db().insert(warnings).values({ memberId, text });
+    },
+
+    async idChecks() {
+      const rows = await db().select().from(idChecks).orderBy(asc(idChecks.submittedAt));
+      return rows.map(toIdCheck);
+    },
+    async saveIdCheck(check) {
+      const row = idCheckRow(check);
+      await db().insert(idChecks).values(row).onConflictDoUpdate({ target: idChecks.id, set: row });
+    },
+    async hasLooked(staffId, checkId, what) {
+      const [row] = await db()
+        .select({ at: idLooks.at })
+        .from(idLooks)
+        .where(
+          and(eq(idLooks.staffId, staffId), eq(idLooks.checkId, checkId), eq(idLooks.what, what)),
+        );
+      return !!row;
+    },
+    async look(staffId, checkId, what) {
+      await db().insert(idLooks).values({ staffId, checkId, what }).onConflictDoNothing();
+    },
+
+    async disputes() {
+      const rows = await db().select().from(disputes).orderBy(asc(disputes.openedAt));
+      return rows.map(toDispute);
+    },
+    async saveDispute(dispute) {
+      const row = disputeRow(dispute);
+      await db().insert(disputes).values(row).onConflictDoUpdate({ target: disputes.id, set: row });
+    },
+
+    async rules() {
+      const [row] = await db().select().from(moderationRules).where(eq(moderationRules.id, 1));
+      const never = await db().select().from(neverFlag).orderBy(asc(neverFlag.at));
+      return {
+        triggerWords: row?.triggerWords ?? [],
+        neverFlag: never.map((n) => ({ phrase: n.phrase, by: n.by, at: iso(n.at) })),
+        reviewAbove: (row?.reviewAbove ?? 0.7) as ModerationRules['reviewAbove'],
+        pauseAbove: (row ? row.pauseAbove : 0.9) as ModerationRules['pauseAbove'],
+      };
+    },
+    async saveRules(rules) {
+      await db().transaction(async (tx) => {
+        const row = {
+          id: 1,
+          triggerWords: rules.triggerWords,
+          reviewAbove: rules.reviewAbove,
+          pauseAbove: rules.pauseAbove,
+        };
+        await tx
+          .insert(moderationRules)
+          .values(row)
+          .onConflictDoUpdate({ target: moderationRules.id, set: row });
+        await tx.delete(neverFlag);
+        if (rules.neverFlag.length > 0) {
+          await tx
+            .insert(neverFlag)
+            .values(rules.neverFlag.map((n) => ({ ...n, at: new Date(n.at) })));
+        }
+      });
+    },
+
+    async notes(memberId) {
+      const rows = await db()
+        .select()
+        .from(staffNotes)
+        .where(eq(staffNotes.memberId, memberId))
+        .orderBy(asc(staffNotes.id));
+      return rows.map((r) => ({ memberId: r.memberId, by: r.by, at: iso(r.at), text: r.text }));
+    },
+    async addNote(note) {
+      await db()
+        .insert(staffNotes)
+        .values({ ...note, at: new Date(note.at) });
+    },
+
+    async clearedFlags() {
+      const rows = await db().select({ id: clearedFlags.messageId }).from(clearedFlags);
+      return new Set(rows.map((r) => r.id));
+    },
+    async clearFlag(messageId, by) {
+      await db().insert(clearedFlags).values({ messageId, by }).onConflictDoNothing();
+    },
+    async takenDownPlans() {
+      const rows = await db().select({ id: takenDownPlans.planId }).from(takenDownPlans);
+      return new Set(rows.map((r) => r.id));
+    },
+    async takeDownPlan(planId, by) {
+      await db().insert(takenDownPlans).values({ planId, by }).onConflictDoNothing();
+    },
+
+    async auditLog() {
+      const rows = await db().select().from(auditLog).orderBy(asc(auditLog.at), asc(auditLog.id));
+      return rows.map((r) => ({
+        id: r.id,
+        at: iso(r.at),
+        staffId: r.staffId,
+        action: r.action as AuditAction,
+        about: r.about,
+        reason: orNone(r.reason),
+      }));
+    },
+    async appendAudit(entry) {
+      await db()
+        .insert(auditLog)
+        .values({ ...entry, at: new Date(entry.at), reason: entry.reason ?? null });
+    },
+
+    async chatReadUntil(staffId, threadId) {
+      const [row] = await db()
+        .select({ until: chatReads.until })
+        .from(chatReads)
+        .where(and(eq(chatReads.staffId, staffId), eq(chatReads.threadId, threadId)));
+      return row?.until;
+    },
+    async openChat(staffId, threadId, until) {
+      await db()
+        .insert(chatReads)
+        .values({ staffId, threadId, until })
+        .onConflictDoUpdate({ target: [chatReads.staffId, chatReads.threadId], set: { until } });
+    },
+  };
+}

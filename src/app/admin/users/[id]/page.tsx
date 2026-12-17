@@ -10,7 +10,7 @@ import { AdminHead, DoneNote } from '@/features/admin/ui';
 import { DeleteMember, NoteForm, SendData, SignOutAll, TierForm } from '@/features/admin/UserForms';
 import { staffCan } from '@/lib/admin-rules';
 import { banOf, holdOf } from '@/server/services/admin/accounts';
-import { getStaffViewer, staffName } from '@/server/services/admin/core';
+import { getStaffNames, getStaffViewer } from '@/server/services/admin/core';
 import { getUser } from '@/server/services/admin/users';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -31,14 +31,14 @@ async function UserRecordPageContent({ params, searchParams }: PageProps<'/admin
   await connection();
   const { id } = await params;
   const { done } = await searchParams;
+  const staffName = await getStaffNames();
   const record = await getUser(id, staffName);
   if (!record) notFound();
   const t = await getTranslations('admin');
   const { staff } = await getStaffViewer();
   const { member, status } = record;
   const name = member.firstName;
-  const hold = holdOf(id);
-  const ban = banOf(id);
+  const [hold, ban] = await Promise.all([holdOf(id), banOf(id)]);
   const doneKey = typeof done === 'string' && t.has(`user.done.${done}` as never) ? done : null;
 
   return (

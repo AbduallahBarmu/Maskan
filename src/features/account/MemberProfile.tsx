@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { Avatar } from '@/components/Avatar';
-import { Badge } from '@/components/Badge';
 import { SiteShell } from '@/components/SiteShell';
 import { listingCopy, priceParts } from '@/lib/listings';
 import { routes } from '@/lib/routes';
@@ -112,11 +111,6 @@ export async function MemberProfile({ params }: { params: Promise<{ id: string }
           <section className="card">
             <h2 className="h4">{t('about')}</h2>
             <Facts items={facts} />
-            {!isHost && (
-              <span>
-                <Badge tone="proposal">{t('proposal')}</Badge>
-              </span>
-            )}
           </section>
 
           {rooms.length > 0 && (

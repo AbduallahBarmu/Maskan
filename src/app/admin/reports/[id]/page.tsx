@@ -15,7 +15,7 @@ import {
 } from '@/features/admin/CaseForms';
 import { AdminHead, DoneNote, PriorityTag, Sla } from '@/features/admin/ui';
 import { staffCan } from '@/lib/admin-rules';
-import { getStaffList, getStaffViewer, staffName } from '@/server/services/admin/core';
+import { getStaffList, getStaffNames, getStaffViewer } from '@/server/services/admin/core';
 import { findReport, getCase } from '@/server/services/admin/reports';
 
 export async function generateMetadata({
@@ -48,6 +48,7 @@ async function AdminCaseContent({ params, searchParams }: PageProps<'/admin/repo
   const t = await getTranslations('admin');
   const tc = await getTranslations('messages.categories');
   const { staff } = await getStaffViewer();
+  const [staffList, staffName] = await Promise.all([getStaffList(), getStaffNames()]);
   const { report, subject } = view;
   const closed = report.status === 'resolved' || report.status === 'dismissed';
   const doneKey = typeof done === 'string' && t.has(`case.done.${done}` as never) ? done : null;
@@ -210,7 +211,7 @@ async function AdminCaseContent({ params, searchParams }: PageProps<'/admin/repo
               id={report.id}
               status={report.status}
               assignee={view.assignee}
-              staff={getStaffList().map((s) => ({ id: s.id, name: s.name }))}
+              staff={staffList.map((s) => ({ id: s.id, name: s.name }))}
               meId={staff.id}
               incident={view.incident}
               canRemoveMessage={report.target.kind === 'message' && !closed}

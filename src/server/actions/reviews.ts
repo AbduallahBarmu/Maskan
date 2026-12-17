@@ -4,7 +4,6 @@ import { revalidatePath } from 'next/cache';
 import type { ReviewInput } from '@/lib/review-rules';
 import { routes } from '@/lib/routes';
 import type { ReviewSubjectKind } from '@/types/review';
-import { mockLatency } from '../mock/latency';
 import {
   deleteReview,
   editReview,
@@ -27,7 +26,6 @@ export async function submitReviewAction(
   aboutId: string,
   input: ReviewInput,
 ): Promise<WriteResult> {
-  await mockLatency();
   const result = await submitReview(
     await getActingMember(),
     kind,
@@ -41,21 +39,18 @@ export async function submitReviewAction(
 }
 
 export async function editReviewAction(reviewId: string, input: ReviewInput): Promise<WriteResult> {
-  await mockLatency();
   const result = await editReview(await getActingMember(), reviewId, input, new Date());
   refresh();
   return result;
 }
 
 export async function deleteReviewAction(reviewId: string): Promise<ReviewChange> {
-  await mockLatency();
   const result = await deleteReview(await getCurrentMember(), reviewId, new Date());
   refresh();
   return result;
 }
 
 export async function replyAction(reviewId: string, text: string): Promise<ReplyResult> {
-  await mockLatency();
   const result = await replyToReview(await getActingMember(), reviewId, text, new Date());
   refresh();
   return result;

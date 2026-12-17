@@ -1,11 +1,11 @@
 /**
- * The admin console (Stage 1.8). Staff are moderators or supervisors (design proposal:
- * two admin roles). Everything a staff member does is written to the audit log.
+ * The admin console (Stage 1.8). Staff are moderators or supervisors (two admin
+ * roles). Everything a staff member does is written to the audit log.
  */
 export type StaffRole = 'moderator' | 'supervisor';
 
 export interface StaffMember {
-  /** The account id she signs in with (src/server/mock/members.ts). */
+  /** The account id she signs in with (src/server/db/sample/members.ts). */
   id: string;
   /** As colleagues see her: first name and initial. */
   name: string;

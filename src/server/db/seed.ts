@@ -14,11 +14,14 @@ import type { Db } from './connect';
 import * as t from './schema';
 import { toAppealRow as appealRow, toReportRow as reportRow } from '../store/reports-db';
 import { toRow as reviewRow } from '../store/reviews-db';
+import { caseEventRows, decisionRow, disputeRow, idCheckRow } from '../store/admin-db';
+import { sampleAdminRecords } from './sample/admin';
 
 /**
  * Fills an empty database with the design's sample data: the members and test accounts,
  * Maryam's, Zeynep's, Hatice's and Sena's listings, the sample stays, travel plans,
- * events, chats, trusted contacts, Trip Share links, reviews, reports and appeals. The same ids as
+ * events, chats, trusted contacts, Trip Share links, reviews, reports, appeals and the
+ * admin console's records. The same ids as
  * the unit tests' in-memory data (src/server/db/sample), so both see the same women and rooms.
  * The five test accounts (TEST_ACCOUNTS) get their sample passwords, hashed as real ones.
  */
@@ -376,6 +379,61 @@ export async function seed(db: Db) {
     if (sampleAppeals.length > 0) await tx.insert(t.appeals).values(sampleAppeals.map(appealRow));
     if (sampleReports.length > 0) {
       await tx.execute(sql`select setval('report_numbers', ${sampleReports.length})`);
+    }
+
+    // The admin console: staff, case histories, holds and bans, ID checks, disputes,
+    // moderation rules, notes and the audit log.
+    const admin = sampleAdminRecords();
+    await tx.insert(t.staff).values(admin.staff);
+    const history = Object.entries(admin.caseHistory).flatMap(([id, events]) =>
+      caseEventRows(id, events),
+    );
+    if (history.length > 0) await tx.insert(t.caseEvents).values(history);
+    for (const [id, staffId] of Object.entries(admin.assignments)) {
+      await tx
+        .update(t.reports)
+        .set({ assignedTo: staffId })
+        .where(sql`${t.reports.id} = ${id}`);
+    }
+    for (const id of admin.incidents) {
+      await tx
+        .update(t.reports)
+        .set({ incident: true })
+        .where(sql`${t.reports.id} = ${id}`);
+    }
+    const decisions = [
+      ...Object.entries(admin.holds).map(([id, d]) => decisionRow('hold', id, d)),
+      ...Object.entries(admin.bans).map(([id, d]) => decisionRow('ban', id, d)),
+    ];
+    if (decisions.length > 0) await tx.insert(t.accountDecisions).values(decisions);
+    const warned = Object.entries(admin.warnings).flatMap(([memberId, texts]) =>
+      texts.map((text) => ({ memberId, text })),
+    );
+    if (warned.length > 0) await tx.insert(t.warnings).values(warned);
+    if (admin.idChecks.length > 0)
+      await tx.insert(t.idChecks).values(admin.idChecks.map(idCheckRow));
+    if (admin.disputes.length > 0)
+      await tx.insert(t.disputes).values(admin.disputes.map(disputeRow));
+    await tx.insert(t.moderationRules).values({
+      id: 1,
+      triggerWords: admin.rules.triggerWords,
+      reviewAbove: admin.rules.reviewAbove,
+      pauseAbove: admin.rules.pauseAbove,
+    });
+    if (admin.rules.neverFlag.length > 0) {
+      await tx
+        .insert(t.neverFlag)
+        .values(admin.rules.neverFlag.map((n) => ({ ...n, at: new Date(n.at) })));
+    }
+    if (admin.notes.length > 0) {
+      await tx.insert(t.staffNotes).values(admin.notes.map((n) => ({ ...n, at: new Date(n.at) })));
+    }
+    if (admin.auditLog.length > 0) {
+      await tx
+        .insert(t.auditLog)
+        .values(
+          admin.auditLog.map((e) => ({ ...e, at: new Date(e.at), reason: e.reason ?? null })),
+        );
     }
   });
 }

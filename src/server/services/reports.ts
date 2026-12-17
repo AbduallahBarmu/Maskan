@@ -1,4 +1,5 @@
 import 'server-only';
+import type { CaseEvent } from '@/types/admin';
 import {
   isUrgent,
   REPORT_DETAILS_MAX_LENGTH,
@@ -16,7 +17,7 @@ import { reviewStore } from '../store/reviews';
 import { planStore } from '../store/plans';
 import { memberStore } from '../store/members';
 import { stayStore } from '../store/stays';
-import { caseHistory, holds } from '../mock/admin';
+import { adminStore } from '../store/admin';
 
 /**
  * Reports and account standing. In Phase 7 moderators work these from the admin console;
@@ -128,7 +129,7 @@ export async function fileReport(
     createdAt: now.toISOString(),
   });
   const at = now.toISOString();
-  caseHistory[id] = [
+  const history: CaseEvent[] = [
     { at, kind: 'received' },
     ...(urgent ? [{ at, kind: 'markedUrgent' as const }] : []),
   ];
@@ -136,16 +137,17 @@ export async function fileReport(
     const subject = await memberStore().get(found.subjectId);
     if (subject && standingOf(subject) === 'active') {
       await memberStore().update(subject.id, { standing: 'onHold' });
-      holds[subject.id] = {
+      await adminStore().setDecision('hold', subject.id, {
         by: 'system',
         at,
         reason: category === 'suspectedMan' ? 'suspectedMan' : 'report',
         message: 'Your account is on hold while we review a report.',
         caseRef: reference,
-      };
-      caseHistory[id].push({ at, kind: 'paused' });
+      });
+      history.push({ at, kind: 'paused' });
     }
   }
+  await adminStore().addCaseEvents(id, history);
   if (target.kind === 'member' && found.subjectId) {
     await holdRequestsFrom(found.subjectId, reporter.id, id, now);
   }

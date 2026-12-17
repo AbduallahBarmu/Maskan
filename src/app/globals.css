@@ -590,11 +590,6 @@ a.chip {
   color: var(--teal-ink);
   box-shadow: var(--sh-sm);
 }
-.tag-prop {
-  background: #fff1d6;
-  color: #6b4a00;
-  border: 1px dashed #c99a2e;
-}
 .ver {
   display: inline-flex;
   align-items: center;

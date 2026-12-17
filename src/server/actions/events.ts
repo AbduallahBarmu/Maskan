@@ -3,7 +3,6 @@
 import { revalidatePath } from 'next/cache';
 import { routes } from '@/lib/routes';
 import type { EventInput } from '@/types/event';
-import { mockLatency } from '../mock/latency';
 import {
   answerRsvp,
   cancelEvent,
@@ -31,14 +30,12 @@ function refresh(id: string) {
 }
 
 export async function rsvpAction(id: string): Promise<RsvpResult> {
-  await mockLatency();
   const result = await rsvp(await getActingMember(), id, new Date());
   if (result.ok) refresh(id);
   return result;
 }
 
 export async function cancelRsvpAction(id: string): Promise<EventChange> {
-  await mockLatency();
   const me = await getCurrentMember();
   const result = await cancelRsvp(me.id, id, new Date());
   if (result.ok) refresh(id);
@@ -50,7 +47,6 @@ export async function answerRsvpAction(
   memberId: string,
   answer: 'accept' | 'decline',
 ): Promise<EventChange> {
-  await mockLatency();
   const me = await getCurrentMember();
   const result = await answerRsvp(me.id, id, memberId, answer, new Date());
   if (result.ok) refresh(id);
@@ -58,28 +54,24 @@ export async function answerRsvpAction(
 }
 
 export async function createEventAction(input: EventInput): Promise<CreateResult> {
-  await mockLatency(900);
   const result = await createEvent(await getActingMember(), input, new Date());
   if (result.ok) refresh(result.id);
   return result;
 }
 
 export async function editEventAction(id: string, input: EventInput): Promise<EditEventResult> {
-  await mockLatency();
   const result = await editEvent((await getActingMember()).id, id, input, new Date());
   if (result.ok) refresh(id);
   return result;
 }
 
 export async function stillComingAction(id: string): Promise<EventChange> {
-  await mockLatency(300);
   const result = await confirmStillComing((await getCurrentMember()).id, id);
   if (result.ok) refresh(id);
   return result;
 }
 
 export async function cancelEventAction(id: string): Promise<EventChange> {
-  await mockLatency();
   const me = await getCurrentMember();
   const result = await cancelEvent(me.id, id, new Date());
   if (result.ok) refresh(id);
@@ -98,7 +90,6 @@ export async function checkInAction(
 }
 
 export async function finishEventAction(id: string): Promise<EventChange> {
-  await mockLatency();
   const me = await getCurrentMember();
   const result = await finishEvent(me.id, id, new Date());
   if (result.ok) refresh(id);

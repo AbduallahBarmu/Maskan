@@ -431,7 +431,6 @@
       "moderate": "Cancellation: moderate",
       "strict": "Cancellation: strict"
     },
-    "proposedDefinition": "Proposed definition",
     "cancellationBody": {
       "flexible": "Free to cancel until 1 day before check in. Later than that, it shows on your reviews.",
       "moderate": "Free to cancel until 5 days before check in. Later than that, it shows on your reviews.",
@@ -667,7 +666,6 @@
     "appealedTitle": "Your appeal is in",
     "appealedToast": "Appeal sent.",
     "appealedBody": "We answer by email within 3 days. You can still browse stays.",
-    "proposedTime": "Proposed response time",
     "mock": "name the ID photo with \"blur\" to see the unreadable state, \"unsure\" for a person's review or \"expired\" for a rejection."
   },
   "profileSetup": {
@@ -747,7 +745,6 @@
     },
     "tiers": {
       "title": "Verification and tiers",
-      "proposal": "Proposal: tier rules",
       "contactTitle": "1. Contact confirmed",
       "contactBody": "Email or phone code. You can browse and save.",
       "verifiedTitle": "2. Verified",
@@ -805,7 +802,6 @@
       "age": "Age {range}",
       "hostCancellations": "{count, plural, one {Cancelled # stay as host this year} other {Cancelled # stays as host this year}}"
     },
-    "proposal": "Proposal: guest profile fields",
     "reviews": "Reviews",
     "herRooms": "{count, plural, one {Her room} other {Her rooms}}",
     "roomMeta": "{price} {unit} · {homeType}",
@@ -2122,8 +2118,7 @@
         "rejected": "Rejected",
         "newSelfie": "New selfie asked"
       },
-      "proposal": "Proposal: ID files are deleted 30 days after the decision",
-      "deleted": "Only the result and the date stay on her record.",
+      "deleted": "Maskan never keeps her ID photos: they stay with the ID-check provider. Only the result and the date stay on her record.",
       "rejectTitle": "Reject {name}'s ID check",
       "rejectReason": "Why",
       "reasons": {
@@ -2609,7 +2604,6 @@
       "addNever": "Add a phrase never to flag",
       "addedBy": "Added by {name}",
       "who": "Who can do what",
-      "proposal": "Proposal: two admin roles",
       "can": "Can",
       "moderator": "Moderator",
       "supervisor": "Supervisor",

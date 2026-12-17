@@ -8,7 +8,7 @@ import { AppealForm } from '@/features/admin/AppealForm';
 import { AdminHead, Who } from '@/features/admin/ui';
 import { getAppeals, type AppealView } from '@/server/services/admin/appeals';
 import type { AppealAbout } from '@/types/report';
-import { getStaffViewer, staffName } from '@/server/services/admin/core';
+import { getStaffNames, getStaffViewer } from '@/server/services/admin/core';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('admin.appeals');
@@ -21,6 +21,7 @@ async function AdminAppealsContent() {
   const t = await getTranslations('admin');
   const { staff } = await getStaffViewer();
   const rows = await getAppeals(staff);
+  const staffName = await getStaffNames();
   const day = (iso: string) =>
     new Intl.DateTimeFormat('en-GB', {
       day: 'numeric',

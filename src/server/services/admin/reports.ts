@@ -11,7 +11,7 @@ import {
 import type { CaseEvent, CaseEventKind, StaffMember } from '@/types/admin';
 import type { Member } from '@/types/member';
 import type { Report, ReportCategory, ReportStatus } from '@/types/report';
-import { assignments, caseHistory, holds, idChecks, incidents } from '../../mock/admin';
+import { adminStore } from '../../store/admin';
 import { memberStore } from '../../store/members';
 import type { MaskanEvent } from '@/types/event';
 import type { Listing } from '@/types/listing';
@@ -24,7 +24,7 @@ import { reviewStore } from '../../store/reviews';
 import { safetyStore } from '../../store/safety';
 import { stayStore } from '../../store/stays';
 import { getAllListings } from '../listings';
-import { audit, memberName, memberNames, staffName } from './core';
+import { audit, getStaffNames, memberName, memberNames } from './core';
 
 /** Reports as the safety desk sees them: urgent first, then oldest (Stage 1.8). */
 
@@ -90,6 +90,7 @@ function row(
   now: Date,
   nameOf: (id: string | undefined) => string,
   subjects: Subjects,
+  assignments: Map<string, string>,
 ): ReportRow {
   const live = report.status === 'open' || report.status === 'investigating';
   return {
@@ -98,7 +99,7 @@ function row(
     createdAt: report.createdAt,
     about: aboutOf(report, nameOf, subjects),
     left: report.urgent && live ? timeLeft(report.createdAt, URGENT_HOURS, now) : null,
-    assignedTo: assignments[report.id],
+    assignedTo: assignments.get(report.id),
   };
 }
 
@@ -113,10 +114,11 @@ export async function getReportRows(
   now: Date,
 ): Promise<ReportRow[]> {
   const live = (r: Report) => r.status === 'open' || r.status === 'investigating';
+  const assignments = await adminStore().assignments();
   const keep: Record<ReportFilter, (r: Report) => boolean> = {
     open: live,
     urgent: (r) => live(r) && r.urgent,
-    mine: (r) => live(r) && assignments[r.id] === staffId,
+    mine: (r) => live(r) && assignments.get(r.id) === staffId,
     investigating: (r) => r.status === 'investigating',
     resolved: (r) => r.status === 'resolved',
     dismissed: (r) => r.status === 'dismissed',
@@ -124,7 +126,7 @@ export async function getReportRows(
   const kept = (await reportStore().all()).filter(keep[filter]);
   const nameOf = await memberNames(kept.flatMap(namedIn));
   const subjects = await loadSubjects();
-  const rows = kept.map((r) => row(r, now, nameOf, subjects));
+  const rows = kept.map((r) => row(r, now, nameOf, subjects, assignments));
   const closed = filter === 'resolved' || filter === 'dismissed';
   return closed
     ? rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -133,11 +135,12 @@ export async function getReportRows(
 
 export async function getReportCounts(staffId: string) {
   const reports = await reportStore().all();
+  const assignments = await adminStore().assignments();
   const live = reports.filter((r) => r.status === 'open' || r.status === 'investigating');
   return {
     open: live.length,
     urgent: live.filter((r) => r.urgent).length,
-    mine: live.filter((r) => assignments[r.id] === staffId).length,
+    mine: live.filter((r) => assignments.get(r.id) === staffId).length,
     investigating: reports.filter((r) => r.status === 'investigating').length,
   };
 }
@@ -163,7 +166,7 @@ async function subjectView(memberId: string, reportId: string): Promise<SubjectV
       .filter((t) => t.messages.some((m) => m.senderId === memberId))
       .flatMap((t) => t.memberIds.filter((id) => id !== memberId)),
   );
-  const check = idChecks.find((c) => c.memberId === memberId);
+  const check = (await adminStore().idChecks()).find((c) => c.memberId === memberId);
   return {
     member,
     otherReports: (await reportStore().all()).filter(
@@ -202,17 +205,21 @@ export async function getCase(id: string, now: Date): Promise<CaseView | null> {
   if (!report) return null;
   const sharing = (await safetyStore().shares(report.reporterId)).some((s) => !s.stoppedAt);
   const nameOf = await memberNames([...namedIn(report), report.reporterId]);
+  const admin = adminStore();
+  const assignments = await admin.assignments();
   return {
-    ...row(report, now, nameOf, await loadSubjects()),
+    ...row(report, now, nameOf, await loadSubjects(), assignments),
     reporterName: nameOf(report.reporterId),
     subject: report.subjectId ? await subjectView(report.subjectId, report.id) : null,
-    history: caseHistory[report.id] ?? [{ at: report.createdAt, kind: 'received' }],
-    incident: incidents.has(report.id),
+    history: (await admin.caseHistory()).get(report.id) ?? [
+      { at: report.createdAt, kind: 'received' },
+    ],
+    incident: (await admin.incidents()).has(report.id),
     threadId: report.target.kind === 'message' ? report.target.threadId : undefined,
     reporterContacts: (await safetyStore().contacts(report.reporterId)).length,
     reporterSharing: sharing,
     quote: await quoteOf(report),
-    assignee: assignments[report.id],
+    assignee: assignments.get(report.id),
   };
 }
 
@@ -236,16 +243,13 @@ export async function logCase(
   now: Date,
   detail?: string,
 ) {
-  if (!caseHistory[reportId]) {
+  const events: CaseEvent[] = [];
+  if (!(await adminStore().caseHistory()).has(reportId)) {
     const received = (await findReport(reportId))?.createdAt ?? now.toISOString();
-    caseHistory[reportId] = [{ at: received, kind: 'received' }];
+    events.push({ at: received, kind: 'received' });
   }
-  caseHistory[reportId].push({
-    at: now.toISOString(),
-    kind,
-    by,
-    detail,
-  });
+  events.push({ at: now.toISOString(), kind, by, detail });
+  await adminStore().addCaseEvents(reportId, events);
 }
 
 export type CaseResult = { ok: true } | { ok: false; reason: 'notFound' | 'closed' | 'empty' };
@@ -273,7 +277,7 @@ export async function setStatus(
   report.status = status;
   await reportStore().save(report);
   await logCase(id, 'status', by.id, now, status);
-  audit(by.id, 'status', report.reference, status, now);
+  await audit(by.id, 'status', report.reference, status, now);
   return { ok: true };
 }
 
@@ -285,20 +289,20 @@ export async function assign(
 ): Promise<CaseResult> {
   const report = await findReport(id);
   if (!report) return { ok: false, reason: 'notFound' };
-  if (assignments[id] === staffId) return { ok: true };
-  assignments[id] = staffId;
+  if ((await adminStore().assignments()).get(id) === staffId) return { ok: true };
+  await adminStore().assign(id, staffId);
   await logCase(id, 'assigned', by.id, now, staffId);
-  audit(by.id, 'assigned', report.reference, staffName(staffId), now);
+  await audit(by.id, 'assigned', report.reference, (await getStaffNames())(staffId), now);
   return { ok: true };
 }
 
 export async function markIncident(by: StaffMember, id: string, now: Date): Promise<CaseResult> {
   const report = await findReport(id);
   if (!report) return { ok: false, reason: 'notFound' };
-  if (incidents.has(id)) return { ok: true };
-  incidents.add(id);
+  if ((await adminStore().incidents()).has(id)) return { ok: true };
+  await adminStore().markIncident(id);
   await logCase(id, 'incident', by.id, now);
-  audit(by.id, 'incident', report.reference, undefined, now);
+  await audit(by.id, 'incident', report.reference, undefined, now);
   return { ok: true };
 }
 
@@ -322,7 +326,7 @@ export async function closeCase(
   await releaseHeldRequests(report.id, now);
   await logCase(id, outcome === 'actionTaken' ? 'resolved' : 'dismissed', by.id, now);
   await logCase(id, 'toldReporter', undefined, now, outcome);
-  audit(
+  await audit(
     by.id,
     outcome === 'actionTaken' ? 'resolved' : 'dismissed',
     report.reference,
@@ -344,7 +348,7 @@ export async function messageFromCase(
   if (!report) return { ok: false, reason: 'notFound' };
   if (!text.trim()) return { ok: false, reason: 'empty' };
   await logCase(id, 'messaged', by.id, now, to);
-  audit(
+  await audit(
     by.id,
     'messaged',
     await memberName(to === 'reporter' ? report.reporterId : report.subjectId),
@@ -363,7 +367,7 @@ export async function sendToSupervisor(
   const report = await findReport(id);
   if (!report) return { ok: false, reason: 'notFound' };
   await logCase(id, 'toSupervisor', by.id, now);
-  audit(by.id, 'toSupervisor', report.reference, undefined, now);
+  await audit(by.id, 'toSupervisor', report.reference, undefined, now);
   return { ok: true };
 }
 
@@ -383,7 +387,7 @@ export async function alertContacts(
   const count = (await safetyStore().contacts(report.reporterId)).length;
   if (count === 0) return { ok: false, reason: 'empty' };
   await logCase(id, 'alert', by.id, now, tellHer ? 'told' : undefined);
-  audit(by.id, 'alertContacts', await memberName(report.reporterId), report.reference, now);
+  await audit(by.id, 'alertContacts', await memberName(report.reporterId), report.reference, now);
   return { ok: true, count };
 }
 
@@ -417,10 +421,11 @@ export async function reportsThisWeek(now: Date): Promise<Record<ReportCategory,
 
 /** Minutes from an urgent report to the first thing a person did, on average. */
 export async function averageFirstAnswer(): Promise<number | null> {
+  const history = await adminStore().caseHistory();
   const minutes = (await reportStore().all())
     .filter((r) => r.urgent)
     .map((r) => {
-      const first = (caseHistory[r.id] ?? []).find((e) => e.by);
+      const first = (history.get(r.id) ?? []).find((e) => e.by);
       return first ? (Date.parse(first.at) - Date.parse(r.createdAt)) / 60_000 : null;
     })
     .filter((m): m is number => m !== null);
@@ -430,5 +435,5 @@ export async function averageFirstAnswer(): Promise<number | null> {
 
 /** Who holds an account and why, for the case and user pages. */
 export function holdFor(memberId: string) {
-  return holds[memberId];
+  return adminStore().decision('hold', memberId);
 }

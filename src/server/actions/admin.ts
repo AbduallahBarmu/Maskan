@@ -12,7 +12,6 @@ import type {
   ModerationRules,
 } from '@/types/admin';
 import type { VerificationTier } from '@/types/listing';
-import { mockLatency } from '../mock/latency';
 import { ban, putOnHold, liftHold, warn } from '../services/admin/accounts';
 import { endSessions, forgetSignIn } from '../services/auth';
 import { decideAppeal } from '../services/admin/appeals';
@@ -75,7 +74,6 @@ function refresh() {
 }
 
 async function who() {
-  await mockLatency(200);
   return (await getStaffViewer()).staff;
 }
 
@@ -421,7 +419,7 @@ export async function readChatAction(_: FormState, fd: FormData): Promise<FormSt
   const now = new Date();
   const view = await readChat(by, threadId, now);
   if (!view) return { error: 'notFound' };
-  openChatFor(by.id, threadId, now);
+  await openChatFor(by.id, threadId, now);
   if (reportId) await openCaseChat(by, reportId, now);
   refresh();
   redirect(`/admin/content/chat/${threadId}${reportId ? `?case=${reportId}` : ''}`);

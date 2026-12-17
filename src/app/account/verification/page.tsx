@@ -3,7 +3,6 @@ import { PageSkeleton } from '@/components/PageSkeleton';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
-import { Badge } from '@/components/Badge';
 import { SiteShell } from '@/components/SiteShell';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { formatDayMonth } from '@/lib/listings';
@@ -29,9 +28,6 @@ async function VerificationPageContent() {
       <main className="wrap main tight">
         <div className="narrow col">
           <h1 className="d2">{t('title')}</h1>
-          <span>
-            <Badge tone="proposal">{t('proposal')}</Badge>
-          </span>
           <section className="card">
             <h2 className="h4">{t('contactTitle')}</h2>
             <p>{t('contactBody')}</p>

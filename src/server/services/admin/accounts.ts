@@ -2,7 +2,7 @@ import 'server-only';
 import { BAN_CONFIRM_WORD, staffCan } from '@/lib/admin-rules';
 import type { BanReason, HoldLength, HoldReason, StaffMember } from '@/types/admin';
 import type { Member } from '@/types/member';
-import { bans, holds, warnings } from '../../mock/admin';
+import { adminStore } from '../../store/admin';
 import { eventStore } from '../../store/events';
 import { planStore } from '../../store/plans';
 import { safetyStore } from '../../store/safety';
@@ -46,7 +46,7 @@ export async function putOnHold(
   if (member.standing === 'banned') return { ok: false, reason: 'already' };
   if (!input.message.trim()) return { ok: false, reason: 'message' };
   await memberStore().update(memberId, { standing: 'onHold' });
-  holds[memberId] = {
+  await adminStore().setDecision('hold', memberId, {
     by: by.id,
     at: now.toISOString(),
     reason: input.reason,
@@ -57,9 +57,9 @@ export async function putOnHold(
     message: input.message.trim(),
     hideContent: input.hideContent,
     caseRef: input.caseRef,
-  };
-  audit(by.id, 'hold', member.firstName, input.caseRef ?? input.reason, now);
-  if (input.signOut) audit(by.id, 'signOutAll', member.firstName, input.caseRef, now);
+  });
+  await audit(by.id, 'hold', member.firstName, input.caseRef ?? input.reason, now);
+  if (input.signOut) await audit(by.id, 'signOutAll', member.firstName, input.caseRef, now);
   return { ok: true };
 }
 
@@ -72,8 +72,8 @@ export async function liftHold(
   const member = await findMember(memberId);
   if (!member || member.standing !== 'onHold') return { ok: false, reason: 'notFound' };
   await memberStore().update(memberId, { standing: 'active' });
-  delete holds[memberId];
-  audit(by.id, 'liftHold', member.firstName, reason, now);
+  await adminStore().endDecision('hold', memberId);
+  await audit(by.id, 'liftHold', member.firstName, reason, now);
   return { ok: true };
 }
 
@@ -99,14 +99,14 @@ export async function ban(
   if (member.standing === 'banned') return { ok: false, reason: 'already' };
   const at = now.toISOString();
   await memberStore().update(memberId, { standing: 'banned' });
-  delete holds[memberId];
-  bans[memberId] = {
+  await adminStore().endDecision('hold', memberId);
+  await adminStore().setDecision('ban', memberId, {
     by: by.id,
     at,
     reason: input.reason,
     blockIdentity: input.blockIdentity,
     caseRef: input.caseRef,
-  };
+  });
   for (const plan of await planStore().forMember(memberId)) {
     if (plan.posterId === memberId && !plan.cancelled) {
       await planStore().save({ ...plan, cancelled: true });
@@ -118,7 +118,7 @@ export async function ban(
     }
   }
   await safetyStore().stopSharesOf(memberId, at);
-  audit(by.id, 'ban', member.firstName, input.caseRef ?? input.reason, now);
+  await audit(by.id, 'ban', member.firstName, input.caseRef ?? input.reason, now);
   return { ok: true };
 }
 
@@ -132,11 +132,19 @@ export async function reverseBan(
   if (!staffCan(by.role, 'reverseBan')) return { ok: false, reason: 'notAllowed' };
   const member = await findMember(memberId);
   if (!member || member.standing !== 'banned') return { ok: false, reason: 'notFound' };
-  if (bans[memberId]?.by === by.id) return { ok: false, reason: 'notAllowed' };
+  if ((await adminStore().decision('ban', memberId))?.by === by.id) {
+    return { ok: false, reason: 'notAllowed' };
+  }
   await memberStore().update(memberId, { standing: 'active' });
-  delete bans[memberId];
-  if (toWarning) (warnings[memberId] ??= []).push('Ban changed to a warning on appeal.');
-  audit(by.id, 'reverseBan', member.firstName, toWarning ? 'Changed to a warning' : undefined, now);
+  await adminStore().endDecision('ban', memberId);
+  if (toWarning) await adminStore().warn(memberId, 'Ban changed to a warning on appeal.');
+  await audit(
+    by.id,
+    'reverseBan',
+    member.firstName,
+    toWarning ? 'Changed to a warning' : undefined,
+    now,
+  );
   return { ok: true };
 }
 
@@ -148,15 +156,15 @@ export async function warn(
 ): Promise<AccountResult> {
   const member = await findMember(memberId);
   if (!member) return { ok: false, reason: 'notFound' };
-  (warnings[memberId] ??= []).push(text.trim() || 'Please follow the community guidelines.');
-  audit(by.id, 'warn', member.firstName, text, now);
+  await adminStore().warn(memberId, text.trim() || 'Please follow the community guidelines.');
+  await audit(by.id, 'warn', member.firstName, text, now);
   return { ok: true };
 }
 
 export function holdOf(memberId: string) {
-  return holds[memberId];
+  return adminStore().decision('hold', memberId);
 }
 
 export function banOf(memberId: string) {
-  return bans[memberId];
+  return adminStore().decision('ban', memberId);
 }

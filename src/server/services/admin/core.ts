@@ -9,7 +9,7 @@ import {
 import { isStaff } from '@/lib/account-rules';
 import type { AuditAction, AuditEntry, StaffMember } from '@/types/admin';
 import type { Member } from '@/types/member';
-import { auditLog, clearedFlags, disputes, idChecks, staff } from '../../mock/admin';
+import { adminStore } from '../../store/admin';
 import { eventStore } from '../../store/events';
 import { messageStore } from '../../store/messages';
 import { reportStore } from '../../store/reports';
@@ -31,7 +31,7 @@ export interface StaffViewer {
 /** The signed-in staff member. Throws for anyone else, so actions are guarded too. */
 export async function getStaffViewer(): Promise<StaffViewer> {
   const member = await getCurrentMember('staff');
-  const found = staff.find((s) => s.id === member.id);
+  const found = (await adminStore().staff()).find((s) => s.id === member.id);
   const role = staffRoleOf(member.roles) ?? 'moderator';
   return {
     member,
@@ -39,13 +39,17 @@ export async function getStaffViewer(): Promise<StaffViewer> {
   };
 }
 
-export function staffName(id: string | undefined): string {
-  if (!id || id === 'system') return 'Maskan';
-  return staff.find((s) => s.id === id)?.name ?? id;
+/** Staff names for a page, read once: `staffName(id)` then looks each one up. */
+export async function getStaffNames(): Promise<(id: string | undefined) => string> {
+  const staff = await adminStore().staff();
+  return (id) => {
+    if (!id || id === 'system') return 'Maskan';
+    return staff.find((s) => s.id === id)?.name ?? id;
+  };
 }
 
-export function getStaffList(): StaffMember[] {
-  return staff;
+export function getStaffList(): Promise<StaffMember[]> {
+  return adminStore().staff();
 }
 
 export async function memberName(id: string | undefined): Promise<string> {
@@ -65,18 +69,16 @@ export async function realMembers(): Promise<Member[]> {
   return (await memberStore().all()).filter((m) => !isStaff(m.roles));
 }
 
-let audited = 0;
-
-export function audit(
+/** Writes a staff action to the audit log, which nothing can change or delete. */
+export async function audit(
   staffId: string,
   action: AuditAction,
   about: string,
   reason: string | undefined,
   now: Date,
-): void {
-  audited += 1;
-  auditLog.push({
-    id: `aud-${Date.now()}-${audited}`,
+): Promise<void> {
+  await adminStore().appendAudit({
+    id: `aud-${crypto.randomUUID()}`,
     at: now.toISOString(),
     staffId,
     action,
@@ -96,7 +98,7 @@ export interface AuditFilter {
 export async function getAuditLog(filter: AuditFilter, now: Date): Promise<AuditEntry[]> {
   const since = filter.days ? now.getTime() - filter.days * 86_400_000 : 0;
   const about = filter.about?.trim().toLowerCase();
-  return auditLog
+  return (await adminStore().auditLog())
     .filter(
       (e) =>
         (!filter.staffId || e.staffId === filter.staffId) &&
@@ -111,9 +113,10 @@ export async function getAuditLog(filter: AuditFilter, now: Date): Promise<Audit
 
 /** Flagged messages nobody has looked at yet. */
 export async function openFlaggedMessages() {
+  const cleared = await adminStore().clearedFlags();
   return (await messageStore().all()).flatMap((thread) =>
     thread.messages
-      .filter((m) => (m.flags?.length ?? 0) > 0 && !m.removedAt && !clearedFlags.has(m.id))
+      .filter((m) => (m.flags?.length ?? 0) > 0 && !m.removedAt && !cleared.has(m.id))
       .map((message) => ({ thread, message })),
   );
 }
@@ -136,9 +139,9 @@ export async function getQueueCounts(): Promise<QueueCounts> {
   return {
     urgentReports: open.filter((r) => r.urgent).length,
     openReports: open.length,
-    idChecks: idChecks.filter((c) => c.status === 'waiting').length,
+    idChecks: (await adminStore().idChecks()).filter((c) => c.status === 'waiting').length,
     listings: (await getAllHostListings()).filter((l) => l.state === 'underReview').length,
-    disputes: disputes.filter((d) => d.status === 'open').length,
+    disputes: (await adminStore().disputes()).filter((d) => d.status === 'open').length,
     flagged: (await openFlaggedMessages()).length,
     appeals: (await reportStore().appeals()).filter((a) => !a.decision).length,
     events: (await eventStore().all()).filter((e) => e.state === 'underReview').length,
@@ -150,7 +153,7 @@ export async function getOldest(now: Date) {
   const urgent = (await reportStore().all())
     .filter((r) => r.urgent && (r.status === 'open' || r.status === 'investigating'))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
-  const check = idChecks
+  const check = (await adminStore().idChecks())
     .filter((c) => c.status === 'waiting')
     .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt))[0];
   const listing = (await getAllHostListings())

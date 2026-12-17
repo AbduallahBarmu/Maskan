@@ -112,12 +112,12 @@ export async function decideListing(
     if (LISTING_CHECKS.some((c) => !decision.checks.includes(c)))
       return { ok: false, reason: 'checks' };
     await listingStore().publish(id, now);
-    audit(by.id, 'approvedListing', title, undefined, now);
+    await audit(by.id, 'approvedListing', title, undefined, now);
   } else if (decision.kind === 'changes') {
     const fixes = decision.fixes.map((f) => f.trim()).filter(Boolean);
     if (fixes.length === 0) return { ok: false, reason: 'fixes' };
     await listingStore().update(id, { state: 'changesNeeded', fixes });
-    audit(by.id, 'askedChanges', title, fixes.join('; '), now);
+    await audit(by.id, 'askedChanges', title, fixes.join('; '), now);
   } else {
     if (!decision.reason.trim()) return { ok: false, reason: 'reason' };
     await listingStore().update(id, {
@@ -125,7 +125,7 @@ export async function decideListing(
       rejectionReason: decision.reason.trim(),
       rejectedBy: by.id,
     });
-    audit(by.id, 'rejectedListing', title, decision.reason, now);
+    await audit(by.id, 'rejectedListing', title, decision.reason, now);
   }
   return { ok: true };
 }
