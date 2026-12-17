@@ -72,6 +72,8 @@ jobs:
           name: next-build
           path: .next
       - run: npx playwright install --with-deps chromium
+      # The app signs in against the test database (tests/e2e/global-setup.ts fills it).
+      - run: docker compose up -d --build --wait
       - run: npm run test:e2e
       - name: Upload the Playwright report
         if: failure()

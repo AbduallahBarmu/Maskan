@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { TEST_CODE } from './support/env';
 import { signedOut } from './support/session';
 
 /** A 1×1 PNG. The mock ID check reads only the file name. */
@@ -22,14 +23,18 @@ async function passCheck(page: Page, idName: string) {
 test.describe('joining', () => {
   test.use({ storageState: signedOut });
 
-  test('a new member signs up, checks her ID and writes her profile', async ({ page }) => {
+  test('a new member signs up, checks her ID and writes her profile', async ({
+    page,
+  }, testInfo) => {
+    // Each browser makes its own account: the first one really exists after this.
+    const email = `amina-${testInfo.project.name}-${process.env.E2E_RUN_SEED}@maskan.com`;
     await page.goto('/join');
     await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByText('Write your email or phone number.')).toBeVisible();
 
-    await page.getByLabel('Email or phone number').fill('amina@maskan.com');
+    await page.getByLabel('Email or phone number').fill(email);
     await page.getByLabel('Password').fill('short');
     await page.getByLabel('Name others will see').fill('Amina');
     await page.getByRole('button', { name: 'Continue' }).click();
@@ -49,7 +54,7 @@ test.describe('joining', () => {
     await page.getByLabel('One-time code').fill('111111');
     await page.getByRole('button', { name: 'Confirm' }).click();
     await expect(page.getByText('That code is wrong or has expired. 4 tries left.')).toBeVisible();
-    await page.getByLabel('One-time code').fill('123456');
+    await page.getByLabel('One-time code').fill(TEST_CODE);
     await page.getByRole('button', { name: 'Confirm' }).click();
 
     await expect(page.getByRole('heading', { name: 'Our promise to each other' })).toBeVisible();
@@ -161,10 +166,11 @@ test.describe('sign in', () => {
     await page.goto('/sign-in');
     await page.getByRole('button', { name: 'Send me a one-time code' }).click();
     await expect(page.getByText('Write your email or phone number first.')).toBeVisible();
-    await page.getByLabel('Email or phone number').fill('+90 555 000 11 22');
+    // Zeynep's phone: a code opens only an account that exists.
+    await page.getByLabel('Email or phone number').fill('+90 555 000 00 01');
     await page.getByRole('button', { name: 'Send me a one-time code' }).click();
     await expect(page.getByText('We sent 6 digits to your phone.')).toBeVisible();
-    await page.getByLabel('One-time code').fill('123456');
+    await page.getByLabel('One-time code').fill(TEST_CODE);
     await page.getByRole('button', { name: 'Confirm' }).click();
     await expect(page).toHaveURL(/\/home$/);
   });
@@ -175,11 +181,9 @@ test.describe('sign in', () => {
     await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
     // The sign-in page stays in the DOM, hidden, for instant back navigation: use roles,
     // which skip hidden elements, rather than labels.
-    await page
-      .getByRole('textbox', { name: 'Email or phone number' })
-      .fill('reset-test@maskan.com');
+    await page.getByRole('textbox', { name: 'Email or phone number' }).fill('aisha@maskan.com');
     await page.getByRole('button', { name: 'Send the code' }).click();
-    await page.getByLabel('One-time code').fill('123456');
+    await page.getByLabel('One-time code').fill(TEST_CODE);
     await page.getByRole('button', { name: 'Confirm' }).click();
     await page.getByLabel('New password').fill('a-brand-new-password');
     await page.getByRole('button', { name: 'Save password' }).click();
