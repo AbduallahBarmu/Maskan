@@ -2,6 +2,7 @@ import 'server-only';
 import {
   scanMessage,
   sortThreads,
+  stayThreadId,
   unreadCount,
   validateMessage,
   type MessageError,
@@ -10,9 +11,7 @@ import { currentStatus } from '@/lib/stay-rules';
 import type { PublicProfile } from '@/types/member';
 import type { Message, ReportCategory, ScanFlag, Thread } from '@/types/message';
 import type { Stay } from '@/types/stay';
-import { blocks, threads } from '../mock/messages';
-
-export { threadIdForStay } from '../mock/messages';
+import { messageStore } from '../store/messages';
 import { getMember, getPublicProfile } from './members';
 import { fileReport } from './reports';
 import { getStay, type StayView } from './stays';
@@ -23,9 +22,14 @@ import { memberStore } from '../store/members';
 import { stayStore } from '../store/stays';
 
 /**
- * Messages service. In Phase 2 threads and messages live in PostgreSQL and new
- * messages arrive over realtime (Ably); these functions keep the same shape.
+ * Messages service: chats through the message store. New messages arriving over
+ * realtime (Ably) come later; these functions keep the same shape.
  */
+
+/** The chat for a stay, for "Message Maryam" buttons. It opened with her request. */
+export function threadIdForStay(stay: Stay): string {
+  return stayThreadId(stay.id);
+}
 
 export interface ThreadSummary {
   thread: Thread;
@@ -50,20 +54,18 @@ export interface ThreadView extends ThreadSummary {
   flagged: boolean;
 }
 
-function memberThreads(memberId: string): Thread[] {
-  return threads.filter((t) => t.memberIds.includes(memberId));
-}
-
-function find(memberId: string, threadId: string): Thread | undefined {
-  return memberThreads(memberId).find((t) => t.id === threadId);
+/** The chat, if she is in it now. */
+async function find(memberId: string, threadId: string): Promise<Thread | undefined> {
+  const thread = await messageStore().get(threadId);
+  return thread?.memberIds.includes(memberId) ? thread : undefined;
 }
 
 function otherMember(thread: Thread, memberId: string): string | undefined {
   return thread.kind === 'stay' ? thread.memberIds.find((id) => id !== memberId) : undefined;
 }
 
-export function isBlocked(blockerId: string, blockedId: string): boolean {
-  return blocks.some((b) => b.blockerId === blockerId && b.blockedId === blockedId);
+export function isBlocked(blockerId: string, blockedId: string): Promise<boolean> {
+  return messageStore().isBlocked(blockerId, blockedId);
 }
 
 async function summary(thread: Thread, memberId: string, now: Date): Promise<ThreadSummary> {
@@ -81,9 +83,10 @@ async function summary(thread: Thread, memberId: string, now: Date): Promise<Thr
 
 /** Her inbox, newest first. Chats with someone she blocked are hidden. */
 export async function getThreads(memberId: string, now: Date): Promise<ThreadSummary[]> {
-  const visible = sortThreads(memberThreads(memberId)).filter((t) => {
+  const blocked = new Set(await messageStore().blockedBy(memberId));
+  const visible = sortThreads(await messageStore().forMember(memberId)).filter((t) => {
     const other = otherMember(t, memberId);
-    return !other || !isBlocked(memberId, other);
+    return !other || !blocked.has(other);
   });
   return Promise.all(visible.map((t) => summary(t, memberId, now)));
 }
@@ -97,7 +100,7 @@ export async function getThread(
   threadId: string,
   now: Date,
 ): Promise<ThreadView | null> {
-  const thread = find(memberId, threadId);
+  const thread = await find(memberId, threadId);
   if (!thread) return null;
   const base = await summary(thread, memberId, now);
   const members: Record<string, PublicProfile> = {};
@@ -113,8 +116,8 @@ export async function getThread(
     stay: thread.stayId
       ? ((await stayViewFor(memberId, thread.stayId, now)) ?? undefined)
       : undefined,
-    blocked: !!otherId && isBlocked(memberId, otherId),
-    blockedBy: !!otherId && isBlocked(otherId, memberId),
+    blocked: !!otherId && (await isBlocked(memberId, otherId)),
+    blockedBy: !!otherId && (await isBlocked(otherId, memberId)),
     flagged: thread.messages.some((m) => m.flags?.length),
   };
 }
@@ -128,8 +131,8 @@ async function stayViewFor(memberId: string, stayId: string, now: Date) {
 }
 
 export async function markRead(memberId: string, threadId: string, now: Date): Promise<void> {
-  const thread = find(memberId, threadId);
-  if (thread) thread.readAt[memberId] = now.toISOString();
+  const thread = await find(memberId, threadId);
+  if (thread) await messageStore().markRead(threadId, memberId, now.toISOString());
 }
 
 export type SendResult =
@@ -141,24 +144,23 @@ export async function sendMessage(
   body: string,
   now: Date,
 ): Promise<SendResult> {
-  const thread = find(memberId, threadId);
+  const thread = await find(memberId, threadId);
   if (!thread) return { ok: false, reason: 'notFound' };
   const error = validateMessage(body);
   if (error) return { ok: false, reason: error };
   const otherId = otherMember(thread, memberId);
-  if (otherId && (isBlocked(memberId, otherId) || isBlocked(otherId, memberId))) {
+  if (otherId && ((await isBlocked(memberId, otherId)) || (await isBlocked(otherId, memberId)))) {
     return { ok: false, reason: 'blocked' };
   }
   const flags = scan(body);
   const message: Message = {
-    id: `msg-${threadId}-${thread.messages.length + 1}-${now.getTime()}`,
+    id: crypto.randomUUID(),
     senderId: memberId,
     body: body.trim(),
     sentAt: now.toISOString(),
     ...(flags.length ? { flags } : {}),
   };
-  thread.messages.push(message);
-  thread.readAt[memberId] = message.sentAt;
+  await messageStore().addMessage(threadId, message);
   await pauseIfDangerous(memberId, flags, now);
   return { ok: true, message };
 }
@@ -207,7 +209,7 @@ export async function reportMessage(
   details: string,
   now: Date,
 ): Promise<ReportResult> {
-  const thread = find(memberId, threadId);
+  const thread = await find(memberId, threadId);
   const message = thread?.messages.find((m) => m.id === messageId && m.senderId !== memberId);
   const reporter = await getMember(memberId);
   if (!thread || !message || !reporter) return { ok: false, reason: 'notFound' };
@@ -250,11 +252,19 @@ export async function blockMember(
     return { ok: false, reason: 'notFound' };
   }
   if (await activeStayWith(memberId, otherId, now)) return { ok: false, reason: 'activeStay' };
-  if (!isBlocked(memberId, otherId)) blocks.push({ blockerId: memberId, blockedId: otherId });
+  await messageStore().block(memberId, otherId);
   return { ok: true };
 }
 
 export async function unblockMember(memberId: string, otherId: string): Promise<void> {
-  const i = blocks.findIndex((b) => b.blockerId === memberId && b.blockedId === otherId);
-  if (i >= 0) blocks.splice(i, 1);
+  await messageStore().unblock(memberId, otherId);
+}
+
+/** The other member of a stay chat she is in, for block and unblock. */
+export async function otherMemberIn(
+  memberId: string,
+  threadId: string,
+): Promise<string | undefined> {
+  const thread = await find(memberId, threadId);
+  return thread ? otherMember(thread, memberId) : undefined;
 }

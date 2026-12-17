@@ -5,8 +5,8 @@ import type { MaskanEvent } from '@/types/event';
 import type { Message, Thread } from '@/types/message';
 import type { TravelPlan } from '@/types/plan';
 import { chatReads, clearedFlags, disputes, rules, takenDownPlans } from '../../mock/admin';
-import { threads } from '../../mock/messages';
 import { eventStore } from '../../store/events';
+import { messageStore } from '../../store/messages';
 import { planStore } from '../../store/plans';
 import { reports } from '../../mock/reports';
 import { reviews } from '../../mock/reviews';
@@ -39,7 +39,7 @@ async function chatName(thread: Thread): Promise<string> {
 
 export async function getFlagged(kind: ContentKind | 'all'): Promise<FlaggedItem[]> {
   const items: FlaggedItem[] = [];
-  for (const { thread, message } of openFlaggedMessages()) {
+  for (const { thread, message } of await openFlaggedMessages()) {
     items.push({
       kind: 'message',
       id: message.id,
@@ -116,8 +116,8 @@ export interface ChatView {
  * May the desk read this chat at all: flagged, reported, or a disputed stay's. Each read
  * is logged by `readChat` before the page shows it.
  */
-export function chatReadable(threadId: string): boolean {
-  const thread = threads.find((t) => t.id === threadId);
+export async function chatReadable(threadId: string): Promise<boolean> {
+  const thread = await messageStore().get(threadId);
   if (!thread) return false;
   return (
     reports.some((r) => r.target.kind === 'message' && r.target.threadId === threadId) ||
@@ -143,8 +143,8 @@ async function namesIn(ids: string[]): Promise<Record<string, string>> {
 
 /** The chat as the desk sees it, after the read was logged. */
 export async function chatView(threadId: string): Promise<ChatView | null> {
-  const thread = threads.find((t) => t.id === threadId);
-  if (!thread || !chatReadable(threadId)) return null;
+  const thread = await messageStore().get(threadId);
+  if (!thread || !(await chatReadable(threadId))) return null;
   return {
     thread,
     names: await namesIn(thread.memberIds),
@@ -160,7 +160,7 @@ export async function readChat(
   threadId: string,
   now: Date,
 ): Promise<ChatView | null> {
-  const thread = threads.find((t) => t.id === threadId);
+  const thread = await messageStore().get(threadId);
   if (!thread) return null;
   const reported = reports.some(
     (r) => r.target.kind === 'message' && r.target.threadId === threadId,
@@ -182,8 +182,8 @@ export async function readChat(
   };
 }
 
-export function findMessage(threadId: string, messageId: string) {
-  const thread = threads.find((t) => t.id === threadId);
+export async function findMessage(threadId: string, messageId: string) {
+  const thread = await messageStore().get(threadId);
   return { thread, message: thread?.messages.find((m) => m.id === messageId) };
 }
 
@@ -196,9 +196,11 @@ export async function removeMessage(
   messageId: string,
   now: Date,
 ): Promise<ContentResult> {
-  const { thread, message } = findMessage(threadId, messageId);
+  const { thread, message } = await findMessage(threadId, messageId);
   if (!thread || !message) return { ok: false, reason: 'notFound' };
-  message.removedAt ??= now.toISOString();
+  if (!message.removedAt) {
+    await messageStore().updateMessage(threadId, messageId, { removedAt: now.toISOString() });
+  }
   audit(by.id, 'removedMessage', await memberName(message.senderId), await chatName(thread), now);
   return { ok: true };
 }
@@ -214,7 +216,7 @@ export async function clearFlag(
   never: boolean,
   now: Date,
 ): Promise<ContentResult> {
-  const { thread, message } = findMessage(threadId, messageId);
+  const { thread, message } = await findMessage(threadId, messageId);
   if (!thread || !message) return { ok: false, reason: 'notFound' };
   if (never && !staffCan(by.role, 'rules')) return { ok: false, reason: 'notAllowed' };
   clearedFlags.add(message.id);

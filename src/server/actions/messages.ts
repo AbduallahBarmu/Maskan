@@ -2,14 +2,13 @@
 
 import { revalidatePath } from 'next/cache';
 import type { ReportCategory } from '@/types/message';
-import { MOCK_MODE, MOCK_SEND_FAIL_WORD } from '@/lib/mock-mode';
 import { routes } from '@/lib/routes';
 import { mockLatency } from '../mock/latency';
-import { threads } from '../mock/messages';
 import {
   activeStayWith,
   blockMember,
   markRead,
+  otherMemberIn,
   reportMessage,
   sendMessage,
   unblockMember,
@@ -30,18 +29,8 @@ function refresh(threadId: string) {
   revalidatePath(routes.thread(threadId));
 }
 
-/** In testing, a message with the fail word fails once, so "Try again" can be seen. */
-const failedOnce = new Set<string>();
-
-export async function sendMessageAction(
-  threadId: string,
-  body: string,
-): Promise<SendResult | { ok: false; reason: 'network' }> {
+export async function sendMessageAction(threadId: string, body: string): Promise<SendResult> {
   await mockLatency(400);
-  if (MOCK_MODE && body.toLowerCase().includes(MOCK_SEND_FAIL_WORD) && !failedOnce.has(body)) {
-    failedOnce.add(body);
-    return { ok: false, reason: 'network' };
-  }
   const member = await getActingMember();
   const result = await sendMessage(member.id, threadId, body, new Date());
   if (result.ok) refresh(threadId);
@@ -68,10 +57,7 @@ export async function reportMessageAction(
 /** The other member of a stay chat she is in. */
 async function otherInThread(threadId: string) {
   const member = await getCurrentMember();
-  const thread = threads.find((t) => t.id === threadId && t.memberIds.includes(member.id));
-  const otherId =
-    thread?.kind === 'stay' ? thread.memberIds.find((id) => id !== member.id) : undefined;
-  return { member, otherId };
+  return { member, otherId: await otherMemberIn(member.id, threadId) };
 }
 
 export async function blockAction(threadId: string): Promise<BlockResult> {

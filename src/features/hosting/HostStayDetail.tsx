@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { Avatar } from '@/components/Avatar';
-import { Badge } from '@/components/Badge';
 import { Icon } from '@/components/Icon';
 import { Note } from '@/components/Note';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
@@ -100,9 +99,6 @@ export async function HostStayDetail({ params }: { params: Promise<{ id: string 
               <p>{stay.question?.text}</p>
             </div>
             <p className="hint">{t('askNote')}</p>
-            <span>
-              <Badge tone="proposal">{t('clockProposal')}</Badge>
-            </span>
             <div className="row">
               <Link className="btn btn-teal" href={routes.thread(threadIdForStay(stay))}>
                 {t('openChat')}

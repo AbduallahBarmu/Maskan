@@ -33,8 +33,8 @@ Status words used everywhere:
 ## 1. Where we are now
 
 - **Built:** Phase 1 is done. Every screen from the design, member side and admin console, works on sample data, on a phone and on a desktop. The exit check walked all six flow boards against the app and closed the gaps it found (see Phase 1).
-- **Data:** members, sign-in, listings, stays, hosting, travel plans and events are in the local Docker database (Stages 2.3 and 2.4). Messages, reviews and reports are still sample data in `src/server/mock/` until the rest of Stage 2.4. The five test accounts sign in with their passwords (section 2.3).
-- **Next:** Stage 2.4 parts 3 and 4 (messages, then reviews, reports and admin records); the EU server (Stage 2.1) needs your server account; Resend and Twilio before real members.
+- **Data:** members, sign-in, listings, stays, hosting, travel plans, events, messages, trusted contacts and Trip Share are in the local Docker database (Stages 2.3 and 2.4). Reviews, reports and the admin console's records are still sample data in `src/server/mock/` until Stage 2.4 part 4. The five test accounts sign in with their passwords (section 2.3).
+- **Next:** Stage 2.4 part 4 (reviews, reports and admin records); the EU server (Stage 2.1) needs your server account; Resend and Twilio before real members.
 - **Checks:** typecheck, lint, unit tests (Vitest), end-to-end tests (Playwright, desktop and phone) and the build run on every pull request.
 
 ---
@@ -641,7 +641,7 @@ Asked for on 17 Dec 2026: real data, no sample data in the app. Four parts, one 
 
 - [x] Part 1: rooms, stays and hosting (listings, booking requests, stays, the host's listings, drafts and calendar)
 - [x] Part 2: travel plans and events
-- [ ] Part 3: messages, trusted contacts and Trip Share
+- [x] Part 3: messages, trusted contacts and Trip Share
 - [ ] Part 4: reviews, reports and the admin console's records; then `src/server/mock/` is gone and the "[rating]" placeholders show real numbers
 
 Decided with you (17 Dec 2026):
@@ -665,6 +665,15 @@ Notes for your review (part 2, 17 Dec 2026):
 - **No-shows and events held before** live in `event_records`. "Held before" only exists for the sample organizers; real organizers start at 0, and their finished events count.
 - **Design notes removed** from hosting, the calendar, plans and events ("Testing: hosting shows Maryam's home", five "Proposal:" badges). The ones left on the admin and account pages go with parts 3 and 4.
 - **Sample dates are set when the database is filled.** Sample plans and events are dated from the day of `npm run db:reset`; after a few weeks they are in the past. Reset again for fresh dates.
+
+Notes for your review (part 3, 17 Dec 2026):
+
+- **Chats, messages, blocks, trusted contacts and Trip Share links are in the database.** Read times are kept per woman, and a woman who leaves a group chat keeps hers.
+- **Messages keep the order they were sent in**, even two in the same millisecond (`messages.seq`).
+- **A stay's chat has a fixed id** (stay-1042 → thread-1042) and opens with her request, so "Message" buttons need no lookup.
+- **No more built-in fake failure.** A message with the word "heater" used to fail once on purpose, to show "Not sent". The end-to-end test now drops the connection itself instead, and the app never fails on purpose.
+- **Design notes removed** from the chat ("Testing:" hints) and the host's stay page ("Proposal: clock restarts once").
+- **Left for part 4:** the "Proposal:" badges on the account and admin pages, and the one-time code hint on sign-in, which stays until codes go out by email and SMS (Resend and Twilio).
 
 ---
 
@@ -1057,6 +1066,7 @@ These are the design's open questions and proposals. Each one changes something 
 | 16 Dec 2026 | Stage 1.8 built (admin and moderation console from the admin design); Moderator test account; D-38, D-39                                     | Claude |
 | 17 Dec 2026 | Phase 1 exit check: the six flow boards walked against the app, gaps built; Phase 1 done. D-1, D-4, D-5, D-38, D-39 answered                 | Claude |
 | 17 Dec 2026 | D-3, D-9: Docker everywhere (own EU server); Phase 2 started with the local Docker database, schema, migrations and seed                     | Claude |
+| 17 Dec 2026 | Stage 2.4 part 3: messages, trusted contacts and Trip Share in the database; no built-in send failure                                        | Claude |
 | 17 Dec 2026 | Stage 2.4 part 2: travel plans and events in the database; design notes removed from hosting, plans and events                               | Claude |
 | 17 Dec 2026 | Stage 2.4 part 1: rooms, stays and hosting in the database; sample content moves to `src/server/db/sample`                                   | Claude |
 | 17 Dec 2026 | D-34 changed: her own plans show in the Trips feed, marked as hers (no join or report button on them)                                        | Claude |

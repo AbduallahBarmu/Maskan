@@ -1,14 +1,14 @@
 import 'server-only';
 import { isoDay } from '@/lib/stay-rules';
 import type { Member } from '@/types/member';
-import { blocks, threads } from '../mock/messages';
 import { appeals, reports } from '../mock/reports';
 import { reviews } from '../mock/reviews';
-import { tripShares, trustedContacts } from '../mock/safety';
 import { eventStore } from '../store/events';
 import { listingStore } from '../store/listings';
 import { memberStore } from '../store/members';
+import { messageStore } from '../store/messages';
 import { planStore } from '../store/plans';
+import { safetyStore } from '../store/safety';
 import { stayStore } from '../store/stays';
 
 /**
@@ -57,15 +57,13 @@ export async function exportData(member: Member, now: Date) {
       organised: (await eventStore().all()).filter((e) => e.organizerId === member.id),
       rsvps: await eventStore().rsvpsOf(member.id),
     },
-    // Her own messages only: the other women's words are theirs.
-    messages: threads
-      .filter((t) => t.memberIds.includes(member.id))
-      .flatMap((t) =>
-        t.messages
-          .filter((m) => m.senderId === member.id)
-          .map((m) => ({ threadId: t.id, sentAt: m.sentAt, body: m.body })),
-      ),
-    blocked: blocks.filter((b) => b.blockerId === member.id).map((b) => b.blockedId),
+    // Her own messages only, in every chat she was in: the other women's words are theirs.
+    messages: (await messageStore().all()).flatMap((t) =>
+      t.messages
+        .filter((m) => m.senderId === member.id)
+        .map((m) => ({ threadId: t.id, sentAt: m.sentAt, body: m.body })),
+    ),
+    blocked: await messageStore().blockedBy(member.id),
     reviewsWritten: reviews.filter((r) => r.authorId === member.id && !r.deleted),
     reports: reports
       .filter((r) => r.reporterId === member.id)
@@ -80,8 +78,8 @@ export async function exportData(member: Member, now: Date) {
         outcome,
       })),
     appeals: appeals.filter((a) => a.memberId === member.id),
-    trustedContacts: trustedContacts[member.id] ?? [],
-    tripShares: tripShares.filter((s) => s.memberId === member.id),
+    trustedContacts: await safetyStore().contacts(member.id),
+    tripShares: await safetyStore().shares(member.id),
   };
 }
 
@@ -115,10 +113,8 @@ export async function deleteAccount(member: Member, now: Date): Promise<DeleteRe
     await planStore().save(plan);
   }
   await eventStore().deleteRsvpsOf(member.id);
-  for (const share of tripShares) {
-    if (share.memberId === member.id && !share.stoppedAt) share.stoppedAt = at;
-  }
-  delete trustedContacts[member.id];
+  await safetyStore().stopSharesOf(member.id, at);
+  await safetyStore().deleteContactsOf(member.id);
   return { ok: true };
 }
 

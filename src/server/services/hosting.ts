@@ -1,4 +1,4 @@
-import { postToStay } from '../mock/messages';
+import { postToStay } from './chats';
 import 'server-only';
 import {
   canSubmit,
@@ -157,7 +157,7 @@ export async function askGuest(
       ? {}
       : { expiresAt: restartedDeadline(now).toISOString(), clockRestarted: true }),
   });
-  postToStay(stay, hostId, question.text, now);
+  await postToStay(stay, hostId, question.text, now);
   return { ok: true };
 }
 
@@ -174,7 +174,7 @@ export async function cancelAsHost(
     return { ok: false, reason: 'notAllowed' };
   }
   await stayStore().update(stayId, { status: 'cancelledByHost', hostCancelReason: reason });
-  postToStay(view.stay, hostId, note, now);
+  await postToStay(view.stay, hostId, note, now);
   return { ok: true };
 }
 

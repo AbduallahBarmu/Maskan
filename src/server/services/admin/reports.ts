@@ -13,15 +13,15 @@ import type { Member } from '@/types/member';
 import type { Report, ReportCategory, ReportStatus } from '@/types/report';
 import { assignments, caseHistory, holds, idChecks, incidents } from '../../mock/admin';
 import { memberStore } from '../../store/members';
-import { threads } from '../../mock/messages';
 import { reports } from '../../mock/reports';
-import { tripShares, trustedContacts } from '../../mock/safety';
 import { reviews } from '../../mock/reviews';
 import type { MaskanEvent } from '@/types/event';
 import type { Listing } from '@/types/listing';
 import type { TravelPlan } from '@/types/plan';
 import { eventStore } from '../../store/events';
+import { messageStore } from '../../store/messages';
 import { planStore } from '../../store/plans';
+import { safetyStore } from '../../store/safety';
 import { stayStore } from '../../store/stays';
 import { getAllListings } from '../listings';
 import { audit, memberName, memberNames, staffName } from './core';
@@ -155,6 +155,7 @@ export interface SubjectView {
 async function subjectView(memberId: string, reportId: string): Promise<SubjectView | null> {
   const member = await memberStore().get(memberId);
   if (!member) return null;
+  const threads = await messageStore().all();
   const sent = threads.flatMap((t) => t.messages.filter((m) => m.senderId === memberId));
   const women = new Set(
     threads
@@ -196,7 +197,7 @@ export interface CaseView extends ReportRow {
 export async function getCase(id: string, now: Date): Promise<CaseView | null> {
   const report = reports.find((r) => r.id === id);
   if (!report) return null;
-  const sharing = tripShares.some((s) => s.memberId === report.reporterId && !s.stoppedAt);
+  const sharing = (await safetyStore().shares(report.reporterId)).some((s) => !s.stoppedAt);
   const nameOf = await memberNames([...namedIn(report), report.reporterId]);
   return {
     ...row(report, now, nameOf, await loadSubjects()),
@@ -205,18 +206,17 @@ export async function getCase(id: string, now: Date): Promise<CaseView | null> {
     history: caseHistory[report.id] ?? [{ at: report.createdAt, kind: 'received' }],
     incident: incidents.has(report.id),
     threadId: report.target.kind === 'message' ? report.target.threadId : undefined,
-    reporterContacts: (trustedContacts[report.reporterId] ?? []).length,
+    reporterContacts: (await safetyStore().contacts(report.reporterId)).length,
     reporterSharing: sharing,
-    quote: quoteOf(report),
+    quote: await quoteOf(report),
     assignee: assignments[report.id],
   };
 }
 
-function quoteOf(report: Report): string | undefined {
+async function quoteOf(report: Report): Promise<string | undefined> {
   const t = report.target;
   if (t.kind === 'message') {
-    return threads.find((x) => x.id === t.threadId)?.messages.find((m) => m.id === t.messageId)
-      ?.body;
+    return (await messageStore().get(t.threadId))?.messages.find((m) => m.id === t.messageId)?.body;
   }
   if (t.kind === 'review') return reviews.find((r) => r.id === t.reviewId)?.text;
   return undefined;
@@ -373,7 +373,7 @@ export async function alertContacts(
 ): Promise<CaseResult & { count?: number }> {
   const report = findReport(id);
   if (!report) return { ok: false, reason: 'notFound' };
-  const count = (trustedContacts[report.reporterId] ?? []).length;
+  const count = (await safetyStore().contacts(report.reporterId)).length;
   if (count === 0) return { ok: false, reason: 'empty' };
   logCase(id, 'alert', by.id, now, tellHer ? 'told' : undefined);
   audit(by.id, 'alertContacts', await memberName(report.reporterId), report.reference, now);

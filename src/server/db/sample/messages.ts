@@ -1,12 +1,13 @@
+import { stayThreadId } from '@/lib/message-rules';
 import type { Block, Message, Thread } from '@/types/message';
 import type { Stay } from '@/types/stay';
-import { listings } from '../db/sample/listings';
-import { SIGNED_IN_MEMBER_ID } from '../db/sample/members';
-import { stays } from '../db/sample/stays';
+import { listings } from './listings';
+import { SIGNED_IN_MEMBER_ID } from './members';
+import { stays } from './stays';
 
 /**
  * Sample chats for Layla. A stay chat opens with her request, so each starts with the
- * message she sent; times are relative to when the server starts.
+ * message she sent; times are relative to when the database is filled.
  */
 const start = Date.now();
 const minutes = (m: number) => new Date(start + m * 60_000).toISOString();
@@ -25,10 +26,10 @@ function hostOf(stay: Stay): string {
 }
 
 /** A stay chat between guest and host, opened by her request. */
-export function stayThread(stay: Stay): Thread {
+function stayThread(stay: Stay): Thread {
   const host = hostOf(stay);
   return {
-    id: `thread-${stay.id.replace('stay-', '')}`,
+    id: stayThreadId(stay.id),
     kind: 'stay',
     memberIds: [stay.guestId, host],
     stayId: stay.id,
@@ -70,7 +71,7 @@ const selinThread: Thread = {
   readAt: { [layla]: minutes(-60 * 26 + 17), 'member-selin': minutes(-60 * 26 + 17) },
 };
 
-export const threads: Thread[] = [
+const written: Thread[] = [
   withMessages(
     stayThread(stay('stay-1042')),
     [
@@ -128,68 +129,8 @@ export const threads: Thread[] = [
 
 export const blocks: Block[] = [];
 
-/**
- * The chat for a stay, for "Message Maryam" buttons; opens one if none exists yet.
- * Kept beside the data so the stays and hosting services can post without importing
- * the messages service (which reads stays).
- */
-export function threadIdForStay(stay: Stay): string {
-  const existing = threads.find((t) => t.stayId === stay.id);
-  if (existing) return existing.id;
-  const thread = stayThread(stay);
-  threads.push(thread);
-  return thread.id;
-}
-
-/** Posts into a stay's chat: a host's question, her answer, a cancel note. */
-export function postToStay(stay: Stay, senderId: string, body: string, now: Date): void {
-  const text = body.trim();
-  if (!text) return;
-  const id = threadIdForStay(stay);
-  const thread = threads.find((t) => t.id === id)!;
-  thread.messages.push(msg(senderId, text, now.toISOString()));
-  thread.readAt[senderId] = now.toISOString();
-}
-
-/** A plan's or event's group chat, by its fixed id; opened when the first woman joins. */
-export function groupThreadId(kind: 'plan' | 'event', id: string): string {
-  return `thread-${kind}-${id}`;
-}
-
-/** Adds her to a plan's or event's group chat, opening it if needed. */
-export function joinGroupThread(
-  kind: 'plan' | 'event',
-  id: string,
-  title: string,
-  memberIds: string[],
-): string {
-  const threadId = groupThreadId(kind, id);
-  let thread = threads.find((t) => t.id === threadId);
-  if (!thread) {
-    thread = { id: threadId, kind, title, memberIds: [], messages: [], readAt: {} };
-    threads.push(thread);
-  }
-  for (const memberId of memberIds) {
-    if (!thread.memberIds.includes(memberId)) thread.memberIds.push(memberId);
-  }
-  return threadId;
-}
-
-export function leaveGroupThread(kind: 'plan' | 'event', id: string, memberId: string): void {
-  const thread = threads.find((t) => t.id === groupThreadId(kind, id));
-  if (thread) thread.memberIds = thread.memberIds.filter((m) => m !== memberId);
-}
-
-/** Posts a notice into a group chat, such as "Fatima cancelled the plan". */
-export function postToGroup(
-  kind: 'plan' | 'event',
-  id: string,
-  senderId: string,
-  body: string,
-  now: Date,
-): void {
-  const thread = threads.find((t) => t.id === groupThreadId(kind, id));
-  if (!thread) return;
-  thread.messages.push(msg(senderId, body, now.toISOString()));
-  thread.readAt[senderId] = now.toISOString();
-}
+/** Every sample chat: the ones above, and a chat for each other sample stay. */
+export const threads: Thread[] = [
+  ...written,
+  ...stays.filter((s) => !written.some((t) => t.stayId === s.id)).map(stayThread),
+];

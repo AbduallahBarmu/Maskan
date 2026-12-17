@@ -73,3 +73,13 @@ export function sortThreads(threads: Thread[]): Thread[] {
     (lastMessage(b)?.sentAt ?? '').localeCompare(lastMessage(a)?.sentAt ?? ''),
   );
 }
+
+/** A stay's chat has a fixed id, so "Message" links need no lookup: stay-1042 → thread-1042. */
+export function stayThreadId(stayId: string): string {
+  return `thread-${stayId.replace(/^stay-/, '')}`;
+}
+
+/** A plan's or event's group chat, by its fixed id; opened when the first woman joins. */
+export function groupThreadId(kind: 'plan' | 'event', id: string): string {
+  return `thread-${kind}-${id}`;
+}

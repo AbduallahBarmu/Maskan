@@ -15,7 +15,7 @@ import {
 import { isoDay } from '@/lib/stay-rules';
 import type { Member, PublicProfile } from '@/types/member';
 import type { PlanInput, PlanMember, TravelPlan } from '@/types/plan';
-import { joinGroupThread, leaveGroupThread, postToGroup } from '../mock/messages';
+import { joinGroupThread, leaveGroupThread, postToGroup } from './chats';
 import { planStore } from '../store/plans';
 import { getPublicProfile } from './members';
 import { hiddenAmong } from './admin/visibility';
@@ -59,7 +59,7 @@ async function view(plan: TravelPlan, viewerId: string, now: Date): Promise<Plan
   // The group chat opens once anyone is accepted.
   const threadId =
     inGroup && accepted.length > 0
-      ? joinGroupThread('plan', plan.id, `${title(plan)} plan`, [plan.posterId, ...accepted])
+      ? await joinGroupThread('plan', plan.id, `${title(plan)} plan`, [plan.posterId, ...accepted])
       : undefined;
   return {
     plan,
@@ -189,7 +189,7 @@ export async function answerJoin(
   request.status = 'accepted';
   await planStore().save(plan);
   const accepted = plan.members.filter((m) => m.status === 'accepted').map((m) => m.memberId);
-  joinGroupThread('plan', plan.id, `${title(plan)} plan`, [plan.posterId, ...accepted]);
+  await joinGroupThread('plan', plan.id, `${title(plan)} plan`, [plan.posterId, ...accepted]);
   return { ok: true };
 }
 
@@ -224,7 +224,7 @@ export async function removeMember(
   }
   member.status = 'removed';
   await planStore().save(plan);
-  leaveGroupThread('plan', plan.id, memberId);
+  await leaveGroupThread('plan', plan.id, memberId);
   return { ok: true };
 }
 
@@ -235,8 +235,8 @@ export async function leavePlan(member: Member, id: string, now: Date): Promise<
   if (!plan || !mine) return { ok: false, reason: 'notFound' };
   mine.status = 'left';
   await planStore().save(plan);
-  postToGroup('plan', plan.id, member.id, `${member.firstName} left the plan.`, now);
-  leaveGroupThread('plan', plan.id, member.id);
+  await postToGroup('plan', plan.id, member.id, `${member.firstName} left the plan.`, now);
+  await leaveGroupThread('plan', plan.id, member.id);
   return { ok: true };
 }
 
@@ -308,7 +308,7 @@ export async function editPlan(
   });
   await planStore().save(plan);
   if (datesOrRouteChanged) {
-    postToGroup(
+    await postToGroup(
       'plan',
       plan.id,
       posterId,
@@ -325,6 +325,6 @@ export async function cancelPlan(posterId: string, id: string, now: Date): Promi
   if (plan.posterId !== posterId || plan.cancelled) return { ok: false, reason: 'notAllowed' };
   plan.cancelled = true;
   await planStore().save(plan);
-  postToGroup('plan', plan.id, posterId, 'I cancelled the plan. Thank you all.', now);
+  await postToGroup('plan', plan.id, posterId, 'I cancelled the plan. Thank you all.', now);
   return { ok: true };
 }

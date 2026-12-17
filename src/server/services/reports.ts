@@ -10,10 +10,10 @@ import type { Member } from '@/types/member';
 import type { Appeal, Report, ReportCategory, ReportTarget, Standing } from '@/types/report';
 import { eventStore } from '../store/events';
 import { listingStore } from '../store/listings';
+import { messageStore } from '../store/messages';
 import { planStore } from '../store/plans';
 import { memberStore } from '../store/members';
 import { stayStore } from '../store/stays';
-import { threads } from '../mock/messages';
 import { caseHistory, holds } from '../mock/admin';
 import { appeals, reports } from '../mock/reports';
 import { reviews } from '../mock/reviews';
@@ -67,9 +67,8 @@ async function resolve(
       return e ? { subjectId: e.organizerId, label: e.title } : null;
     }
     case 'message': {
-      const thread = threads.find(
-        (t) => t.id === target.threadId && t.memberIds.includes(reporterId),
-      );
+      const found = await messageStore().get(target.threadId);
+      const thread = found?.memberIds.includes(reporterId) ? found : undefined;
       const msg = thread?.messages.find((m) => m.id === target.messageId);
       return msg ? { subjectId: msg.senderId, label: msg.body.slice(0, 80) } : null;
     }

@@ -433,7 +433,7 @@ export async function messageModerationAction(_: FormState, fd: FormData): Promi
   const messageId = text(fd, 'messageId');
   const act = text(fd, 'act');
   const now = new Date();
-  const { message } = findMessage(threadId, messageId);
+  const { message } = await findMessage(threadId, messageId);
   if (!message) return { error: 'notFound' };
   if (act === 'remove') await removeMessage(by, threadId, messageId, now);
   else if (act === 'warn')

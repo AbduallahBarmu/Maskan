@@ -11,8 +11,8 @@ import type { AuditAction, AuditEntry, StaffMember } from '@/types/admin';
 import type { Member } from '@/types/member';
 import { auditLog, clearedFlags, disputes, idChecks, staff } from '../../mock/admin';
 import { eventStore } from '../../store/events';
+import { messageStore } from '../../store/messages';
 import { memberStore } from '../../store/members';
-import { threads } from '../../mock/messages';
 import { appeals, reports } from '../../mock/reports';
 import { stayStore } from '../../store/stays';
 import { getAllHostListings } from '../listings';
@@ -110,8 +110,8 @@ export async function getAuditLog(filter: AuditFilter, now: Date): Promise<Audit
 }
 
 /** Flagged messages nobody has looked at yet. */
-export function openFlaggedMessages() {
-  return threads.flatMap((thread) =>
+export async function openFlaggedMessages() {
+  return (await messageStore().all()).flatMap((thread) =>
     thread.messages
       .filter((m) => (m.flags?.length ?? 0) > 0 && !m.removedAt && !clearedFlags.has(m.id))
       .map((message) => ({ thread, message })),
@@ -137,7 +137,7 @@ export async function getQueueCounts(): Promise<QueueCounts> {
     idChecks: idChecks.filter((c) => c.status === 'waiting').length,
     listings: (await getAllHostListings()).filter((l) => l.state === 'underReview').length,
     disputes: disputes.filter((d) => d.status === 'open').length,
-    flagged: openFlaggedMessages().length,
+    flagged: (await openFlaggedMessages()).length,
     appeals: appeals.filter((a) => !a.decision).length,
     events: (await eventStore().all()).filter((e) => e.state === 'underReview').length,
   };
@@ -154,7 +154,7 @@ export async function getOldest(now: Date) {
   const listing = (await getAllHostListings())
     .filter((l) => l.state === 'underReview' && l.submittedAt)
     .sort((a, b) => a.submittedAt!.localeCompare(b.submittedAt!))[0];
-  const flaggedToday = openFlaggedMessages().filter(
+  const flaggedToday = (await openFlaggedMessages()).filter(
     ({ message }) => now.getTime() - Date.parse(message.sentAt) < 86_400_000,
   ).length;
   return {

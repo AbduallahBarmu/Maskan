@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import type { ListingDraft } from '../../types/hosting';
 import type { ListingPresentation } from '../../types/listing';
 import {
+  bigserial,
   boolean,
   check,
   customType,
@@ -22,7 +23,8 @@ import {
 /**
  * The database (plan section 4.1), Stage 2.2: accounts, profiles, roles, ID checks,
  * listings with their rooms, prices, photos and availability, booking requests and stays.
- * Stage 2.4 adds travel plans and events; messages, reviews and reports follow.
+ * Stage 2.4 adds travel plans, events, messages, trusted contacts and Trip Share;
+ * reviews and reports follow.
  *
  * Enum values use the app's own names (src/types), so services read rows without
  * translating. Ids are text: generated UUIDs for real rows, readable ids for sample data.
@@ -681,3 +683,117 @@ export const eventRecords = pgTable('event_records', {
   noShows: integer('no_shows').notNull().default(0),
   heldBefore: integer('held_before').notNull().default(0),
 });
+
+// ----- Messages, trusted contacts and Trip Share (Stage 2.4 part 3) -----------------
+
+export const threadKind = pgEnum('thread_kind', ['stay', 'plan', 'event']);
+export const scanFlag = pgEnum('scan_flag', ['payment', 'offPlatform', 'threat', 'trigger']);
+
+/** A chat: a stay's, opened by the request, or a plan's or event's group chat. */
+export const threads = pgTable(
+  'threads',
+  {
+    id: text('id').primaryKey(),
+    kind: threadKind('kind').notNull(),
+    /** Plan or event name; a stay chat is named after the other member. */
+    title: text('title'),
+    stayId: text('stay_id').references(() => bookingRequests.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('threads_stay').on(t.stayId)],
+);
+
+/**
+ * Who is in a chat, and when each last read it. A woman who leaves a group chat keeps
+ * her row, marked as gone, so her read time stays.
+ */
+export const threadMembers = pgTable(
+  'thread_members',
+  {
+    threadId: text('thread_id')
+      .notNull()
+      .references(() => threads.id, { onDelete: 'cascade' }),
+    memberId: text('member_id')
+      .notNull()
+      .references(() => users.id),
+    active: boolean('active').notNull().default(true),
+    readAt: timestamp('read_at', { withTimezone: true }),
+    /** Keeps the order she was added in. */
+    position: integer('position').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.threadId, t.memberId] }),
+    index('thread_members_member').on(t.memberId),
+  ],
+);
+
+export const messages = pgTable(
+  'messages',
+  {
+    id: id(),
+    /** The order messages were sent in, even within one millisecond. */
+    seq: bigserial('seq', { mode: 'number' }).notNull(),
+    threadId: text('thread_id')
+      .notNull()
+      .references(() => threads.id, { onDelete: 'cascade' }),
+    senderId: text('sender_id')
+      .notNull()
+      .references(() => users.id),
+    body: text('body').notNull(),
+    sentAt: timestamp('sent_at', { withTimezone: true }).notNull(),
+    /** Set by the safety scan; a moderator can read the thread. */
+    flags: scanFlag('flags').array(),
+    /** A moderator removed it: the chat shows that, not what it said. */
+    removedAt: timestamp('removed_at', { withTimezone: true }),
+  },
+  (t) => [index('messages_thread').on(t.threadId, t.seq), index('messages_sender').on(t.senderId)],
+);
+
+/** She blocked someone. The other woman is not told. */
+export const blocks = pgTable(
+  'blocks',
+  {
+    blockerId: text('blocker_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    blockedId: text('blocked_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.blockerId, t.blockedId] })],
+);
+
+/** Someone she trusts with her trips: a view-only link, never an account. */
+export const trustedContacts = pgTable(
+  'trusted_contacts',
+  {
+    id: id(),
+    memberId: text('member_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    /** Email or phone number. Private: only she sees it. */
+    contact: text('contact').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('trusted_contacts_member').on(t.memberId)],
+);
+
+export const shareKind = pgEnum('share_kind', ['stay', 'plan']);
+
+/** A view-only link to one trip, sent to her trusted contacts. The token is the secret. */
+export const tripShares = pgTable(
+  'trip_shares',
+  {
+    token: text('token').primaryKey(),
+    memberId: text('member_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: shareKind('kind').notNull(),
+    subjectId: text('subject_id').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    stoppedAt: timestamp('stopped_at', { withTimezone: true }),
+  },
+  (t) => [index('trip_shares_member').on(t.memberId)],
+);

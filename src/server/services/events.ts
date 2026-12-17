@@ -17,7 +17,7 @@ import {
 import { isoDay } from '@/lib/stay-rules';
 import type { EventInput, MaskanEvent, Rsvp } from '@/types/event';
 import type { Member, PublicProfile } from '@/types/member';
-import { joinGroupThread, leaveGroupThread, postToGroup } from '../mock/messages';
+import { joinGroupThread, leaveGroupThread, postToGroup } from './chats';
 import { eventStore } from '../store/events';
 import { getPublicProfile } from './members';
 import { hiddenAmong } from './admin/visibility';
@@ -63,7 +63,7 @@ async function held(organizerId: string): Promise<number> {
   return (await eventStore().heldBefore(organizerId)) + finished;
 }
 
-function threadFor(event: MaskanEvent, list: Rsvp[]): string {
+function threadFor(event: MaskanEvent, list: Rsvp[]): Promise<string> {
   const going = list.filter((r) => r.status === 'going').map((r) => r.memberId);
   return joinGroupThread('event', event.id, event.title, [event.organizerId, ...going]);
 }
@@ -96,7 +96,7 @@ async function view(event: MaskanEvent, viewerId: string, now: Date): Promise<Ev
     meetingPoint: isGoing || isOrganizer ? event.meetingPoint : undefined,
     threadId:
       (isGoing || isOrganizer) && event.state !== 'underReview'
-        ? threadFor(event, list)
+        ? await threadFor(event, list)
         : undefined,
     attendees: isOrganizer
       ? await withProfiles(
@@ -185,21 +185,21 @@ export async function rsvp(member: Member, id: string, now: Date): Promise<RsvpR
   if (existing) Object.assign(existing, entry);
   else list.push(entry);
   await eventStore().saveRsvps(id, list);
-  if (status === 'going') threadFor(event, list);
+  if (status === 'going') await threadFor(event, list);
   return { ok: true, status };
 }
 
 export type EventChange = { ok: true } | { ok: false; reason: 'notFound' | 'notAllowed' };
 
 /** Moves the first woman on the waitlist into a freed place. The caller saves the list. */
-function fillFromWaitlist(event: MaskanEvent, list: Rsvp[], now: Date) {
+async function fillFromWaitlist(event: MaskanEvent, list: Rsvp[], now: Date) {
   if (placesLeft(event, list) === 0) return;
   const next = nextOnWaitlist(list);
   if (!next) return;
   // TODO(Phase 6): offer the place for 12 hours by SMS before giving it away.
   next.status = event.approval ? 'requested' : 'going';
   next.at = now.toISOString();
-  if (next.status === 'going') threadFor(event, list);
+  if (next.status === 'going') await threadFor(event, list);
 }
 
 /** "I cannot come" or "Leave waitlist": her place goes to the next woman. */
@@ -211,8 +211,8 @@ export async function cancelRsvp(memberId: string, id: string, now: Date): Promi
   if (mine.status === 'declined') return { ok: false, reason: 'notAllowed' };
   mine.status = 'cancelled';
   mine.at = now.toISOString();
-  leaveGroupThread('event', id, memberId);
-  fillFromWaitlist(event, list, now);
+  await leaveGroupThread('event', id, memberId);
+  await fillFromWaitlist(event, list, now);
   await eventStore().saveRsvps(id, list);
   return { ok: true };
 }
@@ -238,7 +238,7 @@ export async function answerRsvp(
   request.status = placesLeft(event, list) > 0 ? 'going' : 'waitlist';
   request.at = now.toISOString();
   await eventStore().saveRsvps(id, list);
-  if (request.status === 'going') threadFor(event, list);
+  if (request.status === 'going') await threadFor(event, list);
   return { ok: true };
 }
 
@@ -357,7 +357,7 @@ export async function editEvent(
   });
   if (moved && event.state === 'live') {
     for (const r of list) if (r.status === 'going') r.askStillComing = true;
-    postToGroup(
+    await postToGroup(
       'event',
       id,
       organizerId,
@@ -368,7 +368,7 @@ export async function editEvent(
   // More places may let women on the waitlist in.
   while (placesLeft(event, list) > 0 && list.some((r) => r.status === 'waitlist')) {
     const before = list.filter((r) => r.status === 'waitlist').length;
-    fillFromWaitlist(event, list, now);
+    await fillFromWaitlist(event, list, now);
     if (list.filter((r) => r.status === 'waitlist').length === before) break;
   }
   await eventStore().save(event);
@@ -401,7 +401,7 @@ export async function cancelEvent(
   }
   event.state = 'cancelled';
   await eventStore().save(event);
-  postToGroup('event', id, organizerId, 'I am sorry, I had to cancel this event.', now);
+  await postToGroup('event', id, organizerId, 'I am sorry, I had to cancel this event.', now);
   return { ok: true };
 }
 

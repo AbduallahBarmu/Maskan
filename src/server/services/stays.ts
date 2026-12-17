@@ -19,7 +19,8 @@ import {
 import type { Listing } from '@/types/listing';
 import type { Member } from '@/types/member';
 import type { Stay, StayStatus } from '@/types/stay';
-import { blocks, postToStay, threadIdForStay } from '../mock/messages';
+import { messageStore } from '../store/messages';
+import { openStayThread, postToStay } from './chats';
 import { listingStore } from '../store/listings';
 import { NightsTaken, stayStore } from '../store/stays';
 import {
@@ -116,11 +117,8 @@ export async function book(
   // Blocked either way: she cannot ask to stay, and is not told why.
   const host = listing.host.memberId;
   if (
-    blocks.some(
-      (b) =>
-        (b.blockerId === host && b.blockedId === member.id) ||
-        (b.blockerId === member.id && b.blockedId === host),
-    )
+    (await messageStore().isBlocked(host, member.id)) ||
+    (await messageStore().isBlocked(member.id, host))
   ) {
     return { ok: false, reason: 'notFound' };
   }
@@ -160,7 +158,7 @@ export async function book(
     return { ok: false, reason: 'datesTaken', freeDates: nextFreeDates(input, taken) };
   }
   // The chat opens with her request, so the host can answer or ask.
-  const threadId = threadIdForStay(stay);
+  const threadId = await openStayThread(stay);
   return { ok: true, stayId: stay.id, threadId, reference, expiresAt: stay.expiresAt };
 }
 
@@ -194,7 +192,7 @@ export async function answerQuestion(
   }
   if (!answer.trim()) return { ok: false, reason: 'empty' };
   const question = { ...stay.question, answer: answer.trim() };
-  postToStay(stay, memberId, question.answer, now);
+  await postToStay(stay, memberId, question.answer, now);
   await stayStore().update(stayId, {
     status: 'requested',
     question,
@@ -216,7 +214,7 @@ export async function cancel(
   if (!stay) return { ok: false, reason: 'notFound' };
   if (!canCancel(stay, now)) return { ok: false, reason: 'notAllowed' };
   await stayStore().update(stayId, { status: 'cancelledByGuest' });
-  postToStay(stay, memberId, note, now);
+  await postToStay(stay, memberId, note, now);
   return { ok: true };
 }
 
@@ -269,6 +267,6 @@ export async function markTermsAgreed(
   await stayStore().update(stayId, {
     termsAgreed: { ...stay.termsAgreed, [role]: now.toISOString() },
   });
-  postToStay(stay, memberId, 'I marked how we agreed to pay as agreed.', now);
+  await postToStay(stay, memberId, 'I marked how we agreed to pay as agreed.', now);
   return { ok: true };
 }
