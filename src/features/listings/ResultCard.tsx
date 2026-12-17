@@ -10,32 +10,42 @@ import { ratingText, replyTexts } from '@/lib/member-stats';
 import { routes } from '@/lib/routes';
 import type { Listing } from '@/types/listing';
 
-/** Wide search result: photo, home type, key facts, host and price. */
+/** Search result card: photo first, then title and rating, area, key facts, host and price. */
 export function ResultCard({ listing, eager = false }: { listing: Listing; eager?: boolean }) {
   const t = useTranslations();
   const price = priceParts(listing.price, t);
   const href = routes.listing(listing.id);
   const trusted = listing.host.tier === 'trusted';
+  const replies = listing.stats ? replyTexts(listing.stats, t) : [];
   return (
     <article className="rcard">
       <Photo
         src={listing.photo.src}
         alt={listing.photo.alt}
-        sizes="(max-width: 639px) 100vw, 280px"
+        sizes="(max-width: 639px) 100vw, (max-width: 1100px) 50vw, 420px"
         eager={eager}
-      />
-      <div className="body">
-        <div className="row" style={{ gap: 8 }}>
-          <HomeTypeTag label={t(`common.homeType.${listing.homeType}`)} />
+      >
+        <div className="over">
+          <HomeTypeTag label={t(`common.homeType.${listing.homeType}`)} overPhoto />
           {listing.instantBook && <span className="tag tag-gold">{t('common.instantBook')}</span>}
         </div>
-        <h3 className="h3" style={{ fontSize: 28 }}>
-          <Link className="ttl" href={href}>
-            {listing.title}
-          </Link>
-        </h3>
-        <span className="meta">
-          {listing.neighbourhood}, {listing.city} · {listing.roomSummary}
+      </Photo>
+      <div className="body">
+        <div className="rhead">
+          <h3 className="h4">
+            <Link className="ttl" href={href}>
+              {listing.title}
+            </Link>
+          </h3>
+          {listing.stats && (
+            <span className="small rating">{ratingText(listing.stats.rating, t)}</span>
+          )}
+        </div>
+        <span className="meta row" style={{ gap: 6, flexWrap: 'nowrap' }}>
+          <Icon name="pin" size={16} />
+          <span>
+            {listing.neighbourhood}, {listing.city} · {listing.roomSummary}
+          </span>
         </span>
         <div className="keys">
           {listing.keys.map((key) => (
@@ -58,10 +68,8 @@ export function ResultCard({ listing, eager = false }: { listing: Listing; eager
             }
           />
         </div>
-        <div
-          className="between"
-          style={{ marginTop: 'auto', paddingTop: 12, borderTop: '1px solid var(--line)' }}
-        >
+        {replies.length > 0 && <span className="small">{replies.join(' · ')}</span>}
+        <div className="rfoot">
           <span className="price">
             {price.amount} <small>{price.unit}</small>
           </span>
@@ -69,16 +77,11 @@ export function ResultCard({ listing, eager = false }: { listing: Listing; eager
             <Link className="quiet link" href={routes.report({ kind: 'listing', id: listing.id })}>
               {t('common.report')}
             </Link>
-            <Link className="btn btn-teal btn-sm" href={href}>
+            <Link className="btn btn-line btn-sm" href={href}>
               {listing.instantBook ? t('common.bookNow') : t('search.card.viewAndRequest')}
             </Link>
           </span>
         </div>
-        {listing.stats && (
-          <span className="small">
-            {[ratingText(listing.stats.rating, t), ...replyTexts(listing.stats, t)].join(' · ')}
-          </span>
-        )}
       </div>
     </article>
   );
@@ -88,7 +91,7 @@ export function ResultCard({ listing, eager = false }: { listing: Listing; eager
 export function ResultCardSkeleton() {
   return (
     <div className="rcard" aria-hidden="true">
-      <div className="ph skel" style={{ minHeight: 220, borderRadius: 18 }} />
+      <div className="ph skel" style={{ aspectRatio: '4/3', borderRadius: 18 }} />
       <div className="body">
         <div className="skel" style={{ width: '40%' }} />
         <div className="skel" style={{ height: 28, width: '80%' }} />

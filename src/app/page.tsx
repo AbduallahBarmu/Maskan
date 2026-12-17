@@ -10,6 +10,7 @@ import { Pattern } from '@/components/Pattern';
 import { Photo } from '@/components/Photo';
 import { SiteShell } from '@/components/SiteShell';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
+import { Covenant } from '@/features/landing/Covenant';
 import { HeroSearch } from '@/features/landing/HeroSearch';
 import { ListingCard } from '@/features/listings/ListingCard';
 import { withStats } from '@/server/services/host-stats';
@@ -239,6 +240,10 @@ export default async function LandingPage() {
             </section>
           </VisitorsOnly>
         </Suspense>
+
+        <GoldDivider />
+
+        <Covenant />
       </main>
     </SiteShell>
   );

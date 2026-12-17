@@ -264,6 +264,24 @@
       "title": "Every woman is welcome",
       "body": "Muslim or not, every member agrees to keep Maskan women-only and to respect each home, such as quiet at prayer times or no alcohol.",
       "join": "Join Maskan"
+    },
+    "covenant": {
+      "eyebrow": "Our covenant",
+      "title": "Built on <em>amanah</em> — a promise of trust.",
+      "points": {
+        "verified": {
+          "title": "Verified sisters only",
+          "body": "Every host and guest passes an ID and live-selfie check by our team before she can book, host or message."
+        },
+        "prayer": {
+          "title": "Prayer-friendly homes",
+          "body": "Hosts show their prayer space, halal kitchen and the walk to the nearest masjid, so you can find what you need."
+        },
+        "sisterhood": {
+          "title": "Sisterhood first",
+          "body": "Private messages between members, travel plans you can join or co-host, and events in your city."
+        }
+      }
     }
   },
   "search": {
@@ -303,10 +321,6 @@
       "title": "We could not load stays",
       "body": "Check your connection. Your city, dates and filters are saved."
     },
-    "map": {
-      "label": "Map of approximate areas",
-      "note": "Circles show an area, never an address."
-    },
     "card": {
       "viewAndRequest": "View and request"
     },
@@ -322,8 +336,10 @@
       "prayer": "Prayer space in the home",
       "halal": "Halal kitchen",
       "masjid": "Masjid within 10 minutes on foot",
-      "show": "Show {count, plural, one {# stay} other {# stays}}"
-    }
+      "show": "Show {count, plural, one {# stay} other {# stays}}",
+      "clearAll": "Clear all"
+    },
+    "filtersTitle": "Filters"
   },
   "listing": {
     "backToResults": "Back to results",
