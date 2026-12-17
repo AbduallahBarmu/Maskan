@@ -14,7 +14,7 @@ export async function getPlatformNumbers(now: Date) {
   const weekAgoDay = isoDay(new Date(weekAgo));
   const today = isoDay(now);
   return {
-    verifiedThisWeek: realMembers().filter(
+    verifiedThisWeek: (await realMembers()).filter(
       (m) => m.verification === 'verified' && (m.checkedOn ?? '') >= weekAgoDay,
     ).length,
     liveListings: (await getSearchableListings()).length,

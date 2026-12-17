@@ -1,21 +1,25 @@
 import 'server-only';
-import { cookies } from 'next/headers';
+import { headers } from 'next/headers';
+import { cache } from 'react';
 import { can, type Need } from '@/lib/permissions';
-import { canAct } from './reports';
-import { SESSION_COOKIE } from '@/lib/session';
 import type { Member } from '@/types/member';
+import { getAuth } from '../auth';
 import { getMember } from './members';
+import { canAct } from './reports';
 
 /**
- * Who is looking: the signed-in account, or null for a visitor. Reads the session
- * cookie, so call it inside a Suspense boundary.
+ * Who is looking: the signed-in account, or null for a visitor. Reads the session cookie
+ * (Better Auth checks its signature and finds the session in the database), so call it
+ * inside a Suspense boundary. Read once per request however many components ask.
  */
-export async function getViewer(): Promise<Member | null> {
-  const id = (await cookies()).get(SESSION_COOKIE)?.value;
-  const member = id ? await getMember(id) : undefined;
-  // A deleted account's old cookie counts as signed out.
+export const getViewer = cache(async (): Promise<Member | null> => {
+  // Request headers first: they make the page render at request time, before any read.
+  const requestHeaders = await headers();
+  const session = await getAuth().api.getSession({ headers: requestHeaders });
+  const member = session ? await getMember(session.user.id) : undefined;
+  // A deleted account counts as signed out.
   return member && !member.deletedAt ? member : null;
-}
+});
 
 /**
  * The signed-in member taking part in plans and events, or null. Staff browse these

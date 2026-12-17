@@ -12,7 +12,7 @@ import type { Member } from '@/types/member';
 import { auditLog, clearedFlags, disputes, idChecks, staff } from '../../mock/admin';
 import { events } from '../../mock/events';
 import { hostListings } from '../../mock/hosting';
-import { members } from '../../mock/members';
+import { memberStore } from '../../store/members';
 import { threads } from '../../mock/messages';
 import { appeals, reports } from '../../mock/reports';
 import { stays } from '../../mock/stays';
@@ -48,13 +48,21 @@ export function getStaffList(): StaffMember[] {
   return staff;
 }
 
-export function memberName(id: string | undefined): string {
-  return members.find((m) => m.id === id)?.firstName ?? '';
+export async function memberName(id: string | undefined): Promise<string> {
+  return id ? ((await memberStore().get(id))?.firstName ?? '') : '';
+}
+
+/** First names for a list, read in one go: `nameOf(id)` then looks each one up. */
+export async function memberNames(
+  ids: Iterable<string | undefined>,
+): Promise<(id: string | undefined) => string> {
+  const found = await memberStore().getMany(ids);
+  return (id) => (id ? (found.get(id)?.firstName ?? '') : '');
 }
 
 /** Members, never staff. */
-export function realMembers(): Member[] {
-  return members.filter((m) => !isStaff(m.roles));
+export async function realMembers(): Promise<Member[]> {
+  return (await memberStore().all()).filter((m) => !isStaff(m.roles));
 }
 
 let audited = 0;

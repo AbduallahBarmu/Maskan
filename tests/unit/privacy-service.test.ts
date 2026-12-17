@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rolesOf } from '@/server/mock/accounts';
-import { members, samplePasswords } from '@/server/mock/members';
+import { members } from '@/server/mock/members';
 import { listings } from '@/server/mock/listings';
 import { plans } from '@/server/mock/plans';
 import { stays } from '@/server/mock/stays';
@@ -8,7 +7,6 @@ import { getListings } from '@/server/services/listings';
 import { getPublicProfile } from '@/server/services/members';
 import { deleteAccount, exportData, upcomingStays } from '@/server/services/privacy';
 import { getReviewsAbout } from '@/server/services/reviews';
-import { signInWithPassword } from '@/server/services/auth';
 
 const member = (id: string) => members.find((m) => m.id === id)!;
 const now = new Date();
@@ -32,7 +30,7 @@ describe('deleteAccount', () => {
     expect(layla.deletedAt).toBeUndefined();
   });
 
-  it('closes the account: no sign in, no profile, no rooms, plans cancelled, reviews unsigned', async () => {
+  it('closes the account: no profile, no rooms, plans cancelled, reviews unsigned', async () => {
     const zeynep = member('member-zeynep');
     expect(await deleteAccount(zeynep, now)).toMatchObject({ ok: false, count: 1 });
     // Her stays are cancelled first, as the page asks.
@@ -45,14 +43,10 @@ describe('deleteAccount', () => {
     posted.posterId = zeynep.id;
 
     expect(await deleteAccount(zeynep, now)).toEqual({ ok: true });
-    expect(rolesOf(zeynep.id)).toBeNull();
+    // Her password, sessions and contact go too (forgetSignIn): see tests/db/auth.test.ts.
+    expect(zeynep.deletedAt).toBeDefined();
     expect(await getPublicProfile(zeynep.id, now)).toBeNull();
     expect((await getListings()).some((l) => l.host.memberId === zeynep.id)).toBe(false);
-    expect(samplePasswords[zeynep.contact.toLowerCase()]).toBeUndefined();
-    expect(await signInWithPassword(zeynep.contact, 'anything')).toEqual({
-      ok: false,
-      error: 'wrong',
-    });
     expect(posted.cancelled).toBe(true);
     expect(
       (await getReviewsAbout('member-layla', now)).some((v) => v.authorName === 'Zeynep'),

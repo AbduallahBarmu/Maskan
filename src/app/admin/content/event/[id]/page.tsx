@@ -28,7 +28,7 @@ async function EventReviewContent({ params }: PageProps<'/admin/content/event/[i
         {t('back')}
       </Link>
       <AdminHead
-        eyebrow={t('eyebrow', { name: memberName(event.organizerId) })}
+        eyebrow={t('eyebrow', { name: await memberName(event.organizerId) })}
         title={event.title}
       />
       <div className="case">

@@ -11,7 +11,7 @@ import type { Appeal, Report, ReportCategory, ReportTarget, Standing } from '@/t
 import { events } from '../mock/events';
 import { hostListings } from '../mock/hosting';
 import { listings } from '../mock/listings';
-import { members } from '../mock/members';
+import { memberStore } from '../store/members';
 import { threads } from '../mock/messages';
 import { plans } from '../mock/plans';
 import { caseHistory, holds } from '../mock/admin';
@@ -44,16 +44,16 @@ export interface TargetSummary {
  * The member a report is about, and a short label for it; null when it does not exist
  * or is not something `reporterId` can see.
  */
-function resolve(
+async function resolve(
   target: ReportTarget,
   reporterId: string,
-): { subjectId?: string; label: string } | null {
+): Promise<{ subjectId?: string; label: string } | null> {
   switch (target.kind) {
     case 'general':
       return { label: '' };
     case 'member': {
-      const m = members.find((x) => x.id === target.memberId && !x.deletedAt);
-      return m ? { subjectId: m.id, label: m.firstName } : null;
+      const m = await memberStore().get(target.memberId);
+      return m && !m.deletedAt ? { subjectId: m.id, label: m.firstName } : null;
     }
     case 'listing': {
       const l = listings.find((x) => x.id === target.listingId);
@@ -85,7 +85,7 @@ export async function describeTarget(
   target: ReportTarget,
   reporterId: string,
 ): Promise<TargetSummary | null> {
-  const found = resolve(target, reporterId);
+  const found = await resolve(target, reporterId);
   return found ? { kind: target.kind, label: found.label } : null;
 }
 
@@ -108,7 +108,7 @@ export async function fileReport(
   if (!REPORT_CATEGORIES.includes(category)) return { ok: false, reason: 'category' };
   if (details.length > REPORT_DETAILS_MAX_LENGTH) return { ok: false, reason: 'tooLong' };
   if (pictures.length > REPORT_MAX_PICTURES) return { ok: false, reason: 'tooManyPictures' };
-  const found = resolve(target, reporter.id);
+  const found = await resolve(target, reporter.id);
   if (!found) return { ok: false, reason: 'notFound' };
   if (found.subjectId === reporter.id) return { ok: false, reason: 'self' };
   const urgent = isUrgent(category);
@@ -132,9 +132,9 @@ export async function fileReport(
     ...(urgent ? [{ at, kind: 'markedUrgent' as const }] : []),
   ];
   if (urgent && found.subjectId) {
-    const subject = members.find((m) => m.id === found.subjectId);
+    const subject = await memberStore().get(found.subjectId);
     if (subject && standingOf(subject) === 'active') {
-      subject.standing = 'onHold';
+      await memberStore().update(subject.id, { standing: 'onHold' });
       holds[subject.id] = {
         by: 'system',
         at,
@@ -216,7 +216,9 @@ function nextAppealId(): string {
 }
 
 export async function getAppeal(memberId: string): Promise<Appeal | null> {
-  const standing = standingOf(members.find((m) => m.id === memberId)!);
+  const member = await memberStore().get(memberId);
+  if (!member) return null;
+  const standing = standingOf(member);
   return appeals.find((a) => a.memberId === memberId && a.about === standing) ?? null;
 }
 

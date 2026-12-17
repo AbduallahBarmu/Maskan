@@ -33,7 +33,6 @@ describe('who may open which page', () => {
       '/messages',
       '/account',
       '/hosting',
-      '/admin',
       '/plans/new',
       '/report',
       '/account/reviews',
@@ -71,8 +70,9 @@ describe('who may open which page', () => {
   });
 
   it('keeps the admin console for staff, and staff out of the member app', () => {
-    for (const roles of [guest, host, both]) {
-      expect(decide('/admin', roles)).toEqual({ kind: 'redirect', to: '/no-access/staff' });
+    for (const roles of [null, guest, host, both]) {
+      expect(decide('/admin', roles)).toEqual({ kind: 'notFound' });
+      expect(decide('/admin/users/member-layla', roles)).toEqual({ kind: 'notFound' });
     }
     expect(decide('/admin', admin)).toEqual({ kind: 'allow' });
     expect(decide('/home', admin)).toEqual({ kind: 'redirect', to: '/admin' });

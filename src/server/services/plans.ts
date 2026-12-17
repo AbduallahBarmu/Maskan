@@ -18,7 +18,7 @@ import type { PlanInput, PlanMember, TravelPlan } from '@/types/plan';
 import { joinGroupThread, leaveGroupThread, postToGroup } from '../mock/messages';
 import { plans } from '../mock/plans';
 import { getPublicProfile } from './members';
-import { contentHidden } from './admin/visibility';
+import { hiddenAmong } from './admin/visibility';
 
 /**
  * Travel plans service. In Phase 6 plans and members live in PostgreSQL; these
@@ -81,8 +81,9 @@ export async function getPlans(
   now: Date,
 ): Promise<PlanView[]> {
   const today = isoDay(now);
+  const gone = await hiddenAmong(plans.map((p) => p.posterId));
   const found = plans
-    .filter((p) => matchesPlan(p, filters, today) && !contentHidden(p.posterId))
+    .filter((p) => matchesPlan(p, filters, today) && !gone.has(p.posterId))
     .sort((a, b) => a.startDate.localeCompare(b.startDate));
   const views = await Promise.all(found.map((p) => view(p, viewerId, now)));
   return views.filter((v): v is PlanView => v !== null);

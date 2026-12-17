@@ -56,7 +56,7 @@ export const routes = {
   verify: (next?: string) => (next ? `/verify?${new URLSearchParams({ next })}` : '/verify'),
   memberHome: '/home',
   admin: '/admin',
-  noAccess: (need: 'traveler' | 'host' | 'staff') => `/no-access/${need}`,
+  noAccess: (need: 'traveler' | 'host') => `/no-access/${need}`,
   account: '/account',
   accountProfile: '/account/profile',
   accountVerification: '/account/verification',

@@ -2,11 +2,10 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 import { MemberProfile } from '@/features/account/MemberProfile';
-import { getMember, getMemberIds } from '@/server/services/members';
+import { getMember } from '@/server/services/members';
 
-export async function generateStaticParams() {
-  return (await getMemberIds()).map((id) => ({ id }));
-}
+// No generateStaticParams: members live in the database, so each profile renders at
+// request time, behind the Suspense below.
 
 export async function generateMetadata({ params }: PageProps<'/members/[id]'>): Promise<Metadata> {
   const member = await getMember((await params).id);

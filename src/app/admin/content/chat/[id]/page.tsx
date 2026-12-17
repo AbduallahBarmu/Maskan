@@ -24,7 +24,7 @@ async function FlaggedChatContent({ params, searchParams }: PageProps<'/admin/co
   await connection();
   const { id } = await params;
   const { message: focus, case: caseId } = await searchParams;
-  const view = chatView(id);
+  const view = await chatView(id);
   if (!view) notFound();
   const t = await getTranslations('admin.chat');
   const { staff } = await getStaffViewer();

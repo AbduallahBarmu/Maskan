@@ -5,7 +5,7 @@ import { Suspense } from 'react';
 import { SiteShell } from '@/components/SiteShell';
 import { RequestForm } from '@/features/booking/RequestForm';
 import { addMonths } from '@/lib/listings';
-import { getListing, getListingIds, isRemoved } from '@/server/services/listings';
+import { getListing, isRemoved } from '@/server/services/listings';
 import { today } from '@/server/clock';
 import { toPublicProfile } from '@/server/services/members';
 import { getCurrentMember } from '@/server/services/session';
@@ -17,9 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('request') };
 }
 
-export async function generateStaticParams() {
-  return (await getListingIds()).map((id) => ({ id }));
-}
+// No generateStaticParams: renders at request time, like the listing page.
 
 async function Request({ params }: { params: Promise<{ id: string }> }) {
   const id = (await params).id;

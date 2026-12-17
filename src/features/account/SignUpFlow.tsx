@@ -11,7 +11,7 @@ import {
   type SignUpErrors,
 } from '@/lib/account-rules';
 import { routes } from '@/lib/routes';
-import { chooseRolesAction, signUpAction } from '@/server/actions/auth';
+import { agreeToGuidelinesAction, chooseRolesAction, signUpAction } from '@/server/actions/auth';
 import type { CodeSent } from '@/server/services/auth';
 import { CodeForm } from './CodeForm';
 import { Facts } from './Facts';
@@ -73,13 +73,13 @@ export function SignUpFlow() {
 
   async function submitRole(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!choice) {
+    if (!choice || !code) {
       setChoiceMissing(true);
       return;
     }
     setBusy(true);
     try {
-      await chooseRolesAction(choice);
+      await chooseRolesAction(code.challengeId, choice);
       setStep('code');
     } catch {
       setFailed(true);
@@ -88,13 +88,20 @@ export function SignUpFlow() {
     }
   }
 
-  function submitGuidelines(event: FormEvent<HTMLFormElement>) {
+  async function submitGuidelines(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!agreed) {
       setAgreeMissing(true);
       return;
     }
-    router.push(routes.verify());
+    setBusy(true);
+    try {
+      await agreeToGuidelinesAction();
+      router.push(routes.verify());
+    } catch {
+      setFailed(true);
+      setBusy(false);
+    }
   }
 
   const contactError = {

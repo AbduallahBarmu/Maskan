@@ -14,13 +14,13 @@ import { listings } from '../mock/listings';
 import { blocks, threads } from '../mock/messages';
 
 export { threadIdForStay } from '../mock/messages';
-import { members } from '../mock/members';
 import { stays } from '../mock/stays';
 import { getMember, getPublicProfile } from './members';
 import { fileReport } from './reports';
 import { getStay, type StayView } from './stays';
 import { findTriggers, flagScore } from '@/lib/admin-rules';
 import { holds, rules } from '../mock/admin';
+import { memberStore } from '../store/members';
 
 /**
  * Messages service. In Phase 2 threads and messages live in PostgreSQL and new
@@ -159,7 +159,7 @@ export async function sendMessage(
   };
   thread.messages.push(message);
   thread.readAt[memberId] = message.sentAt;
-  pauseIfDangerous(memberId, flags, now);
+  await pauseIfDangerous(memberId, flags, now);
   return { ok: true, message };
 }
 
@@ -182,11 +182,11 @@ function scan(body: string): ScanFlag[] {
 }
 
 /** Above the pause line, the sender is held at once and the desk looks (Stage 1.8). */
-function pauseIfDangerous(memberId: string, flags: ScanFlag[], now: Date) {
+async function pauseIfDangerous(memberId: string, flags: ScanFlag[], now: Date) {
   if (rules.pauseAbove === null || flagScore(flags) <= rules.pauseAbove) return;
-  const sender = members.find((m) => m.id === memberId);
+  const sender = await memberStore().get(memberId);
   if (!sender || sender.standing === 'banned' || sender.standing === 'onHold') return;
-  sender.standing = 'onHold';
+  await memberStore().update(memberId, { standing: 'onHold' });
   holds[memberId] = {
     by: 'system',
     at: now.toISOString(),

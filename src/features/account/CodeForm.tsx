@@ -6,7 +6,6 @@ import { MockHint } from '@/components/MockHint';
 import { TextField } from '@/components/TextField';
 import { CODE_LENGTH, type CodeCheck, type ContactKind } from '@/lib/account-rules';
 import { timeZone } from '@/i18n/locales';
-import { MOCK_CODE } from '@/lib/mock-mode';
 import { resendCodeAction, verifyCodeAction } from '@/server/actions/auth';
 
 export interface CodeFormProps {
@@ -100,7 +99,7 @@ export function CodeForm({ challengeId, sentTo, onVerified, onChangeContact }: C
         maxLength={CODE_LENGTH + 2}
         error={failure ? errorText(failure) : undefined}
       />
-      <MockHint>{tc('mockHint', { hint: t('mock', { code: MOCK_CODE }) })}</MockHint>
+      <MockHint>{tc('mockHint', { hint: t('mock') })}</MockHint>
       <button type="submit" className="btn btn-teal btn-full" disabled={busy || locked}>
         {t('confirm')}
       </button>

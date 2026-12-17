@@ -5,9 +5,6 @@
  */
 export const MOCK_MODE = true;
 
-/** Every one-time code is this in mock mode. */
-export const MOCK_CODE = '123456';
-
 /**
  * Mock ID check outcomes, picked by words in the photo's file name:
  * "blur" → unreadable, "unsure" → a person reviews it, "expired" → rejected.

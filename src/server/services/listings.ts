@@ -2,11 +2,12 @@ import 'server-only';
 import type { Listing } from '@/types/listing';
 import { hostListings, removedListings } from '../mock/hosting';
 import { listings } from '../mock/listings';
-import { contentHidden } from './admin/visibility';
+import { contentHidden, hiddenAmong } from './admin/visibility';
 
 /** A deleted or banned host's rooms are gone; a held host's too, if a moderator chose. */
-function hostGone(listing: Listing): boolean {
-  return contentHidden(listing.host.memberId);
+async function withoutGoneHosts(list: Listing[]): Promise<Listing[]> {
+  const gone = await hiddenAmong(list.map((l) => l.host.memberId));
+  return list.filter((l) => !gone.has(l.host.memberId));
 }
 
 /**
@@ -14,12 +15,12 @@ function hostGone(listing: Listing): boolean {
  * query PostgreSQL, so pages and components do not change.
  */
 export async function getListings(): Promise<Listing[]> {
-  return listings.filter((listing) => !hostGone(listing));
+  return withoutGoneHosts(listings);
 }
 
 export async function getListing(id: string): Promise<Listing | undefined> {
   const listing = listings.find((l) => l.id === id);
-  return listing && !hostGone(listing) ? listing : undefined;
+  return listing && !(await contentHidden(listing.host.memberId)) ? listing : undefined;
 }
 
 export async function getListingIds(): Promise<string[]> {
@@ -39,8 +40,8 @@ export async function isRemoved(listingId: string): Promise<boolean> {
 /** Listings guests can find and book: every listing that is not paused. */
 export async function getSearchableListings(): Promise<Listing[]> {
   const paused = new Set(hostListings.filter((l) => l.state === 'paused').map((l) => l.listingId));
-  return listings.filter(
-    (listing) => !paused.has(listing.id) && !removedListings.has(listing.id) && !hostGone(listing),
+  return withoutGoneHosts(
+    listings.filter((listing) => !paused.has(listing.id) && !removedListings.has(listing.id)),
   );
 }
 

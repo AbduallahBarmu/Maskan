@@ -14,6 +14,7 @@ import type {
 import type { VerificationTier } from '@/types/listing';
 import { mockLatency } from '../mock/latency';
 import { ban, putOnHold, liftHold, warn } from '../services/admin/accounts';
+import { endSessions, forgetSignIn } from '../services/auth';
 import { decideAppeal } from '../services/admin/appeals';
 import { decideDispute } from '../services/admin/bookings';
 import {
@@ -186,6 +187,7 @@ export async function holdAction(_: FormState, fd: FormData): Promise<FormState>
     now,
   );
   if (!result.ok) return { error: result.reason === 'message' ? 'messageRequired' : result.reason };
+  if (on(fd, 'signOut')) await endSessions(memberId);
   if (report) {
     noteAccountAction(report.id, 'hold', by.id, now);
     await closeCase(by, report.id, 'actionTaken', now);
@@ -214,6 +216,8 @@ export async function banAction(_: FormState, fd: FormData): Promise<FormState> 
     now,
   );
   if (!result.ok) return { error: result.reason === 'confirm' ? 'typeBan' : result.reason };
+  // A banned account is closed: signed out everywhere at once.
+  await endSessions(memberId);
   if (report) {
     noteAccountAction(report.id, 'ban', by.id, now);
     await closeCase(by, report.id, 'actionTaken', now);
@@ -355,8 +359,10 @@ export async function tierAction(_: FormState, fd: FormData): Promise<FormState>
 
 export async function signOutAllAction(_: FormState, fd: FormData): Promise<FormState> {
   const by = await who();
-  const result = await signOutEverywhere(by, text(fd, 'memberId'), new Date());
+  const memberId = text(fd, 'memberId');
+  const result = await signOutEverywhere(by, memberId, new Date());
   if (!result.ok) return { error: result.reason };
+  await endSessions(memberId);
   refresh();
   return { done: 'signedOut' };
 }
@@ -373,8 +379,10 @@ export async function sendDataAction(_: FormState, fd: FormData): Promise<FormSt
 export async function deleteMemberAction(_: FormState, fd: FormData): Promise<FormState> {
   const by = await who();
   if (text(fd, 'confirm').trim() !== 'DELETE') return { error: 'typeDelete' };
-  const result = await deleteForMember(by, text(fd, 'memberId'), new Date());
+  const memberId = text(fd, 'memberId');
+  const result = await deleteForMember(by, memberId, new Date());
   if (!result.ok) return { error: result.reason };
+  await forgetSignIn(memberId);
   refresh();
   redirect('/admin/users?done=deleted');
 }

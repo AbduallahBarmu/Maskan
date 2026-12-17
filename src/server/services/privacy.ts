@@ -1,16 +1,15 @@
 import 'server-only';
-import { normaliseContact } from '@/lib/account-rules';
 import { isoDay } from '@/lib/stay-rules';
 import type { Member } from '@/types/member';
 import { events, rsvps } from '../mock/events';
 import { listings } from '../mock/listings';
-import { samplePasswords } from '../mock/members';
 import { blocks, threads } from '../mock/messages';
 import { plans } from '../mock/plans';
 import { appeals, reports } from '../mock/reports';
 import { reviews } from '../mock/reviews';
 import { tripShares, trustedContacts } from '../mock/safety';
 import { stays } from '../mock/stays';
+import { memberStore } from '../store/members';
 
 /**
  * Privacy and data (Stage 1.7): a copy of her data, and deleting her account.
@@ -104,8 +103,8 @@ export async function deleteAccount(member: Member, now: Date): Promise<DeleteRe
   const count = await upcomingStays(member.id, now);
   if (count > 0) return { ok: false, reason: 'upcomingStays', count };
   const at = now.toISOString();
-  member.deletedAt = at;
-  delete samplePasswords[normaliseContact(member.contact)];
+  // Her password, sessions and contact go with the sign-in (forgetSignIn, src/server/auth).
+  await memberStore().update(member.id, { deletedAt: at });
   for (const plan of plans) {
     if (plan.posterId === member.id && !plan.cancelled) plan.cancelled = true;
     plan.members = plan.members.filter((m) => m.memberId !== member.id);

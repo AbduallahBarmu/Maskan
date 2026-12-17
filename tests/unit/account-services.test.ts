@@ -1,71 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_CODE_TRIES } from '@/lib/account-rules';
-import { MOCK_CODE } from '@/lib/mock-mode';
-import {
-  resetPassword,
-  sendCode,
-  signInWithPassword,
-  startSignUp,
-  verifyCode,
-} from '@/server/services/auth';
+// Sign up, sign in and codes need the database: tests/db/auth.test.ts.
 import { getPublicProfile, updateProfile } from '@/server/services/members';
 import { submitIdPhoto, submitSelfie } from '@/server/services/verification';
 
 const now = new Date('2026-12-15T10:00:00Z');
 const photo = (fileName: string) => ({ fileName, size: 200_000, type: 'image/jpeg' });
-
-describe('auth service', () => {
-  it('refuses an email that already has an account', async () => {
-    const result = await startSignUp(
-      { contact: 'Layla@Maskan.com', password: 'long-enough-pw', displayName: 'Amina' },
-      now,
-    );
-    expect(result).toEqual({ ok: false, errors: { contact: 'taken' } });
-  });
-
-  it('sends a code for a new account and accepts it', async () => {
-    const result = await startSignUp(
-      { contact: '+90 555 111 22 33', password: 'long-enough-pw', displayName: 'Amina' },
-      now,
-    );
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.code.sentTo).toBe('phone');
-    expect(await verifyCode(result.code.challengeId, '000000', now)).toEqual({
-      ok: false,
-      error: 'wrong',
-      triesLeft: MAX_CODE_TRIES - 1,
-    });
-    expect(await verifyCode(result.code.challengeId, MOCK_CODE, now)).toEqual({ ok: true });
-  });
-
-  it('gives the same answer for an unknown account and a wrong password', async () => {
-    expect(await signInWithPassword('layla@maskan.com', 'salam-istanbul')).toEqual({ ok: true });
-    expect(await signInWithPassword('layla@maskan.com', 'nope')).toEqual({
-      ok: false,
-      error: 'wrong',
-    });
-    expect(await signInWithPassword('nobody@maskan.com', 'salam-istanbul')).toEqual({
-      ok: false,
-      error: 'wrong',
-    });
-  });
-
-  it('resets a password only after the code is confirmed', async () => {
-    const sent = await sendCode('layla@maskan.com', 'reset', now);
-    expect(await resetPassword(sent.challengeId, 'a-new-password')).toEqual({
-      ok: false,
-      error: 'notVerified',
-    });
-    await verifyCode(sent.challengeId, MOCK_CODE, now);
-    expect(await resetPassword(sent.challengeId, 'short')).toEqual({
-      ok: false,
-      error: 'tooShort',
-    });
-    expect(await resetPassword(sent.challengeId, 'a-new-password')).toEqual({ ok: true });
-    expect(await signInWithPassword('layla@maskan.com', 'a-new-password')).toEqual({ ok: true });
-  });
-});
 
 describe('verification service', () => {
   it('refuses files that are not photos or are too large', async () => {
