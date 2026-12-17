@@ -38,6 +38,7 @@ export function databaseMemberStore(db: () => Db): MemberStore {
       prayerFoodNeeds: profile.prayerFoodNeeds ?? undefined,
       memberSince: user.createdAt.toISOString().slice(0, 10),
       completedStays: profile.completedStays,
+      wearsHijab: profile.wearsHijab || undefined,
       standing: user.standing,
       deletedAt: user.deletedAt?.toISOString(),
       hostingNote: profile.hostingNote ?? undefined,
@@ -88,6 +89,7 @@ export function databaseMemberStore(db: () => Db): MemberStore {
           ...('homeCity' in patch && { homeCity: patch.homeCity ?? null }),
           ...(patch.languages !== undefined && { languages: patch.languages }),
           ...('prayerFoodNeeds' in patch && { prayerFoodNeeds: patch.prayerFoodNeeds ?? null }),
+          ...(patch.wearsHijab !== undefined && { wearsHijab: patch.wearsHijab }),
         };
         if (Object.keys(userPatch).length > 0) {
           const done = await tx

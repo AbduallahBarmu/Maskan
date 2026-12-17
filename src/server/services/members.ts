@@ -46,6 +46,8 @@ export interface ProfileUpdate {
   homeCity?: string;
   languages: string[];
   prayerFoodNeeds?: string;
+  /** Only Edit profile asks; left out, it stays as it is. */
+  wearsHijab?: boolean;
 }
 
 export type UpdateProfileResult = { ok: true } | { ok: false; errors: ProfileErrors };
@@ -67,6 +69,7 @@ export async function updateProfile(
     homeCity: update.homeCity?.trim() || member.homeCity,
     languages: update.languages,
     prayerFoodNeeds: update.prayerFoodNeeds?.trim() || undefined,
+    ...(update.wearsHijab !== undefined && { wearsHijab: update.wearsHijab }),
   });
   return { ok: true };
 }

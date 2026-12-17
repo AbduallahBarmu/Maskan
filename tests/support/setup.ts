@@ -16,6 +16,7 @@ import { memoryMessageStore, setMessageStore } from '@/server/store/messages';
 import { memoryPlanStore, setPlanStore } from '@/server/store/plans';
 import { memoryReportStore, setReportStore } from '@/server/store/reports';
 import { memoryReviewStore, setReviewStore } from '@/server/store/reviews';
+import { memorySavedStore, setSavedStore } from '@/server/store/saved';
 import { memorySafetyStore, setSafetyStore } from '@/server/store/safety';
 import { memoryStayStore, setStayStore } from '@/server/store/stays';
 
@@ -32,3 +33,4 @@ setMessageStore(memoryMessageStore(threads, blocks));
 setSafetyStore(memorySafetyStore(trustedContacts, tripShares));
 setReviewStore(memoryReviewStore(reviews));
 setReportStore(memoryReportStore(reports, appeals));
+setSavedStore(memorySavedStore());

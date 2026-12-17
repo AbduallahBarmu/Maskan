@@ -62,7 +62,27 @@ export function listingCopy(
 }
 
 export type QuickFilter =
-  'womenOnly' | 'free' | 'paid' | 'masjid' | 'prayer' | 'halal' | 'arabic' | 'noPets' | 'instant';
+  | 'womenOnly'
+  | 'free'
+  | 'paid'
+  | 'masjid'
+  | 'prayer'
+  | 'halal'
+  | 'arabic'
+  | 'noPets'
+  | 'instant'
+  | 'hijabi'
+  | 'familyFriendly'
+  | 'longTerm'
+  | 'wifi'
+  | 'separateBed'
+  | 'femaleOnlyFloor'
+  | 'idVerified'
+  | 'trusted'
+  | 'hostedFive';
+
+/** A stay of a month or more. */
+export const LONG_TERM_NIGHTS = 30;
 
 const quickFilterTests: Record<QuickFilter, (listing: Listing) => boolean> = {
   womenOnly: (l) => l.homeType === 'women-only',
@@ -74,7 +94,28 @@ const quickFilterTests: Record<QuickFilter, (listing: Listing) => boolean> = {
   arabic: (l) => l.hostLanguages.includes('Arabic'),
   noPets: (l) => !l.pets,
   instant: (l) => l.instantBook,
+  hijabi: (l) => l.host.wearsHijab,
+  familyFriendly: (l) => l.amenities.includes('familyFriendly'),
+  longTerm: (l) => l.maxNights >= LONG_TERM_NIGHTS,
+  wifi: (l) => l.amenities.includes('wifi'),
+  separateBed: (l) => l.amenities.includes('separateBed'),
+  femaleOnlyFloor: (l) => l.amenities.includes('femaleOnlyFloor'),
+  // Every host passed the ID check before she could list; a pending one would not match.
+  idVerified: (l) => l.host.tier !== 'pending',
+  trusted: (l) => l.host.tier === 'trusted',
+  hostedFive: (l) => l.host.completedStays >= 5,
 };
+
+/**
+ * Price per night in US dollars, for the price range: a week is 7 nights and a month 30.
+ * Free stays are 0. Stays priced in another currency have no dollar price (null).
+ */
+export function nightlyUsd(price: Price): number | null {
+  if (price.amount === null) return 0;
+  if (price.currency !== 'USD') return null;
+  const nights = { night: 1, week: 7, month: 30 }[price.period];
+  return price.amount / nights;
+}
 
 export function applyQuickFilters(items: Listing[], active: ReadonlySet<QuickFilter>): Listing[] {
   return items.filter((listing) => [...active].every((key) => quickFilterTests[key](listing)));

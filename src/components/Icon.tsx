@@ -118,6 +118,21 @@ const paths = {
       <path d="M12 8v4l3 2" />
     </>
   ),
+  bed: (
+    <>
+      <path d="M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6" />
+      <circle cx="7" cy="11.5" r="1.75" />
+    </>
+  ),
+  paw: (
+    <>
+      <path d="M12 13c-2.5 0-5 2.6-5 4.6 0 1.4 1.1 2.4 2.5 2.4.9 0 1.6-.5 2.5-.5s1.6.5 2.5.5c1.4 0 2.5-1 2.5-2.4 0-2-2.5-4.6-5-4.6z" />
+      <circle cx="6" cy="10" r="1.6" />
+      <circle cx="9.5" cy="6.5" r="1.6" />
+      <circle cx="14.5" cy="6.5" r="1.6" />
+      <circle cx="18" cy="10" r="1.6" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof paths;

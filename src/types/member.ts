@@ -30,6 +30,8 @@ export interface Member {
   /** ISO date she joined. */
   memberSince: string;
   completedStays: number;
+  /** Her own choice: shown on her listings so guests can look for a hijabi host. */
+  wearsHijab?: boolean;
   /** Active unless an urgent report holds her account, or it is closed. */
   standing?: Standing;
   /** Set when she deleted her account. Nothing about her is shown any more. */

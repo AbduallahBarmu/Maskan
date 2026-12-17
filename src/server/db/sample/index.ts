@@ -12,7 +12,7 @@ import { listings } from './listings';
 /** A live listing that has no draft in the sample hosting data gets one from its page. */
 function draftFromListing(l: Listing): ListingDraft {
   return {
-    roomType: l.roomSummary.startsWith('Shared') ? 'shared' : 'private',
+    roomType: l.stayType,
     bathroom: l.roomSummary.includes('shared bathroom') ? 'shared' : 'private',
     womenOnly: l.homeType === 'women-only-scheduled' ? 'scheduled' : 'full',
     title: l.title,
@@ -25,13 +25,10 @@ function draftFromListing(l: Listing): ListingDraft {
     why: l.price.amount === null ? 'reward' : 'both',
     closedDates: [],
     minNights: 1,
-    maxNights: 90,
+    maxNights: l.maxNights,
     booking: l.instantBook ? 'instant' : 'request',
     whoMayAsk: 'verified',
-    amenities: [
-      ...(l.prayerSpace ? (['prayerSpace'] as const) : []),
-      ...(l.halalKitchen ? (['halalKitchen'] as const) : []),
-    ],
+    amenities: l.amenities,
     quietHours: '',
     guestHours: '',
     whoLivesHere: '',
