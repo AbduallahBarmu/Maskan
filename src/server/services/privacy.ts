@@ -1,14 +1,14 @@
 import 'server-only';
 import { isoDay } from '@/lib/stay-rules';
 import type { Member } from '@/types/member';
-import { events, rsvps } from '../mock/events';
 import { blocks, threads } from '../mock/messages';
-import { plans } from '../mock/plans';
 import { appeals, reports } from '../mock/reports';
 import { reviews } from '../mock/reviews';
 import { tripShares, trustedContacts } from '../mock/safety';
+import { eventStore } from '../store/events';
 import { listingStore } from '../store/listings';
 import { memberStore } from '../store/members';
+import { planStore } from '../store/plans';
 import { stayStore } from '../store/stays';
 
 /**
@@ -52,12 +52,10 @@ export async function exportData(member: Member, now: Date) {
         guests,
         status,
       })),
-    plans: plans.filter(
-      (p) => p.posterId === member.id || p.members.some((m) => m.memberId === member.id),
-    ),
+    plans: await planStore().forMember(member.id),
     events: {
-      organised: events.filter((e) => e.organizerId === member.id),
-      rsvps: rsvps.filter((r) => r.memberId === member.id),
+      organised: (await eventStore().all()).filter((e) => e.organizerId === member.id),
+      rsvps: await eventStore().rsvpsOf(member.id),
     },
     // Her own messages only: the other women's words are theirs.
     messages: threads
@@ -111,13 +109,12 @@ export async function deleteAccount(member: Member, now: Date): Promise<DeleteRe
   const at = now.toISOString();
   // Her password, sessions and contact go with the sign-in (forgetSignIn, src/server/auth).
   await memberStore().update(member.id, { deletedAt: at });
-  for (const plan of plans) {
-    if (plan.posterId === member.id && !plan.cancelled) plan.cancelled = true;
+  for (const plan of await planStore().forMember(member.id)) {
+    if (plan.posterId === member.id) plan.cancelled = true;
     plan.members = plan.members.filter((m) => m.memberId !== member.id);
+    await planStore().save(plan);
   }
-  for (let i = rsvps.length - 1; i >= 0; i--) {
-    if (rsvps[i].memberId === member.id) rsvps.splice(i, 1);
-  }
+  await eventStore().deleteRsvpsOf(member.id);
   for (const share of tripShares) {
     if (share.memberId === member.id && !share.stoppedAt) share.stoppedAt = at;
   }

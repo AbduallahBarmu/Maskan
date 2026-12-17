@@ -5,9 +5,9 @@ import type { MaskanEvent } from '@/types/event';
 import type { Message, Thread } from '@/types/message';
 import type { TravelPlan } from '@/types/plan';
 import { chatReads, clearedFlags, disputes, rules, takenDownPlans } from '../../mock/admin';
-import { events } from '../../mock/events';
 import { threads } from '../../mock/messages';
-import { plans } from '../../mock/plans';
+import { eventStore } from '../../store/events';
+import { planStore } from '../../store/plans';
 import { reports } from '../../mock/reports';
 import { reviews } from '../../mock/reviews';
 import { audit, memberName, memberNames, openFlaggedMessages } from './core';
@@ -67,7 +67,7 @@ export async function getFlagged(kind: ContentKind | 'all'): Promise<FlaggedItem
       }
     }
   }
-  for (const e of events.filter((e) => e.state === 'underReview')) {
+  for (const e of (await eventStore().all()).filter((e) => e.state === 'underReview')) {
     items.push({
       kind: 'event',
       id: e.id,
@@ -78,7 +78,7 @@ export async function getFlagged(kind: ContentKind | 'all'): Promise<FlaggedItem
       href: `/admin/content/event/${e.id}`,
     });
   }
-  for (const p of plans.filter((p) => !p.cancelled)) {
+  for (const p of (await planStore().all()).filter((p) => !p.cancelled)) {
     const count = reports.filter(
       (r) => r.target.kind === 'plan' && r.target.planId === p.id && r.status !== 'dismissed',
     ).length;
@@ -240,6 +240,7 @@ export interface PlanRow {
 }
 
 export async function getPlanRows(): Promise<PlanRow[]> {
+  const plans = await planStore().all();
   const nameOf = await memberNames(plans.map((p) => p.posterId));
   return plans
     .map((plan) => {
@@ -264,7 +265,7 @@ export async function decidePlan(
   decision: 'takeDown' | 'private' | 'keep',
   now: Date,
 ): Promise<ContentResult> {
-  const plan = plans.find((p) => p.id === id);
+  const plan = await planStore().get(id);
   if (!plan) return { ok: false, reason: 'notFound' };
   const label = plan.route.join(' → ');
   const open = reports.filter(
@@ -283,6 +284,7 @@ export async function decidePlan(
   } else {
     audit(by.id, 'planKept', label, 'No rule broken', now);
   }
+  if (decision !== 'keep') await planStore().save(plan);
   for (const r of open) {
     r.status = decision === 'keep' ? 'dismissed' : 'resolved';
     r.outcome = decision === 'keep' ? 'noRuleBroken' : 'actionTaken';
@@ -290,8 +292,9 @@ export async function decidePlan(
   return { ok: true };
 }
 
-export function getEventInReview(id: string): MaskanEvent | null {
-  return events.find((e) => e.id === id && e.state === 'underReview') ?? null;
+export async function getEventInReview(id: string): Promise<MaskanEvent | null> {
+  const event = await eventStore().get(id);
+  return event?.state === 'underReview' ? event : null;
 }
 
 /** An organizer's first 2 events wait for a person (D-18). */
@@ -302,7 +305,7 @@ export async function decideEvent(
   reason: string,
   now: Date,
 ): Promise<ContentResult> {
-  const event = getEventInReview(id);
+  const event = await getEventInReview(id);
   if (!event) return { ok: false, reason: 'notFound' };
   if (!approve && !reason.trim()) return { ok: false, reason: 'invalid' };
   event.state = approve ? 'live' : 'rejected';
@@ -310,6 +313,7 @@ export async function decideEvent(
     event.rejectionReason = reason.trim();
     event.rejectedBy = by.id;
   }
+  await eventStore().save(event);
   audit(
     by.id,
     approve ? 'approvedEvent' : 'rejectedEvent',

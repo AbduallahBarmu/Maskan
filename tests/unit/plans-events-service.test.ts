@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { decideEvent } from '@/server/services/admin/content';
 import { addDays, isoDay } from '@/lib/stay-rules';
-import { noShows } from '@/server/mock/events';
+import { noShows } from '@/server/db/sample/events';
 import { members, SIGNED_IN_MEMBER_ID } from '@/server/db/sample/members';
 import {
   answerRsvp,

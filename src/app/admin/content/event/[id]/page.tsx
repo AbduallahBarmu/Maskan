@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 async function EventReviewContent({ params }: PageProps<'/admin/content/event/[id]'>) {
   await connection();
   const { id } = await params;
-  const event = getEventInReview(id);
+  const event = await getEventInReview(id);
   if (!event) notFound();
   const t = await getTranslations('admin.event');
   return (

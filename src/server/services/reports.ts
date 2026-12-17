@@ -8,12 +8,12 @@ import {
 import { currentStatus, isWaiting } from '@/lib/stay-rules';
 import type { Member } from '@/types/member';
 import type { Appeal, Report, ReportCategory, ReportTarget, Standing } from '@/types/report';
-import { events } from '../mock/events';
+import { eventStore } from '../store/events';
 import { listingStore } from '../store/listings';
+import { planStore } from '../store/plans';
 import { memberStore } from '../store/members';
 import { stayStore } from '../store/stays';
 import { threads } from '../mock/messages';
-import { plans } from '../mock/plans';
 import { caseHistory, holds } from '../mock/admin';
 import { appeals, reports } from '../mock/reports';
 import { reviews } from '../mock/reviews';
@@ -59,11 +59,11 @@ async function resolve(
       return l ? { subjectId: l.host.memberId, label: l.title } : null;
     }
     case 'plan': {
-      const p = plans.find((x) => x.id === target.planId);
+      const p = await planStore().get(target.planId);
       return p ? { subjectId: p.posterId, label: p.route.join(' → ') } : null;
     }
     case 'event': {
-      const e = events.find((x) => x.id === target.eventId);
+      const e = await eventStore().get(target.eventId);
       return e ? { subjectId: e.organizerId, label: e.title } : null;
     }
     case 'message': {
@@ -278,9 +278,9 @@ export async function appealDecision(
       ? (await listingStore().forHost(member.id)).some(
           (r) => r.host.id === subjectId && r.host.state === 'rejected',
         )
-      : events.some(
-          (e) => e.id === subjectId && e.organizerId === member.id && e.state === 'rejected',
-        );
+      : await eventStore()
+          .get(subjectId)
+          .then((e) => e?.organizerId === member.id && e.state === 'rejected');
   if (!rejected) return { ok: false, reason: 'notNeeded' };
   if (await getDecisionAppeal(member.id, about, subjectId)) return { ok: false, reason: 'already' };
   const trimmed = text.trim();
