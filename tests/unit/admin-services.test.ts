@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { auditLog, bans, holds, idChecks, rules } from '@/server/mock/admin';
+import { adminStore } from '@/server/store/admin';
 import { events } from '@/server/db/sample/events';
 import { listingStore } from '@/server/store/listings';
 import { members } from '@/server/db/sample/members';
@@ -75,7 +75,7 @@ describe('holds and bans', () => {
     const before = (await getEvents('member-layla', {}, now)).length;
     expect((await putOnHold(moderator, 'member-maryam', hold, now)).ok).toBe(true);
     expect(member('member-maryam').standing).toBe('onHold');
-    expect(holds['member-maryam'].by).toBe('staff-moderator');
+    expect((await adminStore().decision('hold', 'member-maryam'))?.by).toBe('staff-moderator');
     expect((await getEvents('member-layla', {}, now)).length).toBeLessThan(before);
   });
 
@@ -91,7 +91,7 @@ describe('holds and bans', () => {
     });
     expect((await ban(supervisor, 'member-selin', input, now)).ok).toBe(true);
     expect(member('member-selin').standing).toBe('banned');
-    expect(auditLog.at(-1)).toMatchObject({
+    expect((await adminStore().auditLog()).at(-1)).toMatchObject({
       staffId: 'staff-admin',
       action: 'ban',
       about: 'Selin',
@@ -100,7 +100,7 @@ describe('holds and bans', () => {
 
   it('the supervisor who banned cannot reverse her own ban', async () => {
     expect((await reverseBan(supervisor, 'member-selin', false, now)).ok).toBe(false);
-    expect(bans['member-selin']).toBeDefined();
+    expect(await adminStore().decision('ban', 'member-selin')).toBeDefined();
   });
 });
 
@@ -134,7 +134,7 @@ describe('ID checks', () => {
       { kind: 'reject', reason: 'unreadable', message: 'Try again.' },
       now,
     );
-    expect(idChecks.find((c) => c.id === 'idc-dina')).toMatchObject({
+    expect((await adminStore().idChecks()).find((c) => c.id === 'idc-dina')).toMatchObject({
       status: 'rejected',
       rejections: 2,
     });
@@ -207,9 +207,9 @@ describe('members', () => {
 });
 
 describe('flagged content and rules', () => {
-  it('a chat opens only when flagged, reported or disputed, and only after a logged read', () => {
-    expect(chatView('thread-selin')).not.toBeNull();
-    expect(chatOpenFor(moderator.id, 'thread-selin', now)).toBe(false);
+  it('a chat opens only when flagged, reported or disputed, and only after a logged read', async () => {
+    expect(await chatView('thread-selin')).not.toBeNull();
+    expect(await chatOpenFor(moderator.id, 'thread-selin', now)).toBe(false);
   });
 
   it('only a supervisor adds words or marks a phrase never to flag', async () => {
@@ -218,7 +218,7 @@ describe('flagged content and rules', () => {
       reason: 'notAllowed',
     });
     expect((await addTriggerWord(supervisor, 'secret meeting', now)).ok).toBe(true);
-    expect(rules.triggerWords).toContain('secret meeting');
+    expect((await adminStore().rules()).triggerWords).toContain('secret meeting');
     expect(await clearFlag(moderator, 'thread-selin', 'selin-gift', true, now)).toEqual({
       ok: false,
       reason: 'notAllowed',
@@ -235,7 +235,7 @@ describe('flagged content and rules', () => {
     expect(sent.ok && sent.message.flags).toEqual(['trigger']);
     await sendMessage('member-layla', 'thread-1057', 'You will regret this', now);
     expect(member('member-layla').standing).toBe('onHold');
-    expect(holds['member-layla'].by).toBe('system');
+    expect((await adminStore().decision('hold', 'member-layla'))?.by).toBe('system');
   });
 
   it('a plan taken down leaves the plan list, and its reports close', async () => {
@@ -282,7 +282,8 @@ describe('disputes', () => {
 describe('queue counts', () => {
   it('count what waits for a person', async () => {
     const counts = await getQueueCounts();
-    expect(counts.idChecks).toBe(idChecks.filter((c) => c.status === 'waiting').length);
+    const waiting = (await adminStore().idChecks()).filter((c) => c.status === 'waiting');
+    expect(counts.idChecks).toBe(waiting.length);
     expect(counts.urgentReports).toBeGreaterThanOrEqual(0);
   });
 });

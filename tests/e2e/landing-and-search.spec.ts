@@ -99,18 +99,24 @@ test('the heart saves a stay to her account', async ({ page, isMobile }) => {
     : ['Zeynep', 'Family spare room'];
   await page.goto('/search');
   const heart = page.getByRole('button', { name: `Save ${host}’s stay` });
+  // The heart turns at once; wait until the server has kept it before leaving the page.
+  const saving = page.waitForResponse((r) => r.request().method() === 'POST');
   await heart.click();
   await expect(heart).toHaveAttribute('aria-pressed', 'true');
+  await saving;
   await page.goto('/account');
   const saved = page.getByRole('region', { name: 'Saved stays' });
   await expect(saved).toContainText(title);
 
   await page.goto('/search');
   await expect(heart).toHaveAttribute('aria-pressed', 'true');
+  const removing = page.waitForResponse((r) => r.request().method() === 'POST');
   await heart.click();
   await expect(heart).toHaveAttribute('aria-pressed', 'false');
+  await removing;
   await page.goto('/account');
-  await expect(saved).toContainText('Tap the heart on a stay');
+  // The other project's stay may still be saved: only this one must be gone.
+  await expect(saved).not.toContainText(title);
 });
 
 test('stays show no map', async ({ page }) => {

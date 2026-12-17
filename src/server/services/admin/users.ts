@@ -5,7 +5,7 @@ import type { AdminNote, StaffMember } from '@/types/admin';
 import type { VerificationTier } from '@/types/listing';
 import type { Member } from '@/types/member';
 import type { Standing } from '@/types/report';
-import { bans, holds, idChecks, notes } from '../../mock/admin';
+import { adminStore } from '../../store/admin';
 import { memberStore } from '../../store/members';
 import { messageStore } from '../../store/messages';
 import { reportStore } from '../../store/reports';
@@ -88,17 +88,19 @@ export async function getUser(
   if (sent.length > 0) {
     activity.push({ at: sent.at(-1)!.sentAt, kind: 'messages', detail: String(sent.length) });
   }
-  if (holds[id]) activity.push({ at: holds[id].at, kind: 'hold', detail: holds[id].caseRef });
-  if (bans[id]) activity.push({ at: bans[id].at, kind: 'ban', detail: bans[id].caseRef });
-  const check = idChecks.find((c) => c.memberId === id);
+  const admin = adminStore();
+  const hold = await admin.decision('hold', id);
+  const ban = await admin.decision('ban', id);
+  if (hold) activity.push({ at: hold.at, kind: 'hold', detail: hold.caseRef });
+  if (ban) activity.push({ at: ban.at, kind: 'ban', detail: ban.caseRef });
+  const check = (await admin.idChecks()).find((c) => c.memberId === id);
   if (check) activity.push({ at: check.submittedAt, kind: 'idCheck', detail: check.status });
   return {
     member,
     contact: maskContact(member.contact),
     status: statusOf(member),
     activity: activity.sort((a, b) => b.at.localeCompare(a.at)),
-    notes: notes
-      .filter((n) => n.memberId === id)
+    notes: (await admin.notes(id))
       .map((n) => ({ ...n, byName: staffName(n.by) }))
       .sort((a, b) => b.at.localeCompare(a.at)),
     idCheckId: check?.id,
@@ -119,8 +121,13 @@ export async function addNote(
   const member = await memberStore().get(id);
   if (!member) return { ok: false, reason: 'notFound' };
   if (!text.trim()) return { ok: false, reason: 'empty' };
-  notes.push({ memberId: id, by: by.id, at: now.toISOString(), text: text.trim().slice(0, 1000) });
-  audit(by.id, 'note', member.firstName, undefined, now);
+  await adminStore().addNote({
+    memberId: id,
+    by: by.id,
+    at: now.toISOString(),
+    text: text.trim().slice(0, 1000),
+  });
+  await audit(by.id, 'note', member.firstName, undefined, now);
   return { ok: true };
 }
 
@@ -138,7 +145,7 @@ export async function changeTier(
   if (!reason.trim()) return { ok: false, reason: 'empty' };
   if (member.tier === tier) return { ok: true };
   await memberStore().update(id, { tier });
-  audit(
+  await audit(
     by.id,
     'tier',
     member.firstName,
@@ -156,7 +163,7 @@ export async function signOutEverywhere(
 ): Promise<UserResult> {
   const member = await memberStore().get(id);
   if (!member) return { ok: false, reason: 'notFound' };
-  audit(by.id, 'signOutAll', member.firstName, undefined, now);
+  await audit(by.id, 'signOutAll', member.firstName, undefined, now);
   return { ok: true };
 }
 
@@ -164,7 +171,7 @@ export async function signOutEverywhere(
 export async function exportForMember(by: StaffMember, id: string, now: Date) {
   const member = await memberStore().get(id);
   if (!member || isStaff(member.roles)) return null;
-  audit(by.id, 'exportData', member.firstName, 'Her request', now);
+  await audit(by.id, 'exportData', member.firstName, 'Her request', now);
   return exportData(member, now);
 }
 
@@ -176,6 +183,6 @@ export async function deleteForMember(by: StaffMember, id: string, now: Date): P
     return { ok: false, reason: 'notFound' };
   const result = await deleteAccount(member, now);
   if (!result.ok) return { ok: false, reason: 'upcomingStays' };
-  audit(by.id, 'deletedAccount', member.firstName, 'Her request', now);
+  await audit(by.id, 'deletedAccount', member.firstName, 'Her request', now);
   return { ok: true };
 }

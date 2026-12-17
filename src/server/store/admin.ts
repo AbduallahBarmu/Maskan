@@ -1,0 +1,207 @@
+import type {
+  AccountDecision,
+  AdminNote,
+  AuditEntry,
+  CaseEvent,
+  Dispute,
+  IdCheck,
+  ModerationRules,
+  StaffMember,
+} from '@/types/admin';
+import { getDb } from '../db/client';
+import { databaseAdminStore } from './admin-db';
+
+export type DecisionKind = 'hold' | 'ban';
+
+/**
+ * The admin console's own records (Stage 1.8): staff, case histories, holds and bans,
+ * ID checks, disputes, moderation rules, notes and the audit log. The app uses the
+ * database (./admin-db.ts); unit tests keep the sample records in memory.
+ */
+export interface AdminStore {
+  staff(): Promise<StaffMember[]>;
+
+  /** Every report's action chain, by report id. A report with none starts at "received". */
+  caseHistory(): Promise<Map<string, CaseEvent[]>>;
+  addCaseEvents(reportId: string, events: CaseEvent[]): Promise<void>;
+  /** Who works each report, by report id. */
+  assignments(): Promise<Map<string, string>>;
+  assign(reportId: string, staffId: string): Promise<void>;
+  /** Reports marked a safety incident. */
+  incidents(): Promise<Set<string>>;
+  markIncident(reportId: string): Promise<void>;
+
+  /** Holds or bans in force, by member id. */
+  decisions(kind: DecisionKind): Promise<Map<string, AccountDecision>>;
+  decision(kind: DecisionKind, memberId: string): Promise<AccountDecision | undefined>;
+  setDecision(kind: DecisionKind, memberId: string, decision: AccountDecision): Promise<void>;
+  endDecision(kind: DecisionKind, memberId: string): Promise<void>;
+  warnings(memberId: string): Promise<string[]>;
+  warn(memberId: string, text: string): Promise<void>;
+
+  idChecks(): Promise<IdCheck[]>;
+  saveIdCheck(check: IdCheck): Promise<void>;
+  /** Whether this staff member chose to see this check's photo (logged). */
+  hasLooked(staffId: string, checkId: string, what: 'id' | 'selfie'): Promise<boolean>;
+  look(staffId: string, checkId: string, what: 'id' | 'selfie'): Promise<void>;
+
+  disputes(): Promise<Dispute[]>;
+  saveDispute(dispute: Dispute): Promise<void>;
+
+  rules(): Promise<ModerationRules>;
+  saveRules(rules: ModerationRules): Promise<void>;
+
+  notes(memberId: string): Promise<AdminNote[]>;
+  addNote(note: AdminNote): Promise<void>;
+
+  clearedFlags(): Promise<Set<string>>;
+  clearFlag(messageId: string, by: string): Promise<void>;
+  takenDownPlans(): Promise<Set<string>>;
+  takeDownPlan(planId: string, by: string): Promise<void>;
+
+  /** Every entry, oldest first. */
+  auditLog(): Promise<AuditEntry[]>;
+  /** Adds an entry. Nothing can change or remove one. */
+  appendAudit(entry: AuditEntry): Promise<void>;
+
+  /** When this staff member's logged read of a chat ends; none if she has not opened it. */
+  chatReadUntil(staffId: string, threadId: string): Promise<Date | undefined>;
+  openChat(staffId: string, threadId: string, until: Date): Promise<void>;
+}
+
+let current: AdminStore | undefined;
+
+export function adminStore(): AdminStore {
+  current ??= databaseAdminStore(getDb);
+  return current;
+}
+
+/** Chooses the store: the database in the app, memory in unit tests. */
+export function setAdminStore(store: AdminStore): void {
+  current = store;
+}
+
+/** The admin records in memory, as the sample data gives them. */
+export interface AdminRecords {
+  staff: StaffMember[];
+  caseHistory: Record<string, CaseEvent[]>;
+  assignments: Record<string, string>;
+  incidents: string[];
+  holds: Record<string, AccountDecision>;
+  bans: Record<string, AccountDecision>;
+  warnings: Record<string, string[]>;
+  idChecks: IdCheck[];
+  disputes: Dispute[];
+  rules: ModerationRules;
+  notes: AdminNote[];
+  clearedFlags: string[];
+  takenDownPlans: string[];
+  auditLog: AuditEntry[];
+}
+
+/** The admin records in memory: the unit tests' store, and the shape both agree on. */
+export function memoryAdminStore(records: AdminRecords): AdminStore {
+  const r = structuredClone(records);
+  const looks = new Set<string>();
+  const reads = new Map<string, Date>();
+  const pick = (kind: DecisionKind) => (kind === 'hold' ? r.holds : r.bans);
+  return {
+    async staff() {
+      return r.staff;
+    },
+    async caseHistory() {
+      return new Map(Object.entries(r.caseHistory));
+    },
+    async addCaseEvents(reportId, events) {
+      r.caseHistory[reportId] = [...(r.caseHistory[reportId] ?? []), ...events];
+    },
+    async assignments() {
+      return new Map(Object.entries(r.assignments));
+    },
+    async assign(reportId, staffId) {
+      r.assignments[reportId] = staffId;
+    },
+    async incidents() {
+      return new Set(r.incidents);
+    },
+    async markIncident(reportId) {
+      if (!r.incidents.includes(reportId)) r.incidents.push(reportId);
+    },
+    async decisions(kind) {
+      return new Map(Object.entries(pick(kind)));
+    },
+    async decision(kind, memberId) {
+      return pick(kind)[memberId];
+    },
+    async setDecision(kind, memberId, decision) {
+      pick(kind)[memberId] = decision;
+    },
+    async endDecision(kind, memberId) {
+      delete pick(kind)[memberId];
+    },
+    async warnings(memberId) {
+      return r.warnings[memberId] ?? [];
+    },
+    async warn(memberId, text) {
+      r.warnings[memberId] = [...(r.warnings[memberId] ?? []), text];
+    },
+    async idChecks() {
+      return r.idChecks;
+    },
+    async saveIdCheck(check) {
+      const i = r.idChecks.findIndex((c) => c.id === check.id);
+      if (i >= 0) r.idChecks[i] = check;
+      else r.idChecks.push(check);
+    },
+    async hasLooked(staffId, checkId, what) {
+      return looks.has(`${staffId}:${checkId}:${what}`);
+    },
+    async look(staffId, checkId, what) {
+      looks.add(`${staffId}:${checkId}:${what}`);
+    },
+    async disputes() {
+      return r.disputes;
+    },
+    async saveDispute(dispute) {
+      const i = r.disputes.findIndex((d) => d.id === dispute.id);
+      if (i >= 0) r.disputes[i] = dispute;
+      else r.disputes.push(dispute);
+    },
+    async rules() {
+      return r.rules;
+    },
+    async saveRules(rules) {
+      r.rules = rules;
+    },
+    async notes(memberId) {
+      return r.notes.filter((n) => n.memberId === memberId);
+    },
+    async addNote(note) {
+      r.notes.push(note);
+    },
+    async clearedFlags() {
+      return new Set(r.clearedFlags);
+    },
+    async clearFlag(messageId) {
+      if (!r.clearedFlags.includes(messageId)) r.clearedFlags.push(messageId);
+    },
+    async takenDownPlans() {
+      return new Set(r.takenDownPlans);
+    },
+    async takeDownPlan(planId) {
+      if (!r.takenDownPlans.includes(planId)) r.takenDownPlans.push(planId);
+    },
+    async auditLog() {
+      return [...r.auditLog];
+    },
+    async appendAudit(entry) {
+      r.auditLog.push(entry);
+    },
+    async chatReadUntil(staffId, threadId) {
+      return reads.get(`${staffId}:${threadId}`);
+    },
+    async openChat(staffId, threadId, until) {
+      reads.set(`${staffId}:${threadId}`, until);
+    },
+  };
+}

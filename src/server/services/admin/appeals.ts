@@ -1,8 +1,8 @@
 import 'server-only';
 import { staffCan } from '@/lib/admin-rules';
-import type { AppealDecision, StaffMember } from '@/types/admin';
+import type { AccountDecision, AppealDecision, StaffMember } from '@/types/admin';
 import type { Appeal } from '@/types/report';
-import { bans, holds } from '../../mock/admin';
+import { adminStore } from '../../store/admin';
 import type { MaskanEvent } from '@/types/event';
 import type { HostListing } from '@/types/hosting';
 import type { Report } from '@/types/report';
@@ -36,22 +36,29 @@ interface Subjects {
   hostListings: HostListing[];
   events: MaskanEvent[];
   reports: Report[];
+  holds: Map<string, AccountDecision>;
+  bans: Map<string, AccountDecision>;
 }
 
 async function loadSubjects(): Promise<Subjects> {
-  const [hostListings, events, reports] = await Promise.all([
+  const [hostListings, events, reports, holds, bans] = await Promise.all([
     getAllHostListings(),
     eventStore().all(),
     reportStore().all(),
+    adminStore().decisions('hold'),
+    adminStore().decisions('ban'),
   ]);
-  return { hostListings, events, reports };
+  return { hostListings, events, reports, holds, bans };
 }
 
-function originalOf(appeal: Appeal, { hostListings, events }: Subjects): AppealView['original'] {
+function originalOf(
+  appeal: Appeal,
+  { hostListings, events, holds, bans }: Subjects,
+): AppealView['original'] {
   switch (appeal.about) {
     case 'banned':
     case 'onHold': {
-      const d = appeal.about === 'banned' ? bans[appeal.memberId] : holds[appeal.memberId];
+      const d = (appeal.about === 'banned' ? bans : holds).get(appeal.memberId);
       return d && { by: d.by, reason: d.reason };
     }
     case 'listing': {
@@ -154,6 +161,6 @@ export async function decideAppeal(
   appeal.decidedBy = by.id;
   appeal.decidedAt = now.toISOString();
   await reportStore().saveAppeal(appeal);
-  audit(by.id, 'decidedAppeal', v.subject?.title ?? v.name, decision, now);
+  await audit(by.id, 'decidedAppeal', v.subject?.title ?? v.name, decision, now);
   return { ok: true };
 }

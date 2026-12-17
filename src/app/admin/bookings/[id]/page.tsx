@@ -10,7 +10,7 @@ import { DisputeForm } from '@/features/admin/DisputeForm';
 import { AdminHead } from '@/features/admin/ui';
 import { threadIdForStay } from '@/server/services/messages';
 import { getBooking } from '@/server/services/admin/bookings';
-import { staffName } from '@/server/services/admin/core';
+import { getStaffNames } from '@/server/services/admin/core';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('admin.bookings');
@@ -22,6 +22,7 @@ async function BookingPageContent({ params }: PageProps<'/admin/bookings/[id]'>)
   await connection();
   const { id } = await params;
   const row = await getBooking(id);
+  const staffName = await getStaffNames();
   if (!row) notFound();
   const t = await getTranslations('admin');
   const { stay, listing, guestName, hostName, dispute } = row;

@@ -7,7 +7,7 @@ import { AddWord, RemoveNever, Thresholds, WordChip } from '@/features/admin/Rul
 import { AdminHead } from '@/features/admin/ui';
 import { staffCan } from '@/lib/admin-rules';
 import { getRules } from '@/server/services/admin/content';
-import { getStaffViewer, staffName } from '@/server/services/admin/core';
+import { getStaffNames, getStaffViewer } from '@/server/services/admin/core';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('admin.rules');
@@ -19,7 +19,7 @@ async function ModerationRulesContent() {
   await connection();
   const t = await getTranslations('admin.rules');
   const { staff } = await getStaffViewer();
-  const rules = getRules();
+  const [rules, staffName] = await Promise.all([getRules(), getStaffNames()]);
   const canEdit = staffCan(staff.role, 'rules');
   const perms: Array<['review' | 'hold' | 'ban' | 'rules', boolean, boolean]> = [
     ['review', true, true],
@@ -75,7 +75,6 @@ async function ModerationRulesContent() {
           <h2 className="t2" id="perm-title">
             {t('who')}
           </h2>
-          <span className="tag tag-gold">{t('proposal')}</span>
           <table className="tbl perm">
             <thead>
               <tr>

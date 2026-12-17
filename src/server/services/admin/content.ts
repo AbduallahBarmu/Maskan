@@ -4,7 +4,7 @@ import type { ModerationRules, StaffMember } from '@/types/admin';
 import type { MaskanEvent } from '@/types/event';
 import type { Message, Thread } from '@/types/message';
 import type { TravelPlan } from '@/types/plan';
-import { chatReads, clearedFlags, disputes, rules, takenDownPlans } from '../../mock/admin';
+import { adminStore } from '../../store/admin';
 import { eventStore } from '../../store/events';
 import { messageStore } from '../../store/messages';
 import { planStore } from '../../store/plans';
@@ -39,12 +39,13 @@ async function chatName(thread: Thread): Promise<string> {
 
 export async function getFlagged(kind: ContentKind | 'all'): Promise<FlaggedItem[]> {
   const items: FlaggedItem[] = [];
+  const rules = await adminStore().rules();
   for (const { thread, message } of await openFlaggedMessages()) {
     items.push({
       kind: 'message',
       id: message.id,
       where: await chatName(thread),
-      why: matchedWords(message),
+      why: matchedWords(message, rules),
       score: flagScore(message.flags ?? []),
       at: message.sentAt,
       href: `/admin/content/chat/${thread.id}?message=${message.id}`,
@@ -101,7 +102,7 @@ export async function getFlagged(kind: ContentKind | 'all'): Promise<FlaggedItem
 }
 
 /** The trigger words a message matched, or its scan flags. */
-function matchedWords(message: Message): string[] {
+function matchedWords(message: Message, rules: ModerationRules): string[] {
   const lower = message.body.toLowerCase();
   const words = rules.triggerWords.filter((w) => lower.includes(w));
   return words.length > 0 ? words : (message.flags ?? []).filter((f) => f !== 'trigger');
@@ -111,6 +112,12 @@ export interface ChatView {
   thread: Thread;
   names: Record<string, string>;
   flaggedIds: string[];
+}
+
+/** Whether a dispute is open about the stay this chat belongs to. */
+async function disputedStay(thread: Thread): Promise<boolean> {
+  if (!thread.stayId) return false;
+  return (await adminStore().disputes()).some((d) => d.stayId === thread.stayId);
 }
 
 /**
@@ -123,19 +130,20 @@ export async function chatReadable(threadId: string): Promise<boolean> {
   const reports = await reportStore().all();
   return (
     reports.some((r) => r.target.kind === 'message' && r.target.threadId === threadId) ||
-    (!!thread.stayId && disputes.some((d) => d.stayId === thread.stayId)) ||
+    (await disputedStay(thread)) ||
     thread.messages.some((m) => (m.flags?.length ?? 0) > 0)
   );
 }
 
 /** Opens the chat to this staff member for 30 minutes, after `readChat` logged it. */
-export function openChatFor(staffId: string, threadId: string, now: Date) {
-  chatReads.set(`${staffId}:${threadId}`, now.getTime() + 30 * 60_000);
+export function openChatFor(staffId: string, threadId: string, now: Date): Promise<void> {
+  return adminStore().openChat(staffId, threadId, new Date(now.getTime() + 30 * 60_000));
 }
 
 /** Did this staff member choose to read the chat in the last 30 minutes (logged)? */
-export function chatOpenFor(staffId: string, threadId: string, now: Date): boolean {
-  return (chatReads.get(`${staffId}:${threadId}`) ?? 0) > now.getTime();
+export async function chatOpenFor(staffId: string, threadId: string, now: Date): Promise<boolean> {
+  const until = await adminStore().chatReadUntil(staffId, threadId);
+  return !!until && until.getTime() > now.getTime();
 }
 
 async function namesIn(ids: string[]): Promise<Record<string, string>> {
@@ -147,11 +155,12 @@ async function namesIn(ids: string[]): Promise<Record<string, string>> {
 export async function chatView(threadId: string): Promise<ChatView | null> {
   const thread = await messageStore().get(threadId);
   if (!thread || !(await chatReadable(threadId))) return null;
+  const cleared = await adminStore().clearedFlags();
   return {
     thread,
     names: await namesIn(thread.memberIds),
     flaggedIds: thread.messages
-      .filter((m) => (m.flags?.length ?? 0) > 0 && !clearedFlags.has(m.id) && !m.removedAt)
+      .filter((m) => (m.flags?.length ?? 0) > 0 && !cleared.has(m.id) && !m.removedAt)
       .map((m) => m.id),
   };
 }
@@ -168,20 +177,21 @@ export async function readChat(
   const reported = reports.some(
     (r) => r.target.kind === 'message' && r.target.threadId === threadId,
   );
-  const disputed = !!thread.stayId && disputes.some((d) => d.stayId === thread.stayId);
+  const disputed = await disputedStay(thread);
   const flagged = thread.messages.filter((m) => (m.flags?.length ?? 0) > 0);
   if (!reported && !disputed && flagged.length === 0) return null;
-  audit(
+  await audit(
     by.id,
     'openedChat',
     await chatName(thread),
     reported ? 'Reported' : disputed ? 'Dispute' : 'Flagged',
     now,
   );
+  const cleared = await adminStore().clearedFlags();
   return {
     thread,
     names: await namesIn(thread.memberIds),
-    flaggedIds: flagged.filter((m) => !clearedFlags.has(m.id) && !m.removedAt).map((m) => m.id),
+    flaggedIds: flagged.filter((m) => !cleared.has(m.id) && !m.removedAt).map((m) => m.id),
   };
 }
 
@@ -204,7 +214,13 @@ export async function removeMessage(
   if (!message.removedAt) {
     await messageStore().updateMessage(threadId, messageId, { removedAt: now.toISOString() });
   }
-  audit(by.id, 'removedMessage', await memberName(message.senderId), await chatName(thread), now);
+  await audit(
+    by.id,
+    'removedMessage',
+    await memberName(message.senderId),
+    await chatName(thread),
+    now,
+  );
   return { ok: true };
 }
 
@@ -222,15 +238,19 @@ export async function clearFlag(
   const { thread, message } = await findMessage(threadId, messageId);
   if (!thread || !message) return { ok: false, reason: 'notFound' };
   if (never && !staffCan(by.role, 'rules')) return { ok: false, reason: 'notAllowed' };
-  clearedFlags.add(message.id);
-  audit(by.id, 'clearedFlag', await chatName(thread), undefined, now);
+  await adminStore().clearFlag(message.id, by.id);
+  await audit(by.id, 'clearedFlag', await chatName(thread), undefined, now);
   if (never) {
-    for (const word of matchedWords(message)) {
+    const rules = await adminStore().rules();
+    const added: string[] = [];
+    for (const word of matchedWords(message, rules)) {
       if (!rules.triggerWords.includes(word)) continue;
       if (rules.neverFlag.some((n) => n.phrase === word)) continue;
       rules.neverFlag.push({ phrase: word, by: by.id, at: now.toISOString() });
-      audit(by.id, 'neverFlag', word, undefined, now);
+      added.push(word);
     }
+    if (added.length > 0) await adminStore().saveRules(rules);
+    for (const word of added) await audit(by.id, 'neverFlag', word, undefined, now);
   }
   return { ok: true };
 }
@@ -247,6 +267,7 @@ export interface PlanRow {
 export async function getPlanRows(): Promise<PlanRow[]> {
   const [plans, reports] = await Promise.all([planStore().all(), reportStore().all()]);
   const nameOf = await memberNames(plans.map((p) => p.posterId));
+  const takenDown = await adminStore().takenDownPlans();
   return plans
     .map((plan) => {
       const about = reports.filter(
@@ -258,7 +279,7 @@ export async function getPlanRows(): Promise<PlanRow[]> {
         posterVerified: true,
         reports: about.length,
         reasons: about.map((r) => r.details),
-        takenDown: takenDownPlans.has(plan.id),
+        takenDown: takenDown.has(plan.id),
       };
     })
     .sort((a, b) => b.reports - a.reports || a.plan.startDate.localeCompare(b.plan.startDate));
@@ -281,13 +302,13 @@ export async function decidePlan(
   );
   if (decision === 'takeDown') {
     plan.cancelled = true;
-    takenDownPlans.add(id);
-    audit(by.id, 'planTakenDown', label, undefined, now);
+    await adminStore().takeDownPlan(id, by.id);
+    await audit(by.id, 'planTakenDown', label, undefined, now);
   } else if (decision === 'private') {
     plan.visibility = 'link';
-    audit(by.id, 'planPrivate', label, undefined, now);
+    await audit(by.id, 'planPrivate', label, undefined, now);
   } else {
-    audit(by.id, 'planKept', label, 'No rule broken', now);
+    await audit(by.id, 'planKept', label, 'No rule broken', now);
   }
   if (decision !== 'keep') await planStore().save(plan);
   for (const r of open) {
@@ -320,7 +341,7 @@ export async function decideEvent(
     event.rejectedBy = by.id;
   }
   await eventStore().save(event);
-  audit(
+  await audit(
     by.id,
     approve ? 'approvedEvent' : 'rejectedEvent',
     event.title,
@@ -330,8 +351,8 @@ export async function decideEvent(
   return { ok: true };
 }
 
-export function getRules(): ModerationRules {
-  return rules;
+export function getRules(): Promise<ModerationRules> {
+  return adminStore().rules();
 }
 
 export type RulesResult =
@@ -345,10 +366,12 @@ export async function addTriggerWord(
   now: Date,
 ): Promise<RulesResult> {
   if (!staffCan(by.role, 'rules')) return { ok: false, reason: 'notAllowed' };
+  const rules = await adminStore().rules();
   const check = checkTriggerWord(word, rules.triggerWords);
   if (check !== 'ok') return { ok: false, reason: check };
   rules.triggerWords.push(word.trim().toLowerCase());
-  audit(by.id, 'rules', 'Trigger words', `Added "${word.trim()}"`, now);
+  await adminStore().saveRules(rules);
+  await audit(by.id, 'rules', 'Trigger words', `Added "${word.trim()}"`, now);
   return { ok: true };
 }
 
@@ -358,9 +381,11 @@ export async function removeTriggerWord(
   now: Date,
 ): Promise<RulesResult> {
   if (!staffCan(by.role, 'rules')) return { ok: false, reason: 'notAllowed' };
+  const rules = await adminStore().rules();
   if (!rules.triggerWords.includes(word)) return { ok: false, reason: 'notFound' };
   rules.triggerWords = rules.triggerWords.filter((w) => w !== word);
-  audit(by.id, 'rules', 'Trigger words', `Removed "${word}"`, now);
+  await adminStore().saveRules(rules);
+  await audit(by.id, 'rules', 'Trigger words', `Removed "${word}"`, now);
   return { ok: true };
 }
 
@@ -370,10 +395,12 @@ export async function removeNeverFlag(
   now: Date,
 ): Promise<RulesResult> {
   if (!staffCan(by.role, 'rules')) return { ok: false, reason: 'notAllowed' };
+  const rules = await adminStore().rules();
   const before = rules.neverFlag.length;
   rules.neverFlag = rules.neverFlag.filter((n) => n.phrase !== phrase);
   if (rules.neverFlag.length === before) return { ok: false, reason: 'notFound' };
-  audit(by.id, 'rules', 'Never flag', `Removed "${phrase}"`, now);
+  await adminStore().saveRules(rules);
+  await audit(by.id, 'rules', 'Never flag', `Removed "${phrase}"`, now);
   return { ok: true };
 }
 
@@ -383,13 +410,15 @@ export async function addNeverFlag(
   now: Date,
 ): Promise<RulesResult> {
   if (!staffCan(by.role, 'rules')) return { ok: false, reason: 'notAllowed' };
+  const rules = await adminStore().rules();
   const check = checkTriggerWord(
     phrase,
     rules.neverFlag.map((n) => n.phrase),
   );
   if (check !== 'ok') return { ok: false, reason: check };
   rules.neverFlag.push({ phrase: phrase.trim().toLowerCase(), by: by.id, at: now.toISOString() });
-  audit(by.id, 'rules', 'Never flag', `Added "${phrase.trim()}"`, now);
+  await adminStore().saveRules(rules);
+  await audit(by.id, 'rules', 'Never flag', `Added "${phrase.trim()}"`, now);
   return { ok: true };
 }
 
@@ -400,9 +429,9 @@ export async function setThresholds(
   now: Date,
 ): Promise<RulesResult> {
   if (!staffCan(by.role, 'rules')) return { ok: false, reason: 'notAllowed' };
-  rules.reviewAbove = reviewAbove;
-  rules.pauseAbove = pauseAbove;
-  audit(
+  const rules = await adminStore().rules();
+  await adminStore().saveRules({ ...rules, reviewAbove, pauseAbove });
+  await audit(
     by.id,
     'rules',
     'Safety check',

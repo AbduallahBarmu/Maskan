@@ -2,14 +2,12 @@
 
 import { revalidatePath } from 'next/cache';
 import { routes } from '@/lib/routes';
-import { mockLatency } from '../mock/latency';
 import { validateProfile } from '@/lib/profile-rules';
 import { updateProfile, type ProfileUpdate, type UpdateProfileResult } from '../services/members';
 import { getCurrentMember } from '../services/session';
 
 /** Saves the signed-in member's profile. The member is read on the server, never sent. */
 export async function saveProfileAction(update: ProfileUpdate): Promise<UpdateProfileResult> {
-  await mockLatency();
   const member = await getCurrentMember();
   const result = await updateProfile(member.id, update, new Date());
   if (result.ok) {
@@ -27,7 +25,6 @@ export async function saveProfileAction(update: ProfileUpdate): Promise<UpdatePr
  * TODO(Phase 2): save to the new account.
  */
 export async function setupProfileAction(update: ProfileUpdate): Promise<UpdateProfileResult> {
-  await mockLatency();
   const errors = validateProfile(update, new Date());
   return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true };
 }

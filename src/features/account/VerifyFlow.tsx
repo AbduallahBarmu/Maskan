@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
-import { Badge } from '@/components/Badge';
 import { MockHint } from '@/components/MockHint';
 import { Note } from '@/components/Note';
 import { TextField } from '@/components/TextField';
@@ -331,9 +330,6 @@ export function VerifyFlow() {
           <Toast message={t('appealedToast')} />
           <section className="card">
             <p>{t('appealedBody')}</p>
-            <span>
-              <Badge tone="proposal">{t('proposedTime')}</Badge>
-            </span>
             <Link className="btn btn-teal" href={routes.search}>
               {t('browse')}
             </Link>

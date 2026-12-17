@@ -5,6 +5,7 @@ import type { ReportTarget } from '../../types/report';
 import {
   bigserial,
   boolean,
+  doublePrecision,
   check,
   customType,
   date,
@@ -906,6 +907,10 @@ export const reports = pgTable(
     status: reportStatus('status').notNull(),
     outcome: reportOutcome('outcome'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    /** The staff member working the case (admin console). */
+    assignedTo: text('assigned_to'),
+    /** Marked a safety incident: the stay does not count as a safe one. */
+    incident: boolean('incident').notNull().default(false),
   },
   (t) => [
     index('reports_status').on(t.status, t.createdAt),
@@ -936,4 +941,263 @@ export const appeals = pgTable(
     decidedAt: timestamp('decided_at', { withTimezone: true }),
   },
   (t) => [index('appeals_member').on(t.memberId)],
+);
+
+// ----- Admin console (Stage 1.8): its own records -------------------------------------
+
+export const staffRole = pgEnum('staff_role', ['moderator', 'supervisor']);
+
+/**
+ * Who works the safety desk. The id is her account when she has one; a rota entry
+ * may have none yet, so there is no foreign key.
+ */
+export const staff = pgTable('staff', {
+  id: text('id').primaryKey(),
+  /** As colleagues see her: first name and initial. */
+  name: text('name').notNull(),
+  role: staffRole('role').notNull(),
+  /** End of today's shift, 24-hour "HH:MM". */
+  dutyUntil: text('duty_until').notNull(),
+});
+
+/** Each line of a report's action chain. */
+export const caseEvents = pgTable(
+  'case_events',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    reportId: text('report_id')
+      .notNull()
+      .references(() => reports.id, { onDelete: 'cascade' }),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+    /** A CaseEventKind (src/types/admin.ts). */
+    kind: text('kind').notNull(),
+    /** Staff id; none for what the system did. */
+    by: text('by'),
+    detail: text('detail'),
+  },
+  (t) => [index('case_events_report').on(t.reportId, t.id)],
+);
+
+export const decisionKind = pgEnum('decision_kind', ['hold', 'ban']);
+
+/** A hold or ban on an account, while it lasts. Its history is in the audit log. */
+export const accountDecisions = pgTable(
+  'account_decisions',
+  {
+    memberId: text('member_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: decisionKind('kind').notNull(),
+    /** Staff id, or "system". */
+    by: text('by').notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+    reason: text('reason').notNull(),
+    until: timestamp('until', { withTimezone: true }),
+    message: text('message'),
+    hideContent: boolean('hide_content').notNull().default(false),
+    blockIdentity: boolean('block_identity').notNull().default(false),
+    caseRef: text('case_ref'),
+  },
+  (t) => [primaryKey({ columns: [t.memberId, t.kind] })],
+);
+
+/** Warnings sent to an account. */
+export const warnings = pgTable(
+  'warnings',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    memberId: text('member_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    text: text('text').notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('warnings_member').on(t.memberId)],
+);
+
+export const idDocument = pgEnum('id_document', ['passport', 'idCard']);
+export const idCheckReason = pgEnum('id_check_reason', [
+  'faceMatch',
+  'unreadable',
+  'nameDiffers',
+  'expired',
+]);
+export const idCheckStatus = pgEnum('id_check_status', [
+  'waiting',
+  'approved',
+  'rejected',
+  'newSelfie',
+]);
+export const idRejectReason = pgEnum('id_reject_reason', [
+  'face',
+  'unreadable',
+  'expired',
+  'man',
+  'other',
+]);
+
+/** ID checks the system could not decide alone. The vendor's scores only: never the images. */
+export const idChecks = pgTable(
+  'id_checks',
+  {
+    id: text('id').primaryKey(),
+    memberId: text('member_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    country: text('country').notNull(),
+    document: idDocument('document').notNull(),
+    reason: idCheckReason('reason').notNull(),
+    submittedAt: timestamp('submitted_at', { withTimezone: true }).notNull(),
+    faceMatch: integer('face_match').notNull(),
+    liveness: boolean('liveness').notNull(),
+    documentReal: boolean('document_real').notNull(),
+    expires: date('expires').notNull(),
+    nameMatches: boolean('name_matches').notNull(),
+    age: integer('age').notNull(),
+    status: idCheckStatus('status').notNull().default('waiting'),
+    rejections: integer('rejections').notNull().default(0),
+    decidedBy: text('decided_by'),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    rejectReason: idRejectReason('reject_reason'),
+    message: text('message'),
+    note: text('note'),
+  },
+  (t) => [index('id_checks_status').on(t.status, t.submittedAt)],
+);
+
+export const disputeStatus = pgEnum('dispute_status', ['open', 'decided']);
+export const disputeOutcome = pgEnum('dispute_outcome', [
+  'noRuleBroken',
+  'hostBroke',
+  'guestBroke',
+]);
+
+/** A guest or host disagrees about a stay. Money is never on Maskan: we record, not refund. */
+export const disputes = pgTable(
+  'disputes',
+  {
+    id: text('id').primaryKey(),
+    stayId: text('stay_id')
+      .notNull()
+      .references(() => bookingRequests.id, { onDelete: 'cascade' }),
+    openedBy: text('opened_by')
+      .notNull()
+      .references(() => users.id),
+    openedAt: timestamp('opened_at', { withTimezone: true }).notNull(),
+    guestSays: text('guest_says').notNull(),
+    hostSays: text('host_says').notNull(),
+    status: disputeStatus('status').notNull().default('open'),
+    outcome: disputeOutcome('outcome'),
+    incident: boolean('incident'),
+    recheckListing: boolean('recheck_listing'),
+    message: text('message'),
+    decidedBy: text('decided_by'),
+  },
+  (t) => [index('disputes_stay').on(t.stayId)],
+);
+
+/** The moderation settings: one row. */
+export const moderationRules = pgTable(
+  'moderation_rules',
+  {
+    id: integer('id').primaryKey().default(1),
+    /** Words and phrases that send a message to a person. */
+    triggerWords: text('trigger_words')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    reviewAbove: doublePrecision('review_above').notNull(),
+    /** None: never pause the sender. */
+    pauseAbove: doublePrecision('pause_above'),
+  },
+  (t) => [check('moderation_rules_one', sql`${t.id} = 1`)],
+);
+
+/** Phrases that never flag a message, with who added them. */
+export const neverFlag = pgTable('never_flag', {
+  phrase: text('phrase').primaryKey(),
+  by: text('by').notNull(),
+  at: timestamp('at', { withTimezone: true }).notNull(),
+});
+
+/** Notes only staff can read, about a member. */
+export const staffNotes = pgTable(
+  'staff_notes',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    memberId: text('member_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    by: text('by').notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+    text: text('text').notNull(),
+  },
+  (t) => [index('staff_notes_member').on(t.memberId, t.at)],
+);
+
+/** Flagged messages a moderator looked at and found fine. */
+export const clearedFlags = pgTable('cleared_flags', {
+  messageId: text('message_id')
+    .primaryKey()
+    .references(() => messages.id, { onDelete: 'cascade' }),
+  by: text('by').notNull(),
+  at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Travel plans a moderator took down. */
+export const takenDownPlans = pgTable('taken_down_plans', {
+  planId: text('plan_id')
+    .primaryKey()
+    .references(() => travelPlans.id, { onDelete: 'cascade' }),
+  by: text('by').notNull(),
+  at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Every staff action. Append only: migration 0009 adds a trigger that refuses any
+ * UPDATE or DELETE, so not even the app can change the record. No foreign keys, so an
+ * entry outlives whoever it names.
+ */
+export const auditLog = pgTable(
+  'audit_log',
+  {
+    id: text('id').primaryKey(),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+    staffId: text('staff_id').notNull(),
+    /** An AuditAction (src/types/admin.ts). */
+    action: text('action').notNull(),
+    /** Who or what it was about, as written at the time. */
+    about: text('about').notNull(),
+    reason: text('reason'),
+  },
+  (t) => [index('audit_log_at').on(t.at)],
+);
+
+/** A staff member chose to read a chat (logged): open to her until `until`. */
+export const chatReads = pgTable(
+  'chat_reads',
+  {
+    staffId: text('staff_id').notNull(),
+    threadId: text('thread_id')
+      .notNull()
+      .references(() => threads.id, { onDelete: 'cascade' }),
+    until: timestamp('until', { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.staffId, t.threadId] })],
+);
+
+export const idLookKind = pgEnum('id_look_kind', ['id', 'selfie']);
+
+/** A staff member chose to see an ID check's photo (logged). */
+export const idLooks = pgTable(
+  'id_looks',
+  {
+    staffId: text('staff_id').notNull(),
+    checkId: text('check_id')
+      .notNull()
+      .references(() => idChecks.id, { onDelete: 'cascade' }),
+    what: idLookKind('what').notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.staffId, t.checkId, t.what] })],
 );

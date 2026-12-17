@@ -16,7 +16,7 @@ import { getMember, getPublicProfile } from './members';
 import { fileReport } from './reports';
 import { getStay, type StayView } from './stays';
 import { findTriggers, flagScore } from '@/lib/admin-rules';
-import { holds, rules } from '../mock/admin';
+import { adminStore } from '../store/admin';
 import { listingStore } from '../store/listings';
 import { memberStore } from '../store/members';
 import { stayStore } from '../store/stays';
@@ -152,7 +152,7 @@ export async function sendMessage(
   if (otherId && ((await isBlocked(memberId, otherId)) || (await isBlocked(otherId, memberId)))) {
     return { ok: false, reason: 'blocked' };
   }
-  const flags = scan(body);
+  const flags = await scan(body);
   const message: Message = {
     id: crypto.randomUUID(),
     senderId: memberId,
@@ -169,7 +169,8 @@ export async function sendMessage(
  * The safety scan plus the moderators' trigger words (admin > Moderation rules). A
  * message goes to a person only when its score is above the line the supervisors set.
  */
-function scan(body: string): ScanFlag[] {
+async function scan(body: string): Promise<ScanFlag[]> {
+  const rules = await adminStore().rules();
   const flags: ScanFlag[] = scanMessage(body);
   if (
     findTriggers(
@@ -185,16 +186,18 @@ function scan(body: string): ScanFlag[] {
 
 /** Above the pause line, the sender is held at once and the desk looks (Stage 1.8). */
 async function pauseIfDangerous(memberId: string, flags: ScanFlag[], now: Date) {
-  if (rules.pauseAbove === null || flagScore(flags) <= rules.pauseAbove) return;
+  if (flags.length === 0) return;
+  const { pauseAbove } = await adminStore().rules();
+  if (pauseAbove === null || flagScore(flags) <= pauseAbove) return;
   const sender = await memberStore().get(memberId);
   if (!sender || sender.standing === 'banned' || sender.standing === 'onHold') return;
   await memberStore().update(memberId, { standing: 'onHold' });
-  holds[memberId] = {
+  await adminStore().setDecision('hold', memberId, {
     by: 'system',
     at: now.toISOString(),
     reason: 'rules',
     message: 'Your messages are paused while we look at one of them.',
-  };
+  });
 }
 
 export type ReportResult =

@@ -1,6 +1,6 @@
 import 'server-only';
 import { isoDay } from '@/lib/stay-rules';
-import { incidents } from '../../mock/admin';
+import { adminStore } from '../../store/admin';
 import { reportStore } from '../../store/reports';
 import { stayStore } from '../../store/stays';
 import { getAllListings, getSearchableListings } from '../listings';
@@ -12,6 +12,7 @@ export async function getPlatformNumbers(now: Date) {
   const weekAgo = now.getTime() - 7 * 86_400_000;
   const weekAgoDay = isoDay(new Date(weekAgo));
   const today = isoDay(now);
+  const incidents = await adminStore().incidents();
   return {
     verifiedThisWeek: (await realMembers()).filter(
       (m) => m.verification === 'verified' && (m.checkedOn ?? '') >= weekAgoDay,

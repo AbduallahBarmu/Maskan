@@ -1,3 +1,4 @@
+import type { AdminRecords } from '@/server/store/admin';
 import type {
   AccountDecision,
   AdminNote,
@@ -10,9 +11,9 @@ import type {
 } from '@/types/admin';
 
 /**
- * The admin console's own records (Stage 1.8), changed in place by the admin services.
- * Times are relative to when the server starts. TODO(Phase 7): stored in PostgreSQL,
- * the audit log in an append-only table nobody can edit.
+ * The admin console's own sample records (Stage 1.8): who works the safety desk, case
+ * histories, holds and bans, ID checks, a dispute, the moderation rules, a note and the
+ * audit log. Read only by the seed and the tests. Times are relative to when they load.
  */
 const start = Date.now();
 const minutesAgo = (n: number) => new Date(start - n * 60_000).toISOString();
@@ -48,7 +49,7 @@ export const caseHistory: Record<string, CaseEvent[]> = {
 export const assignments: Record<string, string> = { 'report-2': 'staff-moderator' };
 
 /** Reports marked as a safety incident: they do not count as a safe stay. */
-export const incidents = new Set<string>();
+export const incidents: string[] = [];
 
 /** Holds and bans, by member id. An appeal is decided by someone else. */
 export const holds: Record<string, AccountDecision> = {
@@ -175,12 +176,12 @@ export const notes: AdminNote[] = [
 ];
 
 /** Flagged messages a moderator looked at and found fine, by message id. */
-export const clearedFlags = new Set<string>();
+export const clearedFlags: string[] = [];
 
 /** Plans a moderator took down. */
-export const takenDownPlans = new Set<string>();
+export const takenDownPlans: string[] = [];
 
-/** Every staff action, newest last. Nobody can edit or delete an entry. */
+/** Every staff action, oldest first. */
 export const auditLog: AuditEntry[] = [
   {
     id: 'aud-1',
@@ -214,11 +215,22 @@ export const auditLog: AuditEntry[] = [
   },
 ];
 
-/**
- * Chats a staff member chose to read, after being told the read is logged: key
- * `${staffId}:${threadId}`, value when the permission ends (30 minutes).
- */
-export const chatReads = new Map<string, number>();
-
-/** ID checks whose photos a staff member chose to see: key `${staffId}:${checkId}:${what}`. */
-export const idLooks = new Set<string>();
+/** All of them, as the memory store and the seed take them. */
+export function sampleAdminRecords(): AdminRecords {
+  return {
+    staff,
+    caseHistory,
+    assignments,
+    incidents,
+    holds,
+    bans,
+    warnings,
+    idChecks,
+    disputes,
+    rules,
+    notes,
+    clearedFlags,
+    takenDownPlans,
+    auditLog,
+  };
+}

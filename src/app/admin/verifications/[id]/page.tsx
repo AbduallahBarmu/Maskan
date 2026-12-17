@@ -7,7 +7,7 @@ import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { IdDecide, IdPicture } from '@/features/admin/IdForms';
 import { AdminHead, Sla } from '@/features/admin/ui';
-import { getStaffViewer, staffName } from '@/server/services/admin/core';
+import { getStaffNames, getStaffViewer } from '@/server/services/admin/core';
 import { getIdCheck, hasLooked } from '@/server/services/admin/verifications';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -52,7 +52,12 @@ async function IdCheckPageContent({ params }: PageProps<'/admin/verifications/[i
   if (!view) notFound();
   const t = await getTranslations('admin.idCheck');
   const { staff } = await getStaffViewer();
+  const staffName = await getStaffNames();
   const { check, member } = view;
+  const [seenId, seenSelfie] = await Promise.all([
+    hasLooked(staff.id, check.id, 'id'),
+    hasLooked(staff.id, check.id, 'selfie'),
+  ]);
   const name = member.firstName;
   const result = (pass: boolean, text: string) => (
     <span className={pass ? 'ok-i' : 'mid-i'}>
@@ -87,12 +92,8 @@ async function IdCheckPageContent({ params }: PageProps<'/admin/verifications/[i
               {t('pictures')}
             </h2>
             <div className="ids">
-              <IdPicture id={check.id} what="id" seen={hasLooked(staff.id, check.id, 'id')} />
-              <IdPicture
-                id={check.id}
-                what="selfie"
-                seen={hasLooked(staff.id, check.id, 'selfie')}
-              />
+              <IdPicture id={check.id} what="id" seen={seenId} />
+              <IdPicture id={check.id} what="selfie" seen={seenSelfie} />
             </div>
             <div className="watch" role="note">
               <span>{t('blurred')}</span>
@@ -148,7 +149,6 @@ async function IdCheckPageContent({ params }: PageProps<'/admin/verifications/[i
             {check.note && <p className="hint">{check.note}</p>}
           </section>
           <section className="card">
-            <span className="tag tag-gold">{t('proposal')}</span>
             <p className="hint">{t('deleted')}</p>
           </section>
         </aside>

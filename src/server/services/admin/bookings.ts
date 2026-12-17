@@ -2,7 +2,7 @@ import 'server-only';
 import type { Dispute, DisputeOutcome, StaffMember } from '@/types/admin';
 import type { Listing } from '@/types/listing';
 import type { Stay } from '@/types/stay';
-import { disputes } from '../../mock/admin';
+import { adminStore } from '../../store/admin';
 import { listingStore } from '../../store/listings';
 import { stayStore } from '../../store/stays';
 import { getAllListings } from '../listings';
@@ -23,7 +23,12 @@ export interface BookingRow {
   dispute?: Dispute;
 }
 
-function row(stay: Stay, guestName: string, listings: Listing[]): BookingRow | null {
+function row(
+  stay: Stay,
+  guestName: string,
+  listings: Listing[],
+  disputes: Dispute[],
+): BookingRow | null {
   const listing = listings.find((l) => l.id === stay.listingId);
   if (!listing) return null;
   return {
@@ -42,10 +47,14 @@ export async function getBookings(filter: BookingFilter): Promise<BookingRow[]> 
     incidents: (r) => !!r.dispute?.incident,
     cancelled: (r) => r.stay.status === 'cancelledByGuest' || r.stay.status === 'cancelledByHost',
   };
-  const [stays, listings] = await Promise.all([stayStore().all(), getAllListings()]);
+  const [stays, listings, disputes] = await Promise.all([
+    stayStore().all(),
+    getAllListings(),
+    adminStore().disputes(),
+  ]);
   const nameOf = await memberNames(stays.map((s) => s.guestId));
   return stays
-    .map((s) => row(s, nameOf(s.guestId), listings))
+    .map((s) => row(s, nameOf(s.guestId), listings, disputes))
     .filter((r): r is BookingRow => !!r && keep[filter](r))
     .sort(
       (a, b) =>
@@ -56,7 +65,13 @@ export async function getBookings(filter: BookingFilter): Promise<BookingRow[]> 
 
 export async function getBooking(stayId: string): Promise<BookingRow | null> {
   const stay = await stayStore().get(stayId);
-  return stay ? row(stay, await memberName(stay.guestId), await getAllListings()) : null;
+  if (!stay) return null;
+  return row(
+    stay,
+    await memberName(stay.guestId),
+    await getAllListings(),
+    await adminStore().disputes(),
+  );
 }
 
 export interface DisputeDecision {
@@ -75,7 +90,7 @@ export async function decideDispute(
   decision: DisputeDecision,
   now: Date,
 ): Promise<DisputeResult> {
-  const dispute = disputes.find((d) => d.id === id);
+  const dispute = (await adminStore().disputes()).find((d) => d.id === id);
   if (!dispute) return { ok: false, reason: 'notFound' };
   if (dispute.status !== 'open') return { ok: false, reason: 'decided' };
   if (!decision.message.trim()) return { ok: false, reason: 'message' };
@@ -87,6 +102,7 @@ export async function decideDispute(
     message: decision.message.trim(),
     decidedBy: by.id,
   });
+  await adminStore().saveDispute(dispute);
   const stay = await stayStore().get(dispute.stayId);
   if (decision.recheckListing && stay) {
     // A live listing goes back to a person.
@@ -98,6 +114,6 @@ export async function decideDispute(
       });
     }
   }
-  audit(by.id, 'decidedDispute', stay?.reference ?? id, decision.outcome, now);
+  await audit(by.id, 'decidedDispute', stay?.reference ?? id, decision.outcome, now);
   return { ok: true };
 }

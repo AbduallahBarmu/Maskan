@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { AdminHead } from '@/features/admin/ui';
-import { getAuditLog, getStaffList, staffName } from '@/server/services/admin/core';
+import { getAuditLog, getStaffList, getStaffNames } from '@/server/services/admin/core';
 import type { AuditAction } from '@/types/admin';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -27,6 +27,7 @@ async function AuditLogContent({ searchParams }: PageProps<'/admin/audit'>) {
   await connection();
   const t = await getTranslations('admin.audit');
   const p = await searchParams;
+  const [staffList, staffName] = await Promise.all([getStaffList(), getStaffNames()]);
   const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
   const days = Number(p.days) || undefined;
   const entries = await getAuditLog(
@@ -60,7 +61,7 @@ async function AuditLogContent({ searchParams }: PageProps<'/admin/audit'>) {
           <label htmlFor="audit-staff">{t('staff')}</label>
           <select id="audit-staff" name="staff" defaultValue={str(p.staff) ?? ''}>
             <option value="">{t('anyone')}</option>
-            {getStaffList().map((s) => (
+            {staffList.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>
