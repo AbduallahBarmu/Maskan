@@ -4,13 +4,11 @@ import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
-import { MockHint } from '@/components/MockHint';
 import { Note } from '@/components/Note';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { statusTag } from '@/features/stays/status';
 import { formatDayMonth } from '@/lib/listings';
 import { isRead } from '@/lib/message-rules';
-import { MOCK_MODE, MOCK_SEND_FAIL_WORD } from '@/lib/mock-mode';
 import { routes } from '@/lib/routes';
 import { getThread } from '@/server/services/messages';
 import { getCurrentMember } from '@/server/services/session';
@@ -137,12 +135,6 @@ export async function ThreadPage({ params }: { params: Promise<{ id: string }> }
             </div>
           )}
           {view.blockedBy && <Note icon="lock">{t('blockedBy')}</Note>}
-          {MOCK_MODE && isHost && <MockHint>{tc('mockHint', { hint: t('mockAsHost') })}</MockHint>}
-          {MOCK_MODE && canSend && (
-            <MockHint>
-              {tc('mockHint', { hint: t('mockFail', { word: MOCK_SEND_FAIL_WORD }) })}
-            </MockHint>
-          )}
 
           {held && <HeldNotice />}
           <Conversation

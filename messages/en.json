@@ -920,7 +920,6 @@
       "askSend": "Send question",
       "askEmpty": "Write your question.",
       "askNote": "The clock restarts once, for 24 hours, when she answers.",
-      "clockProposal": "Proposal: clock restarts once",
       "waitingAnswer": "Waiting for {guest}'s answer",
       "yourQuestion": "Your question",
       "herAnswer": "Her answer",
@@ -1224,7 +1223,6 @@
       "tooLong": "Keep it under 2,000 characters.",
       "blocked": "You cannot send messages in this chat."
     },
-    "mockFail": "a message with the word “{word}” fails to send the first time.",
     "yourStay": "Your stay",
     "theirStay": "Her stay",
     "stayLine": "{dates} · {guests, plural, one {# guest} other {# guests}} · hosted by {host}",
@@ -1267,7 +1265,6 @@
     "backToMessages": "Back to messages",
     "failed": "That did not go through. Check your connection and try again.",
     "cancelNote": "I am sorry, I have to cancel this stay.",
-    "mockAsHost": "this chat opens as Maryam, the host the hosting pages show.",
     "openPlan": "Open the plan",
     "openEvent": "Open the event",
     "offlineToast": "You are offline. Your message sends when you are back.",

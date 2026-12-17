@@ -65,6 +65,16 @@ test('sending a message and a quick reply', async ({ page }) => {
 test('a message that fails to send can be sent again', async ({ page }) => {
   await openFreshChat(page);
   const text = `Can I bring a small heater? ${Math.random().toString(36).slice(2, 7)}`;
+  // The connection drops while this one message is on its way.
+  let dropped = false;
+  await page.route('**/messages/**', async (route) => {
+    const request = route.request();
+    if (!dropped && request.method() === 'POST' && request.postData()?.includes(text)) {
+      dropped = true;
+      return route.abort('internetdisconnected');
+    }
+    return route.continue();
+  });
   await page.getByLabel('Message', { exact: true }).fill(text);
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(page.getByText('Your message was not sent.')).toBeVisible();
