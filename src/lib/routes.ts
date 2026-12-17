@@ -27,16 +27,18 @@ export const routes = {
   threadReport: (id: string, messageId?: string) =>
     messageId ? `/messages/${id}/report?message=${messageId}` : `/messages/${id}/report`,
   threadBlock: (id: string) => `/messages/${id}/block`,
-  hosting: '/hosting',
-  hostingCalendar: '/hosting/calendar',
-  hostingListings: '/hosting/listings',
-  hostingReviews: '/hosting/reviews',
+  hosting: '/account/hosting',
+  hostingCalendar: '/account/hosting/calendar',
+  hostingListings: '/account/hosting/listings',
+  hostingReviews: '/account/hosting/reviews',
   /** A listing's state: under review, changes needed, live. */
-  hostingListing: (id: string) => `/hosting/listings/${id}`,
+  hostingListing: (id: string) => `/account/hosting/listings/${id}`,
   hostingEdit: (id: string, step?: number) =>
-    step ? `/hosting/listings/${id}/edit?step=${step}` : `/hosting/listings/${id}/edit`,
+    step
+      ? `/account/hosting/listings/${id}/edit?step=${step}`
+      : `/account/hosting/listings/${id}/edit`,
   /** A request or stay, from the host's side. */
-  hostingStay: (id: string) => `/hosting/stays/${id}`,
+  hostingStay: (id: string) => `/account/hosting/stays/${id}`,
   /** Report anything. With a target, the form for it; without, what to report. */
   report: (target?: { kind: string; id?: string }) =>
     target
@@ -54,7 +56,6 @@ export const routes = {
   forgotPassword: '/sign-in/forgot',
   /** The ID check. `next` is where to go once she is verified, e.g. back to a room. */
   verify: (next?: string) => (next ? `/verify?${new URLSearchParams({ next })}` : '/verify'),
-  memberHome: '/home',
   admin: '/admin',
   noAccess: (need: 'traveler' | 'host') => `/no-access/${need}`,
   account: '/account',

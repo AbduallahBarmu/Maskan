@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { connection } from 'next/server';
-import { Suspense } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { Avatar } from '@/components/Avatar';
 import { FeatureList } from '@/components/FeatureList';
@@ -14,6 +14,8 @@ import { HeroSearch } from '@/features/landing/HeroSearch';
 import { ListingCard } from '@/features/listings/ListingCard';
 import { withStats } from '@/server/services/host-stats';
 import { getSearchableListings } from '@/server/services/listings';
+import { getViewer } from '@/server/services/session';
+import { StandingBanner } from '@/features/safety/StandingBanner';
 import { routes } from '@/lib/routes';
 
 const ways = [
@@ -44,13 +46,28 @@ function ListingsSkeleton() {
   ));
 }
 
+/** A member on hold sees why first, as on every page she starts from. */
+async function MemberStanding() {
+  const me = await getViewer();
+  return me ? <StandingBanner member={me} /> : null;
+}
+
+/** The invitation to join, for visitors only: members have joined already. */
+async function VisitorsOnly({ children }: { children: ReactNode }) {
+  return (await getViewer()) ? null : children;
+}
+
+/** The main page, for visitors and, once signed in, members' Home. */
 export default async function LandingPage() {
   const t = await getTranslations('landing');
   const tc = await getTranslations('common');
 
   return (
-    <SiteShell>
+    <SiteShell activeTab="home">
       <main className="wrap main">
+        <Suspense fallback={null}>
+          <MemberStanding />
+        </Suspense>
         <section className="hero">
           <div className="col" style={{ gap: 28 }}>
             <span className="eyebrow">{t('eyebrow')}</span>
@@ -204,20 +221,24 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        <section className="panel ivory center" id="welcome">
-          <Pattern fade />
-          <div className="col center" style={{ gap: 16, maxWidth: 680, marginInline: 'auto' }}>
-            <span className="eyebrow">{t('welcome.eyebrow')}</span>
-            <h2 className="h2">{t('welcome.title')}</h2>
-            <GoldDivider short />
-            <p className="lead" style={{ textAlign: 'center' }}>
-              {t('welcome.body')}
-            </p>
-            <Link className="btn btn-teal" href={routes.join}>
-              {t('welcome.join')}
-            </Link>
-          </div>
-        </section>
+        <Suspense fallback={null}>
+          <VisitorsOnly>
+            <section className="panel ivory center" id="welcome">
+              <Pattern fade />
+              <div className="col center" style={{ gap: 16, maxWidth: 680, marginInline: 'auto' }}>
+                <span className="eyebrow">{t('welcome.eyebrow')}</span>
+                <h2 className="h2">{t('welcome.title')}</h2>
+                <GoldDivider short />
+                <p className="lead" style={{ textAlign: 'center' }}>
+                  {t('welcome.body')}
+                </p>
+                <Link className="btn btn-teal" href={routes.join}>
+                  {t('welcome.join')}
+                </Link>
+              </div>
+            </section>
+          </VisitorsOnly>
+        </Suspense>
       </main>
     </SiteShell>
   );

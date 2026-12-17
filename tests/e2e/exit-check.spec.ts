@@ -56,7 +56,7 @@ test.describe('as the host', () => {
   test.use({ storageState: signedInAs('host') });
 
   test('she cannot remove a listing with stays still to come', async ({ page }) => {
-    await page.goto('/hosting/listings');
+    await page.goto('/account/hosting/listings');
     const room = page.getByRole('region').filter({ hasText: 'Pause' }).first();
     await room.getByRole('button', { name: 'Remove listing' }).click();
     await room.getByRole('button', { name: 'Yes, remove it' }).click();

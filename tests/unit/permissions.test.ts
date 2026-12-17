@@ -29,10 +29,9 @@ describe('who may open which page', () => {
 
   it('sends visitors to sign in from members-only pages', () => {
     for (const path of [
-      '/home',
       '/messages',
       '/account',
-      '/hosting',
+      '/account/hosting',
       '/plans/new',
       '/report',
       '/account/reviews',
@@ -43,15 +42,15 @@ describe('who may open which page', () => {
   });
 
   it('sends signed-in accounts from sign in and join to their home', () => {
-    expect(decide('/sign-in', guest)).toEqual({ kind: 'redirect', to: '/home' });
-    expect(decide('/join', host)).toEqual({ kind: 'redirect', to: '/home' });
+    expect(decide('/sign-in', guest)).toEqual({ kind: 'redirect', to: '/' });
+    expect(decide('/join', host)).toEqual({ kind: 'redirect', to: '/' });
     expect(decide('/sign-in', admin)).toEqual({ kind: 'redirect', to: '/admin' });
   });
 
   it('keeps hosting for hosts and booking for travelers', () => {
-    expect(decide('/hosting', guest)).toEqual({ kind: 'redirect', to: '/no-access/host' });
-    expect(decide('/hosting/calendar', host)).toEqual({ kind: 'allow' });
-    expect(decide('/hosting', both)).toEqual({ kind: 'allow' });
+    expect(decide('/account/hosting', guest)).toEqual({ kind: 'redirect', to: '/no-access/host' });
+    expect(decide('/account/hosting/calendar', host)).toEqual({ kind: 'allow' });
+    expect(decide('/account/hosting', both)).toEqual({ kind: 'allow' });
     expect(decide('/listing/x/request', host)).toEqual({
       kind: 'redirect',
       to: '/no-access/traveler',
@@ -75,8 +74,8 @@ describe('who may open which page', () => {
       expect(decide('/admin/users/member-layla', roles)).toEqual({ kind: 'notFound' });
     }
     expect(decide('/admin', admin)).toEqual({ kind: 'allow' });
-    expect(decide('/home', admin)).toEqual({ kind: 'redirect', to: '/admin' });
-    expect(decide('/hosting', admin)).toEqual({ kind: 'redirect', to: '/admin' });
+    expect(decide('/account', admin)).toEqual({ kind: 'redirect', to: '/admin' });
+    expect(decide('/account/hosting', admin)).toEqual({ kind: 'redirect', to: '/admin' });
   });
 
   it('answers can() the same way', () => {

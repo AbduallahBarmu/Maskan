@@ -15,7 +15,7 @@ export async function saveProfileAction(update: ProfileUpdate): Promise<UpdatePr
   if (result.ok) {
     revalidatePath(routes.account);
     revalidatePath(routes.accountProfile);
-    revalidatePath(routes.memberHome);
+    revalidatePath(routes.home);
     revalidatePath(routes.member(member.id));
   }
   return result;

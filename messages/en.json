@@ -18,7 +18,6 @@
     "forgotPassword": "Reset your password",
     "verify": "Check your identity",
     "joinProfile": "A few words about you",
-    "memberHome": "Home",
     "accountProfile": "Edit profile",
     "accountVerification": "Verification and tiers",
     "accountPrivacy": "Privacy and data",
@@ -627,21 +626,6 @@
       "languages": "Add at least one language."
     }
   },
-  "memberHome": {
-    "eyebrow": "Welcome to Maskan",
-    "title": "Salam, {name}",
-    "lead": "Where would you like to stay?",
-    "search": "Search stays",
-    "createListing": "Create a listing",
-    "postPlan": "Post a travel plan",
-    "staysTitle": "Your stays",
-    "staysEmpty": "No stays yet. When you send a request, it shows here.",
-    "firstStay": "Find a first stay",
-    "eventsTitle": "This week in {city}",
-    "eventsEmpty": "Events near you appear here.",
-    "seeEvents": "See events",
-    "seeAll": "See my stays"
-  },
   "account": {
     "title": "Your account",
     "roleLine": "{role} · {city}",
@@ -659,7 +643,17 @@
       "hosting": "Hosting",
       "organizing": "Organizing"
     },
-    "openHosting": "Open hosting",
+    "hostingSection": {
+      "title": "Hosting",
+      "waiting": "{count, plural, one {# request waiting} other {# requests waiting}}",
+      "noListings": "You have no listing yet. Create one from Your listings.",
+      "links": {
+        "today": "Requests and arrivals",
+        "listings": "Your listings",
+        "calendar": "Calendar",
+        "reviews": "Reviews from guests"
+      }
+    },
     "createEvent": "Create an event",
     "links": {
       "public": "See my profile as others do",
@@ -872,6 +866,7 @@
   },
   "hosting": {
     "mode": "Hosting mode",
+    "backToAccount": "Your account",
     "nav": {
       "label": "Hosting",
       "today": "Today",

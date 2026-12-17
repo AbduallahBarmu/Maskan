@@ -96,7 +96,7 @@ test.describe('reports', () => {
     await expect(page.getByRole('heading', { name: 'My reports' })).toBeVisible();
 
     await switchToMember(context, 'member-sara');
-    await page.goto('/home');
+    await page.goto('/');
     await expect(
       page.getByText('Your account is on hold while we look at a report.'),
     ).toBeVisible();

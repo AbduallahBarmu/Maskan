@@ -316,7 +316,7 @@ export async function decideListingAction(_: FormState, fd: FormData): Promise<F
     return { error: map[result.reason] ?? result.reason };
   }
   refresh();
-  revalidatePath('/hosting', 'layout');
+  revalidatePath('/account/hosting', 'layout');
   redirect(`/admin/listings?done=${kind}`);
 }
 

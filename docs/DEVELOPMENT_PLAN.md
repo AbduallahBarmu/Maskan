@@ -1079,6 +1079,7 @@ These are the design's open questions and proposals. Each one changes something 
 | 16 Dec 2026 | Stage 1.8 built (admin and moderation console from the admin design); Moderator test account; D-38, D-39                                     | Claude |
 | 17 Dec 2026 | Phase 1 exit check: the six flow boards walked against the app, gaps built; Phase 1 done. D-1, D-4, D-5, D-38, D-39 answered                 | Claude |
 | 17 Dec 2026 | D-3, D-9: Docker everywhere (own EU server); Phase 2 started with the local Docker database, schema, migrations and seed                     | Claude |
+| 17 Dec 2026 | Members' Home is the main page (`/home` removed); hosting moves into the account at `/account/hosting`; old links redirect                   | Claude |
 | 17 Dec 2026 | Stage 2.4 part 4a: reviews, reports and appeals in the database; real ratings, response rates and reply speeds instead of placeholders       | Claude |
 | 17 Dec 2026 | Stage 2.4 part 3: messages, trusted contacts and Trip Share in the database; no built-in send failure                                        | Claude |
 | 17 Dec 2026 | Stage 2.4 part 2: travel plans and events in the database; design notes removed from hosting, plans and events                               | Claude |

@@ -8,7 +8,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('hostingStay') };
 }
 
-export default function HostStayPage({ params }: PageProps<'/hosting/stays/[id]'>) {
+export default function HostStayPage({ params }: PageProps<'/account/hosting/stays/[id]'>) {
   return (
     <Suspense fallback={<div className="narrow skel" style={{ height: 420 }} />}>
       <HostStayDetail params={params} />

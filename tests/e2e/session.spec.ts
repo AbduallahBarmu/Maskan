@@ -61,7 +61,7 @@ test.describe('signing out', () => {
     await page.getByLabel('Email or phone number').fill('layla@maskan.com');
     await page.getByLabel('Password').fill('salam-istanbul');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(page).toHaveURL(/\/home$/);
+    await expect(page).toHaveURL(/\/$/);
     const session = (await context.cookies()).find((c) => c.name === 'maskan.session_token');
     expect(session?.httpOnly).toBe(true);
 

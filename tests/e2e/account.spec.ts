@@ -84,8 +84,8 @@ test.describe('joining', () => {
     await expect(page.getByRole('button', { name: 'Remove Arabic' })).toBeVisible();
     await page.getByRole('button', { name: 'Save and continue' }).click();
 
-    await expect(page).toHaveURL(/\/home$/);
-    await expect(page.getByRole('heading', { name: /^Salam, / })).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('heading', { name: 'Every woman is welcome' })).toHaveCount(0);
   });
 
   test('an email that already has an account is refused', async ({ page }) => {
@@ -141,7 +141,7 @@ test.describe('ID check outcomes', () => {
     await page.goto('/verify?next=https%3A%2F%2Fmaskan.com');
     await expect(page.getByRole('link', { name: 'I will do this later' })).toHaveAttribute(
       'href',
-      '/home',
+      '/',
     );
   });
 });
@@ -159,7 +159,7 @@ test.describe('sign in', () => {
     ).toBeVisible();
     await page.getByLabel('Password').fill('salam-istanbul');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(page).toHaveURL(/\/home$/);
+    await expect(page).toHaveURL(/\/$/);
   });
 
   test('with a one-time code', async ({ page }) => {
@@ -172,7 +172,7 @@ test.describe('sign in', () => {
     await expect(page.getByText('We sent 6 digits to your phone.')).toBeVisible();
     await page.getByLabel('One-time code').fill(TEST_CODE);
     await page.getByRole('button', { name: 'Confirm' }).click();
-    await expect(page).toHaveURL(/\/home$/);
+    await expect(page).toHaveURL(/\/$/);
   });
 
   test('resetting a forgotten password', async ({ page }) => {

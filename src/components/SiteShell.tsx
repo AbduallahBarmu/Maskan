@@ -12,7 +12,7 @@ import { Pattern } from './Pattern';
 export type MemberTab = 'home' | 'stays' | 'trips' | 'events' | 'messages' | 'account';
 
 const tabs: Array<{ id: MemberTab; href: string; icon: IconName }> = [
-  { id: 'home', href: routes.memberHome, icon: 'home' },
+  { id: 'home', href: routes.home, icon: 'home' },
   { id: 'stays', href: routes.search, icon: 'search' },
   { id: 'trips', href: routes.plans, icon: 'map' },
   { id: 'messages', href: routes.messages, icon: 'chat' },
@@ -76,7 +76,7 @@ async function MainNav({
 /**
  * The header: brand on the left, the main menu in the middle, her account actions on
  * the right. Visitors browse Stays, Trips and Events and can sign in or join; members get
- * their five tabs, and Hosting if they host; staff browse and open the admin console.
+ * their five tabs (Home is the main page); staff browse and open the admin console.
  * Reads the session, so it renders inside a Suspense boundary.
  */
 async function HeaderNav({ variant, activeTab }: Pick<SiteShellProps, 'variant' | 'activeTab'>) {
@@ -109,19 +109,9 @@ async function HeaderNav({ variant, activeTab }: Pick<SiteShellProps, 'variant' 
       </>
     );
   }
-  // Members have no Events tab: events open from Trips, so Trips stays lit there.
-  return (
-    <>
-      <MainNav items={tabs} activeTab={activeTab === 'events' ? 'trips' : activeTab} />
-      {can(roles, 'host') && (
-        <div className="nav end">
-          <Link className="d-only" href={routes.hosting}>
-            {t('hosting')}
-          </Link>
-        </div>
-      )}
-    </>
-  );
+  // Members have no Events tab: events open from Trips, so Trips stays lit there. Hosting
+  // is part of the account.
+  return <MainNav items={tabs} activeTab={activeTab === 'events' ? 'trips' : activeTab} />;
 }
 
 /** The phone tab bar, for members only. */

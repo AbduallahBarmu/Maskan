@@ -12,25 +12,26 @@ async function signIn(page: Page, contact: string) {
 
 const hostingLink = (page: Page) =>
   page.locator('header').getByRole('link', { name: 'Hosting', exact: true });
+const hostingSection = (page: Page) => page.getByRole('heading', { name: 'Hosting', level: 2 });
 
 test.describe('each test account signs in', () => {
   test.use({ storageState: signedOut });
 
   test('Guest: stays and trips, no hosting', async ({ page }) => {
     await signIn(page, 'layla@maskan.com');
-    await expect(page).toHaveURL(/\/home$/);
+    await expect(page).toHaveURL(/\/$/);
     await page.goto('/account');
     await expect(page.getByText(/^Traveler/)).toBeVisible();
     await expect(page.getByRole('heading', { name: 'My stays' })).toBeVisible();
-    await page.goto('/hosting');
+    await page.goto('/account/hosting');
     await expect(page).toHaveURL(/\/no-access\/host$/);
     await expect(page.getByRole('heading', { name: 'Hosting is for hosts' })).toBeVisible();
   });
 
   test('Host: hosting, but does not book stays', async ({ page }) => {
     await signIn(page, 'maryam@maskan.com');
-    await expect(page).toHaveURL(/\/home$/);
-    await page.goto('/hosting');
+    await expect(page).toHaveURL(/\/$/);
+    await page.goto('/account/hosting');
     await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
     await page.goto('/account');
     await expect(page.getByRole('heading', { name: 'My stays' })).toHaveCount(0);
@@ -43,8 +44,8 @@ test.describe('each test account signs in', () => {
 
   test('Both: hosting and booking', async ({ page }) => {
     await signIn(page, 'sena@maskan.com');
-    await expect(page).toHaveURL(/\/home$/);
-    await page.goto('/hosting/listings');
+    await expect(page).toHaveURL(/\/$/);
+    await page.goto('/account/hosting/listings');
     await expect(page.getByText('Bright room by the sea')).toBeVisible();
     await page.goto('/account');
     await expect(page.getByText(/Host · Traveler|Traveler · Host/)).toBeVisible();
@@ -57,7 +58,7 @@ test.describe('each test account signs in', () => {
     await expect(
       page.getByRole('heading', { name: /^Good (morning|afternoon|evening), Nadia$/, level: 1 }),
     ).toBeVisible();
-    for (const path of ['/home', '/messages', '/hosting']) {
+    for (const path of ['/account', '/messages', '/account/hosting']) {
       await page.goto(path);
       await expect(page).toHaveURL(/\/admin$/);
     }
@@ -67,8 +68,11 @@ test.describe('each test account signs in', () => {
 });
 
 test.describe('menus by account', () => {
-  test('a guest has no Hosting link', async ({ page }) => {
-    await page.goto('/home');
+  test('a guest has no Hosting link or section', async ({ page }) => {
+    await page.goto('/account');
+    await expect(page.getByRole('heading', { name: 'My stays' })).toBeVisible();
+    await expect(hostingSection(page)).toHaveCount(0);
+    await page.goto('/');
     await expect(
       page
         .locator('header, .tabbar')
@@ -80,10 +84,15 @@ test.describe('menus by account', () => {
 
   test.describe('host', () => {
     test.use({ storageState: signedInAs('host') });
-    test('a host has the Hosting link', async ({ page, isMobile }) => {
-      test.skip(isMobile, 'Hosting sits in the desktop header');
-      await page.goto('/home');
-      await expect(hostingLink(page)).toBeVisible();
+    test('a host finds hosting in her account, not in the header', async ({ page }) => {
+      await page.goto('/');
+      await expect(hostingLink(page)).toHaveCount(0);
+      await page.goto('/account');
+      await expect(hostingSection(page)).toBeVisible();
+      await page.getByRole('link', { name: 'Open: Your listings' }).click();
+      await expect(page).toHaveURL(/\/account\/hosting\/listings$/);
+      await page.getByRole('link', { name: 'Your account' }).click();
+      await expect(page).toHaveURL(/\/account$/);
     });
   });
 

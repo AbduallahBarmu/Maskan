@@ -31,7 +31,7 @@ export default async function NoAccessPage({ params }: PageProps<'/no-access/[ne
           title={t(`${need as Need}.title`)}
           body={t(`${need as Need}.body`)}
           actions={
-            <Link className="btn btn-teal" href={routes.memberHome}>
+            <Link className="btn btn-teal" href={routes.home}>
               {t('home')}
             </Link>
           }
