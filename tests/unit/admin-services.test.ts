@@ -106,11 +106,11 @@ describe('holds and bans', () => {
 
 describe('appeals', () => {
   it('a moderator cannot reverse a ban; another supervisor can', async () => {
-    expect(await decideAppeal(moderator, 'member-rania', 'lift', now)).toEqual({
+    expect(await decideAppeal(moderator, 'appeal-1', 'lift', now)).toEqual({
       ok: false,
       reason: 'supervisor',
     });
-    expect((await decideAppeal(supervisor, 'member-rania', 'warning', now)).ok).toBe(true);
+    expect((await decideAppeal(supervisor, 'appeal-1', 'warning', now)).ok).toBe(true);
     expect(member('member-rania').standing).toBe('active');
     expect(appeals.find((a) => a.memberId === 'member-rania')?.decision).toBe('warning');
   });
