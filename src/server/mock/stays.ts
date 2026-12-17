@@ -169,7 +169,8 @@ export const stays: Stay[] = [
     reference: 'MSK-1066',
     listingId: 'room-near-university',
     checkIn: addDays(today, 2),
-    checkOut: addDays(today, 6),
+    // Ends the day Noor arrives: one room, so the two stays never share a night.
+    checkOut: addDays(today, 4),
     message: 'Salam Maryam, I am visiting the old mosques.',
     status: 'confirmed',
     instant: false,
