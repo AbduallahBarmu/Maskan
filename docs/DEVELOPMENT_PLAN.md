@@ -32,10 +32,10 @@ Status words used everywhere:
 
 ## 1. Where we are now
 
-- **Built:** a Next.js 16 + TypeScript web app with the four key screens from the design: Landing, Search results, Listing details (English and Arabic, right to left) and Booking request. All of them are responsive (desktop, tablet, phone).
-- **Data:** everything runs on mock data in `src/data/`. There is no database, no sign-in and no real API yet.
-- **Placeholders:** the other screens (sign up, hosting, messages, plans, events, account, report) show a "coming soon" page so every link works.
-- **Code:** on branch `web-key-screens`, commit `a83827d`. Typecheck, lint and build pass.
+- **Built:** Phase 1 is done. Every screen from the design, member side and admin console, works on sample data, on a phone and on a desktop. The exit check walked all six flow boards against the app and closed the gaps it found (see Phase 1).
+- **Data:** everything runs on sample data in `src/server/mock/`, read only through `src/server/services/`. There is no database and no real sign-in yet; five test accounts stand in (section 2.3).
+- **Next:** Phase 2, the database and real sign-in (D-1, D-4 and D-5 answered on 17 Dec 2026; D-3 and D-9 are still open).
+- **Checks:** typecheck, lint, unit tests (Vitest), end-to-end tests (Playwright, desktop and phone) and the build run on every pull request.
 
 ---
 
@@ -388,7 +388,7 @@ Each phase ends with something you can open and try. Estimates assume one develo
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Goal**        | All screens from the design's clickable prototype exist and work on mock data, so you can click through the whole product before we build any backend |
 | **Plan status** | Confirmed                                                                                                                                             |
-| **Progress**    | `In progress`                                                                                                                                         |
+| **Progress**    | `Done`                                                                                                                                                |
 | **Estimate**    | 3 to 4 weeks                                                                                                                                          |
 
 **Stage 1.1, foundations for the remaining screens** — built on branch `phase-1/foundations`, waiting for your review
@@ -526,7 +526,7 @@ Notes for your review:
 - **Sample data.** Layla has a stay with Zeynep, a weekend plan with Fatima and a tea morning with Hatice that ended in the last few days, so there is something to review. Every sample member has a stay coming up, so "Delete my account" shows the refusal; the unit tests cover a full delete.
 - **Holds are not in the proxy.** The proxy only knows roles; the hold is checked on each page and server action that books, hosts, messages, posts or joins.
 
-**Stage 1.8, admin and moderation console** — built on branch `phase-1/admin` from your admin design (desktop and phone boards), waiting for your review
+**Stage 1.8, admin and moderation console** — built from your admin design (desktop and phone boards) and merged (PR #15)
 
 - [x] `/admin` area with its own sidebar and top bar, open to staff only (test accounts: Nadia, supervisor; Elif, moderator)
 - [x] Queues: ID checks needing a person, listings in review, reports (urgent first, with the 4-hour clock), flagged content, an organizer's first events
@@ -553,17 +553,31 @@ Notes for your review:
 
 **Exit check:** you can click through every flow on the design's flow boards, including the failure paths, on a phone and on a desktop.
 
+**Exit check, done 17 Dec 2026** (branch `phase-1/exit-check`). Every step of the six flow boards (traveler, host, messaging, plans, events, safety) was checked against the app. What was missing is now built:
+
+- [x] **Stale "coming in Stage…" texts** are gone. An ended plan or a finished event offers "Review Fatima" (or "Write 2 reviews"); a plan's or event's group chat links back to it.
+- [x] **Verify first, then return.** An unverified member who opens a plan or an event sees "Verify me", and the ID check brings her back to it.
+- [x] **Appeals for a rejected listing or event.** "Appeal" used to open the general report form. Now she writes one appeal under the decision; it reaches Appeals in the console, a different moderator answers, and upheld it goes live. Ask for changes or reject records who decided.
+- [x] **Host cancellations on her profile.** "Cancelled 1 stay as host this year" shows on a host's profile; a cancellation for her safety never counts.
+- [x] **Remove a listing.** Refused while a stay or a request on it is still to come ("Honour or cancel each one first"); past stays keep their history.
+- [x] **Edit a plan or an event** (the poster or organizer, before it ends). New dates or a new route are posted in the group chat. A new date, time or meeting point asks every woman going "Are you still coming?"; the organizer sees who has not confirmed. Fewer places than women already in is refused.
+- [x] **Report a guest from her request.** The request is held: the clock stops and the host can decline but not accept, until a moderator closes the report; then it waits again with the time it had left. The guest is never told.
+- [x] **Screenshots on a report**, up to 4. Only their names travel until photos are stored (Phase 4); the case page counts them.
+- [x] **Offline in a chat.** A message written offline stays as "Not sent" and goes when she is back online.
+- [x] **"We agreed how to pay"** in a paid, confirmed stay's chat. Each side marks it once; both marked shows "Payment agreed by both". Maskan still never takes payment.
+- **Left for later phases, as planned:** emails and text messages for every step (Phase 6), real response rate and time (Phase 2), the 12-hour waitlist offer by text (Phase 6), telling contacts after a missed arrival (Phase 6), a message bouncing to a wrong contact number (Phase 6), and the Later items in section 2.1 (friends on one booking, several cities in one trip, saved searches), and a calendar per room, which stays a design proposal.
+
 ---
 
 ### Phase 2. Backend foundations: database, sign-in, environments
 
-|                 |                                                                                                     |
-| --------------- | --------------------------------------------------------------------------------------------------- |
-| **Goal**        | A real database and real accounts behind the screens                                                |
-| **Plan status** | Proposed                                                                                            |
-| **Progress**    | `Not started`                                                                                       |
-| **Estimate**    | 2 to 3 weeks                                                                                        |
-| **Needs**       | D-1, D-3, D-4, D-5, D-9 answered; Docker Desktop running; accounts for Neon, Vercel, Twilio, Resend |
+|                 |                                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------------------ |
+| **Goal**        | A real database and real accounts behind the screens                                                         |
+| **Plan status** | Proposed                                                                                                     |
+| **Progress**    | `Not started`                                                                                                |
+| **Estimate**    | 2 to 3 weeks                                                                                                 |
+| **Needs**       | D-3 and D-9 answered (D-1, D-4, D-5 done); Docker Desktop running; accounts for Neon, Vercel, Twilio, Resend |
 
 **Stage 2.1, environments**
 
@@ -872,20 +886,20 @@ Arabic interface for every page (unless the Arabic stage moves up, D-20) · frie
 
 Edit the target dates when we agree them.
 
-| Phase | Name                            | Plan status | Progress      | Target end | Done on     | Notes                             |
-| ----- | ------------------------------- | ----------- | ------------- | ---------- | ----------- | --------------------------------- |
-| 0     | Foundations and key screens     | Confirmed   | `Done`        |            | 15 Dec 2026 | Commit `a83827d`                  |
-| 1     | Every MVP screen, mock data     | Confirmed   | `In progress` |            |             |                                   |
-| 2     | Database, sign-in, environments | Proposed    | `Not started` |            |             |                                   |
-| 3     | Identity verification and tiers | Proposed    | `Not started` |            |             | Vendor onboarding can start early |
-| 4     | Stays end to end                | Proposed    | `Not started` |            |             |                                   |
-| 5     | Messaging                       | Proposed    | `Not started` |            |             |                                   |
-| 6     | Travel plans and events         | Proposed    | `Not started` |            |             |                                   |
-| 7     | Safety layer and moderation     | Proposed    | `Not started` |            |             |                                   |
-| 8     | Account, privacy, content pages | Proposed    | `Not started` |            |             |                                   |
-| 9     | Hardening                       | Proposed    | `Not started` |            |             |                                   |
-| 10    | Closed beta, Istanbul           | Proposed    | `Not started` |            |             |                                   |
-| 11    | Launch                          | Proposed    | `Not started` |            |             |                                   |
+| Phase | Name                            | Plan status | Progress      | Target end | Done on     | Notes                                   |
+| ----- | ------------------------------- | ----------- | ------------- | ---------- | ----------- | --------------------------------------- |
+| 0     | Foundations and key screens     | Confirmed   | `Done`        |            | 15 Dec 2026 | Commit `a83827d`                        |
+| 1     | Every MVP screen, mock data     | Confirmed   | `Done`        |            | 17 Dec 2026 | Exit check: PR for `phase-1/exit-check` |
+| 2     | Database, sign-in, environments | Proposed    | `Not started` |            |             |                                         |
+| 3     | Identity verification and tiers | Proposed    | `Not started` |            |             | Vendor onboarding can start early       |
+| 4     | Stays end to end                | Proposed    | `Not started` |            |             |                                         |
+| 5     | Messaging                       | Proposed    | `Not started` |            |             |                                         |
+| 6     | Travel plans and events         | Proposed    | `Not started` |            |             |                                         |
+| 7     | Safety layer and moderation     | Proposed    | `Not started` |            |             |                                         |
+| 8     | Account, privacy, content pages | Proposed    | `Not started` |            |             |                                         |
+| 9     | Hardening                       | Proposed    | `Not started` |            |             |                                         |
+| 10    | Closed beta, Istanbul           | Proposed    | `Not started` |            |             |                                         |
+| 11    | Launch                          | Proposed    | `Not started` |            |             |                                         |
 
 **Rough total:** about 6 to 8 months from now to public launch, most of it before the beta. Phases 5 to 8 can partly overlap once Phase 4 is in place.
 
@@ -897,11 +911,11 @@ Edit the target dates when we agree them.
 
 | #    | Decision                                              | My proposal                                                                                                                                                                                                                      | Needed by                        | Your answer                                                                                                                            |
 | ---- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| D-1  | Backend inside Next.js, or a separate server?         | Inside Next.js (modular monolith)                                                                                                                                                                                                | Phase 2                          |                                                                                                                                        |
+| D-1  | Backend inside Next.js, or a separate server?         | Inside Next.js (modular monolith)                                                                                                                                                                                                | Phase 2                          | Inside Next.js (confirmed 17 Dec 2026)                                                                                                 |
 | D-2  | Translations library                                  | `next-intl`                                                                                                                                                                                                                      | Phase 1                          | `next-intl` (confirmed 15 Dec 2026)                                                                                                    |
 | D-3  | Database host                                         | Neon PostgreSQL, EU (Frankfurt)                                                                                                                                                                                                  | Phase 2                          |                                                                                                                                        |
-| D-4  | Database toolkit                                      | Drizzle                                                                                                                                                                                                                          | Phase 2                          |                                                                                                                                        |
-| D-5  | Sign-in                                               | Better Auth with phone and email codes                                                                                                                                                                                           | Phase 2                          |                                                                                                                                        |
+| D-4  | Database toolkit                                      | Drizzle                                                                                                                                                                                                                          | Phase 2                          | Drizzle (confirmed 17 Dec 2026)                                                                                                        |
+| D-5  | Sign-in                                               | Better Auth with phone and email codes                                                                                                                                                                                           | Phase 2                          | Better Auth with one-time codes by email (Resend) and phone (Twilio Verify) (confirmed 17 Dec 2026)                                    |
 | D-6  | ID and selfie vendor                                  | Compare Veriff and Sumsub on price and Türkiye coverage                                                                                                                                                                          | Phase 3 (start talks in Phase 1) |                                                                                                                                        |
 | D-7  | Photo storage                                         | Cloudflare R2                                                                                                                                                                                                                    | Phase 4                          |                                                                                                                                        |
 | D-8  | Maps and realtime                                     | MapLibre + MapTiler; Ably                                                                                                                                                                                                        | Phases 4 and 5                   |                                                                                                                                        |
@@ -914,8 +928,8 @@ Edit the target dates when we agree them.
 | D-35 | Which menu does each page show?                       | The one for whoever is looking: the visitor menu when signed out, the member menu when signed in, on every page                                                                                                                  | Done                             | Yes: menus follow sign-in (16 Dec 2026). A test session cookie until real sign-in in Phase 2                                           |
 | D-36 | Which test accounts, and what may each do?            | Guest, Host, Both, Admin and Moderator, with the permissions in section 2.3                                                                                                                                                      | Done                             | Yes: four test accounts (16 Dec 2026); the Moderator added in Stage 1.8. Real accounts and staff sign-in arrive in Phase 2 and Phase 9 |
 | D-37 | Can she delete her account with a stay still to come? | No: she cancels or declines it first, so nobody is left without a room                                                                                                                                                           | Built in Stage 1.7               |                                                                                                                                        |
-| D-38 | Can staff look at ID pictures?                        | Your design: blurred until staff choose to look, each look logged, files deleted 30 days after the decision. This replaces "staff never see ID images" in section 2.2. We still never store them: they come from the ID provider | Phase 3                          | Built as the design shows; please confirm                                                                                              |
-| D-39 | Staff roles                                           | Your design's proposal: moderator and supervisor; only supervisors ban, reverse bans, change rules or delete accounts                                                                                                            | Built in Stage 1.8               | Built as proposed; please confirm                                                                                                      |
+| D-38 | Can staff look at ID pictures?                        | Your design: blurred until staff choose to look, each look logged, files deleted 30 days after the decision. This replaces "staff never see ID images" in section 2.2. We still never store them: they come from the ID provider | Phase 3                          | Confirmed 17 Dec 2026, as built                                                                                                        |
+| D-39 | Staff roles                                           | Your design's proposal: moderator and supervisor; only supervisors ban, reverse bans, change rules or delete accounts                                                                                                            | Built in Stage 1.8               | Confirmed 17 Dec 2026, as built                                                                                                        |
 
 ### 11.2 Product questions from the design
 
@@ -981,3 +995,4 @@ These are the design's open questions and proposals. Each one changes something 
 | 16 Dec 2026 | Header: one layout signed in or out (menu in the middle, account actions on the right); "Trips" is the menu name for travel plans everywhere | Claude |
 | 16 Dec 2026 | Stage 1.7 built (reviews, reports and holds, trusted contacts and Trip Share, trust, guidelines and help pages, privacy); D-37               | Claude |
 | 16 Dec 2026 | Stage 1.8 built (admin and moderation console from the admin design); Moderator test account; D-38, D-39                                     | Claude |
+| 17 Dec 2026 | Phase 1 exit check: the six flow boards walked against the app, gaps built; Phase 1 done. D-1, D-4, D-5, D-38, D-39 answered                 | Claude |
