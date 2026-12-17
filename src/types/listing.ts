@@ -57,6 +57,15 @@ export interface ListingDetailsCopy {
   mapCaption: string;
 }
 
+/** The parts of a public listing that are written copy rather than columns. */
+export interface ListingPresentation {
+  keys: Feature[];
+  hostLanguages: Listing['hostLanguages'];
+  mapArea: Listing['mapArea'];
+  hostNames?: Host['names'];
+  details?: Listing['details'];
+}
+
 export interface Listing {
   id: string;
   title: string;
