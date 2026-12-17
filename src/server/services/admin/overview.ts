@@ -1,14 +1,13 @@
 import 'server-only';
 import { isoDay } from '@/lib/stay-rules';
 import { incidents } from '../../mock/admin';
-import { listings } from '../../mock/listings';
 import { reports } from '../../mock/reports';
-import { stays } from '../../mock/stays';
-import { getSearchableListings } from '../listings';
+import { stayStore } from '../../store/stays';
+import { getAllListings, getSearchableListings } from '../listings';
 import { realMembers } from './core';
 import { averageFirstAnswer } from './reports';
 
-/** The overview's platform numbers, from the sample data (Stage 1.8). */
+/** The overview's platform numbers. */
 export async function getPlatformNumbers(now: Date) {
   const weekAgo = now.getTime() - 7 * 86_400_000;
   const weekAgoDay = isoDay(new Date(weekAgo));
@@ -18,8 +17,8 @@ export async function getPlatformNumbers(now: Date) {
       (m) => m.verification === 'verified' && (m.checkedOn ?? '') >= weekAgoDay,
     ).length,
     liveListings: (await getSearchableListings()).length,
-    totalListings: listings.length,
-    staysThisWeek: stays.filter(
+    totalListings: (await getAllListings()).length,
+    staysThisWeek: (await stayStore().all()).filter(
       (s) => s.status === 'completed' && s.checkOut >= weekAgoDay && s.checkOut <= today,
     ).length,
     incidentsThisWeek: reports.filter(

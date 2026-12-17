@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { samplePasswords } from '../../src/server/mock/members';
+import { samplePasswords } from '../../src/server/db/sample/members';
 import { signedInAs, signedOut } from './support/session';
 
 /** Signs in through the form, as a tester would. */

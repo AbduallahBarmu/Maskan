@@ -11,15 +11,15 @@ import { addDays, currentStatus, isoDay, isWaiting, restartedDeadline } from '@/
 import type { HostListing, ListingDraft } from '@/types/hosting';
 import type { PublicProfile } from '@/types/member';
 import type { DeclineReason, HostCancelReason, Stay } from '@/types/stay';
-import { hostListings, removedListings } from '../mock/hosting';
-import { stays } from '../mock/stays';
+import { listingStore } from '../store/listings';
+import { NightsTaken, stayStore } from '../store/stays';
 import { getListings } from './listings';
 import { getPublicProfile } from './members';
 import type { StayView } from './stays';
 
 /**
- * The host side: her listings, the requests she answers and her calendar. Mock until
- * Phase 4. Every function takes the host's id and only touches her own listings.
+ * The host side: her listings, the requests she answers and her calendar, kept in the
+ * database. Every function takes the host's id and only touches her own listings.
  */
 
 export interface HostStayView extends StayView {
@@ -36,8 +36,7 @@ export async function getHostStays(hostId: string, now: Date): Promise<HostStayV
   const listings = await getListings();
   const mine = await hostListingIds(hostId);
   const views: HostStayView[] = [];
-  for (const stay of stays) {
-    if (!mine.has(stay.listingId)) continue;
+  for (const stay of await stayStore().forListings(mine)) {
     const listing = listings.find((l) => l.id === stay.listingId)!;
     const guest = await getPublicProfile(stay.guestId, now);
     if (!guest) continue;
@@ -77,7 +76,7 @@ export async function getDashboard(hostId: string, now: Date): Promise<Dashboard
       )
       .sort((a, b) => a.stay.checkIn.localeCompare(b.stay.checkIn)),
     staysHosted: views.filter((v) => v.status === 'completed').length,
-    hasListings: hostListings.some((l) => l.hostId === hostId),
+    hasListings: (await listingStore().forHost(hostId)).length > 0,
   };
 }
 
@@ -98,16 +97,27 @@ export async function acceptRequest(
   const stay = await waitingStay(hostId, stayId, now);
   // Held while we check her report: she can decline, not accept.
   if (!stay || stay.heldForReport) return { ok: false, reason: 'notAllowed' };
-  stay.status = 'confirmed';
-  stay.confirmedAt = now.toISOString();
-  stay.expiresAt = undefined;
-  const closed = requestsClosedByAccepting(stay, stays).filter(
+  try {
+    await stayStore().update(stayId, {
+      status: 'confirmed',
+      confirmedAt: now.toISOString(),
+      expiresAt: undefined,
+    });
+  } catch (error) {
+    // She closed one of those nights, or another stay holds it: she cannot accept.
+    if (error instanceof NightsTaken) return { ok: false, reason: 'notAllowed' };
+    throw error;
+  }
+  const others = await stayStore().forListings([stay.listingId]);
+  const closed = requestsClosedByAccepting(stay, others).filter(
     (other) => currentStatus(other, now) !== 'expired',
   );
   for (const other of closed) {
-    other.status = 'declined';
-    other.declineReason = 'datesTaken';
-    other.expiresAt = undefined;
+    await stayStore().update(other.id, {
+      status: 'declined',
+      declineReason: 'datesTaken',
+      expiresAt: undefined,
+    });
   }
   return { ok: true, closed: closed.length };
 }
@@ -121,9 +131,11 @@ export async function declineRequest(
 ): Promise<HostAnswer> {
   const stay = await waitingStay(hostId, stayId, now);
   if (!stay) return { ok: false, reason: 'notAllowed' };
-  stay.status = 'declined';
-  stay.declineReason = reason;
-  stay.expiresAt = undefined;
+  await stayStore().update(stayId, {
+    status: 'declined',
+    declineReason: reason,
+    expiresAt: undefined,
+  });
   return { ok: true };
 }
 
@@ -137,13 +149,15 @@ export async function askGuest(
   if (!text.trim()) return { ok: false, reason: 'empty' };
   const stay = await waitingStay(hostId, stayId, now);
   if (!stay || stay.status === 'question') return { ok: false, reason: 'notAllowed' };
-  stay.status = 'question';
-  stay.question = { text: text.trim(), askedAt: now.toISOString() };
-  postToStay(stay, hostId, stay.question.text, now);
-  if (!stay.clockRestarted) {
-    stay.expiresAt = restartedDeadline(now).toISOString();
-    stay.clockRestarted = true;
-  }
+  const question = { text: text.trim(), askedAt: now.toISOString() };
+  await stayStore().update(stayId, {
+    status: 'question',
+    question,
+    ...(stay.clockRestarted
+      ? {}
+      : { expiresAt: restartedDeadline(now).toISOString(), clockRestarted: true }),
+  });
+  postToStay(stay, hostId, question.text, now);
   return { ok: true };
 }
 
@@ -159,32 +173,24 @@ export async function cancelAsHost(
   if (!view || view.status !== 'confirmed' || isoDay(now) >= view.stay.checkOut) {
     return { ok: false, reason: 'notAllowed' };
   }
-  view.stay.status = 'cancelledByHost';
+  await stayStore().update(stayId, { status: 'cancelledByHost', hostCancelReason: reason });
   postToStay(view.stay, hostId, note, now);
-  view.stay.hostCancelReason = reason;
   return { ok: true };
 }
 
 // Listings -------------------------------------------------------------------
 
 export async function getHostListings(hostId: string): Promise<HostListing[]> {
-  return hostListings.filter((l) => l.hostId === hostId);
+  return (await listingStore().forHost(hostId)).map((r) => r.host);
 }
 
 export async function getHostListing(hostId: string, id: string): Promise<HostListing | null> {
-  return hostListings.find((l) => l.id === id && l.hostId === hostId) ?? null;
+  const record = await listingStore().get(id);
+  return record && !record.removed && record.host.hostId === hostId ? record.host : null;
 }
 
 export async function createDraft(hostId: string): Promise<HostListing> {
-  const listing: HostListing = {
-    id: `hl-${crypto.randomUUID().slice(0, 8)}`,
-    hostId,
-    state: 'draft',
-    stepsDone: 0,
-    draft: emptyDraft(),
-  };
-  hostListings.push(listing);
-  return listing;
+  return listingStore().create(hostId, emptyDraft());
 }
 
 export type DraftSave =
@@ -202,9 +208,15 @@ export async function saveDraft(
   const listing = await getHostListing(hostId, id);
   if (!listing) return { ok: false, reason: 'notFound' };
   if (listing.state === 'underReview') return { ok: false, reason: 'notAllowed' };
-  listing.draft = { ...draft, photos: draft.photos.slice(0, 20) };
-  listing.stepsDone = stepsComplete(listing.draft);
-  return { ok: true, listing };
+  // Closed days belong to the calendar, not to the form.
+  const saved = {
+    ...draft,
+    photos: draft.photos.slice(0, 20),
+    closedDates: listing.draft.closedDates,
+  };
+  const stepsDone = stepsComplete(saved);
+  await listingStore().update(id, { draft: saved, stepsDone });
+  return { ok: true, listing: { ...listing, draft: saved, stepsDone } };
 }
 
 export async function submitForReview(hostId: string, id: string, now: Date): Promise<DraftSave> {
@@ -213,12 +225,21 @@ export async function submitForReview(hostId: string, id: string, now: Date): Pr
   const editable =
     listing.state === 'draft' || listing.state === 'changesNeeded' || listing.state === 'rejected';
   if (!editable || !canSubmit(listing.draft)) return { ok: false, reason: 'notAllowed' };
-  listing.state = 'underReview';
-  listing.stepsDone = LISTING_STEPS;
-  listing.submittedAt = now.toISOString();
-  listing.fixes = undefined;
-  listing.rejectionReason = undefined;
-  return { ok: true, listing };
+  const submittedAt = now.toISOString();
+  await listingStore().update(id, {
+    state: 'underReview',
+    stepsDone: LISTING_STEPS,
+    submittedAt,
+    fixes: null,
+    rejectionReason: null,
+  });
+  const { fixes, rejectionReason, ...rest } = listing;
+  void fixes;
+  void rejectionReason;
+  return {
+    ok: true,
+    listing: { ...rest, state: 'underReview', stepsDone: LISTING_STEPS, submittedAt },
+  };
 }
 
 /** Paused listings leave search. Confirmed stays still happen until she cancels them. */
@@ -228,8 +249,9 @@ export async function setPaused(hostId: string, id: string, paused: boolean): Pr
   if (paused ? listing.state !== 'live' : listing.state !== 'paused') {
     return { ok: false, reason: 'notAllowed' };
   }
-  listing.state = paused ? 'paused' : 'live';
-  return { ok: true, listing };
+  const state = paused ? 'paused' : 'live';
+  await listingStore().update(id, { state });
+  return { ok: true, listing: { ...listing, state } };
 }
 
 export type RemoveResult =
@@ -246,15 +268,14 @@ export async function removeListing(hostId: string, id: string, now: Date): Prom
   if (listing.state === 'underReview') return { ok: false, reason: 'underReview' };
   const today = isoDay(now);
   const booked = listing.listingId
-    ? stays.filter((s) => {
-        if (s.listingId !== listing.listingId || s.checkOut < today) return false;
+    ? (await stayStore().forListings([listing.listingId])).filter((s) => {
+        if (s.checkOut < today) return false;
         const status = currentStatus(s, now);
         return status === 'confirmed' || isWaiting(status);
       }).length
     : 0;
   if (booked > 0) return { ok: false, reason: 'staysBooked', count: booked };
-  if (listing.listingId) removedListings.add(listing.listingId);
-  hostListings.splice(hostListings.indexOf(listing), 1);
+  await listingStore().remove(id);
   return { ok: true, listingId: listing.listingId };
 }
 
@@ -319,10 +340,10 @@ export async function toggleDay(
     return { ok: false, reason: 'notAllowed' };
   }
   const closed = listing.draft.closedDates;
-  listing.draft.closedDates = closed.includes(date)
-    ? closed.filter((d) => d !== date)
-    : [...closed, date];
-  return { ok: true, listing };
+  const closing = !closed.includes(date);
+  await listingStore().setClosed(id, date, closing);
+  const closedDates = closing ? [...closed, date] : closed.filter((d) => d !== date);
+  return { ok: true, listing: { ...listing, draft: { ...listing.draft, closedDates } } };
 }
 
 /**
@@ -334,11 +355,7 @@ export async function countHostCancellations(hostId: string, now: Date): Promise
     (await getListings()).filter((l) => l.host.memberId === hostId).map((l) => l.id),
   );
   const since = addDays(isoDay(now), -365);
-  return stays.filter(
-    (s) =>
-      mine.has(s.listingId) &&
-      s.status === 'cancelledByHost' &&
-      s.hostCancelReason !== 'safety' &&
-      s.checkIn >= since,
+  return (await stayStore().forListings(mine)).filter(
+    (s) => s.status === 'cancelledByHost' && s.hostCancelReason !== 'safety' && s.checkIn >= since,
   ).length;
 }

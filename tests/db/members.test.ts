@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { normaliseContact } from '@/lib/account-rules';
 import { resetDb } from '@/server/db/connect';
 import { seed } from '@/server/db/seed';
-import { members as sample } from '@/server/mock/members';
+import { members as sample } from '@/server/db/sample/members';
 import { memberStore } from '@/server/store/members';
 import { openTestDb } from './support';
 

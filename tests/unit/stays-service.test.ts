@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BookingRequestInput } from '@/lib/booking-rules';
-import { members } from '@/server/mock/members';
+import { members } from '@/server/db/sample/members';
 import { answerQuestion, book, cancel, getStay, getStays, withdraw } from '@/server/services/stays';
 
 const layla = members.find((m) => m.id === 'member-layla')!;

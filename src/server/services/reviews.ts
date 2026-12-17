@@ -14,11 +14,14 @@ import {
 import type { Member } from '@/types/member';
 import type { Review, ReviewSubjectKind } from '@/types/review';
 import { events, rsvps } from '../mock/events';
-import { listings } from '../mock/listings';
 import { plans } from '../mock/plans';
 import { reviews } from '../mock/reviews';
-import { stays } from '../mock/stays';
+import type { Listing } from '@/types/listing';
+import type { Stay } from '@/types/stay';
+import { listingStore } from '../store/listings';
 import { memberStore } from '../store/members';
+import { stayStore } from '../store/stays';
+import { getAllListings } from './listings';
 
 export const FORMER_MEMBER = 'Former member';
 
@@ -57,8 +60,20 @@ async function namer(ids: Iterable<string>): Promise<(id: string) => string> {
   };
 }
 
+/** The stays and rooms reviews are about, read once per request. */
+interface Context {
+  stays: Stay[];
+  listings: Listing[];
+}
+
+async function context(): Promise<Context> {
+  const [stays, listings] = await Promise.all([stayStore().all(), getAllListings()]);
+  return { stays, listings };
+}
+
 /** Everyone she met and can review, in any window state. */
 async function allSlots(memberId: string, now: Date): Promise<ReviewSlot[]> {
+  const { stays, listings } = await context();
   const slots: Omit<ReviewSlot, 'window' | 'daysLeft' | 'mine' | 'aboutName'>[] = [];
   for (const stay of stays) {
     if (stay.status !== 'completed') continue;
@@ -159,18 +174,18 @@ export async function getSlot(
  * True when she is the guest or host of a stay that is still to come or under way.
  */
 export async function isFutureStay(memberId: string, stayId: string, now: Date): Promise<boolean> {
-  const stay = stays.find((s) => s.id === stayId);
+  const stay = await stayStore().get(stayId);
   if (!stay || stay.status !== 'confirmed') return false;
-  const host = listings.find((l) => l.id === stay.listingId)?.host.memberId;
+  const host = (await listingStore().get(stay.listingId))?.host.hostId;
   if (stay.guestId !== memberId && host !== memberId) return false;
   return reviewWindow(stay.checkOut, now) === 'tooEarly';
 }
 
 /** When it ended and whether the other side reviews back, for publishing. */
-function subjectInfo(review: Review): { endDate: string; twoWay: boolean } | null {
+function subjectInfo(review: Review, ctx: Context): { endDate: string; twoWay: boolean } | null {
   const { kind, id } = review.subject;
   if (kind === 'stay') {
-    const stay = stays.find((s) => s.id === id);
+    const stay = ctx.stays.find((s) => s.id === id);
     return stay ? { endDate: stay.checkOut, twoWay: true } : null;
   }
   if (kind === 'plan') {
@@ -194,8 +209,8 @@ function answerTo(review: Review): Review | undefined {
   );
 }
 
-export function published(review: Review, now: Date): boolean {
-  const info = subjectInfo(review);
+function published(review: Review, now: Date, ctx: Context): boolean {
+  const info = subjectInfo(review, ctx);
   return !!info && isPublished(review, answerTo(review), info.endDate, info.twoWay, now);
 }
 
@@ -212,36 +227,37 @@ export interface ReviewView {
   authorRole?: 'guest' | 'host';
 }
 
-function titleOf(review: Review): string {
+function titleOf(review: Review, ctx: Context): string {
   const { kind, id } = review.subject;
   if (kind === 'stay') {
-    const stay = stays.find((s) => s.id === id);
-    return listings.find((l) => l.id === stay?.listingId)?.title ?? '';
+    const stay = ctx.stays.find((s) => s.id === id);
+    return ctx.listings.find((l) => l.id === stay?.listingId)?.title ?? '';
   }
   if (kind === 'plan') return plans.find((p) => p.id === id)?.route.join(' → ') ?? '';
   return events.find((e) => e.id === id)?.title ?? '';
 }
 
-function view(review: Review, now: Date, nameOf: (id: string) => string): ReviewView {
+function view(review: Review, now: Date, nameOf: (id: string) => string, ctx: Context): ReviewView {
   return {
     review,
     authorName: nameOf(review.authorId),
     aboutName: nameOf(review.aboutId),
-    title: titleOf(review),
-    published: published(review, now),
+    title: titleOf(review, ctx),
+    published: published(review, now, ctx),
     editHoursLeft: editHoursLeft(review, now),
     authorRole:
       review.subject.kind === 'stay'
-        ? stays.find((s) => s.id === review.subject.id)?.guestId === review.authorId
+        ? ctx.stays.find((s) => s.id === review.subject.id)?.guestId === review.authorId
           ? 'guest'
           : 'host'
         : undefined,
   };
 }
 
-async function views(list: Review[], now: Date): Promise<ReviewView[]> {
+async function views(list: Review[], now: Date, ctx?: Context): Promise<ReviewView[]> {
   const nameOf = await namer(list.flatMap((r) => [r.authorId, r.aboutId]));
-  return list.map((r) => view(r, now, nameOf));
+  const loaded = ctx ?? (await context());
+  return list.map((r) => view(r, now, nameOf, loaded));
 }
 
 const newestFirst = (a: Review, b: Review) => b.createdAt.localeCompare(a.createdAt);
@@ -254,26 +270,28 @@ export async function getWrittenReviews(memberId: string, now: Date): Promise<Re
 
 /** Published reviews about her, for her profile, her listing and her account. */
 export async function getReviewsAbout(memberId: string, now: Date): Promise<ReviewView[]> {
+  const ctx = await context();
   const found = reviews
-    .filter((r) => r.aboutId === memberId && published(r, now))
+    .filter((r) => r.aboutId === memberId && published(r, now, ctx))
     .sort(newestFirst);
-  return views(found, now);
+  return views(found, now, ctx);
 }
 
 /** Published reviews from guests who stayed at a listing. */
 export async function getListingReviews(listingId: string, now: Date): Promise<ReviewView[]> {
-  const host = listings.find((l) => l.id === listingId)?.host.memberId;
-  const stayIds = new Set(stays.filter((s) => s.listingId === listingId).map((s) => s.id));
+  const ctx = await context();
+  const host = ctx.listings.find((l) => l.id === listingId)?.host.memberId;
+  const stayIds = new Set(ctx.stays.filter((s) => s.listingId === listingId).map((s) => s.id));
   const found = reviews
     .filter(
       (r) =>
         r.subject.kind === 'stay' &&
         stayIds.has(r.subject.id) &&
         r.aboutId === host &&
-        published(r, now),
+        published(r, now, ctx),
     )
     .sort(newestFirst);
-  return views(found, now);
+  return views(found, now, ctx);
 }
 
 export async function getReviewForAuthor(
@@ -366,7 +384,7 @@ export async function replyToReview(
   now: Date,
 ): Promise<ReplyResult> {
   const review = reviews.find((r) => r.id === reviewId && r.aboutId === member.id);
-  if (!review || !published(review, now)) return { ok: false, reason: 'notFound' };
+  if (!review || !published(review, now, await context())) return { ok: false, reason: 'notFound' };
   if (review.reply) return { ok: false, reason: 'already' };
   const trimmed = text.trim();
   if (!trimmed) return { ok: false, reason: 'empty' };

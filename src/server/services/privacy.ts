@@ -2,14 +2,14 @@ import 'server-only';
 import { isoDay } from '@/lib/stay-rules';
 import type { Member } from '@/types/member';
 import { events, rsvps } from '../mock/events';
-import { listings } from '../mock/listings';
 import { blocks, threads } from '../mock/messages';
 import { plans } from '../mock/plans';
 import { appeals, reports } from '../mock/reports';
 import { reviews } from '../mock/reviews';
 import { tripShares, trustedContacts } from '../mock/safety';
-import { stays } from '../mock/stays';
+import { listingStore } from '../store/listings';
 import { memberStore } from '../store/members';
+import { stayStore } from '../store/stays';
 
 /**
  * Privacy and data (Stage 1.7): a copy of her data, and deleting her account.
@@ -19,9 +19,15 @@ import { memberStore } from '../store/members';
 
 const LIVE = ['requested', 'question', 'confirmed'];
 
+/** Every listing she hosts or hosted, removed ones too: their stays are hers as host. */
+async function listingIdsOf(hostId: string): Promise<string[]> {
+  return (await listingStore().all()).filter((r) => r.host.hostId === hostId).map((r) => r.host.id);
+}
+
 /** Everything Maskan holds about her, as she would see it. Others' private data stays out. */
 export async function exportData(member: Member, now: Date) {
-  const hostListingIds = listings.filter((l) => l.host.memberId === member.id).map((l) => l.id);
+  const hostListingIds = await listingIdsOf(member.id);
+  const stays = await stayStore().all();
   return {
     exportedAt: now.toISOString(),
     profile: {
@@ -86,8 +92,8 @@ export type DeleteResult = { ok: true } | { ok: false; reason: 'upcomingStays'; 
 /** Stays still to come, as guest or host. They must be cancelled or declined first. */
 export async function upcomingStays(memberId: string, now: Date): Promise<number> {
   const today = isoDay(now);
-  const hostListingIds = listings.filter((l) => l.host.memberId === memberId).map((l) => l.id);
-  return stays.filter(
+  const hostListingIds = await listingIdsOf(memberId);
+  return (await stayStore().all()).filter(
     (s) =>
       LIVE.includes(s.status) &&
       s.checkOut >= today &&

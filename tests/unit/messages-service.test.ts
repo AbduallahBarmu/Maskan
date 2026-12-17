@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { members, SIGNED_IN_MEMBER_ID } from '@/server/mock/members';
+import { members, SIGNED_IN_MEMBER_ID } from '@/server/db/sample/members';
 import {
   activeStayWith,
   blockMember,

@@ -9,15 +9,14 @@ import { currentStatus, isWaiting } from '@/lib/stay-rules';
 import type { Member } from '@/types/member';
 import type { Appeal, Report, ReportCategory, ReportTarget, Standing } from '@/types/report';
 import { events } from '../mock/events';
-import { hostListings } from '../mock/hosting';
-import { listings } from '../mock/listings';
+import { listingStore } from '../store/listings';
 import { memberStore } from '../store/members';
+import { stayStore } from '../store/stays';
 import { threads } from '../mock/messages';
 import { plans } from '../mock/plans';
 import { caseHistory, holds } from '../mock/admin';
 import { appeals, reports } from '../mock/reports';
 import { reviews } from '../mock/reviews';
-import { stays } from '../mock/stays';
 
 /**
  * Reports and account standing. In Phase 7 moderators work these from the admin console;
@@ -56,7 +55,7 @@ async function resolve(
       return m && !m.deletedAt ? { subjectId: m.id, label: m.firstName } : null;
     }
     case 'listing': {
-      const l = listings.find((x) => x.id === target.listingId);
+      const l = (await listingStore().get(target.listingId))?.listing;
       return l ? { subjectId: l.host.memberId, label: l.title } : null;
     }
     case 'plan': {
@@ -146,7 +145,7 @@ export async function fileReport(
     }
   }
   if (target.kind === 'member' && found.subjectId) {
-    holdRequestsFrom(found.subjectId, reporter.id, `report-${reports.length}`, now);
+    await holdRequestsFrom(found.subjectId, reporter.id, `report-${reports.length}`, now);
   }
   return { ok: true, reference, urgent };
 }
@@ -155,11 +154,12 @@ export async function fileReport(
  * A host reports a woman whose request waits on her: the request is held, its clock
  * stopped, until a moderator closes the report.
  */
-function holdRequestsFrom(guestId: string, hostId: string, reportId: string, now: Date) {
-  const hostRooms = new Set(listings.filter((l) => l.host.memberId === hostId).map((l) => l.id));
-  for (const stay of stays) {
+async function holdRequestsFrom(guestId: string, hostId: string, reportId: string, now: Date) {
+  const hostRooms = new Set(
+    (await listingStore().forHost(hostId)).flatMap((r) => (r.listing ? [r.listing.id] : [])),
+  );
+  for (const stay of await stayStore().forGuest(guestId)) {
     if (
-      stay.guestId !== guestId ||
       !hostRooms.has(stay.listingId) ||
       stay.heldForReport ||
       !isWaiting(currentStatus(stay, now))
@@ -167,18 +167,22 @@ function holdRequestsFrom(guestId: string, hostId: string, reportId: string, now
       continue;
     }
     const leftMs = stay.expiresAt ? Date.parse(stay.expiresAt) - now.getTime() : 0;
-    stay.heldForReport = { reportId, leftMs };
-    stay.expiresAt = undefined;
+    await stayStore().update(stay.id, {
+      heldForReport: { reportId, leftMs },
+      expiresAt: undefined,
+    });
   }
 }
 
 /** A report closed: requests it held wait again, with the time they had left. */
-export function releaseHeldRequests(reportId: string, now: Date): void {
-  for (const stay of stays) {
+export async function releaseHeldRequests(reportId: string, now: Date): Promise<void> {
+  for (const stay of await stayStore().all()) {
     if (stay.heldForReport?.reportId !== reportId) continue;
     const left = Math.max(stay.heldForReport.leftMs, 60 * 60 * 1000);
-    stay.expiresAt = new Date(now.getTime() + left).toISOString();
-    stay.heldForReport = undefined;
+    await stayStore().update(stay.id, {
+      expiresAt: new Date(now.getTime() + left).toISOString(),
+      heldForReport: undefined,
+    });
   }
 }
 
@@ -271,8 +275,8 @@ export async function appealDecision(
 ): Promise<AppealResult> {
   const rejected =
     about === 'listing'
-      ? hostListings.some(
-          (l) => l.id === subjectId && l.hostId === member.id && l.state === 'rejected',
+      ? (await listingStore().forHost(member.id)).some(
+          (r) => r.host.id === subjectId && r.host.state === 'rejected',
         )
       : events.some(
           (e) => e.id === subjectId && e.organizerId === member.id && e.state === 'rejected',

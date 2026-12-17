@@ -1,4 +1,6 @@
 import { sql } from 'drizzle-orm';
+import type { ListingDraft } from '../../types/hosting';
+import type { ListingPresentation } from '../../types/listing';
 import {
   boolean,
   check,
@@ -7,6 +9,7 @@ import {
   geometry,
   index,
   integer,
+  jsonb,
   numeric,
   pgEnum,
   pgTable,
@@ -299,6 +302,25 @@ export const listings = pgTable(
     minNights: integer('min_nights').notNull().default(1),
     maxNights: integer('max_nights').notNull().default(90),
     status: listingStatus('status').notNull().default('draft'),
+    /**
+     * The host's working copy, saved as she goes through the six steps. The columns above
+     * are what guests see: they take the draft's values when a moderator approves it.
+     * Closed days are not here: they are rows in `availability`.
+     */
+    draft: jsonb('draft')
+      .$type<Omit<ListingDraft, 'closedDates'>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    stepsDone: integer('steps_done').notNull().default(0),
+    /** First approved: from then it has a public page, and keeps it while live or paused. */
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    availableFrom: date('available_from'),
+    /**
+     * What the listing page shows beyond the columns: short facts, the map area, the
+     * host's languages, and the longer copy and gallery. Written by hand for the sample
+     * listings; Phase 4 builds it from the host's answers and photos.
+     */
+    presentation: jsonb('presentation').$type<ListingPresentation>(),
     /** From the moderator: what to fix, or why it was rejected, and who decided. */
     fixes: text('fixes').array(),
     rejectionReason: text('rejection_reason'),
@@ -473,6 +495,12 @@ export const bookingRequests = pgTable(
     /** Host side only; the guest sees a kind standard message. */
     declineReason: declineReason('decline_reason'),
     shareWithContacts: boolean('share_with_contacts').notNull().default(false),
+    /**
+     * The host reported her while the request waited: held, with the clock stopped this
+     * many milliseconds before the end, until a moderator closes the report.
+     */
+    heldForReportId: text('held_for_report_id'),
+    heldLeftMs: integer('held_left_ms'),
   },
   (t) => [
     index('booking_requests_guest').on(t.guestId),

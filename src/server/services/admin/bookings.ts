@@ -3,9 +3,9 @@ import type { Dispute, DisputeOutcome, StaffMember } from '@/types/admin';
 import type { Listing } from '@/types/listing';
 import type { Stay } from '@/types/stay';
 import { disputes } from '../../mock/admin';
-import { hostListings } from '../../mock/hosting';
-import { listings } from '../../mock/listings';
-import { stays } from '../../mock/stays';
+import { listingStore } from '../../store/listings';
+import { stayStore } from '../../store/stays';
+import { getAllListings } from '../listings';
 import { audit, memberName, memberNames } from './core';
 
 /**
@@ -23,7 +23,7 @@ export interface BookingRow {
   dispute?: Dispute;
 }
 
-function row(stay: Stay, guestName: string): BookingRow | null {
+function row(stay: Stay, guestName: string, listings: Listing[]): BookingRow | null {
   const listing = listings.find((l) => l.id === stay.listingId);
   if (!listing) return null;
   return {
@@ -42,9 +42,10 @@ export async function getBookings(filter: BookingFilter): Promise<BookingRow[]> 
     incidents: (r) => !!r.dispute?.incident,
     cancelled: (r) => r.stay.status === 'cancelledByGuest' || r.stay.status === 'cancelledByHost',
   };
+  const [stays, listings] = await Promise.all([stayStore().all(), getAllListings()]);
   const nameOf = await memberNames(stays.map((s) => s.guestId));
   return stays
-    .map((s) => row(s, nameOf(s.guestId)))
+    .map((s) => row(s, nameOf(s.guestId), listings))
     .filter((r): r is BookingRow => !!r && keep[filter](r))
     .sort(
       (a, b) =>
@@ -54,8 +55,8 @@ export async function getBookings(filter: BookingFilter): Promise<BookingRow[]> 
 }
 
 export async function getBooking(stayId: string): Promise<BookingRow | null> {
-  const stay = stays.find((s) => s.id === stayId);
-  return stay ? row(stay, await memberName(stay.guestId)) : null;
+  const stay = await stayStore().get(stayId);
+  return stay ? row(stay, await memberName(stay.guestId), await getAllListings()) : null;
 }
 
 export interface DisputeDecision {
@@ -86,13 +87,15 @@ export async function decideDispute(
     message: decision.message.trim(),
     decidedBy: by.id,
   });
-  const stay = stays.find((s) => s.id === dispute.stayId);
+  const stay = await stayStore().get(dispute.stayId);
   if (decision.recheckListing && stay) {
-    // A live listing goes back to a person. Sample listings with no host record stay live.
-    const hostListing = hostListings.find((l) => l.listingId === stay.listingId);
-    if (hostListing?.state === 'live') {
-      hostListing.state = 'underReview';
-      hostListing.submittedAt = now.toISOString();
+    // A live listing goes back to a person.
+    const record = await listingStore().get(stay.listingId);
+    if (record?.host.state === 'live' && !record.removed) {
+      await listingStore().update(record.host.id, {
+        state: 'underReview',
+        submittedAt: now.toISOString(),
+      });
     }
   }
   audit(by.id, 'decidedDispute', stay?.reference ?? id, decision.outcome, now);

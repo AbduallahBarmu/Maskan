@@ -1,7 +1,6 @@
 import 'server-only';
 import {
   answerDeadline,
-  bookingReference,
   canRequestToBook,
   hasErrors,
   validateBookingRequest,
@@ -21,7 +20,8 @@ import type { Listing } from '@/types/listing';
 import type { Member } from '@/types/member';
 import type { Stay, StayStatus } from '@/types/stay';
 import { blocks, postToStay, threadIdForStay } from '../mock/messages';
-import { addresses, otherGuestsDates, stays } from '../mock/stays';
+import { listingStore } from '../store/listings';
+import { NightsTaken, stayStore } from '../store/stays';
 import {
   getClosedNights,
   getListing,
@@ -32,8 +32,9 @@ import {
 } from './listings';
 
 /**
- * Stays and booking requests. Mock until Phase 4, when they live in the database and
- * the 24-hour clock and reminders run as background jobs.
+ * Stays and booking requests, kept in the database (src/server/store/stays.ts). The
+ * 24-hour clock is worked out when a stay is read; reminders run as background jobs in
+ * Phase 4.
  */
 
 export interface StayView {
@@ -45,7 +46,7 @@ export interface StayView {
   address?: string;
 }
 
-function view(stay: Stay, listing: Listing, now: Date): StayView {
+async function view(stay: Stay, listing: Listing, now: Date): Promise<StayView> {
   const status = currentStatus(stay, now);
   const showAddress = status === 'confirmed' || status === 'completed';
   // The host's reasons stay with the host: the guest sees a kind standard message.
@@ -56,18 +57,18 @@ function view(stay: Stay, listing: Listing, now: Date): StayView {
     stay: guestSide,
     status,
     listing,
-    address: showAddress ? addresses[listing.id] : undefined,
+    address: showAddress ? await listingStore().address(listing.id) : undefined,
   };
 }
 
 export async function getStays(memberId: string, now: Date): Promise<StayView[]> {
   const listings = await getListings();
-  return stays
-    .filter((stay) => stay.guestId === memberId)
-    .flatMap((stay) => {
-      const listing = listings.find((l) => l.id === stay.listingId);
-      return listing ? [view(stay, listing, now)] : [];
-    });
+  const views: StayView[] = [];
+  for (const stay of await stayStore().forGuest(memberId)) {
+    const listing = listings.find((l) => l.id === stay.listingId);
+    if (listing) views.push(await view(stay, listing, now));
+  }
+  return views;
 }
 
 /** Only her own stays: anyone else's id is "not found". */
@@ -76,19 +77,18 @@ export async function getStay(
   stayId: string,
   now: Date,
 ): Promise<StayView | null> {
-  const stay = stays.find((s) => s.id === stayId && s.guestId === memberId);
-  if (!stay) return null;
+  const stay = await stayStore().get(stayId);
+  if (!stay || stay.guestId !== memberId) return null;
   const listing = await getListing(stay.listingId);
   return listing ? view(stay, listing, now) : null;
 }
 
-/** Dates other guests hold on a listing: confirmed stays and instant bookings. */
-function takenDates(listingId: string, now: Date) {
+/** Dates other guests hold on a listing: confirmed stays and other bookings. */
+async function takenDates(listingId: string, now: Date) {
+  const stays = await stayStore().forListings([listingId]);
   return [
-    ...otherGuestsDates.filter((range) => range.listingId === listingId),
-    ...stays.filter(
-      (stay) => stay.listingId === listingId && currentStatus(stay, now) === 'confirmed',
-    ),
+    ...(await stayStore().heldNights(listingId)),
+    ...stays.filter((stay) => currentStatus(stay, now) === 'confirmed'),
   ];
 }
 
@@ -128,15 +128,15 @@ export async function book(
   if (hasErrors(errors)) return { ok: false, reason: 'invalid', errors };
 
   if (listing.instantBook) {
-    const taken = [...takenDates(listing.id, now), ...(await getClosedNights(listing.id))];
+    const taken = [...(await takenDates(listing.id, now)), ...(await getClosedNights(listing.id))];
     if (taken.some((range) => overlaps(input, range))) {
       return { ok: false, reason: 'datesTaken', freeDates: nextFreeDates(input, taken) };
     }
   }
 
-  const reference = bookingReference(1000 + stays.length * 7 + now.getSeconds());
+  const reference = await stayStore().newReference();
   const stay: Stay = {
-    id: `stay-${crypto.randomUUID().slice(0, 8)}`,
+    id: `stay-${crypto.randomUUID()}`,
     reference,
     listingId: listing.id,
     guestId: member.id,
@@ -151,7 +151,14 @@ export async function book(
       ? { status: 'confirmed', confirmedAt: now.toISOString() }
       : { status: 'requested', expiresAt: answerDeadline(now).toISOString() }),
   };
-  stays.push(stay);
+  try {
+    await stayStore().insert(stay);
+  } catch (error) {
+    // Someone booked the same nights a moment before: nothing was booked.
+    if (!(error instanceof NightsTaken)) throw error;
+    const taken = [...(await takenDates(listing.id, now)), ...(await getClosedNights(listing.id))];
+    return { ok: false, reason: 'datesTaken', freeDates: nextFreeDates(input, taken) };
+  }
   // The chat opens with her request, so the host can answer or ask.
   const threadId = threadIdForStay(stay);
   return { ok: true, stayId: stay.id, threadId, reference, expiresAt: stay.expiresAt };
@@ -160,7 +167,8 @@ export async function book(
 export type StayChange = { ok: true } | { ok: false; reason: 'notFound' | 'notAllowed' };
 
 async function own(memberId: string, stayId: string) {
-  return stays.find((s) => s.id === stayId && s.guestId === memberId);
+  const stay = await stayStore().get(stayId);
+  return stay?.guestId === memberId ? stay : undefined;
 }
 
 /** Before the host answers. Costs nothing. */
@@ -168,8 +176,7 @@ export async function withdraw(memberId: string, stayId: string, now: Date): Pro
   const stay = await own(memberId, stayId);
   if (!stay) return { ok: false, reason: 'notFound' };
   if (!canWithdraw(currentStatus(stay, now))) return { ok: false, reason: 'notAllowed' };
-  stay.status = 'withdrawn';
-  stay.expiresAt = undefined;
+  await stayStore().update(stayId, { status: 'withdrawn', expiresAt: undefined });
   return { ok: true };
 }
 
@@ -186,13 +193,15 @@ export async function answerQuestion(
     return { ok: false, reason: 'notAllowed' };
   }
   if (!answer.trim()) return { ok: false, reason: 'empty' };
-  stay.question.answer = answer.trim();
-  postToStay(stay, memberId, stay.question.answer, now);
-  stay.status = 'requested';
-  if (!stay.clockRestarted) {
-    stay.expiresAt = restartedDeadline(now).toISOString();
-    stay.clockRestarted = true;
-  }
+  const question = { ...stay.question, answer: answer.trim() };
+  postToStay(stay, memberId, question.answer, now);
+  await stayStore().update(stayId, {
+    status: 'requested',
+    question,
+    ...(stay.clockRestarted
+      ? {}
+      : { expiresAt: restartedDeadline(now).toISOString(), clockRestarted: true }),
+  });
   return { ok: true };
 }
 
@@ -206,7 +215,7 @@ export async function cancel(
   const stay = await own(memberId, stayId);
   if (!stay) return { ok: false, reason: 'notFound' };
   if (!canCancel(stay, now)) return { ok: false, reason: 'notAllowed' };
-  stay.status = 'cancelledByGuest';
+  await stayStore().update(stayId, { status: 'cancelledByGuest' });
   postToStay(stay, memberId, note, now);
   return { ok: true };
 }
@@ -221,7 +230,7 @@ export async function markArrived(
   if (!stay) return { ok: false, reason: 'notFound' };
   const phase = arrivalPhase(stay, now);
   if (phase !== 'dayBefore' && phase !== 'arrivalDay') return { ok: false, reason: 'notAllowed' };
-  stay.arrivedAt = now.toISOString();
+  await stayStore().update(stayId, { arrivedAt: now.toISOString() });
   return { ok: true };
 }
 
@@ -246,7 +255,7 @@ export async function markTermsAgreed(
   stayId: string,
   now: Date,
 ): Promise<TermsResult> {
-  const stay = stays.find((s) => s.id === stayId);
+  const stay = await stayStore().get(stayId);
   if (!stay) return { ok: false, reason: 'notFound' };
   const listing = await getListing(stay.listingId);
   if (!listing) return { ok: false, reason: 'notFound' };
@@ -256,9 +265,10 @@ export async function markTermsAgreed(
   if (currentStatus(stay, now) !== 'confirmed' || listing.price.amount === null) {
     return { ok: false, reason: 'notAllowed' };
   }
-  stay.termsAgreed ??= {};
-  if (stay.termsAgreed[role]) return { ok: true };
-  stay.termsAgreed[role] = now.toISOString();
+  if (stay.termsAgreed?.[role]) return { ok: true };
+  await stayStore().update(stayId, {
+    termsAgreed: { ...stay.termsAgreed, [role]: now.toISOString() },
+  });
   postToStay(stay, memberId, 'I marked how we agreed to pay as agreed.', now);
   return { ok: true };
 }

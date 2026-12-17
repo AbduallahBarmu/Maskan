@@ -8,7 +8,7 @@ import {
   priceParts,
   stayCost,
 } from '@/lib/listings';
-import { listings } from '@/server/mock/listings';
+import { listings } from '@/server/db/sample/listings';
 import { tEn } from '../support/i18n';
 
 const byId = (id: string) => listings.find((listing) => listing.id === id)!;

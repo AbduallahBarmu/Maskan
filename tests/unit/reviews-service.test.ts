@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { members } from '@/server/mock/members';
+import { members } from '@/server/db/sample/members';
 import {
   deleteReview,
   editReview,

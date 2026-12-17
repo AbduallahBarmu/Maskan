@@ -1,5 +1,5 @@
 import type { TripShare, TrustedContact } from '@/types/safety';
-import { SIGNED_IN_MEMBER_ID } from './members';
+import { SIGNED_IN_MEMBER_ID } from '../db/sample/members';
 
 /** Trusted contacts per member, and Trip Share links. Changed in place by the service. */
 export const trustedContacts: Record<string, TrustedContact[]> = {

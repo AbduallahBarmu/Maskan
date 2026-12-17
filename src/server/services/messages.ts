@@ -10,17 +10,17 @@ import { currentStatus } from '@/lib/stay-rules';
 import type { PublicProfile } from '@/types/member';
 import type { Message, ReportCategory, ScanFlag, Thread } from '@/types/message';
 import type { Stay } from '@/types/stay';
-import { listings } from '../mock/listings';
 import { blocks, threads } from '../mock/messages';
 
 export { threadIdForStay } from '../mock/messages';
-import { stays } from '../mock/stays';
 import { getMember, getPublicProfile } from './members';
 import { fileReport } from './reports';
 import { getStay, type StayView } from './stays';
 import { findTriggers, flagScore } from '@/lib/admin-rules';
 import { holds, rules } from '../mock/admin';
+import { listingStore } from '../store/listings';
 import { memberStore } from '../store/members';
+import { stayStore } from '../store/stays';
 
 /**
  * Messages service. In Phase 2 threads and messages live in PostgreSQL and new
@@ -123,7 +123,7 @@ export async function getThread(
 async function stayViewFor(memberId: string, stayId: string, now: Date) {
   const guestView = await getStay(memberId, stayId, now);
   if (guestView) return guestView;
-  const stay = stays.find((s) => s.id === stayId);
+  const stay = await stayStore().get(stayId);
   return stay ? getStay(stay.guestId, stayId, now) : null;
 }
 
@@ -228,8 +228,9 @@ export async function activeStayWith(
   otherId: string,
   now: Date,
 ): Promise<Stay | undefined> {
-  return stays.find((s) => {
-    const host = listings.find((l) => l.id === s.listingId)?.host.memberId;
+  const hosts = new Map((await listingStore().all()).map((r) => [r.host.id, r.host.hostId]));
+  return (await stayStore().all()).find((s) => {
+    const host = hosts.get(s.listingId);
     const pair = [s.guestId, host];
     return (
       pair.includes(memberId) && pair.includes(otherId) && currentStatus(s, now) === 'confirmed'

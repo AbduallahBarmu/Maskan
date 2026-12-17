@@ -8,7 +8,7 @@ import type { Standing } from '@/types/report';
 import { bans, holds, idChecks, notes } from '../../mock/admin';
 import { memberStore } from '../../store/members';
 import { reports } from '../../mock/reports';
-import { stays } from '../../mock/stays';
+import { stayStore } from '../../store/stays';
 import { threads } from '../../mock/messages';
 import { deleteAccount, exportData } from '../privacy';
 import { audit } from './core';
@@ -79,7 +79,7 @@ export async function getUser(
     if (r.reporterId === id)
       activity.push({ at: r.createdAt, kind: 'reportedSomeone', detail: r.reference });
   }
-  for (const s of stays.filter((s) => s.guestId === id)) {
+  for (const s of await stayStore().forGuest(id)) {
     activity.push({ at: s.sentAt, kind: 'stay', detail: s.reference });
   }
   const sent = threads.flatMap((t) => t.messages.filter((m) => m.senderId === id));

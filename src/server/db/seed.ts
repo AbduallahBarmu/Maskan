@@ -1,16 +1,15 @@
 import { hashPassword } from 'better-auth/crypto';
 import { contactKind, normaliseContact } from '@/lib/account-rules';
-import { hostListings } from '../mock/hosting';
-import { listings as publicListings } from '../mock/listings';
-import { members, samplePasswords } from '../mock/members';
-import { addresses, stays as sampleStays } from '../mock/stays';
+import { sampleListingRecords } from './sample';
+import { members, samplePasswords } from './sample/members';
+import { addresses, otherGuestsDates, stays as sampleStays } from './sample/stays';
 import type { Db } from './connect';
 import * as t from './schema';
 
 /**
  * Fills an empty database with the design's sample data: the members and test accounts,
  * Maryam's, Zeynep's, Hatice's and Sena's listings, and the sample stays. The same ids as
- * the sample data in src/server/mock, so pages and tests see the same women and rooms.
+ * the unit tests' in-memory data (src/server/db/sample), so both see the same women and rooms.
  * The five test accounts (TEST_ACCOUNTS) get their sample passwords, hashed as real ones.
  */
 export async function seed(db: Db) {
@@ -85,91 +84,107 @@ export async function seed(db: Db) {
     );
     if (checked.length > 0) await tx.insert(t.verifications).values(checked);
 
-    // ----- Listings: a public listing joined with its host listing, or a host's draft
-    const rows = [
-      ...publicListings.map((l) => ({
-        id: l.id,
-        pub: l,
-        host: hostListings.find((h) => h.listingId === l.id),
-      })),
-      ...hostListings
-        .filter((h) => !h.listingId)
-        .map((h) => ({ id: h.id, pub: undefined, host: h })),
-    ];
-    for (const { id, pub, host } of rows) {
-      const d = host?.draft;
+    // ----- Listings: each with its address, one room and its price, photo and features
+    for (const { host, listing } of sampleListingRecords()) {
+      const d = host.draft;
+      const { closedDates, ...draft } = d;
       await tx.insert(t.listings).values({
-        id,
-        hostId: pub?.host.memberId ?? host!.hostId,
-        title: pub?.title ?? d?.title ?? '',
-        description: d?.description ?? '',
-        roomSummary: pub?.roomSummary ?? '',
+        id: host.id,
+        hostId: host.hostId,
+        title: listing?.title ?? d.title,
+        description: d.description,
+        roomSummary: listing?.roomSummary ?? '',
         homeType:
-          pub?.homeType ??
-          (d?.womenOnly === 'scheduled'
+          listing?.homeType ??
+          (d.womenOnly === 'scheduled'
             ? 'women-only-scheduled'
-            : d?.womenOnly
+            : d.womenOnly
               ? 'women-only'
               : null),
-        whoLivesHere: d?.whoLivesHere ?? '',
-        quietHours: d?.quietHours ?? '',
-        guestHours: d?.guestHours ?? '',
-        pets: pub?.pets ?? (d ? d.pets !== 'none' : false),
-        cancellation: pub?.cancellation ?? d?.cancellation ?? 'moderate',
-        instantBook: pub?.instantBook ?? d?.booking === 'instant',
-        trustedGuestsOnly: d?.whoMayAsk === 'trusted',
-        minNights: d?.minNights ?? 1,
-        maxNights: d?.maxNights ?? 90,
-        status: host?.state ?? 'live',
-        fixes: host?.fixes ?? null,
-        rejectionReason: host?.rejectionReason ?? null,
-        submittedAt: host?.submittedAt ? new Date(host.submittedAt) : null,
+        whoLivesHere: d.whoLivesHere,
+        quietHours: d.quietHours,
+        guestHours: d.guestHours,
+        pets: listing?.pets ?? d.pets !== 'none',
+        cancellation: listing?.cancellation ?? d.cancellation ?? 'moderate',
+        instantBook: listing?.instantBook ?? d.booking === 'instant',
+        trustedGuestsOnly: d.whoMayAsk === 'trusted',
+        minNights: d.minNights,
+        maxNights: d.maxNights,
+        status: host.state,
+        draft,
+        stepsDone: host.stepsDone,
+        publishedAt: listing ? new Date(listing.host.checkedOn) : null,
+        availableFrom: listing?.availableFrom ?? null,
+        presentation: listing
+          ? {
+              keys: listing.keys,
+              hostLanguages: listing.hostLanguages,
+              mapArea: listing.mapArea,
+              hostNames: listing.host.names,
+              details: listing.details,
+            }
+          : null,
+        fixes: host.fixes ?? null,
+        rejectionReason: host.rejectionReason ?? null,
+        decidedBy: host.rejectedBy ?? null,
+        submittedAt: host.submittedAt ? new Date(host.submittedAt) : null,
       });
-      if (pub) {
+      if (listing) {
         await tx.insert(t.listingLocations).values({
-          listingId: id,
+          listingId: host.id,
           address:
-            addresses[id] ?? `[Street, building and door], ${pub.neighbourhood}, ${pub.city}`,
-          neighbourhood: pub.neighbourhood,
-          city: pub.city,
+            addresses[host.id] ??
+            `[Street, building and door], ${listing.neighbourhood}, ${listing.city}`,
+          neighbourhood: listing.neighbourhood,
+          city: listing.city,
         });
         const features = [
-          pub.prayerSpace && { feature: 'prayerSpace', value: 'yes' },
-          pub.halalKitchen && { feature: 'halalKitchen', value: 'yes' },
-          { feature: 'masjidMinutes', value: String(pub.masjidMinutes) },
+          listing.prayerSpace && { feature: 'prayerSpace', value: 'yes' },
+          listing.halalKitchen && { feature: 'halalKitchen', value: 'yes' },
+          { feature: 'masjidMinutes', value: String(listing.masjidMinutes) },
         ].filter((f): f is { feature: string; value: string } => !!f);
-        await tx.insert(t.listingFeatures).values(features.map((f) => ({ listingId: id, ...f })));
+        await tx
+          .insert(t.listingFeatures)
+          .values(features.map((f) => ({ listingId: host.id, ...f })));
         await tx.insert(t.listingPhotos).values({
-          listingId: id,
-          storageKey: pub.photo.src,
+          listingId: host.id,
+          storageKey: listing.photo.src,
           position: 0,
-          alt: pub.photo.alt,
+          alt: listing.photo.alt,
           status: 'approved',
         });
       }
-      const roomId = `${id}-room`;
+      const roomId = `${host.id}-room`;
       await tx.insert(t.rooms).values({
         id: roomId,
-        listingId: id,
-        name: pub?.title ?? d?.title ?? 'Room',
-        maxGuests: pub?.maxGuests ?? 1,
+        listingId: host.id,
+        name: listing?.title ?? (d.title || 'Room'),
+        maxGuests: listing?.maxGuests ?? 1,
         bathroom:
-          d?.bathroom ?? (pub?.roomSummary.includes('shared bathroom') ? 'shared' : 'private'),
+          d.bathroom ?? (listing?.roomSummary.includes('shared bathroom') ? 'shared' : 'private'),
       });
-      const free = pub ? pub.price.amount === null : d?.free;
+      const free = listing ? listing.price.amount === null : d.free;
       await tx.insert(t.prices).values({
         roomId,
-        amount: free ? null : String(pub?.price.amount ?? d?.amount ?? 0),
-        currency: pub?.price.currency ?? d?.currency ?? 'USD',
-        period: pub?.price.period ?? d?.period ?? 'night',
+        amount: free ? null : String(listing?.price.amount ?? d.amount ?? 0),
+        currency: listing?.price.currency ?? d.currency,
+        period: listing?.price.period ?? d.period,
       });
-      for (const day of d?.closedDates ?? []) {
+      for (const day of closedDates) {
         await tx.insert(t.availability).values({
           roomId,
           during: `[${day},${nextDay(day)})`,
           reason: 'hostBlocked',
         });
       }
+    }
+    // Nights other guests booked outside Maskan's sample stays, for instant book.
+    for (const held of otherGuestsDates) {
+      await tx.insert(t.availability).values({
+        roomId: `${held.listingId}-room`,
+        during: `[${held.checkIn},${held.checkOut})`,
+        reason: 'booked',
+      });
     }
 
     // ----- Booking requests and stays
@@ -196,6 +211,8 @@ export async function seed(db: Db) {
         questionAnswer: s.question?.answer ?? null,
         declineReason: s.declineReason ?? null,
         shareWithContacts: s.shareWithContacts,
+        heldForReportId: s.heldForReport?.reportId ?? null,
+        heldLeftMs: s.heldForReport?.leftMs ?? null,
       });
       if (s.confirmedAt) {
         await tx.insert(t.stays).values({
@@ -208,6 +225,8 @@ export async function seed(db: Db) {
                 ? 'host'
                 : null,
           hostCancelReason: s.hostCancelReason ?? null,
+          guestAgreedTermsAt: s.termsAgreed?.guest ? new Date(s.termsAgreed.guest) : null,
+          hostAgreedTermsAt: s.termsAgreed?.host ? new Date(s.termsAgreed.host) : null,
         });
       }
       // Confirmed and completed stays hold their nights; cancelled ones gave them back.

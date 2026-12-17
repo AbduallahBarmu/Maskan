@@ -1,8 +1,8 @@
 import type { Block, Message, Thread } from '@/types/message';
 import type { Stay } from '@/types/stay';
-import { listings } from './listings';
-import { SIGNED_IN_MEMBER_ID } from './members';
-import { stays } from './stays';
+import { listings } from '../db/sample/listings';
+import { SIGNED_IN_MEMBER_ID } from '../db/sample/members';
+import { stays } from '../db/sample/stays';
 
 /**
  * Sample chats for Layla. A stay chat opens with her request, so each starts with the

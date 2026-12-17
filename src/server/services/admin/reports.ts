@@ -13,14 +13,15 @@ import type { Member } from '@/types/member';
 import type { Report, ReportCategory, ReportStatus } from '@/types/report';
 import { assignments, caseHistory, holds, idChecks, incidents } from '../../mock/admin';
 import { events } from '../../mock/events';
-import { listings } from '../../mock/listings';
 import { memberStore } from '../../store/members';
 import { threads } from '../../mock/messages';
 import { plans } from '../../mock/plans';
 import { reports } from '../../mock/reports';
 import { tripShares, trustedContacts } from '../../mock/safety';
 import { reviews } from '../../mock/reviews';
-import { stays } from '../../mock/stays';
+import type { Listing } from '@/types/listing';
+import { stayStore } from '../../store/stays';
+import { getAllListings } from '../listings';
 import { audit, memberName, memberNames, staffName } from './core';
 
 /** Reports as the safety desk sees them: urgent first, then oldest (Stage 1.8). */
@@ -38,7 +39,11 @@ export interface ReportRow {
   assignedTo?: string;
 }
 
-function aboutOf(report: Report, nameOf: (id: string | undefined) => string): ReportRow['about'] {
+function aboutOf(
+  report: Report,
+  nameOf: (id: string | undefined) => string,
+  listings: Listing[],
+): ReportRow['about'] {
   const t = report.target;
   switch (t.kind) {
     case 'member':
@@ -62,13 +67,18 @@ function aboutOf(report: Report, nameOf: (id: string | undefined) => string): Re
   }
 }
 
-function row(report: Report, now: Date, nameOf: (id: string | undefined) => string): ReportRow {
+function row(
+  report: Report,
+  now: Date,
+  nameOf: (id: string | undefined) => string,
+  listings: Listing[],
+): ReportRow {
   const live = report.status === 'open' || report.status === 'investigating';
   return {
     report,
     priority: priorityOf(report.category, report.urgent),
     createdAt: report.createdAt,
-    about: aboutOf(report, nameOf),
+    about: aboutOf(report, nameOf, listings),
     left: report.urgent && live ? timeLeft(report.createdAt, URGENT_HOURS, now) : null,
     assignedTo: assignments[report.id],
   };
@@ -95,7 +105,8 @@ export async function getReportRows(
   };
   const kept = reports.filter(keep[filter]);
   const nameOf = await memberNames(kept.flatMap(namedIn));
-  const rows = kept.map((r) => row(r, now, nameOf));
+  const listings = await getAllListings();
+  const rows = kept.map((r) => row(r, now, nameOf, listings));
   const closed = filter === 'resolved' || filter === 'dismissed';
   return closed
     ? rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -144,7 +155,7 @@ async function subjectView(memberId: string, reportId: string): Promise<SubjectV
         : check?.status === 'waiting'
           ? 'waiting'
           : 'notPassed',
-    stays: stays.filter((s) => s.guestId === memberId).length,
+    stays: (await stayStore().forGuest(memberId)).length,
     onHold: member.standing === 'onHold',
   };
 }
@@ -170,7 +181,7 @@ export async function getCase(id: string, now: Date): Promise<CaseView | null> {
   const sharing = tripShares.some((s) => s.memberId === report.reporterId && !s.stoppedAt);
   const nameOf = await memberNames([...namedIn(report), report.reporterId]);
   return {
-    ...row(report, now, nameOf),
+    ...row(report, now, nameOf, await getAllListings()),
     reporterName: nameOf(report.reporterId),
     subject: report.subjectId ? await subjectView(report.subjectId, report.id) : null,
     history: caseHistory[report.id] ?? [{ at: report.createdAt, kind: 'received' }],
@@ -283,7 +294,7 @@ export async function closeCase(
     return { ok: false, reason: 'closed' };
   report.status = outcome === 'actionTaken' ? 'resolved' : 'dismissed';
   report.outcome = outcome;
-  releaseHeldRequests(report.id, now);
+  await releaseHeldRequests(report.id, now);
   logCase(id, outcome === 'actionTaken' ? 'resolved' : 'dismissed', by.id, now);
   logCase(id, 'toldReporter', undefined, now, outcome);
   audit(

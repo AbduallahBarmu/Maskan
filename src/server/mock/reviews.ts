@@ -1,5 +1,5 @@
 import type { Review } from '@/types/review';
-import { SIGNED_IN_MEMBER_ID } from './members';
+import { SIGNED_IN_MEMBER_ID } from '../db/sample/members';
 
 /**
  * Sample reviews. Old ones are published; Sara's review of Maryam waits until Maryam

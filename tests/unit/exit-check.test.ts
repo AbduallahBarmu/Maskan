@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, isoDay } from '@/lib/stay-rules';
 import { events, rsvps } from '@/server/mock/events';
-import { hostListings, removedListings } from '@/server/mock/hosting';
-import { members, SIGNED_IN_MEMBER_ID } from '@/server/mock/members';
-import { stays } from '@/server/mock/stays';
+import { listingStore } from '@/server/store/listings';
+import { members, SIGNED_IN_MEMBER_ID } from '@/server/db/sample/members';
+import { stays } from '@/server/db/sample/stays';
 import { decideAppeal } from '@/server/services/admin/appeals';
 import { decideListing } from '@/server/services/admin/listings';
 import { closeCase } from '@/server/services/admin/reports';
@@ -35,7 +35,7 @@ const moderator: StaffMember = {
 
 describe('removing a listing (host flow: pause or remove)', () => {
   it('is refused while a stay or request on it is still to come', async () => {
-    const result = await removeListing('member-maryam', 'hl-room-near-university', now);
+    const result = await removeListing('member-maryam', 'room-near-university', now);
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.reason).toBe('staysBooked');
@@ -48,17 +48,18 @@ describe('removing a listing (host flow: pause or remove)', () => {
       ok: true,
       listingId: undefined,
     });
-    expect(hostListings.some((l) => l.id === 'hl-second-room')).toBe(false);
-    removedListings.add('bright-room-by-the-sea');
+    expect(
+      (await listingStore().forHost('member-maryam')).some((r) => r.host.id === 'hl-second-room'),
+    ).toBe(false);
+    await listingStore().remove('bright-room-by-the-sea');
     expect(await isRemoved('bright-room-by-the-sea')).toBe(true);
     expect((await getSearchableListings()).map((l) => l.id)).not.toContain(
       'bright-room-by-the-sea',
     );
-    removedListings.delete('bright-room-by-the-sea');
   });
 
   it('only lets the host remove her own listing', async () => {
-    expect(await removeListing('member-zeynep', 'hl-room-near-university', now)).toEqual({
+    expect(await removeListing('member-zeynep', 'room-near-university', now)).toEqual({
       ok: false,
       reason: 'notFound',
     });
@@ -209,7 +210,7 @@ describe('appealing a rejected listing', () => {
       reason: 'invalid',
     });
     expect(await decideAppeal(supervisor, appeal!.id, 'lift', now)).toEqual({ ok: true });
-    expect(hostListings.find((l) => l.id === 'hl-zeynep-balcony')?.state).toBe('live');
+    expect((await listingStore().get('hl-zeynep-balcony'))?.host.state).toBe('live');
   });
 
   it('only the woman who made it can appeal, and only once it is rejected', async () => {

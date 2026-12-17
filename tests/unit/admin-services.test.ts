@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { auditLog, bans, holds, idChecks, rules } from '@/server/mock/admin';
 import { events } from '@/server/mock/events';
-import { hostListings } from '@/server/mock/hosting';
-import { members } from '@/server/mock/members';
+import { listingStore } from '@/server/store/listings';
+import { members } from '@/server/db/sample/members';
 import { appeals, reports } from '@/server/mock/reports';
 import { ban, putOnHold, reverseBan } from '@/server/services/admin/accounts';
 import { decideAppeal } from '@/server/services/admin/appeals';
@@ -162,7 +162,7 @@ describe('listings in review', () => {
         )
       ).ok,
     ).toBe(true);
-    expect(hostListings.find((l) => l.id === 'hl-zeynep-balcony')?.state).toBe('live');
+    expect((await listingStore().get('hl-zeynep-balcony'))?.host.state).toBe('live');
   });
 
   it('asks for changes with at least one fix she can read', async () => {
@@ -172,7 +172,7 @@ describe('listings in review', () => {
       reason: 'fixes',
     });
     await decideListing(moderator, 'hl-hatice-roof', { ...changes, fixes: ['Crop photo 2'] }, now);
-    expect(hostListings.find((l) => l.id === 'hl-hatice-roof')).toMatchObject({
+    expect((await listingStore().get('hl-hatice-roof'))?.host).toMatchObject({
       state: 'changesNeeded',
       fixes: ['Crop photo 2'],
     });
