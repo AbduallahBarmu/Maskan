@@ -37,6 +37,24 @@ jobs:
           include-hidden-files: true
           retention-days: 1
 
+  db:
+    name: Database tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # The same PostgreSQL + PostGIS image as on your machine (docker-compose.yml).
+      - run: docker compose up -d --build --wait
+      - run: npm run test:db
+      - name: Show the database log
+        if: failure()
+        run: docker compose logs db
+
   e2e:
     name: End-to-end tests
     needs: checks

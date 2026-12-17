@@ -1,0 +1,369 @@
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  customType,
+  date,
+  geometry,
+  index,
+  integer,
+  numeric,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
+
+/**
+ * The database (plan section 4.1), Stage 2.2: accounts, profiles, roles, ID checks,
+ * listings with their rooms, prices, photos and availability, booking requests and stays.
+ * Plans, events, messages, reviews and reports follow in their own phases.
+ *
+ * Enum values use the app's own names (src/types), so services read rows without
+ * translating. Ids are text: generated UUIDs for real rows, readable ids for sample data.
+ */
+
+const id = () =>
+  text('id')
+    .primaryKey()
+    .default(sql`gen_random_uuid()`);
+const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
+const updatedAt = () =>
+  timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date());
+
+/** Case-insensitive text, for emails (extension `citext`). */
+const citext = customType<{ data: string }>({ dataType: () => 'citext' });
+/** A range of days, [check in, check out). */
+const daterange = customType<{ data: string }>({ dataType: () => 'daterange' });
+
+// ----- Accounts -------------------------------------------------------------------
+
+export const standing = pgEnum('standing', ['active', 'onHold', 'banned']);
+/** Plan 6.3: contact confirmed ("pending" in the app), Verified, Trusted. */
+export const tier = pgEnum('tier', ['pending', 'verified', 'trusted']);
+export const role = pgEnum('role', ['traveler', 'host', 'organizer', 'moderator', 'admin']);
+export const verificationStatus = pgEnum('verification_status', [
+  'pending',
+  'verified',
+  'rejected',
+  'needsReview',
+]);
+
+/** One row per woman (and per staff member). Contact details are private. */
+export const users = pgTable(
+  'users',
+  {
+    id: id(),
+    email: citext('email').unique(),
+    phone: text('phone').unique(),
+    locale: text('locale').notNull().default('en'),
+    standing: standing('standing').notNull().default('active'),
+    tier: tier('tier').notNull().default('pending'),
+    tierSince: timestamp('tier_since', { withTimezone: true }),
+    /** A moderator who granted Trusted by hand. */
+    tierGrantedBy: text('tier_granted_by'),
+    /** Private: others see only the age range. */
+    birthDate: date('birth_date'),
+    createdAt: createdAt(),
+    /** Her account is deleted: nothing about her is shown any more. */
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  },
+  (t) => [check('users_contact', sql`${t.email} is not null or ${t.phone} is not null`)],
+);
+
+/** What other verified women may see. */
+export const profiles = pgTable('profiles', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  firstName: text('first_name').notNull(),
+  bio: text('bio').notNull().default(''),
+  languages: text('languages')
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
+  city: text('city').notNull(),
+  homeCity: text('home_city'),
+  /** Storage key; shown to verified women only. */
+  photoKey: text('photo_key'),
+  prayerFoodNeeds: text('prayer_food_needs'),
+  /** For hosts: why she hosts. */
+  hostingNote: text('hosting_note'),
+  updatedAt: updatedAt(),
+});
+
+export const userRoles = pgTable(
+  'user_roles',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    role: role('role').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.role] })],
+);
+
+/** Each ID and selfie check. Only the vendor's reference and decision: never the images. */
+export const verifications = pgTable(
+  'verifications',
+  {
+    id: id(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    vendor: text('vendor').notNull(),
+    vendorRef: text('vendor_ref'),
+    status: verificationStatus('status').notNull().default('pending'),
+    reason: text('reason'),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    decidedBy: text('decided_by'),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('verifications_user').on(t.userId, t.createdAt)],
+);
+
+// ----- Listings --------------------------------------------------------------------
+
+export const homeType = pgEnum('home_type', ['women-only', 'women-only-scheduled']);
+export const listingStatus = pgEnum('listing_status', [
+  'draft',
+  'underReview',
+  'changesNeeded',
+  'rejected',
+  'live',
+  'paused',
+  'removed',
+]);
+export const cancellation = pgEnum('cancellation', ['flexible', 'moderate', 'strict']);
+export const bathroom = pgEnum('bathroom', ['private', 'shared']);
+export const currency = pgEnum('currency', ['USD', 'TRY', 'EUR']);
+export const pricePeriod = pgEnum('price_period', ['night', 'week', 'month']);
+export const photoStatus = pgEnum('photo_status', ['pending', 'approved', 'rejected']);
+export const blockReason = pgEnum('block_reason', ['booked', 'hostBlocked']);
+
+/** A home or a guesthouse. */
+export const listings = pgTable(
+  'listings',
+  {
+    id: id(),
+    hostId: text('host_id')
+      .notNull()
+      .references(() => users.id),
+    title: text('title').notNull().default(''),
+    description: text('description').notNull().default(''),
+    /** e.g. "Private room · shared bathroom" */
+    roomSummary: text('room_summary').notNull().default(''),
+    homeType: homeType('home_type'),
+    whoLivesHere: text('who_lives_here').notNull().default(''),
+    quietHours: text('quiet_hours').notNull().default(''),
+    guestHours: text('guest_hours').notNull().default(''),
+    pets: boolean('pets').notNull().default(false),
+    cancellation: cancellation('cancellation').notNull().default('moderate'),
+    instantBook: boolean('instant_book').notNull().default(false),
+    trustedGuestsOnly: boolean('trusted_guests_only').notNull().default(false),
+    minNights: integer('min_nights').notNull().default(1),
+    maxNights: integer('max_nights').notNull().default(90),
+    status: listingStatus('status').notNull().default('draft'),
+    /** From the moderator: what to fix, or why it was rejected, and who decided. */
+    fixes: text('fixes').array(),
+    rejectionReason: text('rejection_reason'),
+    decidedBy: text('decided_by'),
+    submittedAt: timestamp('submitted_at', { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index('listings_host').on(t.hostId),
+    index('listings_status').on(t.status),
+    check('listings_nights', sql`${t.minNights} >= 1 and ${t.maxNights} >= ${t.minNights}`),
+  ],
+);
+
+/**
+ * Where a listing is. The exact address and point are private: only the host and a guest
+ * with a confirmed stay may read them (plan 4.2). Search uses the offset public point.
+ */
+export const listingLocations = pgTable(
+  'listing_locations',
+  {
+    listingId: text('listing_id')
+      .primaryKey()
+      .references(() => listings.id, { onDelete: 'cascade' }),
+    address: text('address').notNull(),
+    point: geometry('point', { type: 'point', mode: 'xy', srid: 4326 }),
+    publicPoint: geometry('public_point', { type: 'point', mode: 'xy', srid: 4326 }),
+    neighbourhood: text('neighbourhood').notNull(),
+    city: text('city').notNull(),
+  },
+  (t) => [
+    index('listing_locations_city').on(t.city),
+    index('listing_locations_public_point').using('gist', t.publicPoint),
+  ],
+);
+
+/** Prayer space, halal kitchen, masjid minutes, WiFi... */
+export const listingFeatures = pgTable(
+  'listing_features',
+  {
+    listingId: text('listing_id')
+      .notNull()
+      .references(() => listings.id, { onDelete: 'cascade' }),
+    feature: text('feature').notNull(),
+    value: text('value').notNull().default('yes'),
+  },
+  (t) => [primaryKey({ columns: [t.listingId, t.feature] })],
+);
+
+/** One for a single room, several for a guesthouse. */
+export const rooms = pgTable(
+  'rooms',
+  {
+    id: id(),
+    listingId: text('listing_id')
+      .notNull()
+      .references(() => listings.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    beds: integer('beds').notNull().default(1),
+    maxGuests: integer('max_guests').notNull().default(1),
+    bathroom: bathroom('bathroom').notNull().default('shared'),
+  },
+  (t) => [
+    index('rooms_listing').on(t.listingId),
+    check('rooms_sizes', sql`${t.beds} >= 1 and ${t.maxGuests} >= 1`),
+  ],
+);
+
+/** A room's price. No amount means free (hosted for reward). Maskan takes no payment. */
+export const prices = pgTable(
+  'prices',
+  {
+    roomId: text('room_id')
+      .primaryKey()
+      .references(() => rooms.id, { onDelete: 'cascade' }),
+    amount: numeric('amount', { precision: 10, scale: 2 }),
+    currency: currency('currency').notNull().default('USD'),
+    period: pricePeriod('period').notNull().default('night'),
+  },
+  (t) => [check('prices_positive', sql`${t.amount} is null or ${t.amount} > 0`)],
+);
+
+/** At least 5 to submit. */
+export const listingPhotos = pgTable(
+  'listing_photos',
+  {
+    id: id(),
+    listingId: text('listing_id')
+      .notNull()
+      .references(() => listings.id, { onDelete: 'cascade' }),
+    storageKey: text('storage_key').notNull(),
+    position: integer('position').notNull(),
+    alt: text('alt').notNull().default(''),
+    status: photoStatus('status').notNull().default('pending'),
+  },
+  (t) => [uniqueIndex('listing_photos_order').on(t.listingId, t.position)],
+);
+
+/**
+ * Days a room is taken: booked by a confirmed stay, or closed by the host. The
+ * `availability_no_overlap` constraint (migration 0002) stops two rows overlapping in
+ * one room, so a room can never be double booked.
+ */
+export const availability = pgTable(
+  'availability',
+  {
+    id: id(),
+    roomId: text('room_id')
+      .notNull()
+      .references(() => rooms.id, { onDelete: 'cascade' }),
+    during: daterange('during').notNull(),
+    reason: blockReason('reason').notNull(),
+    /** The booking that took these days, when booked. */
+    requestId: text('request_id').references(() => bookingRequests.id, { onDelete: 'cascade' }),
+  },
+  (t) => [index('availability_room').on(t.roomId)],
+);
+
+// ----- Booking requests and stays --------------------------------------------------
+
+export const requestStatus = pgEnum('request_status', [
+  'requested',
+  'question',
+  'confirmed',
+  'completed',
+  'declined',
+  'expired',
+  'withdrawn',
+  'cancelledByGuest',
+  'cancelledByHost',
+]);
+export const declineReason = pgEnum('decline_reason', [
+  'datesTaken',
+  'tooLong',
+  'notFit',
+  'safety',
+]);
+export const hostCancelReason = pgEnum('host_cancel_reason', ['ill', 'unavailable', 'safety']);
+export const cancelledBy = pgEnum('cancelled_by', ['guest', 'host']);
+
+/** A request to book, or an instant booking (plan 6.1). */
+export const bookingRequests = pgTable(
+  'booking_requests',
+  {
+    id: id(),
+    /** MSK-####, shown to both women. */
+    reference: text('reference').notNull().unique(),
+    guestId: text('guest_id')
+      .notNull()
+      .references(() => users.id),
+    listingId: text('listing_id')
+      .notNull()
+      .references(() => listings.id),
+    roomId: text('room_id').references(() => rooms.id),
+    checkIn: date('check_in').notNull(),
+    checkOut: date('check_out').notNull(),
+    guests: integer('guests').notNull().default(1),
+    /** Her first message to the host. */
+    message: text('message').notNull().default(''),
+    status: requestStatus('status').notNull().default('requested'),
+    instant: boolean('instant').notNull().default(false),
+    sentAt: timestamp('sent_at', { withTimezone: true }).notNull().defaultNow(),
+    /** When the host's time to answer runs out, while she waits. */
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+    /** The clock restarts once, after a host question. */
+    clockRestarted: boolean('clock_restarted').notNull().default(false),
+    questionText: text('question_text'),
+    questionAskedAt: timestamp('question_asked_at', { withTimezone: true }),
+    questionAnswer: text('question_answer'),
+    /** Host side only; the guest sees a kind standard message. */
+    declineReason: declineReason('decline_reason'),
+    shareWithContacts: boolean('share_with_contacts').notNull().default(false),
+  },
+  (t) => [
+    index('booking_requests_guest').on(t.guestId),
+    index('booking_requests_listing').on(t.listingId, t.status),
+    check('booking_requests_dates', sql`${t.checkOut} > ${t.checkIn}`),
+    check('booking_requests_guests', sql`${t.guests} >= 1`),
+  ],
+);
+
+/** A confirmed booking: what happens from acceptance to check out. */
+export const stays = pgTable('stays', {
+  requestId: text('request_id')
+    .primaryKey()
+    .references(() => bookingRequests.id, { onDelete: 'cascade' }),
+  arrivedAt: timestamp('arrived_at', { withTimezone: true }),
+  checkedOutAt: timestamp('checked_out_at', { withTimezone: true }),
+  cancelledBy: cancelledBy('cancelled_by'),
+  hostCancelReason: hostCancelReason('host_cancel_reason'),
+  cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
+  /** A paid stay: when each side marked how she pays as agreed. */
+  guestAgreedTermsAt: timestamp('guest_agreed_terms_at', { withTimezone: true }),
+  hostAgreedTermsAt: timestamp('host_agreed_terms_at', { withTimezone: true }),
+});
