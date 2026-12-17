@@ -91,8 +91,8 @@ export const stays: Stay[] = [
     message: 'Salam Hatice!',
     status: 'completed',
     instant: true,
-    sentAt: '2026-10-20T09:00:00Z',
-    confirmedAt: '2026-10-20T09:00:00Z',
+    sentAt: '2026-10-20T09:00:00.000Z',
+    confirmedAt: '2026-10-20T09:00:00.000Z',
   },
   {
     ...base,
@@ -104,7 +104,7 @@ export const stays: Stay[] = [
     message: 'Salam Zeynep, a few nights before the new year.',
     status: 'declined',
     instant: false,
-    sentAt: '2026-12-05T10:00:00Z',
+    sentAt: '2026-12-05T10:00:00.000Z',
   },
   {
     ...base,
@@ -116,8 +116,8 @@ export const stays: Stay[] = [
     message: 'Salam Sena, may I stay over the new year?',
     status: 'requested',
     instant: false,
-    sentAt: '2026-12-01T08:00:00Z',
-    expiresAt: '2026-12-02T08:00:00Z',
+    sentAt: '2026-12-01T08:00:00.000Z',
+    expiresAt: '2026-12-02T08:00:00.000Z',
   },
   {
     ...base,
@@ -129,8 +129,8 @@ export const stays: Stay[] = [
     message: 'Salam Maryam, for October please.',
     status: 'cancelledByHost',
     instant: false,
-    sentAt: '2026-09-10T08:00:00Z',
-    confirmedAt: '2026-09-10T20:00:00Z',
+    sentAt: '2026-09-10T08:00:00.000Z',
+    confirmedAt: '2026-09-10T20:00:00.000Z',
   },
 
   // Maryam's guests, for the hosting pages.
@@ -202,8 +202,8 @@ export const stays: Stay[] = [
     message: 'Salam Maryam, one month for my project.',
     status: 'completed',
     instant: false,
-    sentAt: '2026-08-10T08:00:00Z',
-    confirmedAt: '2026-08-10T12:00:00Z',
+    sentAt: '2026-08-10T08:00:00.000Z',
+    confirmedAt: '2026-08-10T12:00:00.000Z',
   },
   {
     ...base,
@@ -216,8 +216,8 @@ export const stays: Stay[] = [
     message: 'Salam, a short work trip.',
     status: 'requested',
     instant: false,
-    sentAt: '2026-11-20T08:00:00Z',
-    expiresAt: '2026-11-21T08:00:00Z',
+    sentAt: '2026-11-20T08:00:00.000Z',
+    expiresAt: '2026-11-21T08:00:00.000Z',
   },
   {
     // Noor's stay at Zeynep's ended early and is in dispute (admin console, Stage 1.8).

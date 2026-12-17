@@ -6,7 +6,7 @@ const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString
 
 export const hostListings: HostListing[] = [
   {
-    id: 'hl-room-near-university',
+    id: 'room-near-university',
     hostId: HOSTING_MEMBER_ID,
     state: 'live',
     listingId: 'room-near-university',
@@ -69,7 +69,7 @@ export const hostListings: HostListing[] = [
   },
   {
     // Sena (the Both test account) hosts and travels.
-    id: 'hl-sena-sea-room',
+    id: 'bright-room-by-the-sea',
     hostId: 'member-sena',
     state: 'live',
     listingId: 'bright-room-by-the-sea',
