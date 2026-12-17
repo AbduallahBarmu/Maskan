@@ -5,20 +5,34 @@ import { formatDayMonth } from '@/lib/listings';
 import { routes } from '@/lib/routes';
 import type { PlanView } from '@/server/services/plans';
 
-/** A plan in the feed: route, dates, who posted it and what she is open to. */
+/**
+ * A plan in the feed: route, dates, who posted it and what she is open to. Her own plans,
+ * and plans she is in or asked to join, say so; she cannot report a plan she posted.
+ */
 export async function PlanCard({ view }: { view: PlanView }) {
   const t = await getTranslations('plans');
   const tc = await getTranslations('common');
   const { plan, poster } = view;
   const route = plan.route.join(' → ');
+  const own = view.state === 'own';
+  const role = own
+    ? t('roleOwn')
+    : view.state === 'accepted'
+      ? t('roleIn')
+      : view.state === 'requested'
+        ? t('roleRequested')
+        : null;
   return (
     <article className="card">
-      <span className="cap">
-        {tc('dateRange', {
-          from: formatDayMonth(plan.startDate),
-          to: formatDayMonth(plan.endDate),
-        })}
-      </span>
+      <div className="between">
+        <span className="cap">
+          {tc('dateRange', {
+            from: formatDayMonth(plan.startDate),
+            to: formatDayMonth(plan.endDate),
+          })}
+        </span>
+        {role && <span className="badge badge-on">{role}</span>}
+      </div>
       <h2 className="t2">{route}</h2>
       <div className="row" style={{ flexWrap: 'nowrap' }}>
         <Avatar name={poster.firstName} photo={poster.photo} verified />
@@ -37,13 +51,15 @@ export async function PlanCard({ view }: { view: PlanView }) {
         <Link
           className="btn btn-teal"
           href={routes.plan(plan.id)}
-          aria-label={t('viewLabel', { route })}
+          aria-label={own ? t('manageLabel', { route }) : t('viewLabel', { route })}
         >
-          {t('view')}
+          {own ? t('form.manage') : t('view')}
         </Link>
-        <Link className="btn btn-ghost" href={routes.report({ kind: 'plan', id: plan.id })}>
-          {t('report')}
-        </Link>
+        {!own && (
+          <Link className="btn btn-ghost" href={routes.report({ kind: 'plan', id: plan.id })}>
+            {t('report')}
+          </Link>
+        )}
       </div>
     </article>
   );

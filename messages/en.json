@@ -1316,6 +1316,7 @@
     "posterMeta": "Verified · [rating] · [n] past plans",
     "view": "View plan",
     "viewLabel": "View plan: {route}",
+    "manageLabel": "Manage plan: {route}",
     "report": "Report",
     "loading": "Loading…",
     "emptyTitle": "No plans match yet",

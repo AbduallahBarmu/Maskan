@@ -4,7 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { canRequestToBook } from '@/lib/booking-rules';
 import type { PlanFilters } from '@/lib/plan-rules';
 import { routes } from '@/lib/routes';
-import { getPlans } from '@/server/services/plans';
+import { getPlans, type PlanView } from '@/server/services/plans';
 import { getMemberViewer } from '@/server/services/session';
 import { SignInPrompt } from '@/components/SignInPrompt';
 import type { PlanPurpose } from '@/types/plan';
@@ -46,10 +46,11 @@ export async function PlansFeed({ searchParams }: { searchParams: Promise<Search
   const feed = await getPlans(viewer?.id ?? '', filters, now);
   const verified = viewer !== null && canRequestToBook(viewer);
   const filtered = Object.values(filters).some(Boolean);
-  // Plans she posted, joined or asked to join are on her account, not in the feed.
-  const others = feed.filter(
-    (v) => v.state !== 'own' && v.state !== 'accepted' && v.state !== 'requested',
-  );
+  // Every plan shows, hers too, so she sees what others see. Hers come first: the ones
+  // she posted, then the ones she is in or asked to join. Each group stays in date order.
+  const rank = (v: PlanView) =>
+    v.state === 'own' ? 0 : v.state === 'accepted' || v.state === 'requested' ? 1 : 2;
+  const shown = [...feed].sort((a, b) => rank(a) - rank(b));
 
   return (
     <div className="col-l">
@@ -121,7 +122,7 @@ export async function PlansFeed({ searchParams }: { searchParams: Promise<Search
         </div>
       </form>
 
-      {others.length === 0 ? (
+      {shown.length === 0 ? (
         <section className="card">
           <h2 className="t2">{t('emptyTitle')}</h2>
           <p>{t('emptyBody')}</p>
@@ -133,7 +134,7 @@ export async function PlansFeed({ searchParams }: { searchParams: Promise<Search
         </section>
       ) : (
         <div className="g2">
-          {others.map((v) => (
+          {shown.map((v) => (
             <PlanCard key={v.plan.id} view={v} />
           ))}
         </div>
