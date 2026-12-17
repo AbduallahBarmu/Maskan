@@ -20,7 +20,7 @@ import type { Member, PublicProfile } from '@/types/member';
 import { events, eventsHeldBefore, noShows, rsvps } from '../mock/events';
 import { joinGroupThread, leaveGroupThread, postToGroup } from '../mock/messages';
 import { getPublicProfile } from './members';
-import { contentHidden } from './admin/visibility';
+import { hiddenAmong } from './admin/visibility';
 
 /**
  * Events service. In Phase 6 events and RSVPs live in PostgreSQL, and reminders and
@@ -121,8 +121,9 @@ export async function getEvents(
   now: Date,
 ): Promise<EventView[]> {
   const today = isoDay(now);
+  const gone = await hiddenAmong(events.map((e) => e.organizerId));
   const found = events
-    .filter((e) => matchesEvent(e, filters, today) && !contentHidden(e.organizerId))
+    .filter((e) => matchesEvent(e, filters, today) && !gone.has(e.organizerId))
     .sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
   const views = await Promise.all(found.map((e) => view(e, viewerId, now)));
   return views.filter((v): v is EventView => v !== null);

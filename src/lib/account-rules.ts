@@ -88,12 +88,14 @@ export type CodeCheck =
 /**
  * Checks a code and returns the challenge as it is afterwards. A wrong code uses a
  * try; the fifth wrong code locks the contact for 15 minutes. A typo in the format
- * (not six digits) does not use a try.
+ * (not six digits) does not use a try. When the challenge keeps a hash of the code,
+ * `encode` turns what she typed into the same hash.
  */
 export function checkCode(
   challenge: CodeChallenge,
   input: string,
   now: Date,
+  encode: (code: string) => string = (code) => code,
 ): { result: CodeCheck; challenge: CodeChallenge } {
   if (challenge.lockedUntil && now < new Date(challenge.lockedUntil)) {
     return {
@@ -108,7 +110,7 @@ export function checkCode(
   if (now >= new Date(challenge.expiresAt)) {
     return { result: { ok: false, error: 'expired' }, challenge };
   }
-  if (code === challenge.code) return { result: { ok: true }, challenge };
+  if (encode(code) === challenge.code) return { result: { ok: true }, challenge };
 
   const triesLeft = challenge.triesLeft - 1;
   if (triesLeft <= 0) {

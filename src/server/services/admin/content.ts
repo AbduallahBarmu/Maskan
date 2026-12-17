@@ -10,7 +10,7 @@ import { threads } from '../../mock/messages';
 import { plans } from '../../mock/plans';
 import { reports } from '../../mock/reports';
 import { reviews } from '../../mock/reviews';
-import { audit, memberName, openFlaggedMessages } from './core';
+import { audit, memberName, memberNames, openFlaggedMessages } from './core';
 
 /**
  * Flagged content, travel plans, first events and the moderation rules (Stage 1.8).
@@ -32,7 +32,10 @@ export interface FlaggedItem {
   href: string;
 }
 
-const chatName = (thread: Thread) => thread.memberIds.map(memberName).join(' and ');
+async function chatName(thread: Thread): Promise<string> {
+  const nameOf = await memberNames(thread.memberIds);
+  return thread.memberIds.map(nameOf).join(' and ');
+}
 
 export async function getFlagged(kind: ContentKind | 'all'): Promise<FlaggedItem[]> {
   const items: FlaggedItem[] = [];
@@ -40,7 +43,7 @@ export async function getFlagged(kind: ContentKind | 'all'): Promise<FlaggedItem
     items.push({
       kind: 'message',
       id: message.id,
-      where: chatName(thread),
+      where: await chatName(thread),
       why: matchedWords(message),
       score: flagScore(message.flags ?? []),
       at: message.sentAt,
@@ -55,7 +58,7 @@ export async function getFlagged(kind: ContentKind | 'all'): Promise<FlaggedItem
         items.push({
           kind: 'review',
           id: r.id,
-          where: `Review of ${memberName(review.aboutId)}`,
+          where: `Review of ${await memberName(review.aboutId)}`,
           why: [r.category],
           score: 0.7,
           at: r.createdAt,
@@ -133,13 +136,18 @@ export function chatOpenFor(staffId: string, threadId: string, now: Date): boole
   return (chatReads.get(`${staffId}:${threadId}`) ?? 0) > now.getTime();
 }
 
+async function namesIn(ids: string[]): Promise<Record<string, string>> {
+  const nameOf = await memberNames(ids);
+  return Object.fromEntries(ids.map((id) => [id, nameOf(id)]));
+}
+
 /** The chat as the desk sees it, after the read was logged. */
-export function chatView(threadId: string): ChatView | null {
+export async function chatView(threadId: string): Promise<ChatView | null> {
   const thread = threads.find((t) => t.id === threadId);
   if (!thread || !chatReadable(threadId)) return null;
   return {
     thread,
-    names: Object.fromEntries(thread.memberIds.map((id) => [id, memberName(id)])),
+    names: await namesIn(thread.memberIds),
     flaggedIds: thread.messages
       .filter((m) => (m.flags?.length ?? 0) > 0 && !clearedFlags.has(m.id) && !m.removedAt)
       .map((m) => m.id),
@@ -163,13 +171,13 @@ export async function readChat(
   audit(
     by.id,
     'openedChat',
-    chatName(thread),
+    await chatName(thread),
     reported ? 'Reported' : disputed ? 'Dispute' : 'Flagged',
     now,
   );
   return {
     thread,
-    names: Object.fromEntries(thread.memberIds.map((id) => [id, memberName(id)])),
+    names: await namesIn(thread.memberIds),
     flaggedIds: flagged.filter((m) => !clearedFlags.has(m.id) && !m.removedAt).map((m) => m.id),
   };
 }
@@ -191,7 +199,7 @@ export async function removeMessage(
   const { thread, message } = findMessage(threadId, messageId);
   if (!thread || !message) return { ok: false, reason: 'notFound' };
   message.removedAt ??= now.toISOString();
-  audit(by.id, 'removedMessage', memberName(message.senderId), chatName(thread), now);
+  audit(by.id, 'removedMessage', await memberName(message.senderId), await chatName(thread), now);
   return { ok: true };
 }
 
@@ -210,7 +218,7 @@ export async function clearFlag(
   if (!thread || !message) return { ok: false, reason: 'notFound' };
   if (never && !staffCan(by.role, 'rules')) return { ok: false, reason: 'notAllowed' };
   clearedFlags.add(message.id);
-  audit(by.id, 'clearedFlag', chatName(thread), undefined, now);
+  audit(by.id, 'clearedFlag', await chatName(thread), undefined, now);
   if (never) {
     for (const word of matchedWords(message)) {
       if (!rules.triggerWords.includes(word)) continue;
@@ -232,6 +240,7 @@ export interface PlanRow {
 }
 
 export async function getPlanRows(): Promise<PlanRow[]> {
+  const nameOf = await memberNames(plans.map((p) => p.posterId));
   return plans
     .map((plan) => {
       const about = reports.filter(
@@ -239,7 +248,7 @@ export async function getPlanRows(): Promise<PlanRow[]> {
       );
       return {
         plan,
-        posterName: memberName(plan.posterId),
+        posterName: nameOf(plan.posterId),
         posterVerified: true,
         reports: about.length,
         reasons: about.map((r) => r.details),

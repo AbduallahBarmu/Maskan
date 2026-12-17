@@ -6,7 +6,7 @@ import { disputes } from '../../mock/admin';
 import { hostListings } from '../../mock/hosting';
 import { listings } from '../../mock/listings';
 import { stays } from '../../mock/stays';
-import { audit, memberName } from './core';
+import { audit, memberName, memberNames } from './core';
 
 /**
  * Bookings (Stage 1.8). Payment is never on Maskan, so there is nothing to refund: the
@@ -23,13 +23,13 @@ export interface BookingRow {
   dispute?: Dispute;
 }
 
-function row(stay: Stay): BookingRow | null {
+function row(stay: Stay, guestName: string): BookingRow | null {
   const listing = listings.find((l) => l.id === stay.listingId);
   if (!listing) return null;
   return {
     stay,
     listing,
-    guestName: memberName(stay.guestId),
+    guestName,
     hostName: listing.host.firstName,
     dispute: disputes.find((d) => d.stayId === stay.id),
   };
@@ -42,8 +42,9 @@ export async function getBookings(filter: BookingFilter): Promise<BookingRow[]> 
     incidents: (r) => !!r.dispute?.incident,
     cancelled: (r) => r.stay.status === 'cancelledByGuest' || r.stay.status === 'cancelledByHost',
   };
+  const nameOf = await memberNames(stays.map((s) => s.guestId));
   return stays
-    .map(row)
+    .map((s) => row(s, nameOf(s.guestId)))
     .filter((r): r is BookingRow => !!r && keep[filter](r))
     .sort(
       (a, b) =>
@@ -54,7 +55,7 @@ export async function getBookings(filter: BookingFilter): Promise<BookingRow[]> 
 
 export async function getBooking(stayId: string): Promise<BookingRow | null> {
   const stay = stays.find((s) => s.id === stayId);
-  return stay ? row(stay) : null;
+  return stay ? row(stay, await memberName(stay.guestId)) : null;
 }
 
 export interface DisputeDecision {

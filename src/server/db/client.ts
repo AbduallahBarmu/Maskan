@@ -10,6 +10,11 @@ import { openDb, type Db } from './connect';
 const globalForDb = globalThis as unknown as { maskan?: { db: Db; pool: Pool } };
 
 export function getDb(): Db {
+  // Pages are prerendered during the build. Member data must not be baked into them: a
+  // page that reads the database belongs behind Suspense, at request time.
+  if (process.env.NEXT_PHASE === 'phase-production-build') {
+    throw new Error('The database was read while prerendering. Read it at request time.');
+  }
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL is not set. Copy .env.example to .env.local.');
   globalForDb.maskan ??= openDb(url);

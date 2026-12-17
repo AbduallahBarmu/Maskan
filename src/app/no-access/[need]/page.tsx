@@ -6,7 +6,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { SiteShell } from '@/components/SiteShell';
 import { routes } from '@/lib/routes';
 
-const needs = ['traveler', 'host', 'staff'] as const;
+const needs = ['traveler', 'host'] as const;
 type Need = (typeof needs)[number];
 
 export function generateStaticParams() {

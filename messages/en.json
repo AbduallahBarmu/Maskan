@@ -499,7 +499,7 @@
         "expired": "That code has expired. Send a new code.",
         "locked": "Too many wrong codes. Try again after {time}."
       },
-      "mock": "the code is always {code}."
+      "mock": "the code is printed in the terminal where the app runs (npm run dev)."
     },
     "guidelines": {
       "title": "Our promise to each other",
@@ -521,7 +521,8 @@
       "create": "Create an account",
       "wrong": "That email, phone number or password is not right.",
       "contactFirst": "Write your email or phone number first.",
-      "mock": "sign in as layla@maskan.com with the password salam-istanbul."
+      "mock": "sign in as layla@maskan.com with the password salam-istanbul.",
+      "paused": "Too many wrong passwords. Try again after {time}, or send yourself a one-time code."
     },
     "forgot": {
       "title": "Reset your password",
@@ -1315,6 +1316,7 @@
     "posterMeta": "Verified · [rating] · [n] past plans",
     "view": "View plan",
     "viewLabel": "View plan: {route}",
+    "manageLabel": "Manage plan: {route}",
     "report": "Report",
     "loading": "Loading…",
     "emptyTitle": "No plans match yet",
@@ -1612,10 +1614,6 @@
     "host": {
       "title": "Hosting is for hosts",
       "body": "This account travels but does not host, so it has no hosting pages. Sign in with a host account, or one that both hosts and travels."
-    },
-    "staff": {
-      "title": "The admin console is for staff",
-      "body": "Only moderators and admins can open it."
     },
     "home": "Go to your home"
   },

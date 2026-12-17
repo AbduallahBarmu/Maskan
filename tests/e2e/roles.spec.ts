@@ -89,8 +89,10 @@ test.describe('menus by account', () => {
 
   test.describe('members only', () => {
     test('members cannot open the admin console', async ({ page }) => {
-      await page.goto('/admin');
-      await expect(page).toHaveURL(/\/no-access\/staff$/);
+      const response = await page.goto('/admin');
+      // Not found, as for any address that does not exist: no hint the console is there.
+      expect(response?.status()).toBe(404);
+      await expect(page).toHaveURL(/\/admin$/);
     });
   });
 });

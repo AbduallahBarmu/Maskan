@@ -12,6 +12,7 @@ import { sendSignInCodeAction, signInAction } from '@/server/actions/auth';
 import type { CodeSent } from '@/server/services/auth';
 import { CodeForm } from './CodeForm';
 import { FlowStep } from './FlowStep';
+import { timeZone } from '@/i18n/locales';
 
 /** Sign in with a password, or with a one-time code instead. */
 export function SignInFlow() {
@@ -32,6 +33,9 @@ export function SignInFlow() {
     router.refresh();
   };
 
+  const clock = (iso: string) =>
+    new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone });
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
@@ -40,6 +44,8 @@ export function SignInFlow() {
     try {
       const result = await signInAction(contact, password);
       if (result.ok) signedIn();
+      else if (result.error === 'paused')
+        setError(t('signIn.paused', { time: clock(result.until) }));
       else setError(t('signIn.wrong'));
     } catch {
       setError(t('failed'));

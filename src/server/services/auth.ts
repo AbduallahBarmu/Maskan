@@ -1,96 +1,243 @@
 import 'server-only';
+import { createHash } from 'node:crypto';
+import { and, eq, gt, isNull } from 'drizzle-orm';
+import { hashPassword, verifyPassword } from 'better-auth/crypto';
 import {
   checkCode,
   contactKind,
   newChallenge,
   normaliseContact,
   PASSWORD_MIN_LENGTH,
+  rolesFor,
   validateSignUp,
-  type CodeChallenge,
   type CodeCheck,
   type ContactKind,
+  type JoinChoice,
   type SignUpErrors,
   type SignUpInput,
 } from '@/lib/account-rules';
-import { MOCK_CODE } from '@/lib/mock-mode';
-import { members, samplePasswords, SIGNED_IN_MEMBER_ID } from '../mock/members';
+import {
+  CODE_WINDOW_MINUTES,
+  MAX_CODES_PER_WINDOW,
+  MAX_PASSWORD_FAILURES,
+  PASSWORD_WINDOW_MINUTES,
+  pausedUntil,
+} from '@/lib/sign-in-limits';
+import { deliverCode, newCode } from '../auth/deliver';
+import { getDb } from '../db/client';
+import {
+  accounts,
+  profiles,
+  sessions,
+  signInCodes,
+  signInFailures,
+  userRoles,
+  users,
+} from '../db/schema';
+import { memberStore } from '../store/members';
 
 /**
- * Accounts and one-time codes. Mock until Phase 2, when this moves to Better Auth
- * with codes sent by Twilio (SMS) and Resend (email). Nothing here sets a session yet.
+ * Accounts and one-time codes (D-5). A code proves she owns the email or phone number:
+ * an account is only created once its code is confirmed, and a password is only changed
+ * with a confirmed code. Answers never tell whether an account exists. Sessions are
+ * Better Auth's (src/server/auth); the actions start one with the id returned here.
  */
 
 type CodePurpose = 'signUp' | 'signIn' | 'reset';
 
-interface PendingCode {
-  contact: string;
-  purpose: CodePurpose;
-  challenge: CodeChallenge;
-  verified: boolean;
-}
+/** Better Auth's provider id for an account with a password. */
+const CREDENTIAL = 'credential';
 
-const pendingCodes = new Map<string, PendingCode>();
+const db = getDb;
 
-function accountExists(contact: string): boolean {
-  const normal = normaliseContact(contact);
-  return members.some((m) => !m.deletedAt && normaliseContact(m.contact) === normal);
-}
+const hashCode = (code: string) => createHash('sha256').update(code).digest('hex');
 
 export interface CodeSent {
   challengeId: string;
   sentTo: ContactKind;
 }
 
+interface SignUpDraft {
+  name: string;
+  passwordHash: string;
+}
+
+/**
+ * Sends a code. For signing in and resetting, a code is "sent" even when no account uses
+ * the contact (nothing goes out, and no code can match), so no one can find out who has
+ * an account. Too many codes, or a contact locked by wrong codes, gives a challenge that
+ * is already locked, so the code form says when to try again.
+ */
 export async function sendCode(
   contact: string,
   purpose: CodePurpose,
   now: Date,
+  signUp?: SignUpDraft,
 ): Promise<CodeSent> {
   const kind = contactKind(contact);
   if (!kind) throw new Error('Not an email or phone number');
-  const challengeId = crypto.randomUUID();
-  pendingCodes.set(challengeId, {
-    contact: normaliseContact(contact),
-    purpose,
-    challenge: newChallenge(MOCK_CODE, now),
-    verified: false,
-  });
-  return { challengeId, sentTo: kind };
+  const normal = normaliseContact(contact);
+  const lockedUntil = await codesPausedUntil(normal, now);
+  const exists = purpose === 'signUp' || !!(await memberStore().findByContact(normal));
+  const code = newCode();
+  const challenge = newChallenge(code, now);
+  const [row] = await db()
+    .insert(signInCodes)
+    .values({
+      contact: normal,
+      purpose,
+      // No account: a hash no code can match.
+      codeHash: exists ? hashCode(code) : `none:${crypto.randomUUID()}`,
+      expiresAt: new Date(challenge.expiresAt),
+      triesLeft: challenge.triesLeft,
+      lockedUntil,
+      signUpName: signUp?.name,
+      signUpPasswordHash: signUp?.passwordHash,
+    })
+    .returning({ id: signInCodes.id });
+  if (exists && !lockedUntil) await deliverCode(normal, kind, code, purpose);
+  return { challengeId: row.id, sentTo: kind };
 }
 
-/** Sends a fresh code for the same contact, with a full set of tries. Not while locked. */
+/** A contact is paused while one of its codes is locked, or after too many codes. */
+async function codesPausedUntil(contact: string, now: Date): Promise<Date | null> {
+  const recent = await db()
+    .select({ createdAt: signInCodes.createdAt, lockedUntil: signInCodes.lockedUntil })
+    .from(signInCodes)
+    .where(
+      and(
+        eq(signInCodes.contact, contact),
+        gt(signInCodes.createdAt, new Date(now.getTime() - CODE_WINDOW_MINUTES * 60_000)),
+      ),
+    );
+  const locks = recent
+    .map((r) => r.lockedUntil)
+    .filter((at): at is Date => !!at && at > now)
+    .sort((a, b) => b.getTime() - a.getTime());
+  const flood = pausedUntil(
+    recent.map((r) => r.createdAt),
+    MAX_CODES_PER_WINDOW,
+    CODE_WINDOW_MINUTES,
+    now,
+  );
+  return (
+    [locks[0], flood].filter((d): d is Date => !!d).sort((a, b) => b.getTime() - a.getTime())[0] ??
+    null
+  );
+}
+
+async function findChallenge(challengeId: string) {
+  if (!/^[0-9a-f-]{36}$/.test(challengeId)) return undefined;
+  const [row] = await db().select().from(signInCodes).where(eq(signInCodes.id, challengeId));
+  return row;
+}
+
+/** A fresh code for the same contact and purpose, with a full set of tries. Not while paused. */
 export async function resendCode(challengeId: string, now: Date): Promise<CodeSent | null> {
-  const pending = pendingCodes.get(challengeId);
-  if (!pending) return null;
-  const locked = pending.challenge.lockedUntil && now < new Date(pending.challenge.lockedUntil);
-  if (locked) return null;
-  pending.challenge = newChallenge(MOCK_CODE, now);
-  return { challengeId, sentTo: contactKind(pending.contact) ?? 'email' };
+  const old = await findChallenge(challengeId);
+  if (!old || old.usedAt) return null;
+  if (await codesPausedUntil(old.contact, now)) return null;
+  const sent = await sendCode(old.contact, old.purpose, now, undefined);
+  // The new code carries what she typed at sign up, and the roles she chose.
+  await db()
+    .update(signInCodes)
+    .set({
+      signUpName: old.signUpName,
+      signUpPasswordHash: old.signUpPasswordHash,
+      signUpRoles: old.signUpRoles,
+    })
+    .where(eq(signInCodes.id, sent.challengeId));
+  await db().update(signInCodes).set({ usedAt: now }).where(eq(signInCodes.id, challengeId));
+  return sent;
 }
 
 export async function verifyCode(challengeId: string, code: string, now: Date): Promise<CodeCheck> {
-  const pending = pendingCodes.get(challengeId);
-  if (!pending) return { ok: false, error: 'expired' };
-  const { result, challenge } = checkCode(pending.challenge, code, now);
-  pending.challenge = challenge;
-  if (result.ok) pending.verified = true;
+  const row = await findChallenge(challengeId);
+  if (!row || row.usedAt) return { ok: false, error: 'expired' };
+  const { result, challenge } = checkCode(
+    {
+      code: row.codeHash,
+      expiresAt: row.expiresAt.toISOString(),
+      triesLeft: row.triesLeft,
+      lockedUntil: row.lockedUntil?.toISOString(),
+    },
+    code,
+    now,
+    hashCode,
+  );
+  await db()
+    .update(signInCodes)
+    .set({
+      triesLeft: challenge.triesLeft,
+      lockedUntil: challenge.lockedUntil ? new Date(challenge.lockedUntil) : null,
+      ...(result.ok && { confirmedAt: now }),
+    })
+    .where(eq(signInCodes.id, challengeId));
   return result;
 }
 
-/**
- * The account a checked code signs in to: sign up and sign in do, a password reset does
- * not. A new account is not stored yet (Phase 2), so sign up signs in as the sample guest.
- */
-export function accountForCode(challengeId: string): string | null {
-  const pending = pendingCodes.get(challengeId);
-  if (!pending?.verified || pending.purpose === 'reset') return null;
-  return accountIdFor(pending.contact) ?? SIGNED_IN_MEMBER_ID;
+/** Sign up, step 2: the roles she chose wait with the code until the account is made. */
+export async function chooseRoles(challengeId: string, choice: JoinChoice): Promise<boolean> {
+  const row = await findChallenge(challengeId);
+  if (!row || row.purpose !== 'signUp' || row.usedAt) return false;
+  await db()
+    .update(signInCodes)
+    .set({ signUpRoles: rolesFor(choice) })
+    .where(eq(signInCodes.id, challengeId));
+  return true;
 }
 
-/** The sample account signed up with this email or phone number, if any. */
-export function accountIdFor(contact: string): string | null {
-  const normal = normaliseContact(contact);
-  return members.find((m) => !m.deletedAt && normaliseContact(m.contact) === normal)?.id ?? null;
+/**
+ * After a confirmed code: the account to sign in to, or null. Sign up creates the account
+ * now; sign in finds it. A reset signs in to nothing (she sets a password first). The
+ * code is then used up.
+ */
+export async function accountForCode(challengeId: string, now: Date): Promise<string | null> {
+  const row = await findChallenge(challengeId);
+  if (!row?.confirmedAt || row.usedAt || row.purpose === 'reset') return null;
+  const used = await db()
+    .update(signInCodes)
+    .set({ usedAt: now })
+    .where(and(eq(signInCodes.id, challengeId), isNull(signInCodes.usedAt)))
+    .returning({ id: signInCodes.id });
+  if (used.length === 0) return null;
+  if (row.purpose === 'signIn') return (await memberStore().findByContact(row.contact))?.id ?? null;
+  return createAccount(row, now);
+}
+
+async function createAccount(
+  row: typeof signInCodes.$inferSelect,
+  now: Date,
+): Promise<string | null> {
+  // Someone else finished signing up with this contact first.
+  if (await memberStore().findByContact(row.contact)) return null;
+  const email = contactKind(row.contact) === 'email';
+  return db().transaction(async (tx) => {
+    const [user] = await tx
+      .insert(users)
+      .values({
+        name: row.signUpName ?? '',
+        ...(email
+          ? { email: row.contact, emailVerified: true }
+          : { phone: row.contact, phoneVerified: true }),
+        createdAt: now,
+      })
+      .returning({ id: users.id });
+    await tx
+      .insert(profiles)
+      .values({ userId: user.id, firstName: row.signUpName ?? '', city: '' });
+    const roles = row.signUpRoles?.length ? row.signUpRoles : rolesFor('travel');
+    await tx.insert(userRoles).values(roles.map((role) => ({ userId: user.id, role })));
+    if (row.signUpPasswordHash) {
+      await tx.insert(accounts).values({
+        userId: user.id,
+        accountId: user.id,
+        providerId: CREDENTIAL,
+        password: row.signUpPasswordHash,
+      });
+    }
+    return user.id;
+  });
 }
 
 export type SignUpResult = { ok: true; code: CodeSent } | { ok: false; errors: SignUpErrors };
@@ -98,28 +245,126 @@ export type SignUpResult = { ok: true; code: CodeSent } | { ok: false; errors: S
 /** Checks the form and sends a code. The account is created once the code is confirmed. */
 export async function startSignUp(input: SignUpInput, now: Date): Promise<SignUpResult> {
   const errors = validateSignUp(input);
-  if (!errors.contact && accountExists(input.contact)) errors.contact = 'taken';
+  if (!errors.contact && (await memberStore().findByContact(input.contact)))
+    errors.contact = 'taken';
   if (Object.keys(errors).length > 0) return { ok: false, errors };
-  return { ok: true, code: await sendCode(input.contact, 'signUp', now) };
+  const draft = {
+    name: input.displayName.trim(),
+    passwordHash: await hashPassword(input.password),
+  };
+  return { ok: true, code: await sendCode(input.contact, 'signUp', now, draft) };
 }
 
-export type SignInResult = { ok: true } | { ok: false; error: 'wrong' };
-
-/** Same answer for an unknown contact and a wrong password, so accounts cannot be probed. */
-export async function signInWithPassword(contact: string, password: string): Promise<SignInResult> {
-  const expected = samplePasswords[normaliseContact(contact)];
-  return expected !== undefined && expected === password
-    ? { ok: true }
-    : { ok: false, error: 'wrong' };
+/** Sign up, step 4: she agreed to the community guidelines. */
+export async function agreeToGuidelines(userId: string, now: Date): Promise<void> {
+  await db().update(users).set({ guidelinesAgreedAt: now }).where(eq(users.id, userId));
 }
+
+export type SignInResult =
+  | { ok: true; userId: string }
+  | { ok: false; error: 'wrong' }
+  | { ok: false; error: 'paused'; until: string };
+
+/**
+ * Same answer for an unknown contact and a wrong password, so accounts cannot be probed.
+ * After 10 wrong passwords in 15 minutes, password sign-in pauses for that contact; a
+ * one-time code still works.
+ */
+export async function signInWithPassword(
+  contact: string,
+  password: string,
+  now: Date,
+): Promise<SignInResult> {
+  if (!contactKind(contact)) return { ok: false, error: 'wrong' };
+  const normal = normaliseContact(contact);
+  const failures = await db()
+    .select({ at: signInFailures.at })
+    .from(signInFailures)
+    .where(
+      and(
+        eq(signInFailures.contact, normal),
+        gt(signInFailures.at, new Date(now.getTime() - PASSWORD_WINDOW_MINUTES * 60_000)),
+      ),
+    );
+  const until = pausedUntil(
+    failures.map((f) => f.at),
+    MAX_PASSWORD_FAILURES,
+    PASSWORD_WINDOW_MINUTES,
+    now,
+  );
+  if (until) return { ok: false, error: 'paused', until: until.toISOString() };
+
+  const member = await memberStore().findByContact(normal);
+  const [credential] = member
+    ? await db()
+        .select({ password: accounts.password })
+        .from(accounts)
+        .where(and(eq(accounts.userId, member.id), eq(accounts.providerId, CREDENTIAL)))
+    : [];
+  // Hash even when there is no account, so the answer takes as long either way.
+  const hash = credential?.password ?? (await dummyHash());
+  const right = await verifyPassword({ hash, password });
+  if (member && credential?.password && right) {
+    await db().delete(signInFailures).where(eq(signInFailures.contact, normal));
+    return { ok: true, userId: member.id };
+  }
+  await db().insert(signInFailures).values({ contact: normal, at: now });
+  return { ok: false, error: 'wrong' };
+}
+
+let dummy: Promise<string> | undefined;
+const dummyHash = () => (dummy ??= hashPassword(crypto.randomUUID()));
 
 export type ResetResult = { ok: true } | { ok: false; error: 'tooShort' | 'notVerified' };
 
-export async function resetPassword(challengeId: string, password: string): Promise<ResetResult> {
-  const pending = pendingCodes.get(challengeId);
-  if (!pending?.verified || pending.purpose !== 'reset') return { ok: false, error: 'notVerified' };
+/** A new password, with a confirmed reset code. Every session ends: she signs in again. */
+export async function resetPassword(
+  challengeId: string,
+  password: string,
+  now: Date,
+): Promise<ResetResult> {
+  const row = await findChallenge(challengeId);
+  if (!row?.confirmedAt || row.usedAt || row.purpose !== 'reset') {
+    return { ok: false, error: 'notVerified' };
+  }
   if (password.length < PASSWORD_MIN_LENGTH) return { ok: false, error: 'tooShort' };
-  samplePasswords[pending.contact] = password;
-  pendingCodes.delete(challengeId);
+  const member = await memberStore().findByContact(row.contact);
+  if (!member) return { ok: false, error: 'notVerified' };
+  const hash = await hashPassword(password);
+  await db().transaction(async (tx) => {
+    await tx.update(signInCodes).set({ usedAt: now }).where(eq(signInCodes.id, challengeId));
+    const changed = await tx
+      .update(accounts)
+      .set({ password: hash })
+      .where(and(eq(accounts.userId, member.id), eq(accounts.providerId, CREDENTIAL)))
+      .returning({ id: accounts.id });
+    if (changed.length === 0) {
+      await tx.insert(accounts).values({
+        userId: member.id,
+        accountId: member.id,
+        providerId: CREDENTIAL,
+        password: hash,
+      });
+    }
+    await tx.delete(sessions).where(eq(sessions.userId, member.id));
+    await tx.delete(signInFailures).where(eq(signInFailures.contact, row.contact));
+  });
   return { ok: true };
+}
+
+/** Signs her out on every device: a moderator's hold or ban, or "sign out everywhere". */
+export async function endSessions(userId: string): Promise<void> {
+  await db().delete(sessions).where(eq(sessions.userId, userId));
+}
+
+/**
+ * Her account is deleted: no sessions, no password, and her email or phone number is
+ * free to sign up again. What the law asks us to keep stays (plan 4.2).
+ */
+export async function forgetSignIn(userId: string): Promise<void> {
+  await db().transaction(async (tx) => {
+    await tx.delete(sessions).where(eq(sessions.userId, userId));
+    await tx.delete(accounts).where(eq(accounts.userId, userId));
+    await tx.update(users).set({ email: null, phone: null }).where(eq(users.id, userId));
+  });
 }

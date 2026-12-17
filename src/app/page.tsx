@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { connection } from 'next/server';
+import { Suspense } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { Avatar } from '@/components/Avatar';
 import { FeatureList } from '@/components/FeatureList';
@@ -28,8 +30,20 @@ const hostPerks = [
   { id: 'prayer', icon: 'moon' },
 ] as const satisfies ReadonlyArray<{ id: string; icon: IconName }>;
 
-export default async function LandingPage() {
+/** Listings read at request time: a host's ban or hold must hide her rooms at once. */
+async function Listings() {
+  await connection();
   const listings = await getSearchableListings();
+  return listings.map((listing) => <ListingCard key={listing.id} listing={listing} />);
+}
+
+function ListingsSkeleton() {
+  return [0, 1, 2, 3].map((i) => (
+    <div key={i} className="ph skel" style={{ minHeight: 280, borderRadius: 18 }} />
+  ));
+}
+
+export default async function LandingPage() {
   const t = await getTranslations('landing');
   const tc = await getTranslations('common');
 
@@ -121,9 +135,9 @@ export default async function LandingPage() {
             </Link>
           </div>
           <div className="g4">
-            {listings.map((listing) => (
-              <ListingCard key={listing.id} listing={listing} />
-            ))}
+            <Suspense fallback={<ListingsSkeleton />}>
+              <Listings />
+            </Suspense>
           </div>
         </section>
 

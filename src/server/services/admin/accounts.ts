@@ -4,9 +4,9 @@ import type { BanReason, HoldLength, HoldReason, StaffMember } from '@/types/adm
 import type { Member } from '@/types/member';
 import { bans, holds, warnings } from '../../mock/admin';
 import { events } from '../../mock/events';
-import { members } from '../../mock/members';
 import { plans } from '../../mock/plans';
 import { tripShares } from '../../mock/safety';
+import { memberStore } from '../../store/members';
 import { audit } from './core';
 
 /**
@@ -15,8 +15,9 @@ import { audit } from './core';
  * closes the account and removes what she posted.
  */
 
-export function findMember(id: string): Member | undefined {
-  return members.find((m) => m.id === id && !m.deletedAt);
+export async function findMember(id: string): Promise<Member | undefined> {
+  const member = await memberStore().get(id);
+  return member && !member.deletedAt ? member : undefined;
 }
 
 export interface HoldInput {
@@ -40,11 +41,11 @@ export async function putOnHold(
   input: HoldInput,
   now: Date,
 ): Promise<AccountResult> {
-  const member = findMember(memberId);
+  const member = await findMember(memberId);
   if (!member) return { ok: false, reason: 'notFound' };
   if (member.standing === 'banned') return { ok: false, reason: 'already' };
   if (!input.message.trim()) return { ok: false, reason: 'message' };
-  member.standing = 'onHold';
+  await memberStore().update(memberId, { standing: 'onHold' });
   holds[memberId] = {
     by: by.id,
     at: now.toISOString(),
@@ -68,9 +69,9 @@ export async function liftHold(
   reason: string,
   now: Date,
 ): Promise<AccountResult> {
-  const member = findMember(memberId);
+  const member = await findMember(memberId);
   if (!member || member.standing !== 'onHold') return { ok: false, reason: 'notFound' };
-  member.standing = 'active';
+  await memberStore().update(memberId, { standing: 'active' });
   delete holds[memberId];
   audit(by.id, 'liftHold', member.firstName, reason, now);
   return { ok: true };
@@ -93,11 +94,11 @@ export async function ban(
 ): Promise<AccountResult> {
   if (!staffCan(by.role, 'ban')) return { ok: false, reason: 'notAllowed' };
   if (input.confirm.trim() !== BAN_CONFIRM_WORD) return { ok: false, reason: 'confirm' };
-  const member = findMember(memberId);
+  const member = await findMember(memberId);
   if (!member) return { ok: false, reason: 'notFound' };
   if (member.standing === 'banned') return { ok: false, reason: 'already' };
   const at = now.toISOString();
-  member.standing = 'banned';
+  await memberStore().update(memberId, { standing: 'banned' });
   delete holds[memberId];
   bans[memberId] = {
     by: by.id,
@@ -123,10 +124,10 @@ export async function reverseBan(
   now: Date,
 ): Promise<AccountResult> {
   if (!staffCan(by.role, 'reverseBan')) return { ok: false, reason: 'notAllowed' };
-  const member = findMember(memberId);
+  const member = await findMember(memberId);
   if (!member || member.standing !== 'banned') return { ok: false, reason: 'notFound' };
   if (bans[memberId]?.by === by.id) return { ok: false, reason: 'notAllowed' };
-  member.standing = 'active';
+  await memberStore().update(memberId, { standing: 'active' });
   delete bans[memberId];
   if (toWarning) (warnings[memberId] ??= []).push('Ban changed to a warning on appeal.');
   audit(by.id, 'reverseBan', member.firstName, toWarning ? 'Changed to a warning' : undefined, now);
@@ -139,7 +140,7 @@ export async function warn(
   text: string,
   now: Date,
 ): Promise<AccountResult> {
-  const member = findMember(memberId);
+  const member = await findMember(memberId);
   if (!member) return { ok: false, reason: 'notFound' };
   (warnings[memberId] ??= []).push(text.trim() || 'Please follow the community guidelines.');
   audit(by.id, 'warn', member.firstName, text, now);

@@ -5,7 +5,7 @@ import type { HostListing } from '@/types/hosting';
 import type { Member } from '@/types/member';
 import { hostListings } from '../../mock/hosting';
 import { listings } from '../../mock/listings';
-import { members } from '../../mock/members';
+import { memberStore } from '../../store/members';
 import { reports } from '../../mock/reports';
 import { reviews } from '../../mock/reviews';
 import { stays } from '../../mock/stays';
@@ -32,8 +32,7 @@ export interface ListingReview {
  */
 const RISKY_PHOTO = /door|street|sign|face|selfie|number/i;
 
-function view(listing: HostListing, now: Date): ListingReview | null {
-  const host = members.find((m) => m.id === listing.hostId);
+function view(listing: HostListing, host: Member | undefined, now: Date): ListingReview | null {
   if (!host) return null;
   return {
     listing,
@@ -54,16 +53,16 @@ export async function getListingQueue(filter: ListingFilter, now: Date): Promise
     changes: 'changesNeeded',
     rejected: 'rejected',
   }[filter];
-  return hostListings
+  const kept = hostListings
     .filter((l) => l.state === state)
-    .sort((a, b) => (a.submittedAt ?? '').localeCompare(b.submittedAt ?? ''))
-    .map((l) => view(l, now))
-    .filter((v): v is ListingReview => !!v);
+    .sort((a, b) => (a.submittedAt ?? '').localeCompare(b.submittedAt ?? ''));
+  const hosts = await memberStore().getMany(kept.map((l) => l.hostId));
+  return kept.map((l) => view(l, hosts.get(l.hostId), now)).filter((v): v is ListingReview => !!v);
 }
 
 export async function getListingReview(id: string, now: Date): Promise<ListingReview | null> {
   const listing = hostListings.find((l) => l.id === id);
-  return listing ? view(listing, now) : null;
+  return listing ? view(listing, await memberStore().get(listing.hostId), now) : null;
 }
 
 /** What the moderator ticks before she approves. */
@@ -136,9 +135,10 @@ export interface HostPerformance {
 export async function getHostPerformance(now: Date): Promise<HostPerformance[]> {
   const since = now.getTime() - 90 * 86_400_000;
   const hostIds = [...new Set(listings.map((l) => l.host.memberId))];
+  const hosts = await memberStore().getMany(hostIds);
   return hostIds
     .map((hostId) => {
-      const host = members.find((m) => m.id === hostId);
+      const host = hosts.get(hostId);
       if (!host || host.deletedAt) return null;
       const mine = listings.filter((l) => l.host.memberId === hostId).map((l) => l.id);
       const asked = stays.filter(

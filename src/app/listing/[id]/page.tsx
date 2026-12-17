@@ -4,11 +4,10 @@ import { Suspense } from 'react';
 import { ListingPage } from '@/features/listing/ListingPage';
 import { ListingPageSkeleton } from '@/features/listing/ListingPageSkeleton';
 import { listingTitle } from '@/lib/listings';
-import { getListing, getListingIds } from '@/server/services/listings';
+import { getListing } from '@/server/services/listings';
 
-export async function generateStaticParams() {
-  return (await getListingIds()).map((id) => ({ id }));
-}
+// No generateStaticParams: whether a listing shows depends on its host's standing, in the
+// database, so the page renders at request time behind the Suspense below.
 
 export async function generateMetadata({ params }: PageProps<'/listing/[id]'>): Promise<Metadata> {
   const listing = await getListing((await params).id);

@@ -7,7 +7,7 @@ import { events } from '../../mock/events';
 import { hostListings } from '../../mock/hosting';
 import { appeals, reports } from '../../mock/reports';
 import { liftHold, reverseBan } from './accounts';
-import { audit, memberName } from './core';
+import { audit, memberName, memberNames } from './core';
 
 /**
  * Appeals against a hold, a ban, or a rejected listing or event, answered within 7 days.
@@ -57,14 +57,14 @@ function subjectOf(appeal: Appeal): AppealView['subject'] {
   return undefined;
 }
 
-function view(by: StaffMember, appeal: Appeal): AppealView {
+function view(by: StaffMember, appeal: Appeal, name: string): AppealView {
   const original = originalOf(appeal);
   let blocked: AppealView['blocked'];
   if (original?.by === by.id) blocked = 'sameStaff';
   else if (appeal.about === 'banned' && !staffCan(by.role, 'reverseBan')) blocked = 'supervisor';
   return {
     appeal,
-    name: memberName(appeal.memberId),
+    name,
     original,
     subject: subjectOf(appeal),
     evidence: reports.filter((r) => r.subjectId === appeal.memberId).length,
@@ -73,8 +73,9 @@ function view(by: StaffMember, appeal: Appeal): AppealView {
 }
 
 export async function getAppeals(by: StaffMember): Promise<AppealView[]> {
+  const nameOf = await memberNames(appeals.map((a) => a.memberId));
   return appeals
-    .map((a) => view(by, a))
+    .map((a) => view(by, a, nameOf(a.memberId)))
     .sort(
       (a, b) =>
         Number(!!a.appeal.decision) - Number(!!b.appeal.decision) ||
@@ -103,7 +104,7 @@ export async function decideAppeal(
   if (!appeal) return { ok: false, reason: 'notFound' };
   if (appeal.decision) return { ok: false, reason: 'decided' };
   if (decision === 'warning' && appeal.about !== 'banned') return { ok: false, reason: 'invalid' };
-  const v = view(by, appeal);
+  const v = view(by, appeal, await memberName(appeal.memberId));
   if (v.blocked) return { ok: false, reason: v.blocked };
   if (decision !== 'keep') {
     if (appeal.about === 'listing' || appeal.about === 'event') {

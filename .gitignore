@@ -22,3 +22,6 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 /blob-report/
+
+# e2e sessions, made by tests/e2e/global-setup.ts
+/tests/e2e/.auth/

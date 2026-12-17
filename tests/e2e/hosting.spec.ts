@@ -24,7 +24,8 @@ async function requestFromLayla(page: Page) {
 test('today shows requests to answer and arrivals', async ({ page }) => {
   await page.goto('/hosting');
   await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
-  await expect(page.getByText('Hosting mode')).toBeVisible();
+  // The loading placeholder has the same header while the page streams: the visible one.
+  await expect(page.getByText('Hosting mode').filter({ visible: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
   const needs = page.getByRole('region', { name: 'Needs your answer' });
   await expect(needs.getByRole('link', { name: 'Open request: Fatima' })).toBeVisible();

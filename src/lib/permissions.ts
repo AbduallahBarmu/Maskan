@@ -43,11 +43,14 @@ export function homeFor(roles: readonly Role[]): string {
   return isStaff(roles) ? '/admin' : '/home';
 }
 
-export type Decision = { kind: 'allow' } | { kind: 'signIn' } | { kind: 'redirect'; to: string };
+export type Decision =
+  { kind: 'allow' } | { kind: 'signIn' } | { kind: 'redirect'; to: string } | { kind: 'notFound' };
 
 /** What happens when someone opens `path`: `roles` is null for a visitor. */
 export function decide(path: string, roles: readonly Role[] | null): Decision {
   const need = needFor(path);
+  // The admin console answers "not found" to everyone but staff: no hint that it exists.
+  if (need === 'staff' && !(roles && isStaff(roles))) return { kind: 'notFound' };
   if (!roles) return need ? { kind: 'signIn' } : { kind: 'allow' };
   if (VISITOR_ONLY.some((pattern) => pattern.test(path))) {
     return { kind: 'redirect', to: homeFor(roles) };
@@ -56,7 +59,7 @@ export function decide(path: string, roles: readonly Role[] | null): Decision {
   if (isStaff(roles))
     return need === 'staff' ? { kind: 'allow' } : { kind: 'redirect', to: '/admin' };
   if (need === 'member') return { kind: 'allow' };
-  const has = need === 'traveler' || need === 'host' ? roles.includes(need) : false;
+  const has = need !== 'staff' && roles.includes(need);
   return has ? { kind: 'allow' } : { kind: 'redirect', to: `/no-access/${need}` };
 }
 

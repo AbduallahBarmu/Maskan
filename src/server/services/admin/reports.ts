@@ -14,14 +14,14 @@ import type { Report, ReportCategory, ReportStatus } from '@/types/report';
 import { assignments, caseHistory, holds, idChecks, incidents } from '../../mock/admin';
 import { events } from '../../mock/events';
 import { listings } from '../../mock/listings';
-import { members } from '../../mock/members';
+import { memberStore } from '../../store/members';
 import { threads } from '../../mock/messages';
 import { plans } from '../../mock/plans';
 import { reports } from '../../mock/reports';
 import { tripShares, trustedContacts } from '../../mock/safety';
 import { reviews } from '../../mock/reviews';
 import { stays } from '../../mock/stays';
-import { audit, memberName, staffName } from './core';
+import { audit, memberName, memberNames, staffName } from './core';
 
 /** Reports as the safety desk sees them: urgent first, then oldest (Stage 1.8). */
 
@@ -38,40 +38,45 @@ export interface ReportRow {
   assignedTo?: string;
 }
 
-function aboutOf(report: Report): ReportRow['about'] {
+function aboutOf(report: Report, nameOf: (id: string | undefined) => string): ReportRow['about'] {
   const t = report.target;
   switch (t.kind) {
     case 'member':
-      return { kind: t.kind, label: memberName(t.memberId) };
+      return { kind: t.kind, label: nameOf(t.memberId) };
     case 'listing':
       return {
         kind: t.kind,
         label: listings.find((l) => l.id === t.listingId)?.title ?? '',
-        detail: memberName(report.subjectId),
+        detail: nameOf(report.subjectId),
       };
     case 'plan':
       return { kind: t.kind, label: plans.find((p) => p.id === t.planId)?.route.join(' → ') ?? '' };
     case 'event':
       return { kind: t.kind, label: events.find((e) => e.id === t.eventId)?.title ?? '' };
     case 'message':
-      return { kind: t.kind, label: memberName(report.subjectId) };
+      return { kind: t.kind, label: nameOf(report.subjectId) };
     case 'review':
-      return { kind: t.kind, label: memberName(report.subjectId) };
+      return { kind: t.kind, label: nameOf(report.subjectId) };
     case 'general':
       return { kind: t.kind, label: '' };
   }
 }
 
-function row(report: Report, now: Date): ReportRow {
+function row(report: Report, now: Date, nameOf: (id: string | undefined) => string): ReportRow {
   const live = report.status === 'open' || report.status === 'investigating';
   return {
     report,
     priority: priorityOf(report.category, report.urgent),
     createdAt: report.createdAt,
-    about: aboutOf(report),
+    about: aboutOf(report, nameOf),
     left: report.urgent && live ? timeLeft(report.createdAt, URGENT_HOURS, now) : null,
     assignedTo: assignments[report.id],
   };
+}
+
+/** The members a report row names. */
+function namedIn(report: Report): (string | undefined)[] {
+  return [report.target.kind === 'member' ? report.target.memberId : undefined, report.subjectId];
 }
 
 export async function getReportRows(
@@ -88,7 +93,9 @@ export async function getReportRows(
     resolved: (r) => r.status === 'resolved',
     dismissed: (r) => r.status === 'dismissed',
   };
-  const rows = reports.filter(keep[filter]).map((r) => row(r, now));
+  const kept = reports.filter(keep[filter]);
+  const nameOf = await memberNames(kept.flatMap(namedIn));
+  const rows = kept.map((r) => row(r, now, nameOf));
   const closed = filter === 'resolved' || filter === 'dismissed';
   return closed
     ? rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -116,8 +123,8 @@ export interface SubjectView {
   onHold: boolean;
 }
 
-function subjectView(memberId: string, reportId: string): SubjectView | null {
-  const member = members.find((m) => m.id === memberId);
+async function subjectView(memberId: string, reportId: string): Promise<SubjectView | null> {
+  const member = await memberStore().get(memberId);
   if (!member) return null;
   const sent = threads.flatMap((t) => t.messages.filter((m) => m.senderId === memberId));
   const women = new Set(
@@ -161,10 +168,11 @@ export async function getCase(id: string, now: Date): Promise<CaseView | null> {
   const report = reports.find((r) => r.id === id);
   if (!report) return null;
   const sharing = tripShares.some((s) => s.memberId === report.reporterId && !s.stoppedAt);
+  const nameOf = await memberNames([...namedIn(report), report.reporterId]);
   return {
-    ...row(report, now),
-    reporterName: memberName(report.reporterId),
-    subject: report.subjectId ? subjectView(report.subjectId, report.id) : null,
+    ...row(report, now, nameOf),
+    reporterName: nameOf(report.reporterId),
+    subject: report.subjectId ? await subjectView(report.subjectId, report.id) : null,
     history: caseHistory[report.id] ?? [{ at: report.createdAt, kind: 'received' }],
     incident: incidents.has(report.id),
     threadId: report.target.kind === 'message' ? report.target.threadId : undefined,
@@ -303,7 +311,7 @@ export async function messageFromCase(
   audit(
     by.id,
     'messaged',
-    to === 'reporter' ? memberName(report.reporterId) : memberName(report.subjectId),
+    await memberName(to === 'reporter' ? report.reporterId : report.subjectId),
     report.reference,
     now,
   );
@@ -339,7 +347,7 @@ export async function alertContacts(
   const count = (trustedContacts[report.reporterId] ?? []).length;
   if (count === 0) return { ok: false, reason: 'empty' };
   logCase(id, 'alert', by.id, now, tellHer ? 'told' : undefined);
-  audit(by.id, 'alertContacts', memberName(report.reporterId), report.reference, now);
+  audit(by.id, 'alertContacts', await memberName(report.reporterId), report.reference, now);
   return { ok: true, count };
 }
 

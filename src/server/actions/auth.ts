@@ -1,14 +1,19 @@
 'use server';
 
-import { cookies } from 'next/headers';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import type { CodeCheck, JoinChoice, SignUpInput } from '@/lib/account-rules';
+import {
+  contactKind,
+  type CodeCheck,
+  type JoinChoice,
+  type SignUpInput,
+} from '@/lib/account-rules';
 import { routes } from '@/lib/routes';
-import { SESSION_COOKIE } from '@/lib/session';
-import { mockLatency } from '../mock/latency';
+import { getAuth } from '../auth';
 import {
   accountForCode,
-  accountIdFor,
+  agreeToGuidelines,
+  chooseRoles,
   resendCode,
   resetPassword,
   sendCode,
@@ -17,47 +22,57 @@ import {
   verifyCode,
   type CodeSent,
   type ResetResult,
-  type SignInResult,
   type SignUpResult,
 } from '../services/auth';
+import { getViewer } from '../services/session';
 
 /** Step 1 of sign up: check the form and send a code. */
 export async function signUpAction(input: SignUpInput): Promise<SignUpResult> {
-  await mockLatency();
   return startSignUp(input, new Date());
 }
 
-/** Step 2 of sign up. Stored with the account in Phase 2; nothing to keep yet. */
-export async function chooseRolesAction(choice: JoinChoice): Promise<{ ok: true }> {
-  void choice;
-  await mockLatency(300);
-  return { ok: true };
+/** Step 2 of sign up: the roles are saved with the account when the code is confirmed. */
+export async function chooseRolesAction(
+  challengeId: string,
+  choice: JoinChoice,
+): Promise<{ ok: boolean }> {
+  return { ok: await chooseRoles(challengeId, choice) };
 }
 
+/** Step 3 of sign up, and signing in with a code: a right code starts her session. */
 export async function verifyCodeAction(challengeId: string, code: string): Promise<CodeCheck> {
-  await mockLatency();
-  const result = await verifyCode(challengeId, code, new Date());
-  const account = result.ok ? accountForCode(challengeId) : null;
+  const now = new Date();
+  const result = await verifyCode(challengeId, code, now);
+  if (!result.ok) return result;
+  const account = await accountForCode(challengeId, now);
   if (account) await startSession(account);
   return result;
 }
 
 export async function resendCodeAction(challengeId: string): Promise<CodeSent | null> {
-  await mockLatency(300);
   return resendCode(challengeId, new Date());
 }
 
-export async function signInAction(contact: string, password: string): Promise<SignInResult> {
-  await mockLatency();
-  const result = await signInWithPassword(contact, password);
-  const account = result.ok ? accountIdFor(contact) : null;
-  if (account) await startSession(account);
-  return result;
+/** Step 4 of sign up. */
+export async function agreeToGuidelinesAction(): Promise<void> {
+  const viewer = await getViewer();
+  if (viewer) await agreeToGuidelines(viewer.id, new Date());
+}
+
+export type SignInAnswer =
+  { ok: true } | { ok: false; error: 'wrong' } | { ok: false; error: 'paused'; until: string };
+
+export async function signInAction(contact: string, password: string): Promise<SignInAnswer> {
+  const result = await signInWithPassword(contact, password, new Date());
+  if (!result.ok) return result;
+  await startSession(result.userId);
+  return { ok: true };
 }
 
 /** Ends the session and goes back to the landing page with the visitor menu. */
 export async function signOutAction(): Promise<void> {
-  (await cookies()).delete(SESSION_COOKIE);
+  const requestHeaders = await headers();
+  await getAuth().api.signOut({ headers: requestHeaders });
   redirect(routes.home);
 }
 
@@ -66,28 +81,19 @@ export async function sendSignInCodeAction(
   contact: string,
   purpose: 'signIn' | 'reset',
 ): Promise<CodeSent | { error: 'invalid' }> {
-  await mockLatency(300);
-  try {
-    return await sendCode(contact, purpose, new Date());
-  } catch {
-    return { error: 'invalid' };
-  }
+  if (!contactKind(contact)) return { error: 'invalid' };
+  return sendCode(contact, purpose, new Date());
 }
 
 export async function resetPasswordAction(
   challengeId: string,
   password: string,
 ): Promise<ResetResult> {
-  await mockLatency();
-  return resetPassword(challengeId, password);
+  return resetPassword(challengeId, password, new Date());
 }
 
-/** Signs her in to an account. TODO(Phase 2): a real, signed session. */
-async function startSession(memberId: string) {
-  (await cookies()).set(SESSION_COOKIE, memberId, {
-    httpOnly: true,
-    sameSite: 'lax',
-    path: '/',
-    maxAge: 60 * 60 * 24 * 30,
-  });
+/** A signed, http-only session cookie, kept in the database by Better Auth. */
+async function startSession(userId: string): Promise<void> {
+  const requestHeaders = await headers();
+  await getAuth().api.startSession({ body: { userId }, headers: requestHeaders });
 }

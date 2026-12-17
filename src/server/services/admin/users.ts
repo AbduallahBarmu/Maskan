@@ -6,7 +6,7 @@ import type { VerificationTier } from '@/types/listing';
 import type { Member } from '@/types/member';
 import type { Standing } from '@/types/report';
 import { bans, holds, idChecks, notes } from '../../mock/admin';
-import { members } from '../../mock/members';
+import { memberStore } from '../../store/members';
 import { reports } from '../../mock/reports';
 import { stays } from '../../mock/stays';
 import { threads } from '../../mock/messages';
@@ -36,7 +36,7 @@ function statusOf(m: Member): UserRow['status'] {
 
 export async function getUsers(filter: UserFilter): Promise<UserRow[]> {
   const q = filter.q?.trim().toLowerCase();
-  return members
+  return (await memberStore().all())
     .filter((m) => !isStaff(m.roles) && !m.deletedAt)
     .map((member) => ({ member, contact: maskContact(member.contact), status: statusOf(member) }))
     .filter(
@@ -70,8 +70,8 @@ export async function getUser(
   id: string,
   staffName: (id: string) => string,
 ): Promise<UserRecord | null> {
-  const member = members.find((m) => m.id === id && !isStaff(m.roles));
-  if (!member) return null;
+  const member = await memberStore().get(id);
+  if (!member || isStaff(member.roles)) return null;
   const activity: ActivityItem[] = [{ at: `${member.memberSince}T00:00:00Z`, kind: 'joined' }];
   for (const r of reports) {
     if (r.subjectId === id)
@@ -114,7 +114,7 @@ export async function addNote(
   text: string,
   now: Date,
 ): Promise<UserResult> {
-  const member = members.find((m) => m.id === id);
+  const member = await memberStore().get(id);
   if (!member) return { ok: false, reason: 'notFound' };
   if (!text.trim()) return { ok: false, reason: 'empty' };
   notes.push({ memberId: id, by: by.id, at: now.toISOString(), text: text.trim().slice(0, 1000) });
@@ -130,12 +130,12 @@ export async function changeTier(
   reason: string,
   now: Date,
 ): Promise<UserResult> {
-  const member = members.find((m) => m.id === id && !isStaff(m.roles));
-  if (!member) return { ok: false, reason: 'notFound' };
+  const member = await memberStore().get(id);
+  if (!member || isStaff(member.roles)) return { ok: false, reason: 'notFound' };
   if (member.verification !== 'verified') return { ok: false, reason: 'notVerified' };
   if (!reason.trim()) return { ok: false, reason: 'empty' };
   if (member.tier === tier) return { ok: true };
-  member.tier = tier;
+  await memberStore().update(id, { tier });
   audit(
     by.id,
     'tier',
@@ -146,13 +146,13 @@ export async function changeTier(
   return { ok: true };
 }
 
-/** TODO(Phase 2): ends her sessions. With the test cookie it is only logged. */
+/** Logs it; the action then ends her sessions (endSessions, src/server/auth). */
 export async function signOutEverywhere(
   by: StaffMember,
   id: string,
   now: Date,
 ): Promise<UserResult> {
-  const member = members.find((m) => m.id === id);
+  const member = await memberStore().get(id);
   if (!member) return { ok: false, reason: 'notFound' };
   audit(by.id, 'signOutAll', member.firstName, undefined, now);
   return { ok: true };
@@ -160,8 +160,8 @@ export async function signOutEverywhere(
 
 /** Only when she asks, under GDPR or KVKK. The file is sent to her, not to the desk. */
 export async function exportForMember(by: StaffMember, id: string, now: Date) {
-  const member = members.find((m) => m.id === id && !isStaff(m.roles));
-  if (!member) return null;
+  const member = await memberStore().get(id);
+  if (!member || isStaff(member.roles)) return null;
   audit(by.id, 'exportData', member.firstName, 'Her request', now);
   return exportData(member, now);
 }
@@ -169,8 +169,9 @@ export async function exportForMember(by: StaffMember, id: string, now: Date) {
 /** Supervisors only, at her request. Refused while a stay is still to come, as for her. */
 export async function deleteForMember(by: StaffMember, id: string, now: Date): Promise<UserResult> {
   if (!staffCan(by.role, 'deleteAccount')) return { ok: false, reason: 'notAllowed' };
-  const member = members.find((m) => m.id === id && !isStaff(m.roles) && !m.deletedAt);
-  if (!member) return { ok: false, reason: 'notFound' };
+  const member = await memberStore().get(id);
+  if (!member || isStaff(member.roles) || member.deletedAt)
+    return { ok: false, reason: 'notFound' };
   const result = await deleteAccount(member, now);
   if (!result.ok) return { ok: false, reason: 'upcomingStays' };
   audit(by.id, 'deletedAccount', member.firstName, 'Her request', now);

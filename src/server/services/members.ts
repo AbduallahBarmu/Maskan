@@ -1,14 +1,15 @@
 import 'server-only';
 import { ageOn, ageRange, validateProfile, type ProfileErrors } from '@/lib/profile-rules';
 import type { Member, PublicProfile } from '@/types/member';
-import { members } from '../mock/members';
+import { memberStore } from '../store/members';
 
 export async function getMember(id: string): Promise<Member | undefined> {
-  return members.find((member) => member.id === id);
+  return memberStore().get(id);
 }
 
-export async function getMemberIds(): Promise<string[]> {
-  return members.map((member) => member.id);
+/** Members by id, for names in lists; one read for the whole list. */
+export async function getMembers(ids: Iterable<string | undefined>): Promise<Map<string, Member>> {
+  return memberStore().getMany(ids);
 }
 
 /** Only what another verified woman may see: no contact, no date of birth, never her ID. */
@@ -58,10 +59,10 @@ export async function updateProfile(
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   const member = await getMember(id);
   if (!member) throw new Error(`No member ${id}`);
-  Object.assign(member, {
+  await memberStore().update(id, {
     firstName: update.displayName.trim(),
     bio: update.bio.trim(),
-    birthDate: update.birthDate,
+    birthDate: update.birthDate ?? '',
     city: update.city.trim(),
     homeCity: update.homeCity?.trim() || member.homeCity,
     languages: update.languages,

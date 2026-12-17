@@ -15,10 +15,10 @@ import type { Member } from '@/types/member';
 import type { Review, ReviewSubjectKind } from '@/types/review';
 import { events, rsvps } from '../mock/events';
 import { listings } from '../mock/listings';
-import { members } from '../mock/members';
 import { plans } from '../mock/plans';
 import { reviews } from '../mock/reviews';
 import { stays } from '../mock/stays';
+import { memberStore } from '../store/members';
 
 export const FORMER_MEMBER = 'Former member';
 
@@ -49,13 +49,16 @@ export interface ReviewSlot {
 }
 
 /** A deleted member's reviews stay, unsigned. */
-const nameOf = (id: string) => {
-  const member = members.find((m) => m.id === id);
-  return member?.deletedAt ? FORMER_MEMBER : (member?.firstName ?? '');
-};
+async function namer(ids: Iterable<string>): Promise<(id: string) => string> {
+  const found = await memberStore().getMany(ids);
+  return (id) => {
+    const member = found.get(id);
+    return member?.deletedAt ? FORMER_MEMBER : (member?.firstName ?? '');
+  };
+}
 
 /** Everyone she met and can review, in any window state. */
-function allSlots(memberId: string, now: Date): ReviewSlot[] {
+async function allSlots(memberId: string, now: Date): Promise<ReviewSlot[]> {
   const slots: Omit<ReviewSlot, 'window' | 'daysLeft' | 'mine' | 'aboutName'>[] = [];
   for (const stay of stays) {
     if (stay.status !== 'completed') continue;
@@ -113,6 +116,7 @@ function allSlots(memberId: string, now: Date): ReviewSlot[] {
       });
     }
   }
+  const nameOf = await namer(slots.map((slot) => slot.aboutId));
   return slots.map((slot) => ({
     ...slot,
     aboutName: nameOf(slot.aboutId),
@@ -130,7 +134,7 @@ function allSlots(memberId: string, now: Date): ReviewSlot[] {
 
 /** Waiting for her review: the window is open and she has not written one. */
 export async function getSlotsToReview(memberId: string, now: Date): Promise<ReviewSlot[]> {
-  return allSlots(memberId, now)
+  return (await allSlots(memberId, now))
     .filter((s) => s.window === 'open' && !s.mine)
     .sort((a, b) => a.daysLeft - b.daysLeft);
 }
@@ -144,7 +148,7 @@ export async function getSlot(
   now: Date,
 ): Promise<ReviewSlot | null> {
   return (
-    allSlots(memberId, now).find(
+    (await allSlots(memberId, now)).find(
       (s) => s.kind === kind && s.subjectId === subjectId && s.aboutId === aboutId,
     ) ?? null
   );
@@ -218,7 +222,7 @@ function titleOf(review: Review): string {
   return events.find((e) => e.id === id)?.title ?? '';
 }
 
-function view(review: Review, now: Date): ReviewView {
+function view(review: Review, now: Date, nameOf: (id: string) => string): ReviewView {
   return {
     review,
     authorName: nameOf(review.authorId),
@@ -235,29 +239,32 @@ function view(review: Review, now: Date): ReviewView {
   };
 }
 
+async function views(list: Review[], now: Date): Promise<ReviewView[]> {
+  const nameOf = await namer(list.flatMap((r) => [r.authorId, r.aboutId]));
+  return list.map((r) => view(r, now, nameOf));
+}
+
 const newestFirst = (a: Review, b: Review) => b.createdAt.localeCompare(a.createdAt);
 
 /** Reviews she wrote and did not delete, published or still waiting for the other side. */
 export async function getWrittenReviews(memberId: string, now: Date): Promise<ReviewView[]> {
-  return reviews
-    .filter((r) => r.authorId === memberId && !r.deleted)
-    .sort(newestFirst)
-    .map((r) => view(r, now));
+  const found = reviews.filter((r) => r.authorId === memberId && !r.deleted).sort(newestFirst);
+  return views(found, now);
 }
 
 /** Published reviews about her, for her profile, her listing and her account. */
 export async function getReviewsAbout(memberId: string, now: Date): Promise<ReviewView[]> {
-  return reviews
+  const found = reviews
     .filter((r) => r.aboutId === memberId && published(r, now))
-    .sort(newestFirst)
-    .map((r) => view(r, now));
+    .sort(newestFirst);
+  return views(found, now);
 }
 
 /** Published reviews from guests who stayed at a listing. */
 export async function getListingReviews(listingId: string, now: Date): Promise<ReviewView[]> {
   const host = listings.find((l) => l.id === listingId)?.host.memberId;
   const stayIds = new Set(stays.filter((s) => s.listingId === listingId).map((s) => s.id));
-  return reviews
+  const found = reviews
     .filter(
       (r) =>
         r.subject.kind === 'stay' &&
@@ -265,8 +272,8 @@ export async function getListingReviews(listingId: string, now: Date): Promise<R
         r.aboutId === host &&
         published(r, now),
     )
-    .sort(newestFirst)
-    .map((r) => view(r, now));
+    .sort(newestFirst);
+  return views(found, now);
 }
 
 export async function getReviewForAuthor(
@@ -275,7 +282,7 @@ export async function getReviewForAuthor(
   now: Date,
 ): Promise<ReviewView | null> {
   const review = reviews.find((r) => r.id === reviewId && r.authorId === memberId && !r.deleted);
-  return review ? view(review, now) : null;
+  return review ? (await views([review], now))[0] : null;
 }
 
 export type WriteResult =

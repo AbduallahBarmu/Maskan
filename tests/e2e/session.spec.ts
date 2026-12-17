@@ -29,6 +29,11 @@ test.describe('signed out', () => {
     await expect(menuLink(page, 'Messages')).toBeVisible();
   });
 
+  test('the admin console is not found for visitors', async ({ page }) => {
+    const response = await page.goto('/admin');
+    expect(response?.status()).toBe(404);
+  });
+
   test('a plan asks visitors to sign in before joining', async ({ page }) => {
     await page.goto('/plans/umrah-season');
     await expect(
@@ -46,11 +51,29 @@ test('members see the member menu everywhere, the landing page included', async 
   }
 });
 
-test('signing out brings back the visitor menu', async ({ page, context }) => {
-  // Its own copy of the session, so the other tests stay signed in.
-  await page.goto('/account');
-  await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page).toHaveURL(/\/$/);
-  await expect(menuLink(page, 'Join')).toBeVisible();
-  expect((await context.cookies()).some((c) => c.name === 'maskan_session')).toBe(false);
+test.describe('signing out', () => {
+  // Signing out ends the session in the database: sign in first, so the session the
+  // other tests share stays.
+  test.use({ storageState: signedOut });
+
+  test('ends the session and brings back the visitor menu', async ({ page, context }) => {
+    await page.goto('/sign-in');
+    await page.getByLabel('Email or phone number').fill('layla@maskan.com');
+    await page.getByLabel('Password').fill('salam-istanbul');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page).toHaveURL(/\/home$/);
+    const session = (await context.cookies()).find((c) => c.name === 'maskan.session_token');
+    expect(session?.httpOnly).toBe(true);
+
+    await page.goto('/account');
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(menuLink(page, 'Join')).toBeVisible();
+    expect((await context.cookies()).some((c) => c.name === 'maskan.session_token')).toBe(false);
+
+    // The old cookie no longer opens anything, even if someone kept a copy.
+    await context.addCookies([session!]);
+    await page.goto('/messages');
+    await expect(page).toHaveURL(/\/sign-in/);
+  });
 });

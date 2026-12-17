@@ -3,10 +3,10 @@ import { isShareOpen, validateContact, type ContactErrors } from '@/lib/safety-r
 import type { TripShare, TrustedContact } from '@/types/safety';
 import type { StayStatus } from '@/types/stay';
 import { listings } from '../mock/listings';
-import { members } from '../mock/members';
 import { plans } from '../mock/plans';
 import { tripShares, trustedContacts } from '../mock/safety';
 import { stays } from '../mock/stays';
+import { memberStore } from '../store/members';
 
 /** Stays that can be shared: still to come. */
 const LIVE: StayStatus[] = ['requested', 'question', 'confirmed'];
@@ -149,7 +149,7 @@ export interface SharedTrip {
 export async function getSharedTrip(token: string, now: Date): Promise<SharedTrip | null> {
   const share = tripShares.find((s) => s.token === token);
   if (!share) return null;
-  const firstName = members.find((m) => m.id === share.memberId)?.firstName ?? '';
+  const firstName = (await memberStore().get(share.memberId))?.firstName ?? '';
   if (share.kind === 'stay') {
     const stay = stays.find((s) => s.id === share.subjectId);
     const listing = listings.find((l) => l.id === stay?.listingId);
@@ -167,12 +167,12 @@ export async function getSharedTrip(token: string, now: Date): Promise<SharedTri
   }
   const plan = plans.find((p) => p.id === share.subjectId);
   if (!plan) return null;
-  const others = [
+  const otherIds = [
     plan.posterId,
     ...plan.members.filter((m) => m.status === 'accepted').map((m) => m.memberId),
-  ]
-    .filter((id) => id !== share.memberId)
-    .map((id) => members.find((m) => m.id === id)?.firstName ?? '');
+  ].filter((id) => id !== share.memberId);
+  const found = await memberStore().getMany(otherIds);
+  const others = otherIds.map((id) => found.get(id)?.firstName ?? '');
   return {
     open: !plan.cancelled && isShareOpen(plan.endDate, !!share.stoppedAt, now),
     firstName,

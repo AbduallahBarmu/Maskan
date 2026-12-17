@@ -21,7 +21,7 @@ async function BanPageContent({ params, searchParams }: PageProps<'/admin/users/
   await connection();
   const { id } = await params;
   const { case: caseParam } = await searchParams;
-  const member = findMember(id);
+  const member = await findMember(id);
   if (!member || member.deletedAt) notFound();
   const t = await getTranslations('admin.ban');
   const { staff } = await getStaffViewer();
