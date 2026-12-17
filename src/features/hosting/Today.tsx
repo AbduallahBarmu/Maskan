@@ -62,8 +62,13 @@ export async function Today() {
           <span className="cap">{t('hosted', { count: dash.staysHosted })}</span>
         </div>
         <div className="tray">
-          <span className="t">{t('rate')}</span>
-          <span className="cap">{t('rateLabel')}</span>
+          <span className="t">
+            {dash.replies.rate === null ? t('noRate') : t('rate', { rate: dash.replies.rate })}
+          </span>
+          <span className="cap">
+            {t('rateLabel')}
+            {dash.replies.speed && ` · ${t('speed', { speed: dash.replies.speed })}`}
+          </span>
         </div>
       </div>
       <div className="g2">

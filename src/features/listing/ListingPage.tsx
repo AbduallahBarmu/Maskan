@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { connection } from 'next/server';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
@@ -14,6 +15,8 @@ import { AreaMap } from '@/features/listings/AreaMap';
 import { AvailabilityCalendar } from '@/features/listings/AvailabilityCalendar';
 import type { Locale } from '@/i18n/locales';
 import { addMonths, formatDayMonth, listingCopy, priceParts } from '@/lib/listings';
+import { ratingText, replyTexts } from '@/lib/member-stats';
+import { withStats } from '@/server/services/host-stats';
 import { getListing, isRemoved } from '@/server/services/listings';
 import { routes } from '@/lib/routes';
 import { BookingPanel } from './BookingPanel';
@@ -27,8 +30,11 @@ export interface ListingPageProps {
 /** Listing details. */
 export async function ListingPage({ params, locale }: ListingPageProps) {
   const id = (await params).id;
-  const listing = await getListing(id);
-  if (!listing || (await isRemoved(id))) notFound();
+  await connection();
+  const found = await getListing(id);
+  if (!found || (await isRemoved(id))) notFound();
+  const [listing] = await withStats([found], new Date());
+  const stats = listing.stats!;
 
   const root = await getTranslations({ locale });
   const t = await getTranslations({ locale, namespace: 'listing' });
@@ -79,7 +85,7 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
               <h1 className="h2">{copy.title}</h1>
               <div className="row" style={{ gap: 8 }}>
                 <HomeTypeTag label={tc(`homeType.${listing.homeType}`)} />
-                <span className="tag">{tc('reviewsSlot')}</span>
+                <span className="tag">{ratingText(stats.rating, root)}</span>
               </div>
             </div>
             <div className="row" style={{ gap: 4 }}>
@@ -146,8 +152,11 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
               </div>
               <div className="row" style={{ gap: 8 }}>
                 <span className="tag tag-teal">{t('tierVerified')}</span>
-                <span className="tag">{t('responseRate')}</span>
-                <span className="tag">{t('repliesIn')}</span>
+                {replyTexts(stats, root).map((text) => (
+                  <span key={text} className="tag">
+                    {text}
+                  </span>
+                ))}
               </div>
               {copy.hostBio && <p className="meta">{copy.hostBio}</p>}
               <div className="row" style={{ gap: 4 }}>

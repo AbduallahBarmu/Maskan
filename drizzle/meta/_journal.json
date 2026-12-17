@@ -50,6 +50,13 @@
       "when": 1797506254800,
       "tag": "0006_messages_safety",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797506930516,
+      "tag": "0007_reviews_reports",
+      "breakpoints": true
     }
   ]
 }

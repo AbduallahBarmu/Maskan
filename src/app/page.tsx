@@ -12,6 +12,7 @@ import { SiteShell } from '@/components/SiteShell';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { HeroSearch } from '@/features/landing/HeroSearch';
 import { ListingCard } from '@/features/listings/ListingCard';
+import { withStats } from '@/server/services/host-stats';
 import { getSearchableListings } from '@/server/services/listings';
 import { routes } from '@/lib/routes';
 
@@ -33,7 +34,7 @@ const hostPerks = [
 /** Listings read at request time: a host's ban or hold must hide her rooms at once. */
 async function Listings() {
   await connection();
-  const listings = await getSearchableListings();
+  const listings = await withStats(await getSearchableListings(), new Date());
   return listings.map((listing) => <ListingCard key={listing.id} listing={listing} />);
 }
 

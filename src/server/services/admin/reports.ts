@@ -13,14 +13,14 @@ import type { Member } from '@/types/member';
 import type { Report, ReportCategory, ReportStatus } from '@/types/report';
 import { assignments, caseHistory, holds, idChecks, incidents } from '../../mock/admin';
 import { memberStore } from '../../store/members';
-import { reports } from '../../mock/reports';
-import { reviews } from '../../mock/reviews';
 import type { MaskanEvent } from '@/types/event';
 import type { Listing } from '@/types/listing';
 import type { TravelPlan } from '@/types/plan';
 import { eventStore } from '../../store/events';
 import { messageStore } from '../../store/messages';
 import { planStore } from '../../store/plans';
+import { reportStore } from '../../store/reports';
+import { reviewStore } from '../../store/reviews';
 import { safetyStore } from '../../store/safety';
 import { stayStore } from '../../store/stays';
 import { getAllListings } from '../listings';
@@ -121,7 +121,7 @@ export async function getReportRows(
     resolved: (r) => r.status === 'resolved',
     dismissed: (r) => r.status === 'dismissed',
   };
-  const kept = reports.filter(keep[filter]);
+  const kept = (await reportStore().all()).filter(keep[filter]);
   const nameOf = await memberNames(kept.flatMap(namedIn));
   const subjects = await loadSubjects();
   const rows = kept.map((r) => row(r, now, nameOf, subjects));
@@ -132,6 +132,7 @@ export async function getReportRows(
 }
 
 export async function getReportCounts(staffId: string) {
+  const reports = await reportStore().all();
   const live = reports.filter((r) => r.status === 'open' || r.status === 'investigating');
   return {
     open: live.length,
@@ -165,7 +166,9 @@ async function subjectView(memberId: string, reportId: string): Promise<SubjectV
   const check = idChecks.find((c) => c.memberId === memberId);
   return {
     member,
-    otherReports: reports.filter((r) => r.subjectId === memberId && r.id !== reportId).length,
+    otherReports: (await reportStore().all()).filter(
+      (r) => r.subjectId === memberId && r.id !== reportId,
+    ).length,
     messagesSent: sent.length,
     womenMessaged: women.size,
     idCheck:
@@ -195,7 +198,7 @@ export interface CaseView extends ReportRow {
 }
 
 export async function getCase(id: string, now: Date): Promise<CaseView | null> {
-  const report = reports.find((r) => r.id === id);
+  const report = await reportStore().get(id);
   if (!report) return null;
   const sharing = (await safetyStore().shares(report.reporterId)).some((s) => !s.stoppedAt);
   const nameOf = await memberNames([...namedIn(report), report.reporterId]);
@@ -218,24 +221,26 @@ async function quoteOf(report: Report): Promise<string | undefined> {
   if (t.kind === 'message') {
     return (await messageStore().get(t.threadId))?.messages.find((m) => m.id === t.messageId)?.body;
   }
-  if (t.kind === 'review') return reviews.find((r) => r.id === t.reviewId)?.text;
+  if (t.kind === 'review') return (await reviewStore().get(t.reviewId))?.text;
   return undefined;
 }
 
-export function findReport(id: string): Report | undefined {
-  return reports.find((r) => r.id === id);
+export function findReport(id: string): Promise<Report | undefined> {
+  return reportStore().get(id);
 }
 
-export function logCase(
+export async function logCase(
   reportId: string,
   kind: CaseEventKind,
   by: string | undefined,
   now: Date,
   detail?: string,
 ) {
-  (caseHistory[reportId] ??= [
-    { at: reports.find((r) => r.id === reportId)!.createdAt, kind: 'received' },
-  ]).push({
+  if (!caseHistory[reportId]) {
+    const received = (await findReport(reportId))?.createdAt ?? now.toISOString();
+    caseHistory[reportId] = [{ at: received, kind: 'received' }];
+  }
+  caseHistory[reportId].push({
     at: now.toISOString(),
     kind,
     by,
@@ -247,10 +252,10 @@ export type CaseResult = { ok: true } | { ok: false; reason: 'notFound' | 'close
 
 /** Opening the reported chat is logged: the reporter can ask who read it. */
 export async function openCaseChat(by: StaffMember, id: string, now: Date): Promise<string | null> {
-  const report = findReport(id);
+  const report = await findReport(id);
   if (!report || report.target.kind !== 'message') return null;
   // The read itself is in the audit log (content.readChat); this puts it on the case.
-  logCase(id, 'openedChat', by.id, now);
+  await logCase(id, 'openedChat', by.id, now);
   return report.target.threadId;
 }
 
@@ -260,13 +265,14 @@ export async function setStatus(
   status: Extract<ReportStatus, 'open' | 'investigating'>,
   now: Date,
 ): Promise<CaseResult> {
-  const report = findReport(id);
+  const report = await findReport(id);
   if (!report) return { ok: false, reason: 'notFound' };
   if (report.status === 'resolved' || report.status === 'dismissed')
     return { ok: false, reason: 'closed' };
   if (report.status === status) return { ok: true };
   report.status = status;
-  logCase(id, 'status', by.id, now, status);
+  await reportStore().save(report);
+  await logCase(id, 'status', by.id, now, status);
   audit(by.id, 'status', report.reference, status, now);
   return { ok: true };
 }
@@ -277,21 +283,21 @@ export async function assign(
   staffId: string,
   now: Date,
 ): Promise<CaseResult> {
-  const report = findReport(id);
+  const report = await findReport(id);
   if (!report) return { ok: false, reason: 'notFound' };
   if (assignments[id] === staffId) return { ok: true };
   assignments[id] = staffId;
-  logCase(id, 'assigned', by.id, now, staffId);
+  await logCase(id, 'assigned', by.id, now, staffId);
   audit(by.id, 'assigned', report.reference, staffName(staffId), now);
   return { ok: true };
 }
 
 export async function markIncident(by: StaffMember, id: string, now: Date): Promise<CaseResult> {
-  const report = findReport(id);
+  const report = await findReport(id);
   if (!report) return { ok: false, reason: 'notFound' };
   if (incidents.has(id)) return { ok: true };
   incidents.add(id);
-  logCase(id, 'incident', by.id, now);
+  await logCase(id, 'incident', by.id, now);
   audit(by.id, 'incident', report.reference, undefined, now);
   return { ok: true };
 }
@@ -306,15 +312,16 @@ export async function closeCase(
   outcome: 'actionTaken' | 'noRuleBroken',
   now: Date,
 ): Promise<CaseResult> {
-  const report = findReport(id);
+  const report = await findReport(id);
   if (!report) return { ok: false, reason: 'notFound' };
   if (report.status === 'resolved' || report.status === 'dismissed')
     return { ok: false, reason: 'closed' };
   report.status = outcome === 'actionTaken' ? 'resolved' : 'dismissed';
   report.outcome = outcome;
+  await reportStore().save(report);
   await releaseHeldRequests(report.id, now);
-  logCase(id, outcome === 'actionTaken' ? 'resolved' : 'dismissed', by.id, now);
-  logCase(id, 'toldReporter', undefined, now, outcome);
+  await logCase(id, outcome === 'actionTaken' ? 'resolved' : 'dismissed', by.id, now);
+  await logCase(id, 'toldReporter', undefined, now, outcome);
   audit(
     by.id,
     outcome === 'actionTaken' ? 'resolved' : 'dismissed',
@@ -333,10 +340,10 @@ export async function messageFromCase(
   text: string,
   now: Date,
 ): Promise<CaseResult> {
-  const report = findReport(id);
+  const report = await findReport(id);
   if (!report) return { ok: false, reason: 'notFound' };
   if (!text.trim()) return { ok: false, reason: 'empty' };
-  logCase(id, 'messaged', by.id, now, to);
+  await logCase(id, 'messaged', by.id, now, to);
   audit(
     by.id,
     'messaged',
@@ -353,9 +360,9 @@ export async function sendToSupervisor(
   id: string,
   now: Date,
 ): Promise<CaseResult> {
-  const report = findReport(id);
+  const report = await findReport(id);
   if (!report) return { ok: false, reason: 'notFound' };
-  logCase(id, 'toSupervisor', by.id, now);
+  await logCase(id, 'toSupervisor', by.id, now);
   audit(by.id, 'toSupervisor', report.reference, undefined, now);
   return { ok: true };
 }
@@ -371,23 +378,23 @@ export async function alertContacts(
   tellHer: boolean,
   now: Date,
 ): Promise<CaseResult & { count?: number }> {
-  const report = findReport(id);
+  const report = await findReport(id);
   if (!report) return { ok: false, reason: 'notFound' };
   const count = (await safetyStore().contacts(report.reporterId)).length;
   if (count === 0) return { ok: false, reason: 'empty' };
-  logCase(id, 'alert', by.id, now, tellHer ? 'told' : undefined);
+  await logCase(id, 'alert', by.id, now, tellHer ? 'told' : undefined);
   audit(by.id, 'alertContacts', await memberName(report.reporterId), report.reference, now);
   return { ok: true, count };
 }
 
 /** Called after a hold or ban from a case, so its chain shows it. */
-export function noteAccountAction(
+export async function noteAccountAction(
   id: string,
   kind: 'hold' | 'ban' | 'warned' | 'removedMessage',
   by: string,
   now: Date,
 ) {
-  logCase(id, kind, by, now);
+  await logCase(id, kind, by, now);
 }
 
 /** Reports this week, by category, for the overview. */
@@ -402,13 +409,15 @@ export async function reportsThisWeek(now: Date): Promise<Record<ReportCategory,
     spam: 0,
     other: 0,
   };
-  for (const r of reports) if (Date.parse(r.createdAt) >= since) counts[r.category] += 1;
+  for (const r of await reportStore().all()) {
+    if (Date.parse(r.createdAt) >= since) counts[r.category] += 1;
+  }
   return counts;
 }
 
 /** Minutes from an urgent report to the first thing a person did, on average. */
 export async function averageFirstAnswer(): Promise<number | null> {
-  const minutes = reports
+  const minutes = (await reportStore().all())
     .filter((r) => r.urgent)
     .map((r) => {
       const first = (caseHistory[r.id] ?? []).find((e) => e.by);

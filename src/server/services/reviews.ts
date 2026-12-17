@@ -11,9 +11,9 @@ import {
   type ReviewInput,
   type WindowState,
 } from '@/lib/review-rules';
+import { ratingOf, type Rating } from '@/lib/member-stats';
 import type { Member } from '@/types/member';
 import type { Review, ReviewSubjectKind } from '@/types/review';
-import { reviews } from '../mock/reviews';
 import type { MaskanEvent } from '@/types/event';
 import type { Listing } from '@/types/listing';
 import type { TravelPlan } from '@/types/plan';
@@ -21,6 +21,7 @@ import type { Stay } from '@/types/stay';
 import { eventStore } from '../store/events';
 import { listingStore } from '../store/listings';
 import { planStore } from '../store/plans';
+import { reviewStore } from '../store/reviews';
 import { memberStore } from '../store/members';
 import { stayStore } from '../store/stays';
 import { getAllListings } from './listings';
@@ -30,7 +31,7 @@ export const FORMER_MEMBER = 'Former member';
 /**
  * Two-way reviews (Stage 1.7). A guest and her host review each other after a stay, and
  * travel companions after a plan; an attendee reviews the organizer after an event.
- * Hidden until both have written or 14 days pass. In Phase 5 this moves to PostgreSQL.
+ * Hidden until both have written or 14 days pass.
  */
 
 /** Something she can review: one person, met through one stay, plan or event. */
@@ -68,21 +69,23 @@ interface Context {
   listings: Listing[];
   plans: TravelPlan[];
   events: MaskanEvent[];
+  reviews: Review[];
 }
 
 async function context(): Promise<Context> {
-  const [stays, listings, plans, events] = await Promise.all([
+  const [stays, listings, plans, events, reviews] = await Promise.all([
     stayStore().all(),
     getAllListings(),
     planStore().all(),
     eventStore().all(),
+    reviewStore().all(),
   ]);
-  return { stays, listings, plans, events };
+  return { stays, listings, plans, events, reviews };
 }
 
 /** Everyone she met and can review, in any window state. */
 async function allSlots(memberId: string, now: Date): Promise<ReviewSlot[]> {
-  const { stays, listings, plans, events } = await context();
+  const { stays, listings, plans, events, reviews } = await context();
   const went = new Set(
     (await eventStore().rsvpsOf(memberId))
       .filter((r) => r.status === 'going' && r.checkedIn)
@@ -207,8 +210,8 @@ function subjectInfo(review: Review, ctx: Context): { endDate: string; twoWay: b
 }
 
 /** The other side's review of the same meeting, if written. */
-function answerTo(review: Review): Review | undefined {
-  return reviews.find(
+function answerTo(review: Review, ctx: Context): Review | undefined {
+  return ctx.reviews.find(
     (r) =>
       r.authorId === review.aboutId &&
       r.aboutId === review.authorId &&
@@ -221,7 +224,7 @@ function answerTo(review: Review): Review | undefined {
 
 function published(review: Review, now: Date, ctx: Context): boolean {
   const info = subjectInfo(review, ctx);
-  return !!info && isPublished(review, answerTo(review), info.endDate, info.twoWay, now);
+  return !!info && isPublished(review, answerTo(review, ctx), info.endDate, info.twoWay, now);
 }
 
 export interface ReviewView {
@@ -274,14 +277,15 @@ const newestFirst = (a: Review, b: Review) => b.createdAt.localeCompare(a.create
 
 /** Reviews she wrote and did not delete, published or still waiting for the other side. */
 export async function getWrittenReviews(memberId: string, now: Date): Promise<ReviewView[]> {
-  const found = reviews.filter((r) => r.authorId === memberId && !r.deleted).sort(newestFirst);
-  return views(found, now);
+  const ctx = await context();
+  const found = ctx.reviews.filter((r) => r.authorId === memberId && !r.deleted).sort(newestFirst);
+  return views(found, now, ctx);
 }
 
 /** Published reviews about her, for her profile, her listing and her account. */
 export async function getReviewsAbout(memberId: string, now: Date): Promise<ReviewView[]> {
   const ctx = await context();
-  const found = reviews
+  const found = ctx.reviews
     .filter((r) => r.aboutId === memberId && published(r, now, ctx))
     .sort(newestFirst);
   return views(found, now, ctx);
@@ -292,7 +296,7 @@ export async function getListingReviews(listingId: string, now: Date): Promise<R
   const ctx = await context();
   const host = ctx.listings.find((l) => l.id === listingId)?.host.memberId;
   const stayIds = new Set(ctx.stays.filter((s) => s.listingId === listingId).map((s) => s.id));
-  const found = reviews
+  const found = ctx.reviews
     .filter(
       (r) =>
         r.subject.kind === 'stay' &&
@@ -309,16 +313,15 @@ export async function getReviewForAuthor(
   reviewId: string,
   now: Date,
 ): Promise<ReviewView | null> {
-  const review = reviews.find((r) => r.id === reviewId && r.authorId === memberId && !r.deleted);
-  return review ? (await views([review], now))[0] : null;
+  const review = await reviewStore().get(reviewId);
+  if (!review || review.authorId !== memberId || review.deleted) return null;
+  return (await views([review], now))[0];
 }
 
 export type WriteResult =
   | { ok: true; id: string }
   | { ok: false; reason: 'notFound' | 'tooEarly' | 'closed' | 'already' | 'locked' }
   | { ok: false; reason: 'invalid'; errors: ReviewErrors };
-
-let created = 0;
 
 export async function submitReview(
   author: Member,
@@ -335,9 +338,8 @@ export async function submitReview(
   if (slot.mine) return { ok: false, reason: 'already' };
   const errors = validateReview(input, kind === 'stay');
   if (Object.keys(errors).length > 0) return { ok: false, reason: 'invalid', errors };
-  created += 1;
-  const id = `review-${Date.now()}-${created}`;
-  reviews.push({
+  const id = crypto.randomUUID();
+  await reviewStore().insert({
     id,
     subject: { kind, id: subjectId },
     authorId: author.id,
@@ -356,8 +358,10 @@ export async function editReview(
   input: ReviewInput,
   now: Date,
 ): Promise<WriteResult> {
-  const review = reviews.find((r) => r.id === reviewId && r.authorId === author.id && !r.deleted);
-  if (!review) return { ok: false, reason: 'notFound' };
+  const review = await reviewStore().get(reviewId);
+  if (!review || review.authorId !== author.id || review.deleted) {
+    return { ok: false, reason: 'notFound' };
+  }
   if (editHoursLeft(review, now) === 0) return { ok: false, reason: 'locked' };
   const errors = validateReview(input, review.subject.kind === 'stay');
   if (Object.keys(errors).length > 0) return { ok: false, reason: 'invalid', errors };
@@ -365,6 +369,7 @@ export async function editReview(
   if (review.subject.kind === 'stay') review.again = !!input.again;
   review.text = input.text.trim();
   review.editedAt = now.toISOString();
+  await reviewStore().save(review);
   return { ok: true, id: review.id };
 }
 
@@ -376,10 +381,13 @@ export async function deleteReview(
   reviewId: string,
   now: Date,
 ): Promise<ReviewChange> {
-  const review = reviews.find((r) => r.id === reviewId && r.authorId === author.id && !r.deleted);
-  if (!review) return { ok: false, reason: 'notFound' };
+  const review = await reviewStore().get(reviewId);
+  if (!review || review.authorId !== author.id || review.deleted) {
+    return { ok: false, reason: 'notFound' };
+  }
   if (editHoursLeft(review, now) === 0) return { ok: false, reason: 'locked' };
   review.deleted = true;
+  await reviewStore().save(review);
   return { ok: true };
 }
 
@@ -393,20 +401,63 @@ export async function replyToReview(
   text: string,
   now: Date,
 ): Promise<ReplyResult> {
-  const review = reviews.find((r) => r.id === reviewId && r.aboutId === member.id);
-  if (!review || !published(review, now, await context())) return { ok: false, reason: 'notFound' };
+  const review = await reviewStore().get(reviewId);
+  if (!review || review.aboutId !== member.id || !published(review, now, await context())) {
+    return { ok: false, reason: 'notFound' };
+  }
   if (review.reply) return { ok: false, reason: 'already' };
   const trimmed = text.trim();
   if (!trimmed) return { ok: false, reason: 'empty' };
   if (trimmed.length > REPLY_MAX_LENGTH) return { ok: false, reason: 'tooLong' };
   if (containsPrivateDetails(trimmed)) return { ok: false, reason: 'private' };
   review.reply = { text: trimmed, at: now.toISOString() };
+  await reviewStore().save(review);
   return { ok: true };
 }
 
+/** Who a rating is about her as: host or guest of a stay, plan companion, event organizer. */
+export type RatingRole = 'host' | 'guest' | 'companion' | 'organizer';
+
+export interface Ratings {
+  /** From guests who stayed in this room, about its host. */
+  listing(listingId: string): Rating;
+  about(memberId: string, as: RatingRole): Rating;
+}
+
+/** Ratings from published reviews, read once: for cards, profiles, plans and events. */
+export async function getRatings(now: Date): Promise<Ratings> {
+  const ctx = await context();
+  const stayOf = new Map(ctx.stays.map((s) => [s.id, s]));
+  const hostOf = new Map(ctx.listings.map((l) => [l.id, l.host.memberId]));
+  const shown = ctx.reviews.filter((r) => published(r, now, ctx));
+  const role = (r: Review): RatingRole => {
+    if (r.subject.kind === 'plan') return 'companion';
+    if (r.subject.kind === 'event') return 'organizer';
+    return stayOf.get(r.subject.id)?.guestId === r.aboutId ? 'guest' : 'host';
+  };
+  return {
+    listing(listingId) {
+      const host = hostOf.get(listingId);
+      return ratingOf(
+        shown
+          .filter(
+            (r) =>
+              r.subject.kind === 'stay' &&
+              r.aboutId === host &&
+              stayOf.get(r.subject.id)?.listingId === listingId,
+          )
+          .map((r) => r.rating),
+      );
+    },
+    about(memberId, as) {
+      return ratingOf(
+        shown.filter((r) => r.aboutId === memberId && role(r) === as).map((r) => r.rating),
+      );
+    },
+  };
+}
+
 /** Average rating and count, for a profile or listing summary. */
-export function summarise(list: ReviewView[]): { count: number; average: number | null } {
-  if (list.length === 0) return { count: 0, average: null };
-  const sum = list.reduce((total, v) => total + v.review.rating, 0);
-  return { count: list.length, average: Math.round((sum / list.length) * 10) / 10 };
+export function summarise(list: ReviewView[]): Rating {
+  return ratingOf(list.map((v) => v.review.rating));
 }

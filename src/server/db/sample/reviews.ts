@@ -1,9 +1,9 @@
 import type { Review } from '@/types/review';
-import { SIGNED_IN_MEMBER_ID } from '../db/sample/members';
+import { SIGNED_IN_MEMBER_ID } from './members';
 
 /**
  * Sample reviews. Old ones are published; Sara's review of Maryam waits until Maryam
- * writes hers (they publish together). Changed in place by the reviews service.
+ * writes hers (they publish together). Loaded by the seed.
  */
 const start = new Date();
 const hoursAgo = (h: number) => new Date(start.getTime() - h * 3_600_000).toISOString();
@@ -18,7 +18,7 @@ export const reviews: Review[] = [
     rating: 5,
     again: true,
     text: 'Maryam and her sister made me feel at home. Quiet, clean, and the tram is close.',
-    createdAt: '2026-10-03T10:00:00Z',
+    createdAt: '2026-10-03T10:00:00.000Z',
   },
   {
     id: 'review-2',
@@ -28,7 +28,7 @@ export const reviews: Review[] = [
     rating: 5,
     again: true,
     text: 'Aisha was a kind and tidy guest. Welcome back any time.',
-    createdAt: '2026-10-04T09:00:00Z',
+    createdAt: '2026-10-04T09:00:00.000Z',
   },
   {
     id: 'review-3',
@@ -38,7 +38,7 @@ export const reviews: Review[] = [
     rating: 4,
     again: true,
     text: 'A warm guesthouse in the old city. Breakfast was lovely.',
-    createdAt: '2026-11-05T12:00:00Z',
+    createdAt: '2026-11-05T12:00:00.000Z',
   },
   {
     id: 'review-4',
@@ -48,7 +48,7 @@ export const reviews: Review[] = [
     rating: 5,
     again: true,
     text: 'Layla was respectful and easy to host.',
-    createdAt: '2026-11-06T08:00:00Z',
+    createdAt: '2026-11-06T08:00:00.000Z',
   },
   {
     id: 'review-5',

@@ -8,8 +8,8 @@ import { chatReads, clearedFlags, disputes, rules, takenDownPlans } from '../../
 import { eventStore } from '../../store/events';
 import { messageStore } from '../../store/messages';
 import { planStore } from '../../store/plans';
-import { reports } from '../../mock/reports';
-import { reviews } from '../../mock/reviews';
+import { reportStore } from '../../store/reports';
+import { reviewStore } from '../../store/reviews';
 import { audit, memberName, memberNames, openFlaggedMessages } from './core';
 
 /**
@@ -50,10 +50,11 @@ export async function getFlagged(kind: ContentKind | 'all'): Promise<FlaggedItem
       href: `/admin/content/chat/${thread.id}?message=${message.id}`,
     });
   }
+  const reports = await reportStore().all();
   for (const r of reports.filter((r) => r.status === 'open' || r.status === 'investigating')) {
     if (r.target.kind === 'review') {
       const t = r.target;
-      const review = reviews.find((x) => x.id === t.reviewId);
+      const review = await reviewStore().get(t.reviewId);
       if (review && !review.removed) {
         items.push({
           kind: 'review',
@@ -119,6 +120,7 @@ export interface ChatView {
 export async function chatReadable(threadId: string): Promise<boolean> {
   const thread = await messageStore().get(threadId);
   if (!thread) return false;
+  const reports = await reportStore().all();
   return (
     reports.some((r) => r.target.kind === 'message' && r.target.threadId === threadId) ||
     (!!thread.stayId && disputes.some((d) => d.stayId === thread.stayId)) ||
@@ -162,6 +164,7 @@ export async function readChat(
 ): Promise<ChatView | null> {
   const thread = await messageStore().get(threadId);
   if (!thread) return null;
+  const reports = await reportStore().all();
   const reported = reports.some(
     (r) => r.target.kind === 'message' && r.target.threadId === threadId,
   );
@@ -242,7 +245,7 @@ export interface PlanRow {
 }
 
 export async function getPlanRows(): Promise<PlanRow[]> {
-  const plans = await planStore().all();
+  const [plans, reports] = await Promise.all([planStore().all(), reportStore().all()]);
   const nameOf = await memberNames(plans.map((p) => p.posterId));
   return plans
     .map((plan) => {
@@ -270,7 +273,7 @@ export async function decidePlan(
   const plan = await planStore().get(id);
   if (!plan) return { ok: false, reason: 'notFound' };
   const label = plan.route.join(' → ');
-  const open = reports.filter(
+  const open = (await reportStore().all()).filter(
     (r) =>
       r.target.kind === 'plan' &&
       r.target.planId === id &&
@@ -290,6 +293,7 @@ export async function decidePlan(
   for (const r of open) {
     r.status = decision === 'keep' ? 'dismissed' : 'resolved';
     r.outcome = decision === 'keep' ? 'noRuleBroken' : 'actionTaken';
+    await reportStore().save(r);
   }
   return { ok: true };
 }

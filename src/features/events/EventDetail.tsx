@@ -5,7 +5,9 @@ import { getTranslations } from 'next-intl/server';
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
 import { routes } from '@/lib/routes';
+import { formatAverage } from '@/lib/member-stats';
 import { getEvent } from '@/server/services/events';
+import { getRatings } from '@/server/services/reviews';
 import { getMemberViewer } from '@/server/services/session';
 import { SignInPrompt } from '@/components/SignInPrompt';
 import { VerifyFirst } from '@/components/VerifyFirst';
@@ -25,6 +27,7 @@ export async function EventDetail({ params }: { params: Promise<{ id: string }> 
   if (!view) notFound();
   const t = await getTranslations('events');
   const { event, organizer, mine } = view;
+  const rated = (await getRatings(now)).about(organizer.id, 'organizer');
   const when = event.endTime
     ? t('whenRange', { date: eventDay(event.date), start: event.startTime, end: event.endTime })
     : t('when', { date: eventDay(event.date), time: event.startTime });
@@ -220,7 +223,14 @@ export async function EventDetail({ params }: { params: Promise<{ id: string }> 
                 </span>
               </div>
             </div>
-            <p className="small">{t('detail.organizerFacts', { count: view.eventsHeld })}</p>
+            <p className="small">
+              {t('detail.organizerFacts', { count: view.eventsHeld })}
+              {rated.average !== null &&
+                ` · ${t('detail.organizerRated', {
+                  average: formatAverage(rated.average),
+                  count: rated.count,
+                })}`}
+            </p>
           </section>
           <section className="card">
             <h2 className="t2">{t('detail.about')}</h2>

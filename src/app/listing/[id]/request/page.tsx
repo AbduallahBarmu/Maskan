@@ -2,9 +2,11 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
+import { connection } from 'next/server';
 import { SiteShell } from '@/components/SiteShell';
 import { RequestForm } from '@/features/booking/RequestForm';
 import { addMonths } from '@/lib/listings';
+import { withStats } from '@/server/services/host-stats';
 import { getListing, isRemoved } from '@/server/services/listings';
 import { today } from '@/server/clock';
 import { toPublicProfile } from '@/server/services/members';
@@ -21,10 +23,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 async function Request({ params }: { params: Promise<{ id: string }> }) {
   const id = (await params).id;
-  const listing = await getListing(id);
-  if (!listing || (await isRemoved(id))) notFound();
+  const found = await getListing(id);
+  if (!found || (await isRemoved(id))) notFound();
   const me = await getCurrentMember('traveler');
   if (!canAct(me)) return <HeldNotice />;
+  await connection();
+  const [listing] = await withStats([found], new Date());
   const member = toPublicProfile(me, await today());
   return (
     <RequestForm

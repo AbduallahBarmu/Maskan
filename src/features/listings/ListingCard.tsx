@@ -4,6 +4,7 @@ import { Avatar } from '@/components/Avatar';
 import { HomeTypeTag } from '@/components/HomeTypeTag';
 import { Photo } from '@/components/Photo';
 import { priceParts } from '@/lib/listings';
+import { ratingText } from '@/lib/member-stats';
 import { routes } from '@/lib/routes';
 import type { Listing } from '@/types/listing';
 
@@ -34,7 +35,8 @@ export function ListingCard({ listing }: { listing: Listing }) {
         <span className="row" style={{ gap: 8, marginTop: 4 }}>
           <Avatar name={listing.host.firstName} photo={listing.host.photo} size="sm" />
           <span className="small">
-            {t('common.hostedBy', { name: listing.host.firstName })} · {t('common.ratingSlot')}
+            {t('common.hostedBy', { name: listing.host.firstName })}
+            {listing.stats && ` · ${ratingText(listing.stats.rating, t)}`}
           </span>
         </span>
       </div>

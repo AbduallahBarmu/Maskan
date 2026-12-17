@@ -22,7 +22,7 @@ async function HoldPageContent({ params, searchParams }: PageProps<'/admin/users
   const member = await findMember(id);
   if (!member || member.deletedAt) notFound();
   const t = await getTranslations('admin.hold');
-  const report = typeof caseParam === 'string' ? findReport(caseParam) : undefined;
+  const report = typeof caseParam === 'string' ? await findReport(caseParam) : undefined;
   const back = report ? `/admin/reports/${report.id}` : `/admin/users/${id}`;
   return (
     <>

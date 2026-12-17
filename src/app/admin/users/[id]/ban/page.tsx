@@ -25,7 +25,7 @@ async function BanPageContent({ params, searchParams }: PageProps<'/admin/users/
   if (!member || member.deletedAt) notFound();
   const t = await getTranslations('admin.ban');
   const { staff } = await getStaffViewer();
-  const report = typeof caseParam === 'string' ? findReport(caseParam) : undefined;
+  const report = typeof caseParam === 'string' ? await findReport(caseParam) : undefined;
   const back = report ? `/admin/reports/${report.id}` : `/admin/users/${id}`;
   const name = member.firstName;
 

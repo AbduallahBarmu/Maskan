@@ -7,6 +7,7 @@ import { SiteShell } from '@/components/SiteShell';
 import { listingCopy, priceParts } from '@/lib/listings';
 import { routes } from '@/lib/routes';
 import { today } from '@/server/clock';
+import { getHostReplies } from '@/server/services/host-stats';
 import { countHostCancellations } from '@/server/services/hosting';
 import { getListings } from '@/server/services/listings';
 import { getPublicProfile } from '@/server/services/members';
@@ -38,14 +39,19 @@ export async function MemberProfile({ params }: { params: Promise<{ id: string }
   const area = rooms[0]?.neighbourhood ?? profile.city;
   const hostCancellations = isHost ? await countHostCancellations(profile.id, await today()) : 0;
   const tierFact = profile.tier === 'trusted' ? t('facts.trusted') : t('facts.tier2');
+  const replies = isHost ? (await getHostReplies())(profile.id) : null;
 
   const facts: Array<{ icon: IconName; text: string }> = isHost
     ? [
         { icon: 'shield' as const, text: tierFact },
         ...(profile.hostingNote ? [{ icon: 'home' as const, text: profile.hostingNote }] : []),
-        { icon: 'chat' as const, text: t('facts.responseRate') },
-        { icon: 'clock' as const, text: t('facts.repliesIn') },
-        { icon: 'heart' as const, text: t('facts.staysHosted') },
+        ...(replies?.rate != null
+          ? [{ icon: 'chat' as const, text: root('common.responseRate', { rate: replies.rate }) }]
+          : []),
+        ...(replies?.speed
+          ? [{ icon: 'clock' as const, text: root(`common.replySpeed.${replies.speed}`) }]
+          : []),
+        { icon: 'heart' as const, text: t('facts.staysHosted', { count: replies?.hosted ?? 0 }) },
         ...(hostCancellations > 0
           ? [
               {
@@ -67,7 +73,10 @@ export async function MemberProfile({ params }: { params: Promise<{ id: string }
             date: memberSinceFormat.format(new Date(profile.memberSince)),
           }),
         },
-        { icon: 'heart' as const, text: t('facts.completedStays') },
+        {
+          icon: 'heart' as const,
+          text: t('facts.completedStays', { count: profile.completedStays }),
+        },
         ...(profile.prayerFoodNeeds
           ? [{ icon: 'moon' as const, text: profile.prayerFoodNeeds }]
           : []),

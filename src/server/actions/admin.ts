@@ -84,7 +84,7 @@ async function who() {
 export async function decideCaseAction(_: FormState, fd: FormData): Promise<FormState> {
   const by = await who();
   const id = text(fd, 'id');
-  const report = findReport(id);
+  const report = await findReport(id);
   if (!report) return { error: 'notFound' };
   const now = new Date();
   const status = text(fd, 'status');
@@ -101,12 +101,12 @@ export async function decideCaseAction(_: FormState, fd: FormData): Promise<Form
   if (act === 'ban') redirect(`/admin/users/${subject}/ban?case=${id}`);
   if (act === 'warn') {
     await warn(by, subject!, 'Please follow the community guidelines.', now);
-    noteAccountAction(id, 'warned', by.id, now);
+    await noteAccountAction(id, 'warned', by.id, now);
   }
   if (act === 'removeMessage') {
     if (report.target.kind !== 'message') return { error: 'noMessage' };
     await removeMessage(by, report.target.threadId, report.target.messageId, now);
-    noteAccountAction(id, 'removedMessage', by.id, now);
+    await noteAccountAction(id, 'removedMessage', by.id, now);
   }
   if (act === 'dismiss' || act === 'resolve') {
     const closed = await closeCase(by, id, act === 'dismiss' ? 'noRuleBroken' : 'actionTaken', now);
@@ -172,7 +172,7 @@ export async function holdAction(_: FormState, fd: FormData): Promise<FormState>
   const reason = text(fd, 'reason') as HoldReason;
   if (!HOLD_LENGTHS.includes(length) || !HOLD_REASONS.includes(reason)) return { error: 'invalid' };
   const now = new Date();
-  const report = caseId ? findReport(caseId) : undefined;
+  const report = caseId ? await findReport(caseId) : undefined;
   const result = await putOnHold(
     by,
     memberId,
@@ -189,7 +189,7 @@ export async function holdAction(_: FormState, fd: FormData): Promise<FormState>
   if (!result.ok) return { error: result.reason === 'message' ? 'messageRequired' : result.reason };
   if (on(fd, 'signOut')) await endSessions(memberId);
   if (report) {
-    noteAccountAction(report.id, 'hold', by.id, now);
+    await noteAccountAction(report.id, 'hold', by.id, now);
     await closeCase(by, report.id, 'actionTaken', now);
   }
   refresh();
@@ -203,7 +203,7 @@ export async function banAction(_: FormState, fd: FormData): Promise<FormState> 
   const reason = text(fd, 'reason') as BanReason;
   if (!BAN_REASONS.includes(reason)) return { error: 'reasonRequired' };
   const now = new Date();
-  const report = caseId ? findReport(caseId) : undefined;
+  const report = caseId ? await findReport(caseId) : undefined;
   const result = await ban(
     by,
     memberId,
@@ -219,7 +219,7 @@ export async function banAction(_: FormState, fd: FormData): Promise<FormState> 
   // A banned account is closed: signed out everywhere at once.
   await endSessions(memberId);
   if (report) {
-    noteAccountAction(report.id, 'ban', by.id, now);
+    await noteAccountAction(report.id, 'ban', by.id, now);
     await closeCase(by, report.id, 'actionTaken', now);
   }
   refresh();

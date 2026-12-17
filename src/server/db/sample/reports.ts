@@ -1,9 +1,9 @@
 import type { Appeal, Report } from '@/types/report';
-import { SIGNED_IN_MEMBER_ID } from '../db/sample/members';
+import { SIGNED_IN_MEMBER_ID } from './members';
 
 /**
  * Reports, from every page that has a Report link, and appeals against a hold, a ban, or a rejected listing or event.
- * Changed in place by the reports service. Layla has followed two earlier reports.
+ * Layla has followed two earlier reports.
  */
 const start = new Date();
 const daysAgo = (n: number) => new Date(start.getTime() - n * 86_400_000).toISOString();

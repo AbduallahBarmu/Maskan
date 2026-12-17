@@ -3,7 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { Avatar } from '@/components/Avatar';
 import { formatDayMonth } from '@/lib/listings';
 import { routes } from '@/lib/routes';
-import type { PlanView } from '@/server/services/plans';
+import { posterFacts, type PlanView } from '@/server/services/plans';
 
 /**
  * A plan in the feed: route, dates, who posted it and what she is open to. Her own plans,
@@ -38,7 +38,9 @@ export async function PlanCard({ view }: { view: PlanView }) {
         <Avatar name={poster.firstName} photo={poster.photo} verified />
         <div className="col-s" style={{ gap: 0 }}>
           <span className="strong">{poster.firstName}</span>
-          <span className="muted">{t('posterMeta')}</span>
+          <span className="muted">
+            {[t('posterMeta'), ...posterFacts(view.posterStats, t)].join(' · ')}
+          </span>
         </div>
       </div>
       <div className="row" style={{ gap: 8 }}>

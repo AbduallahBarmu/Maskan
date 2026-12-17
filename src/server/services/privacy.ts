@@ -1,13 +1,13 @@
 import 'server-only';
 import { isoDay } from '@/lib/stay-rules';
 import type { Member } from '@/types/member';
-import { appeals, reports } from '../mock/reports';
-import { reviews } from '../mock/reviews';
 import { eventStore } from '../store/events';
 import { listingStore } from '../store/listings';
 import { memberStore } from '../store/members';
 import { messageStore } from '../store/messages';
 import { planStore } from '../store/plans';
+import { reportStore } from '../store/reports';
+import { reviewStore } from '../store/reviews';
 import { safetyStore } from '../store/safety';
 import { stayStore } from '../store/stays';
 
@@ -64,8 +64,10 @@ export async function exportData(member: Member, now: Date) {
         .map((m) => ({ threadId: t.id, sentAt: m.sentAt, body: m.body })),
     ),
     blocked: await messageStore().blockedBy(member.id),
-    reviewsWritten: reviews.filter((r) => r.authorId === member.id && !r.deleted),
-    reports: reports
+    reviewsWritten: (await reviewStore().all()).filter(
+      (r) => r.authorId === member.id && !r.deleted,
+    ),
+    reports: (await reportStore().all())
       .filter((r) => r.reporterId === member.id)
       .map(({ id, reference, target, category, details, createdAt, status, outcome }) => ({
         id,
@@ -77,7 +79,7 @@ export async function exportData(member: Member, now: Date) {
         status,
         outcome,
       })),
-    appeals: appeals.filter((a) => a.memberId === member.id),
+    appeals: (await reportStore().appeals()).filter((a) => a.memberId === member.id),
     trustedContacts: await safetyStore().contacts(member.id),
     tripShares: await safetyStore().shares(member.id),
   };

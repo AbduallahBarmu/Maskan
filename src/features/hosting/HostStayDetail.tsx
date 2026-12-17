@@ -9,10 +9,12 @@ import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { StaySlip } from '@/features/stays/StaySlip';
 import { statusTag } from '@/features/stays/status';
 import { formatDayMonth } from '@/lib/listings';
+import { formatAverage } from '@/lib/member-stats';
 import { routes } from '@/lib/routes';
 import { threadIdForStay } from '@/server/services/messages';
 import { isoDay } from '@/lib/stay-rules';
 import { getHostListings, getHostStay, type HostStayView } from '@/server/services/hosting';
+import { getRatings } from '@/server/services/reviews';
 import { getHostingMember } from '@/server/services/session';
 import { HostCancel, PauseButton, RequestAnswer } from './HostActions';
 
@@ -219,6 +221,7 @@ export async function HostStayDetail({ params }: { params: Promise<{ id: string 
 async function GuestCard({ view: { guest: g } }: { view: HostStayView }) {
   const t = await getTranslations('hosting.request');
   const tc = await getTranslations('common');
+  const rating = (await getRatings(new Date())).about(g.id, 'guest');
   return (
     <section className="card">
       <h2 className="t2">{t('whoSheIs')}</h2>
@@ -240,7 +243,11 @@ async function GuestCard({ view: { guest: g } }: { view: HostStayView }) {
           detail={g.checkedOn ? tc('checked', { date: formatDayMonth(g.checkedOn) }) : undefined}
         />
       </div>
-      <p className="small">{t('facts', { stays: g.completedStays })}</p>
+      <p className="small">
+        {t('facts', { stays: g.completedStays })}
+        {rating.average !== null &&
+          ` · ${t('rated', { average: formatAverage(rating.average), count: rating.count })}`}
+      </p>
       {g.bio && <p>{g.bio}</p>}
       <div className="row">
         <Link className="btn btn-line btn-sm" href={routes.member(g.id)}>

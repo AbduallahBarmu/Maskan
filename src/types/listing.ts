@@ -1,3 +1,4 @@
+import type { ListingStats } from '@/lib/member-stats';
 import type { IconName } from '@/components/Icon';
 import type { Locale } from '@/i18n/locales';
 
@@ -78,6 +79,8 @@ export interface Listing {
   price: Price;
   host: Host;
   photo: Photo;
+  /** Real numbers for cards and the listing page, added by the page that shows it. */
+  stats?: ListingStats;
   /** Short facts on a search result card. */
   keys: Feature[];
   hostLanguages: Array<'Arabic' | 'English' | 'Turkish' | 'French'>;
