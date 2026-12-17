@@ -5,7 +5,7 @@ import type { Member } from '@/types/member';
 import { bans, holds, warnings } from '../../mock/admin';
 import { eventStore } from '../../store/events';
 import { planStore } from '../../store/plans';
-import { tripShares } from '../../mock/safety';
+import { safetyStore } from '../../store/safety';
 import { memberStore } from '../../store/members';
 import { audit } from './core';
 
@@ -117,7 +117,7 @@ export async function ban(
       await eventStore().save({ ...event, state: 'cancelled' });
     }
   }
-  for (const share of tripShares) if (share.memberId === memberId) share.stoppedAt ??= at;
+  await safetyStore().stopSharesOf(memberId, at);
   audit(by.id, 'ban', member.firstName, input.caseRef ?? input.reason, now);
   return { ok: true };
 }

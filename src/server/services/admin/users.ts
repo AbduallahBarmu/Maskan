@@ -8,8 +8,8 @@ import type { Standing } from '@/types/report';
 import { bans, holds, idChecks, notes } from '../../mock/admin';
 import { memberStore } from '../../store/members';
 import { reports } from '../../mock/reports';
+import { messageStore } from '../../store/messages';
 import { stayStore } from '../../store/stays';
-import { threads } from '../../mock/messages';
 import { deleteAccount, exportData } from '../privacy';
 import { audit } from './core';
 
@@ -82,7 +82,9 @@ export async function getUser(
   for (const s of await stayStore().forGuest(id)) {
     activity.push({ at: s.sentAt, kind: 'stay', detail: s.reference });
   }
-  const sent = threads.flatMap((t) => t.messages.filter((m) => m.senderId === id));
+  const sent = (await messageStore().all()).flatMap((t) =>
+    t.messages.filter((m) => m.senderId === id),
+  );
   if (sent.length > 0) {
     activity.push({ at: sent.at(-1)!.sentAt, kind: 'messages', detail: String(sent.length) });
   }
