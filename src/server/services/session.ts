@@ -1,5 +1,6 @@
 import 'server-only';
 import { headers } from 'next/headers';
+import { connection } from 'next/server';
 import { cache } from 'react';
 import { can, type Need } from '@/lib/permissions';
 import type { Member } from '@/types/member';
@@ -13,7 +14,10 @@ import { canAct } from './reports';
  * inside a Suspense boundary. Read once per request however many components ask.
  */
 export const getViewer = cache(async (): Promise<Member | null> => {
-  // Request headers first: they make the page render at request time, before any read.
+  // Wait for the real request: Better Auth reads the clock and the database, and a
+  // session belongs to one visit, so none of this may run while Next prefetches or
+  // prerenders (headers alone are not enough: they exist during a prefetch too).
+  await connection();
   const requestHeaders = await headers();
   const session = await getAuth().api.getSession({ headers: requestHeaders });
   const member = session ? await getMember(session.user.id) : undefined;
