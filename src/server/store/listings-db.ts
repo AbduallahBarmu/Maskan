@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { addDays } from '@/lib/stay-rules';
-import type { HostListing, ListingDraft, ListingState } from '@/types/hosting';
+import type { Amenity, HostListing, ListingDraft, ListingState } from '@/types/hosting';
 import type { Listing, ListingPresentation } from '@/types/listing';
 import type { Db } from '../db/connect';
 import {
@@ -17,7 +17,27 @@ import type { ListingRecord, ListingStore } from './listings';
 
 type Row = typeof listings.$inferSelect;
 
-const ROOM_TYPES = { private: 'Private room', shared: 'Shared room', entire: 'Entire place' };
+const ROOM_TYPES = {
+  private: 'Private room',
+  shared: 'Shared room',
+  entire: 'Entire place',
+  suite: 'Guest suite',
+};
+
+/** Features that are amenities the host ticks; the rest (masjid minutes...) carry values. In the editor's order. */
+const AMENITIES: readonly Amenity[] = [
+  'prayerSpace',
+  'halalKitchen',
+  'wifi',
+  'workspace',
+  'washer',
+  'noSmoking',
+  'noAlcohol',
+  'noPets',
+  'separateBed',
+  'femaleOnlyFloor',
+  'familyFriendly',
+];
 
 /**
  * Listings as the app knows them, read from listings and the tables around it: its
@@ -138,6 +158,7 @@ export function databaseListingStore(db: () => Db): ListingStore {
             title: d.title,
             description: d.description,
             roomSummary: roomSummary(d) ?? row.roomSummary,
+            stayType: d.roomType ?? row.stayType,
             homeType:
               d.womenOnly === 'scheduled'
                 ? 'women-only-scheduled'
@@ -253,6 +274,7 @@ function toListing(
     city: parts.city,
     neighbourhood: parts.neighbourhood,
     roomSummary: row.roomSummary,
+    stayType: row.stayType ?? undefined,
     homeType: row.homeType ?? 'women-only',
     instantBook: row.instantBook,
     price: {
@@ -267,6 +289,8 @@ function toListing(
       photo: parts.host.photo,
       tier: parts.host.tier,
       checkedOn: parts.host.checkedOn ?? '',
+      wearsHijab: parts.host.wearsHijab ?? false,
+      completedStays: parts.host.completedStays,
     },
     photo: { src: parts.photo.storageKey, alt: parts.photo.alt },
     keys: p.keys,
@@ -275,6 +299,8 @@ function toListing(
     prayerSpace: parts.features.has('prayerSpace'),
     halalKitchen: parts.features.has('halalKitchen'),
     pets: row.pets,
+    amenities: AMENITIES.filter((a) => parts.features.has(a)),
+    maxNights: row.maxNights,
     mapArea: p.mapArea,
     availableFrom:
       row.availableFrom ?? (row.publishedAt ?? row.createdAt).toISOString().slice(0, 10),

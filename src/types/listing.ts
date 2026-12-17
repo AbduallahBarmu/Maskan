@@ -1,5 +1,6 @@
 import type { ListingStats } from '@/lib/member-stats';
 import type { IconName } from '@/components/Icon';
+import type { Amenity, RoomType } from './hosting';
 import type { Locale } from '@/i18n/locales';
 
 export type { Locale };
@@ -30,6 +31,10 @@ export interface Host {
   tier: VerificationTier;
   /** ISO date of the last ID check, shown as "Checked 12 Nov". */
   checkedOn: string;
+  /** Her own choice in her profile. */
+  wearsHijab: boolean;
+  /** Stays she has hosted to the end. */
+  completedStays: number;
 }
 
 export interface Feature {
@@ -74,6 +79,8 @@ export interface Listing {
   neighbourhood: string;
   /** e.g. "Private room · shared bathroom" */
   roomSummary: string;
+  /** From the host's room-type answer; missing for listings published before it was kept. */
+  stayType?: RoomType;
   homeType: HomeType;
   instantBook: boolean;
   price: Price;
@@ -88,6 +95,10 @@ export interface Listing {
   prayerSpace: boolean;
   halalKitchen: boolean;
   pets: boolean;
+  /** What the host ticked in the editor, e.g. WiFi or a separate bed. */
+  amenities: Amenity[];
+  /** The longest stay she allows, in nights. */
+  maxNights: number;
   /** Approximate area on the search map, in percent of its width and height. */
   mapArea: { x: number; y: number };
   availableFrom: string;

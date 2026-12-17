@@ -5,48 +5,79 @@ test('landing search opens stays in the chosen city', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Stay with sisters');
   await page.getByRole('button', { name: 'Search' }).click();
   await expect(page).toHaveURL(/\/search\?city=Istanbul/);
-  await expect(page.getByRole('heading', { name: 'Stays in Istanbul' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hosts in Istanbul' })).toBeVisible();
   await expect(page.locator('.rcard')).toHaveCount(4);
 });
 
-test('quick filters narrow results and the empty state clears them', async ({ page }) => {
+test('pills narrow results at once and the empty state clears them', async ({ page }) => {
   await page.goto('/search');
-  const chips = page.getByRole('group', { name: 'Quick filters' });
-  await chips.getByRole('button', { name: 'Free' }).click();
+  const pills = page.getByRole('group', { name: 'Quick filters' });
+  await pills.getByRole('button', { name: 'Free hosting' }).click();
+  await expect(pills.getByRole('button', { name: 'Free hosting' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await expect(page.getByText('1 stay', { exact: true })).toBeVisible();
   await expect(page.locator('.rcard')).toHaveCount(1);
 
-  await chips.getByRole('button', { name: 'Instant book' }).click();
+  await pills.getByRole('button', { name: 'Instant book' }).click();
   await expect(page.getByRole('heading', { name: 'No stays match these dates yet' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(page.locator('.rcard')).toHaveCount(4);
 });
 
-test('the sidebar filters apply only when she presses Show', async ({ page, isMobile }) => {
+test('the design filters find what hosts answered', async ({ page }) => {
+  await page.goto('/search');
+  const pills = page.getByRole('group', { name: 'Quick filters' });
+  const names = page.locator('.rcard .rname');
+  await pills.getByRole('button', { name: 'Hijabi host' }).click();
+  await expect(names).toHaveText(['Maryam', 'Hatice']);
+  await pills.getByRole('button', { name: 'Hijabi host' }).click();
+  await pills.getByRole('button', { name: 'Family-friendly' }).click();
+  await expect(names).toHaveText(['Zeynep']);
+  await pills.getByRole('button', { name: 'Family-friendly' }).click();
+  await pills.getByRole('button', { name: 'Long-term stay OK' }).click();
+  await expect(names).toHaveCount(3);
+});
+
+test('the sidebar filters apply only when she presses Apply filters', async ({
+  page,
+  isMobile,
+}) => {
   test.skip(isMobile, 'Phones open the filters in a sheet');
   await page.goto('/search');
-  await expect(page.getByRole('button', { name: 'All filters' })).toBeHidden();
   const sidebar = page.getByRole('complementary', { name: 'Filters' });
-  await sidebar.getByLabel('Trusted hosts only').check();
+  await sidebar.getByLabel('Two references').check();
+  await expect(sidebar.getByText('1 stay matches')).toBeVisible();
   await expect(page.locator('.rcard')).toHaveCount(4);
-  await sidebar.getByRole('button', { name: 'Show 1 stay' }).click();
-  await expect(page.locator('.rcard')).toHaveCount(1);
-  await expect(page.locator('.rcard')).toContainText('Guesthouse near Sultanahmet');
+  await sidebar.getByRole('button', { name: 'Apply filters' }).click();
+  await expect(page.locator('.rcard .rname')).toHaveText(['Hatice']);
 
-  // A chip is applied at once, and the sidebar shows it ticked.
+  // A pill applies at once, and its sidebar checkbox follows it.
   await page
     .getByRole('group', { name: 'Quick filters' })
-    .getByRole('button', { name: 'Halal kitchen' })
+    .getByRole('button', { name: 'Private room' })
     .click();
-  await expect(sidebar.getByLabel('Halal kitchen')).toBeChecked();
+  await expect(sidebar.getByLabel('Private room')).toBeChecked();
 
   await sidebar.getByRole('button', { name: 'Clear all' }).click();
   await expect(page.locator('.rcard')).toHaveCount(4);
-  await expect(sidebar.getByLabel('Trusted hosts only')).not.toBeChecked();
+  await expect(sidebar.getByLabel('Two references')).not.toBeChecked();
+
+  // Dollars per night: monthly prices count as a 30th; lira stays drop out.
+  await sidebar.getByRole('spinbutton', { name: 'Highest price, in US dollars' }).fill('20');
+  await sidebar.getByRole('button', { name: 'Apply filters' }).click();
+  await expect(page.locator('.rcard .rname')).toHaveText(['Maryam', 'Zeynep']);
+
+  // All filters hides and shows the sidebar on wide screens.
+  await page.getByRole('button', { name: 'All filters' }).click();
+  await expect(sidebar).toBeHidden();
+  await page.getByRole('button', { name: 'All filters' }).click();
+  await expect(sidebar).toBeVisible();
 });
 
-test('on a phone, All filters opens a sheet that applies when she presses Show', async ({
+test('on a phone, All filters opens a sheet that applies when she presses Apply', async ({
   page,
   isMobile,
 }) => {
@@ -55,11 +86,31 @@ test('on a phone, All filters opens a sheet that applies when she presses Show',
   await expect(page.getByRole('complementary', { name: 'Filters' })).toBeHidden();
   await page.getByRole('button', { name: 'All filters' }).click();
   const dialog = page.getByRole('dialog', { name: 'All filters' });
-  await dialog.getByLabel('Trusted hosts only').check();
-  await dialog.getByRole('button', { name: 'Show 1 stay' }).click();
+  await dialog.getByLabel('Two references').check();
+  await dialog.getByRole('button', { name: 'Apply filters' }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.locator('.rcard')).toHaveCount(1);
-  await expect(page.locator('.rcard')).toContainText('Guesthouse near Sultanahmet');
+  await expect(page.locator('.rcard .rname')).toHaveText(['Hatice']);
+});
+
+test('the heart saves a stay to her account', async ({ page, isMobile }) => {
+  // Desktop and phone run at once on one database: each saves a different stay.
+  const [host, title] = isMobile
+    ? ['Hatice', 'Guesthouse near Sultanahmet']
+    : ['Zeynep', 'Family spare room'];
+  await page.goto('/search');
+  const heart = page.getByRole('button', { name: `Save ${host}’s stay` });
+  await heart.click();
+  await expect(heart).toHaveAttribute('aria-pressed', 'true');
+  await page.goto('/account');
+  const saved = page.getByRole('region', { name: 'Saved stays' });
+  await expect(saved).toContainText(title);
+
+  await page.goto('/search');
+  await expect(heart).toHaveAttribute('aria-pressed', 'true');
+  await heart.click();
+  await expect(heart).toHaveAttribute('aria-pressed', 'false');
+  await page.goto('/account');
+  await expect(saved).toContainText('Tap the heart on a stay');
 });
 
 test('stays show no map', async ({ page }) => {
@@ -79,6 +130,12 @@ test('the main page ends with our covenant, after the community section', async 
 
 test.describe('signed out', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('the heart asks a visitor to sign in first', async ({ page }) => {
+    await page.goto('/search');
+    await page.getByRole('button', { name: 'Save Zeynep’s stay' }).click();
+    await expect(page).toHaveURL(/\/sign-in\?next=%2Fsearch/);
+  });
 
   test('visitors see the community section, the divider, then our covenant', async ({ page }) => {
     await page.goto('/');

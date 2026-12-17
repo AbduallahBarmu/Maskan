@@ -32,6 +32,9 @@ const amenities: Amenity[] = [
   'noSmoking',
   'noAlcohol',
   'noPets',
+  'separateBed',
+  'femaleOnlyFloor',
+  'familyFriendly',
 ];
 
 /** Chips that work as a single choice. */
@@ -163,7 +166,7 @@ export function ListingEditor({ id, initial, step: initialStep }: ListingEditorP
             label={t('step1.roomType')}
             value={draft.roomType}
             onChange={(roomType) => update({ roomType })}
-            options={(['private', 'shared', 'entire'] as const).map((value) => ({
+            options={(['private', 'shared', 'entire', 'suite'] as const).map((value) => ({
               value,
               label: t(`step1.roomTypes.${value}`),
             }))}

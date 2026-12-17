@@ -67,6 +67,7 @@ export async function seed(db: Db) {
         prayerFoodNeeds: m.prayerFoodNeeds ?? null,
         hostingNote: m.hostingNote ?? null,
         completedStays: m.completedStays,
+        wearsHijab: m.wearsHijab ?? false,
       })),
     );
     const byContact = new Map(members.map((m) => [normaliseContact(m.contact), m.id]));
@@ -104,6 +105,7 @@ export async function seed(db: Db) {
         title: listing?.title ?? d.title,
         description: d.description,
         roomSummary: listing?.roomSummary ?? '',
+        stayType: listing ? (listing.stayType ?? null) : null,
         homeType:
           listing?.homeType ??
           (d.womenOnly === 'scheduled'
@@ -148,11 +150,13 @@ export async function seed(db: Db) {
           neighbourhood: listing.neighbourhood,
           city: listing.city,
         });
+        const amenities = new Set<string>(listing.amenities);
+        if (listing.prayerSpace) amenities.add('prayerSpace');
+        if (listing.halalKitchen) amenities.add('halalKitchen');
         const features = [
-          listing.prayerSpace && { feature: 'prayerSpace', value: 'yes' },
-          listing.halalKitchen && { feature: 'halalKitchen', value: 'yes' },
+          ...[...amenities].map((feature) => ({ feature, value: 'yes' })),
           { feature: 'masjidMinutes', value: String(listing.masjidMinutes) },
-        ].filter((f): f is { feature: string; value: string } => !!f);
+        ];
         await tx
           .insert(t.listingFeatures)
           .values(features.map((f) => ({ listingId: host.id, ...f })));

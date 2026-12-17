@@ -33,6 +33,7 @@ async function EditProfilePageContent() {
               homeCity: member.homeCity,
               languages: member.languages,
               prayerFoodNeeds: member.prayerFoodNeeds,
+              wearsHijab: member.wearsHijab ?? false,
             }}
           />
         </div>

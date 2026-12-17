@@ -133,6 +133,8 @@ export const profiles = pgTable('profiles', {
   hostingNote: text('hosting_note'),
   /** Counted from stays once they move here (Phase 4); kept from the sample data until then. */
   completedStays: integer('completed_stays').notNull().default(0),
+  /** Her own choice, off unless she turns it on; lets guests filter for a hijabi host. */
+  wearsHijab: boolean('wears_hijab').notNull().default(false),
   updatedAt: updatedAt(),
 });
 
@@ -278,6 +280,7 @@ export const listingStatus = pgEnum('listing_status', [
 ]);
 export const cancellation = pgEnum('cancellation', ['flexible', 'moderate', 'strict']);
 export const bathroom = pgEnum('bathroom', ['private', 'shared']);
+export const stayType = pgEnum('stay_type', ['private', 'shared', 'entire', 'suite']);
 export const currency = pgEnum('currency', ['USD', 'TRY', 'EUR']);
 export const pricePeriod = pgEnum('price_period', ['night', 'week', 'month']);
 export const photoStatus = pgEnum('photo_status', ['pending', 'approved', 'rejected']);
@@ -295,6 +298,8 @@ export const listings = pgTable(
     description: text('description').notNull().default(''),
     /** e.g. "Private room · shared bathroom" */
     roomSummary: text('room_summary').notNull().default(''),
+    /** What guests get, from the host's room-type answer. Search filters on it. */
+    stayType: stayType('stay_type'),
     homeType: homeType('home_type'),
     whoLivesHere: text('who_lives_here').notNull().default(''),
     quietHours: text('quiet_hours').notNull().default(''),
@@ -801,6 +806,24 @@ export const tripShares = pgTable(
 );
 
 // ----- Reviews, reports and appeals (Stage 2.4 part 4a) ----------------------------
+
+/** Stays a member saved with the heart, shown in her account. */
+export const savedListings = pgTable(
+  'saved_listings',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    listingId: text('listing_id')
+      .notNull()
+      .references(() => listings.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.listingId] }),
+    index('saved_listings_user').on(t.userId),
+  ],
+);
 
 export const reviewSubject = pgEnum('review_subject', ['stay', 'plan', 'event']);
 

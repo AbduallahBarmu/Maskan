@@ -8,6 +8,7 @@ import { SiteShell } from '@/components/SiteShell';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { HostingSection, HostingSectionSkeleton } from '@/features/account/HostingSection';
 import { MyTrips, MyTripsSkeleton } from '@/features/account/MyTrips';
+import { SavedStays, SavedStaysSkeleton } from '@/features/account/SavedStays';
 import { RoleModes } from '@/features/account/RoleModes';
 import { formatDayMonth } from '@/lib/listings';
 import { routes } from '@/lib/routes';
@@ -83,6 +84,10 @@ async function AccountPageContent() {
 
           <Suspense fallback={<MyTripsSkeleton />}>
             <MyTrips memberId={member.id} traveler={member.roles.includes('traveler')} />
+          </Suspense>
+
+          <Suspense fallback={<SavedStaysSkeleton />}>
+            <SavedStays memberId={member.id} />
           </Suspense>
 
           <section className="card">

@@ -40,6 +40,7 @@ export const members: Member[] = [
     languages: ['Arabic', 'Turkish'],
     memberSince: '2026-10-20',
     completedStays: 0,
+    wearsHijab: true,
     hostingNote: 'Hosts for income and reward',
   },
   {
@@ -71,7 +72,8 @@ export const members: Member[] = [
     bio: 'I run a small guesthouse for women near Sultanahmet.',
     languages: ['Arabic', 'English', 'Turkish'],
     memberSince: '2026-09-15',
-    completedStays: 3,
+    completedStays: 6,
+    wearsHijab: true,
     hostingNote: 'Hosts for income',
   },
   {

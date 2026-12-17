@@ -4,7 +4,7 @@ import type { Currency, Listing, PricePeriod } from './listing';
 export type ListingState =
   'draft' | 'underReview' | 'changesNeeded' | 'rejected' | 'live' | 'paused';
 
-export type RoomType = 'private' | 'shared' | 'entire';
+export type RoomType = 'private' | 'shared' | 'entire' | 'suite';
 export type WomenOnly = 'full' | 'scheduled';
 export type HostingReason = 'reward' | 'income' | 'both';
 export type Amenity =
@@ -15,7 +15,10 @@ export type Amenity =
   | 'washer'
   | 'noSmoking'
   | 'noAlcohol'
-  | 'noPets';
+  | 'noPets'
+  | 'separateBed'
+  | 'femaleOnlyFloor'
+  | 'familyFriendly';
 
 /** What a host fills in over the six steps. Everything is optional while it is a draft. */
 export interface ListingDraft {

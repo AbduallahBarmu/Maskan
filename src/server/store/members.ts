@@ -29,6 +29,7 @@ export type MemberPatch = Partial<
     | 'homeCity'
     | 'languages'
     | 'prayerFoodNeeds'
+    | 'wearsHijab'
     | 'roles'
     | 'standing'
     | 'tier'

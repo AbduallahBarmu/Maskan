@@ -31,6 +31,7 @@ export interface ProfileFormValues {
   homeCity?: string;
   languages: string[];
   prayerFoodNeeds?: string;
+  wearsHijab?: boolean;
 }
 
 export interface ProfileFormProps {
@@ -61,6 +62,7 @@ export function ProfileForm({ mode, initial, todayIso }: ProfileFormProps) {
   const [city, setCity] = useState(mode === 'edit' ? (initial.homeCity ?? '') : initial.city);
   const [languages, setLanguages] = useState(initial.languages);
   const [needs, setNeeds] = useState(initial.prayerFoodNeeds ?? '');
+  const [hijab, setHijab] = useState(initial.wearsHijab ?? false);
   const [photo, setPhoto] = useState<File | null>(null);
   const [errors, setErrors] = useState<ProfileErrors>({});
   const [busy, setBusy] = useState(false);
@@ -88,6 +90,7 @@ export function ProfileForm({ mode, initial, todayIso }: ProfileFormProps) {
       homeCity: mode === 'edit' ? city : initial.homeCity,
       languages,
       prayerFoodNeeds: needs,
+      ...(mode === 'edit' && { wearsHijab: hijab }),
     };
   }
 
@@ -235,6 +238,23 @@ export function ProfileForm({ mode, initial, todayIso }: ProfileFormProps) {
             value={needs}
             onChange={(e) => setNeeds(e.target.value)}
           />
+        )}
+
+        {mode === 'edit' && (
+          <label className="chk">
+            <input
+              type="checkbox"
+              checked={hijab}
+              onChange={(e) => setHijab(e.target.checked)}
+              aria-describedby="pf-hijab-hint"
+            />
+            <span className="col-s" style={{ gap: 2 }}>
+              <span>{te('hijab')}</span>
+              <span className="hint" id="pf-hijab-hint">
+                {te('hijabHint')}
+              </span>
+            </span>
+          </label>
         )}
 
         <div className={errors.languages ? 'fld bad' : 'fld'}>

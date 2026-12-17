@@ -285,24 +285,13 @@
     }
   },
   "search": {
-    "title": "Stays in {city}",
+    "title": "Hosts in {city}",
     "where": "Where",
     "dates": "Dates",
     "guests": "Guests",
     "change": "Change",
     "allFilters": "All filters",
     "quickFilters": "Quick filters",
-    "quick": {
-      "womenOnly": "Fully women-only",
-      "free": "Free",
-      "paid": "Paid",
-      "masjid": "Masjid within 10 min",
-      "prayer": "Prayer space",
-      "halal": "Halal kitchen",
-      "arabic": "Speaks Arabic",
-      "noPets": "No pets",
-      "instant": "Instant book"
-    },
     "empty": {
       "title": "No stays match these dates yet",
       "body": "Try nearby dates, a wider area or fewer filters. We can tell you when a new stay matches.",
@@ -322,24 +311,90 @@
       "body": "Check your connection. Your city, dates and filters are saved."
     },
     "card": {
-      "viewAndRequest": "View and request"
+      "verified": "Verified sister",
+      "save": "Save {name}’s stay",
+      "saveFailed": "We could not save this. Try again.",
+      "caption": "{name} · {city}",
+      "view": "View",
+      "noReviews": "New",
+      "reviewCount": "({count})",
+      "tags": {
+        "hijabi": "Hijabi host",
+        "womenOnly": "Women-only home",
+        "halal": "Halal kitchen",
+        "masjid": "Near mosque",
+        "prayer": "Prayer space",
+        "familyFriendly": "Family-friendly",
+        "wifi": "Wi-Fi"
+      },
+      "per": {
+        "night": "/ night",
+        "week": "/ week",
+        "month": "/ month"
+      }
     },
     "filters": {
-      "whoIsHome": "Who is in the home",
-      "womenOnly": "Fully women-only homes only",
-      "trustedOnly": "Trusted hosts only",
+      "price": "Price per night",
+      "priceMin": "Lowest price, in US dollars",
+      "priceMax": "Highest price, in US dollars",
+      "priceHint": "In US dollars. Monthly prices count as a 30th per night. Stays priced in other currencies are left out while you narrow the price.",
+      "priceNone": "No stays here are priced in US dollars.",
+      "stayType": "Stay type",
+      "stayTypes": {
+        "private": "Private room",
+        "shared": "Shared room",
+        "entire": "Entire home",
+        "suite": "Guest suite"
+      },
+      "amenities": "Amenities",
+      "amenityLabels": {
+        "wifi": "Wi-Fi",
+        "halal": "Halal kitchen",
+        "prayer": "Prayer mat + qibla",
+        "separateBed": "Separate bed",
+        "femaleOnlyFloor": "Female-only floor"
+      },
+      "host": "Host verification",
+      "hostLabels": {
+        "hijabi": "Hijabi host",
+        "idVerified": "ID verified",
+        "trusted": "Two references",
+        "hostedFive": "Has hosted 5+ times"
+      },
+      "more": "More",
+      "moreLabels": {
+        "womenOnly": "Fully women-only home",
+        "free": "Free hosting",
+        "masjid": "Masjid within 10 minutes on foot",
+        "familyFriendly": "Mothers with children welcome",
+        "longTerm": "Stays of 30 nights or more",
+        "paid": "Paid stays",
+        "arabic": "Host speaks Arabic",
+        "noPets": "No pets in the home",
+        "instant": "Instant book"
+      },
       "area": "Area",
       "anyArea": "Any area",
       "hostSpeaks": "Host speaks",
       "anyLanguage": "Any language",
-      "faithFood": "Faith and food",
-      "prayer": "Prayer space in the home",
-      "halal": "Halal kitchen",
-      "masjid": "Masjid within 10 minutes on foot",
-      "show": "Show {count, plural, one {# stay} other {# stays}}",
+      "apply": "Apply filters",
+      "matches": "{count, plural, =0 {No stays match} one {# stay matches} other {# stays match}}",
       "clearAll": "Clear all"
     },
-    "filtersTitle": "Filters"
+    "filtersTitle": "Filters",
+    "pills": {
+      "womenOnly": "Women-only home",
+      "hijabi": "Hijabi host",
+      "free": "Free hosting",
+      "private": "Private room",
+      "masjid": "Near mosque",
+      "familyFriendly": "Family-friendly",
+      "longTerm": "Long-term stay OK",
+      "paid": "Paid",
+      "arabic": "Speaks Arabic",
+      "noPets": "No pets",
+      "instant": "Instant book"
+    }
   },
   "listing": {
     "backToResults": "Back to results",
@@ -686,7 +741,9 @@
       "homeCity": "Home city",
       "needs": "Prayer and food needs (optional)",
       "saved": "Profile saved.",
-      "failed": "We could not save. Your changes are still here."
+      "failed": "We could not save. Your changes are still here.",
+      "hijab": "I wear hijab",
+      "hijabHint": "Optional. If you host, guests looking for a hijabi host will find your listings."
     },
     "tiers": {
       "title": "Verification and tiers",
@@ -726,7 +783,13 @@
         "rejected": "Not approved"
       }
     },
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "saved": {
+      "title": "Saved stays",
+      "empty": "Tap the heart on a stay to keep it here.",
+      "find": "Find a stay",
+      "open": "Open"
+    }
   },
   "profile": {
     "about": "About",
@@ -1060,7 +1123,8 @@
         "roomTypes": {
           "private": "Private room",
           "shared": "Shared room",
-          "entire": "Entire home"
+          "entire": "Entire home",
+          "suite": "Guest suite"
         },
         "bathroom": "Bathroom",
         "bathrooms": {
@@ -1139,7 +1203,10 @@
           "washer": "Washing machine",
           "noSmoking": "No smoking",
           "noAlcohol": "No alcohol",
-          "noPets": "No soft animals"
+          "noPets": "No soft animals",
+          "separateBed": "Separate bed",
+          "femaleOnlyFloor": "Female-only floor",
+          "familyFriendly": "Mothers with children welcome"
         },
         "quietHours": "Quiet hours",
         "guestHours": "Guest hours",
