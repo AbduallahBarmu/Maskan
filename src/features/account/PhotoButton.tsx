@@ -45,8 +45,3 @@ export function PhotoButton({
     </>
   );
 }
-
-/** What the mock check needs from a photo. The bytes stay on her phone until Phase 3. */
-export function photoInfo(file: File) {
-  return { fileName: file.name, size: file.size, type: file.type || 'image/jpeg' };
-}

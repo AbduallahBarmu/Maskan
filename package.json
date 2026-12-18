@@ -16,6 +16,7 @@
     "db:up": "docker compose up -d --build --wait",
     "db:down": "docker compose down",
     "db:reset": "tsx scripts/db-reset.ts",
+    "staff:add": "tsx scripts/staff-add.ts",
     "db:migrate": "drizzle-kit migrate",
     "db:generate": "drizzle-kit generate",
     "db:studio": "drizzle-kit studio",

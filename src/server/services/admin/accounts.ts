@@ -45,22 +45,47 @@ export async function putOnHold(
   if (!member) return { ok: false, reason: 'notFound' };
   if (member.standing === 'banned') return { ok: false, reason: 'already' };
   if (!input.message.trim()) return { ok: false, reason: 'message' };
-  await memberStore().update(memberId, { standing: 'onHold' });
-  await adminStore().setDecision('hold', memberId, {
-    by: by.id,
-    at: now.toISOString(),
-    reason: input.reason,
-    until:
-      input.length === 'review'
-        ? undefined
-        : new Date(now.getTime() + (input.length === 'days7' ? 7 : 30) * DAY).toISOString(),
-    message: input.message.trim(),
-    hideContent: input.hideContent,
-    caseRef: input.caseRef,
+  await adminStore().changeStanding(memberId, 'onHold', {
+    set: {
+      kind: 'hold',
+      decision: {
+        by: by.id,
+        at: now.toISOString(),
+        reason: input.reason,
+        until:
+          input.length === 'review'
+            ? undefined
+            : new Date(now.getTime() + (input.length === 'days7' ? 7 : 30) * DAY).toISOString(),
+        message: input.message.trim(),
+        hideContent: input.hideContent,
+        caseRef: input.caseRef,
+      },
+    },
   });
   await audit(by.id, 'hold', member.firstName, input.caseRef ?? input.reason, now);
   if (input.signOut) await audit(by.id, 'signOutAll', member.firstName, input.caseRef, now);
   return { ok: true };
+}
+
+/**
+ * A 7- or 30-day hold ends on its own when its end date passes (run by the upkeep job).
+ * Logged as lifted by Maskan. A hold "until review" has no end date and waits for a person.
+ */
+export async function liftEndedHolds(now: Date): Promise<number> {
+  let lifted = 0;
+  for (const memberId of await adminStore().endedHolds(now)) {
+    const member = await findMember(memberId);
+    if (!member) continue;
+    // A ban made since outranks the old hold: only its record goes.
+    const wasOnHold = member.standing === 'onHold';
+    const standing = wasOnHold ? 'active' : (member.standing ?? 'active');
+    await adminStore().changeStanding(memberId, standing, { end: ['hold'] });
+    if (wasOnHold) {
+      await audit('system', 'liftHold', member.firstName, 'Hold ended', now);
+      lifted++;
+    }
+  }
+  return lifted;
 }
 
 export async function liftHold(
@@ -71,8 +96,7 @@ export async function liftHold(
 ): Promise<AccountResult> {
   const member = await findMember(memberId);
   if (!member || member.standing !== 'onHold') return { ok: false, reason: 'notFound' };
-  await memberStore().update(memberId, { standing: 'active' });
-  await adminStore().endDecision('hold', memberId);
+  await adminStore().changeStanding(memberId, 'active', { end: ['hold'] });
   await audit(by.id, 'liftHold', member.firstName, reason, now);
   return { ok: true };
 }
@@ -98,14 +122,18 @@ export async function ban(
   if (!member) return { ok: false, reason: 'notFound' };
   if (member.standing === 'banned') return { ok: false, reason: 'already' };
   const at = now.toISOString();
-  await memberStore().update(memberId, { standing: 'banned' });
-  await adminStore().endDecision('hold', memberId);
-  await adminStore().setDecision('ban', memberId, {
-    by: by.id,
-    at,
-    reason: input.reason,
-    blockIdentity: input.blockIdentity,
-    caseRef: input.caseRef,
+  await adminStore().changeStanding(memberId, 'banned', {
+    end: ['hold'],
+    set: {
+      kind: 'ban',
+      decision: {
+        by: by.id,
+        at,
+        reason: input.reason,
+        blockIdentity: input.blockIdentity,
+        caseRef: input.caseRef,
+      },
+    },
   });
   for (const plan of await planStore().forMember(memberId)) {
     if (plan.posterId === memberId && !plan.cancelled) {
@@ -135,8 +163,7 @@ export async function reverseBan(
   if ((await adminStore().decision('ban', memberId))?.by === by.id) {
     return { ok: false, reason: 'notAllowed' };
   }
-  await memberStore().update(memberId, { standing: 'active' });
-  await adminStore().endDecision('ban', memberId);
+  await adminStore().changeStanding(memberId, 'active', { end: ['ban'] });
   if (toWarning) await adminStore().warn(memberId, 'Ban changed to a warning on appeal.');
   await audit(
     by.id,

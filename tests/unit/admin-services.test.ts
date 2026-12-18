@@ -4,7 +4,7 @@ import { events } from '@/server/db/sample/events';
 import { listingStore } from '@/server/store/listings';
 import { members } from '@/server/db/sample/members';
 import { appeals, reports } from '@/server/db/sample/reports';
-import { ban, putOnHold, reverseBan } from '@/server/services/admin/accounts';
+import { ban, liftEndedHolds, putOnHold, reverseBan } from '@/server/services/admin/accounts';
 import { decideAppeal } from '@/server/services/admin/appeals';
 import { decideDispute } from '@/server/services/admin/bookings';
 import {
@@ -77,6 +77,30 @@ describe('holds and bans', () => {
     expect(member('member-maryam').standing).toBe('onHold');
     expect((await adminStore().decision('hold', 'member-maryam'))?.by).toBe('staff-moderator');
     expect((await getEvents('member-layla', {}, now)).length).toBeLessThan(before);
+  });
+
+  it('a 7-day hold ends on its own once its end date passes, logged as Maskan', async () => {
+    const week = { ...hold, length: 'days7' as const };
+    expect((await putOnHold(moderator, 'member-noor', week, now)).ok).toBe(true);
+    const sixDays = new Date(now.getTime() + 6 * 86_400_000);
+    expect(await liftEndedHolds(sixDays)).toBe(0);
+    expect(member('member-noor').standing).toBe('onHold');
+    const eightDays = new Date(now.getTime() + 8 * 86_400_000);
+    expect(await liftEndedHolds(eightDays)).toBe(1);
+    expect(member('member-noor').standing).toBe('active');
+    expect(await adminStore().decision('hold', 'member-noor')).toBeUndefined();
+    expect((await adminStore().auditLog()).at(-1)).toMatchObject({
+      staffId: 'system',
+      action: 'liftHold',
+      about: 'Noor',
+    });
+    // Run again: nothing left to lift.
+    expect(await liftEndedHolds(eightDays)).toBe(0);
+  });
+
+  it('a hold until review never ends on its own', async () => {
+    expect(await liftEndedHolds(new Date(now.getTime() + 365 * 86_400_000))).toBe(0);
+    expect(member('member-maryam').standing).toBe('onHold');
   });
 
   it('only a supervisor bans, and only with BAN typed', async () => {

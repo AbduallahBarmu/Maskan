@@ -59,6 +59,26 @@ async function IdCheckPageContent({ params }: PageProps<'/admin/verifications/[i
     hasLooked(staff.id, check.id, 'selfie'),
   ]);
   const name = member.firstName;
+  // Vendor scores, when an ID service checked first (D-6); none while a person checks all.
+  const scores =
+    check.faceMatch !== undefined &&
+    check.liveness !== undefined &&
+    check.documentReal !== undefined &&
+    check.expires !== undefined &&
+    check.nameMatches !== undefined &&
+    check.age !== undefined
+      ? {
+          faceMatch: check.faceMatch,
+          liveness: check.liveness,
+          documentReal: check.documentReal,
+          expires: check.expires,
+          nameMatches: check.nameMatches,
+          age: check.age,
+        }
+      : null;
+  // Her pictures are kept until 30 days after the decision. Checks a vendor made first
+  // (the sample ones) have no picture at Maskan.
+  const picture = check.reason !== 'person' ? 'none' : check.photosRemovedAt ? 'removed' : 'kept';
   const result = (pass: boolean, text: string) => (
     <span className={pass ? 'ok-i' : 'mid-i'}>
       {pass ? ok : warn}
@@ -92,44 +112,69 @@ async function IdCheckPageContent({ params }: PageProps<'/admin/verifications/[i
               {t('pictures')}
             </h2>
             <div className="ids">
-              <IdPicture id={check.id} what="id" seen={seenId} />
-              <IdPicture id={check.id} what="selfie" seen={seenSelfie} />
+              <IdPicture id={check.id} what="id" seen={seenId} picture={picture} />
+              <IdPicture id={check.id} what="selfie" seen={seenSelfie} picture={picture} />
             </div>
             <div className="watch" role="note">
               <span>{t('blurred')}</span>
             </div>
           </section>
-          <section className="card" aria-labelledby="auto-title">
-            <h2 className="t2" id="auto-title">
-              {t('automatic')}
-            </h2>
-            <ul className="checks">
-              <li>
-                <span>{t('faceMatch')}</span>
-                {result(check.faceMatch >= 80, t('faceScore', { score: check.faceMatch }))}
-              </li>
-              <li>
-                <span>{t('liveness')}</span>
-                {result(check.liveness, t(check.liveness ? 'passed' : 'notPassed'))}
-              </li>
-              <li>
-                <span>{t('documentReal')}</span>
-                {result(check.documentReal, t(check.documentReal ? 'passed' : 'unreadable'))}
-              </li>
-              <li>
-                <span>{t('notExpired')}</span>
-                {result(true, t('until', { year: check.expires.slice(0, 4) }))}
-              </li>
-              <li>
-                <span>{t('nameMatches')}</span>
-                {result(check.nameMatches, t(check.nameMatches ? 'passed' : 'nameDiffers'))}
-              </li>
-              <li>
-                <span>{t('age')}</span>
-                {result(check.age >= 18, t('ageValue', { age: check.age }))}
-              </li>
-            </ul>
-          </section>
+          {check.appeal && (
+            <section className="card" aria-labelledby="appeal-title">
+              <h2 className="t2" id="appeal-title">
+                {t('appealTitle')}
+              </h2>
+              <p>{check.appeal}</p>
+              <p className="hint">{t('appealFirst', { name: staffName(check.firstDecidedBy) })}</p>
+            </section>
+          )}
+          {scores ? (
+            <section className="card" aria-labelledby="auto-title">
+              <h2 className="t2" id="auto-title">
+                {t('automatic')}
+              </h2>
+              <ul className="checks">
+                <li>
+                  <span>{t('faceMatch')}</span>
+                  {result(scores.faceMatch >= 80, t('faceScore', { score: scores.faceMatch }))}
+                </li>
+                <li>
+                  <span>{t('liveness')}</span>
+                  {result(scores.liveness, t(scores.liveness ? 'passed' : 'notPassed'))}
+                </li>
+                <li>
+                  <span>{t('documentReal')}</span>
+                  {result(scores.documentReal, t(scores.documentReal ? 'passed' : 'unreadable'))}
+                </li>
+                <li>
+                  <span>{t('notExpired')}</span>
+                  {result(true, t('until', { year: scores.expires.slice(0, 4) }))}
+                </li>
+                <li>
+                  <span>{t('nameMatches')}</span>
+                  {result(scores.nameMatches, t(scores.nameMatches ? 'passed' : 'nameDiffers'))}
+                </li>
+                <li>
+                  <span>{t('age')}</span>
+                  {result(scores.age >= 18, t('ageValue', { age: scores.age }))}
+                </li>
+              </ul>
+            </section>
+          ) : (
+            <section className="card" aria-labelledby="hand-title">
+              <h2 className="t2" id="hand-title">
+                {t('byHand.title')}
+              </h2>
+              <p>{t('byHand.body')}</p>
+              <ul className="checks">
+                {(['face', 'real', 'expiry', 'name', 'age'] as const).map((key) => (
+                  <li key={key}>
+                    <span>{t(`byHand.items.${key}`, { name: member.firstName })}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
         <aside className="col">
           <section className="card" aria-labelledby="id-decide">
@@ -149,7 +194,7 @@ async function IdCheckPageContent({ params }: PageProps<'/admin/verifications/[i
             {check.note && <p className="hint">{check.note}</p>}
           </section>
           <section className="card">
-            <p className="hint">{t('deleted')}</p>
+            <p className="hint">{t(check.reason === 'person' ? 'deletedByHand' : 'deleted')}</p>
           </section>
         </aside>
       </div>

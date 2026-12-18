@@ -1,4 +1,8 @@
+import { addDays, isoDay } from '@/lib/stay-rules';
 import type { Listing } from '@/types/listing';
+
+/** Rooms open from a few weeks after the server starts (or the database is reset). */
+const today = isoDay(new Date());
 
 /**
  * Sample stays from the design, served by `src/server/services/listings.ts`.
@@ -41,7 +45,7 @@ export const listings: Listing[] = [
     amenities: ['prayerSpace', 'halalKitchen', 'wifi', 'noSmoking', 'noAlcohol'],
     maxNights: 180,
     mapArea: { x: 26, y: 30 },
-    availableFrom: '2027-01-12',
+    availableFrom: addDays(today, 25),
     maxGuests: 1,
     cancellation: 'moderate',
     details: {
@@ -118,7 +122,7 @@ export const listings: Listing[] = [
     amenities: ['halalKitchen', 'wifi', 'separateBed', 'familyFriendly'],
     maxNights: 90,
     mapArea: { x: 78, y: 26 },
-    availableFrom: '2027-01-05',
+    availableFrom: addDays(today, 18),
     maxGuests: 1,
     cancellation: 'flexible',
   },
@@ -156,7 +160,7 @@ export const listings: Listing[] = [
     amenities: ['prayerSpace', 'halalKitchen', 'wifi', 'separateBed', 'femaleOnlyFloor'],
     maxNights: 14,
     mapArea: { x: 34, y: 58 },
-    availableFrom: '2027-01-02',
+    availableFrom: addDays(today, 15),
     maxGuests: 2,
     cancellation: 'strict',
   },
@@ -194,7 +198,7 @@ export const listings: Listing[] = [
     amenities: ['wifi', 'noSmoking', 'noAlcohol'],
     maxNights: 180,
     mapArea: { x: 76, y: 66 },
-    availableFrom: '2027-01-15',
+    availableFrom: addDays(today, 28),
     maxGuests: 1,
     cancellation: 'moderate',
   },

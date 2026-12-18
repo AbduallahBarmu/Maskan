@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { BookingRequestInput } from '@/lib/booking-rules';
+import { addDays, isoDay } from '@/lib/stay-rules';
 import { sampleListingRecords } from '@/server/db/sample';
 import { members } from '@/server/db/sample/members';
 import { addresses } from '@/server/db/sample/stays';
@@ -8,11 +9,13 @@ import { answerQuestion, book, cancel, getStay, getStays, withdraw } from '@/ser
 
 const layla = members.find((m) => m.id === 'member-layla')!;
 const now = new Date();
+/** A day counted from today, as the sample data dates its rooms and stays. */
+const day = (n: number) => addDays(isoDay(now), n);
 
 const input: BookingRequestInput = {
   listingId: 'room-near-university',
-  checkIn: '2027-04-12',
-  checkOut: '2027-06-12',
+  checkIn: day(115),
+  checkOut: day(176),
   guests: 1,
   message: 'Salam!',
   shareWithContacts: true,
@@ -38,8 +41,8 @@ describe('book', () => {
       {
         ...input,
         listingId: 'guesthouse-sultanahmet',
-        checkIn: '2027-05-01',
-        checkOut: '2027-05-03',
+        checkIn: day(134),
+        checkOut: day(136),
         message: '',
       },
       now,
@@ -58,15 +61,16 @@ describe('book', () => {
       {
         ...input,
         listingId: 'guesthouse-sultanahmet',
-        checkIn: '2027-04-02',
-        checkOut: '2027-04-04',
+        // Another guest has these nights in the sample data.
+        checkIn: addDays(isoDay(now), 105),
+        checkOut: addDays(isoDay(now), 107),
       },
       now,
     );
     expect(result).toEqual({
       ok: false,
       reason: 'datesTaken',
-      freeDates: { checkIn: '2027-04-04', checkOut: '2027-04-06' },
+      freeDates: { checkIn: addDays(isoDay(now), 107), checkOut: addDays(isoDay(now), 109) },
     });
   });
 
@@ -104,7 +108,7 @@ describe('book', () => {
     it('takes a Trusted guest', async () => {
       const result = await book(
         { ...layla, tier: 'trusted' },
-        { ...input, checkIn: '2027-07-01', checkOut: '2027-08-01' },
+        { ...input, checkIn: day(195), checkOut: day(226) },
         now,
       );
       expect(result.ok).toBe(true);

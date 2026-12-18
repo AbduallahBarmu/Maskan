@@ -14,10 +14,9 @@ export const BAN_CONFIRM_WORD = 'BAN';
 
 const HOUR = 3_600_000;
 
-export function staffRoleOf(roles: readonly Role[]): StaffRole | null {
-  if (roles.includes('admin')) return 'supervisor';
-  if (roles.includes('moderator')) return 'moderator';
-  return null;
+/** The account role that goes with a place on the staff list: supervisors are admins. */
+export function accountRoleOf(role: StaffRole): Extract<Role, 'admin' | 'moderator'> {
+  return role === 'supervisor' ? 'admin' : 'moderator';
 }
 
 /** What a moderator may not do (design proposal: two admin roles). */

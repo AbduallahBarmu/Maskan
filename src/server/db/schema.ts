@@ -1051,6 +1051,8 @@ export const idCheckReason = pgEnum('id_check_reason', [
   'unreadable',
   'nameDiffers',
   'expired',
+  // No ID service yet (D-6): a moderator compares her ID photo and selfie herself.
+  'person',
 ]);
 export const idCheckStatus = pgEnum('id_check_status', [
   'waiting',
@@ -1066,7 +1068,11 @@ export const idRejectReason = pgEnum('id_reject_reason', [
   'other',
 ]);
 
-/** ID checks the system could not decide alone. The vendor's scores only: never the images. */
+/**
+ * ID checks the system could not decide alone. The vendor's scores only, never the images;
+ * until there is a vendor (D-6) every check is a person's, with no scores, and her ID photo
+ * and selfie are kept in private storage until 30 days after the decision (D-38).
+ */
 export const idChecks = pgTable(
   'id_checks',
   {
@@ -1074,16 +1080,16 @@ export const idChecks = pgTable(
     memberId: text('member_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    country: text('country').notNull(),
-    document: idDocument('document').notNull(),
+    country: text('country'),
+    document: idDocument('document'),
     reason: idCheckReason('reason').notNull(),
     submittedAt: timestamp('submitted_at', { withTimezone: true }).notNull(),
-    faceMatch: integer('face_match').notNull(),
-    liveness: boolean('liveness').notNull(),
-    documentReal: boolean('document_real').notNull(),
-    expires: date('expires').notNull(),
-    nameMatches: boolean('name_matches').notNull(),
-    age: integer('age').notNull(),
+    faceMatch: integer('face_match'),
+    liveness: boolean('liveness'),
+    documentReal: boolean('document_real'),
+    expires: date('expires'),
+    nameMatches: boolean('name_matches'),
+    age: integer('age'),
     status: idCheckStatus('status').notNull().default('waiting'),
     rejections: integer('rejections').notNull().default(0),
     decidedBy: text('decided_by'),
@@ -1091,6 +1097,12 @@ export const idChecks = pgTable(
     rejectReason: idRejectReason('reject_reason'),
     message: text('message'),
     note: text('note'),
+    /** Her request for a second review; a different moderator decides it. */
+    appeal: text('appeal'),
+    /** Who made the decision she appealed. */
+    firstDecidedBy: text('first_decided_by'),
+    /** When her ID photo and selfie were deleted from storage. */
+    photosRemovedAt: timestamp('photos_removed_at', { withTimezone: true }),
   },
   (t) => [index('id_checks_status').on(t.status, t.submittedAt)],
 );

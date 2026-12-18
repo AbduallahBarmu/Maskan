@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, lte } from 'drizzle-orm';
 import type {
   AccountDecision,
   AuditAction,
@@ -8,6 +8,7 @@ import type {
   IdCheck,
   ModerationRules,
 } from '@/types/admin';
+import { accountRoleOf } from '@/lib/admin-rules';
 import type { Db } from '../db/connect';
 import {
   accountDecisions,
@@ -24,6 +25,8 @@ import {
   staff,
   staffNotes,
   takenDownPlans,
+  userRoles,
+  users,
   warnings,
 } from '../db/schema';
 import type { AdminStore, DecisionKind } from './admin';
@@ -53,16 +56,16 @@ function toIdCheck(r: IdCheckRow): IdCheck {
   return {
     id: r.id,
     memberId: r.memberId,
-    country: r.country,
-    document: r.document,
     reason: r.reason,
     submittedAt: iso(r.submittedAt),
-    faceMatch: r.faceMatch,
-    liveness: r.liveness,
-    documentReal: r.documentReal,
-    expires: r.expires,
-    nameMatches: r.nameMatches,
-    age: r.age,
+    country: orNone(r.country),
+    document: orNone(r.document),
+    faceMatch: orNone(r.faceMatch),
+    liveness: orNone(r.liveness),
+    documentReal: orNone(r.documentReal),
+    expires: orNone(r.expires),
+    nameMatches: orNone(r.nameMatches),
+    age: orNone(r.age),
     status: r.status,
     rejections: r.rejections,
     decidedBy: orNone(r.decidedBy),
@@ -70,6 +73,9 @@ function toIdCheck(r: IdCheckRow): IdCheck {
     rejectReason: orNone(r.rejectReason),
     message: orNone(r.message),
     note: orNone(r.note),
+    appeal: orNone(r.appeal),
+    firstDecidedBy: orNone(r.firstDecidedBy),
+    photosRemovedAt: isoOrNone(r.photosRemovedAt),
   };
 }
 
@@ -82,6 +88,17 @@ export function idCheckRow(c: IdCheck): IdCheckRow {
     rejectReason: c.rejectReason ?? null,
     message: c.message ?? null,
     note: c.note ?? null,
+    country: c.country ?? null,
+    document: c.document ?? null,
+    faceMatch: c.faceMatch ?? null,
+    liveness: c.liveness ?? null,
+    documentReal: c.documentReal ?? null,
+    expires: c.expires ?? null,
+    nameMatches: c.nameMatches ?? null,
+    age: c.age ?? null,
+    appeal: c.appeal ?? null,
+    firstDecidedBy: c.firstDecidedBy ?? null,
+    photosRemovedAt: c.photosRemovedAt ? new Date(c.photosRemovedAt) : null,
   };
 }
 
@@ -148,6 +165,23 @@ export function databaseAdminStore(db: () => Db): AdminStore {
     async staff() {
       return db().select().from(staff).orderBy(asc(staff.id));
     },
+    async saveStaff(member) {
+      const role = accountRoleOf(member.role);
+      await db().transaction(async (tx) => {
+        const [found] = await tx
+          .select({ id: users.id })
+          .from(users)
+          .where(eq(users.id, member.id));
+        if (!found) throw new Error(`No account ${member.id}`);
+        await tx
+          .delete(userRoles)
+          .where(
+            and(eq(userRoles.userId, member.id), inArray(userRoles.role, ['admin', 'moderator'])),
+          );
+        await tx.insert(userRoles).values({ userId: member.id, role });
+        await tx.insert(staff).values(member).onConflictDoUpdate({ target: staff.id, set: member });
+      });
+    },
 
     async caseHistory() {
       const rows = await db().select().from(caseEvents).orderBy(asc(caseEvents.id));
@@ -212,6 +246,31 @@ export function databaseAdminStore(db: () => Db): AdminStore {
     },
     async endDecision(kind, memberId) {
       await db().delete(accountDecisions).where(decisionWhere(kind, memberId));
+    },
+    async changeStanding(memberId, to, change) {
+      await db().transaction(async (tx) => {
+        await tx.update(users).set({ standing: to }).where(eq(users.id, memberId));
+        for (const kind of change.end ?? []) {
+          await tx.delete(accountDecisions).where(decisionWhere(kind, memberId));
+        }
+        if (change.set) {
+          const row = decisionRow(change.set.kind, memberId, change.set.decision);
+          await tx
+            .insert(accountDecisions)
+            .values(row)
+            .onConflictDoUpdate({
+              target: [accountDecisions.memberId, accountDecisions.kind],
+              set: row,
+            });
+        }
+      });
+    },
+    async endedHolds(now) {
+      const rows = await db()
+        .select({ memberId: accountDecisions.memberId })
+        .from(accountDecisions)
+        .where(and(eq(accountDecisions.kind, 'hold'), lte(accountDecisions.until, now)));
+      return rows.map((r) => r.memberId);
     },
     async warnings(memberId) {
       const rows = await db()

@@ -69,14 +69,23 @@ async function VerificationsContent({ searchParams }: PageProps<'/admin/verifica
                   <td data-l={t('verifications.col.woman')}>
                     <Who
                       name={member.firstName}
-                      sub={t('verifications.from', {
-                        country: check.country,
-                        document: t(`verifications.document.${check.document}`),
-                      })}
+                      sub={
+                        check.country && check.document
+                          ? t('verifications.from', {
+                              country: check.country,
+                              document: t(`verifications.document.${check.document}`),
+                            })
+                          : t('verifications.byHand')
+                      }
                     />
                   </td>
                   <td data-l={t('verifications.col.why')}>
-                    {t(`verifications.why.${check.reason}`, { score: check.faceMatch })}
+                    {t(`verifications.why.${check.reason}`, { score: check.faceMatch ?? 0 })}
+                    {check.appeal && (
+                      <span className="tag tag-amber" style={{ marginInlineStart: 8 }}>
+                        {t('verifications.appealed')}
+                      </span>
+                    )}
                     {check.rejections > 0 && (
                       <span className="tag tag-amber" style={{ marginInlineStart: 8 }}>
                         {t('verifications.secondTry')}

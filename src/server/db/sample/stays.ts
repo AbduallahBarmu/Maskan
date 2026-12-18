@@ -3,8 +3,9 @@ import type { Stay } from '@/types/stay';
 import { SIGNED_IN_MEMBER_ID } from './members';
 
 /**
- * Sample stays for Layla, one in every state the design shows. Waiting requests and
- * the arrival are set relative to when the server starts, so their clocks are live.
+ * Sample stays for Layla, one in every state the design shows. Upcoming stays, waiting
+ * requests and the arrival are dated from when the server starts (or the database is
+ * reset), so they never turn into past stays; the past ones keep fixed dates.
  */
 const start = new Date();
 const hours = (h: number) => new Date(start.getTime() + h * 60 * 60 * 1000).toISOString();
@@ -18,8 +19,8 @@ export const stays: Stay[] = [
     id: 'stay-1042',
     reference: 'MSK-1042',
     listingId: 'room-near-university',
-    checkIn: '2027-01-12',
-    checkOut: '2027-03-12',
+    checkIn: addDays(today, 25),
+    checkOut: addDays(today, 84),
     message: 'Salam Maryam, I start a Turkish course at the university in January.',
     status: 'confirmed',
     instant: false,
@@ -31,8 +32,8 @@ export const stays: Stay[] = [
     id: 'stay-1057',
     reference: 'MSK-1057',
     listingId: 'family-spare-room',
-    checkIn: '2027-03-03',
-    checkOut: '2027-03-06',
+    checkIn: addDays(today, 75),
+    checkOut: addDays(today, 78),
     message: 'Salam Zeynep, I visit Istanbul for a conference.',
     status: 'requested',
     instant: false,
@@ -44,8 +45,8 @@ export const stays: Stay[] = [
     id: 'stay-1063',
     reference: 'MSK-1063',
     listingId: 'bright-room-by-the-sea',
-    checkIn: '2027-02-01',
-    checkOut: '2027-04-01',
+    checkIn: addDays(today, 45),
+    checkOut: addDays(today, 104),
     message: 'Salam Sena, I would love a quiet room for my thesis months.',
     status: 'question',
     instant: false,
@@ -140,8 +141,8 @@ export const stays: Stay[] = [
     id: 'stay-1080',
     reference: 'MSK-1080',
     listingId: 'room-near-university',
-    checkIn: '2027-03-15',
-    checkOut: '2027-05-15',
+    checkIn: addDays(today, 87),
+    checkOut: addDays(today, 148),
     message: 'Salam Maryam, I am a nurse on a two-month course. I am quiet and pray at home.',
     status: 'requested',
     instant: false,
@@ -154,8 +155,8 @@ export const stays: Stay[] = [
     id: 'stay-1084',
     reference: 'MSK-1084',
     listingId: 'room-near-university',
-    checkIn: '2027-04-01',
-    checkOut: '2027-04-20',
+    checkIn: addDays(today, 104),
+    checkOut: addDays(today, 123),
     message: 'Salam, I travel for work in April and like calm homes.',
     status: 'requested',
     instant: false,
@@ -239,7 +240,11 @@ export const stays: Stay[] = [
 
 /** Bookings by other guests, so instant book can find dates already taken. */
 export const otherGuestsDates: Array<{ listingId: string; checkIn: string; checkOut: string }> = [
-  { listingId: 'guesthouse-sultanahmet', checkIn: '2027-04-02', checkOut: '2027-04-04' },
+  {
+    listingId: 'guesthouse-sultanahmet',
+    checkIn: addDays(today, 105),
+    checkOut: addDays(today, 107),
+  },
 ];
 
 /**

@@ -6,10 +6,13 @@ export const QUEUES = {
   arrivalReminder: 'arrival-reminder',
   /** Every few minutes: catches up anything a job above missed. */
   sweep: 'stay-jobs-sweep',
+  /** Every 15 minutes: holds that have ended, ID pictures past their 30 days. */
+  upkeep: 'upkeep',
 } as const;
 
 /** How often the sweep runs (cron, UTC). */
 export const SWEEP_CRON = '*/5 * * * *';
+export const UPKEEP_CRON = '*/15 * * * *';
 
 export interface StayJobData {
   stayId: string;

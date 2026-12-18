@@ -1,11 +1,6 @@
 import 'server-only';
-import {
-  staffRoleOf,
-  timeLeft,
-  ID_CHECK_HOURS,
-  LISTING_HOURS,
-  URGENT_HOURS,
-} from '@/lib/admin-rules';
+import { notFound } from 'next/navigation';
+import { timeLeft, ID_CHECK_HOURS, LISTING_HOURS, URGENT_HOURS } from '@/lib/admin-rules';
 import { isStaff } from '@/lib/account-rules';
 import type { AuditAction, AuditEntry, StaffMember } from '@/types/admin';
 import type { Member } from '@/types/member';
@@ -29,14 +24,16 @@ export interface StaffViewer {
 }
 
 /** The signed-in staff member. Throws for anyone else, so actions are guarded too. */
+/**
+ * The staff member using the console. The staff list owns her role and shift: an account
+ * with a staff role that is not on the list gets "not found", never a made-up shift. Staff
+ * are added with `npm run staff:add` (scripts/staff-add.ts).
+ */
 export async function getStaffViewer(): Promise<StaffViewer> {
   const member = await getCurrentMember('staff');
   const found = (await adminStore().staff()).find((s) => s.id === member.id);
-  const role = staffRoleOf(member.roles) ?? 'moderator';
-  return {
-    member,
-    staff: found ?? { id: member.id, name: member.firstName, role, dutyUntil: '17:00' },
-  };
+  if (!found) notFound();
+  return { member, staff: found };
 }
 
 /** Staff names for a page, read once: `staffName(id)` then looks each one up. */

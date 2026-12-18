@@ -136,13 +136,17 @@ export async function fileReport(
   if (urgent && found.subjectId) {
     const subject = await memberStore().get(found.subjectId);
     if (subject && standingOf(subject) === 'active') {
-      await memberStore().update(subject.id, { standing: 'onHold' });
-      await adminStore().setDecision('hold', subject.id, {
-        by: 'system',
-        at,
-        reason: category === 'suspectedMan' ? 'suspectedMan' : 'report',
-        message: 'Your account is on hold while we review a report.',
-        caseRef: reference,
+      await adminStore().changeStanding(subject.id, 'onHold', {
+        set: {
+          kind: 'hold',
+          decision: {
+            by: 'system',
+            at,
+            reason: category === 'suspectedMan' ? 'suspectedMan' : 'report',
+            message: 'Your account is on hold while we review a report.',
+            caseRef: reference,
+          },
+        },
       });
       history.push({ at, kind: 'paused' });
     }

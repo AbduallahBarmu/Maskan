@@ -3,32 +3,32 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useEffect, useMemo, useState } from 'react';
-import { MockHint } from '@/components/MockHint';
+import { useState } from 'react';
 import { Note } from '@/components/Note';
 import { TextField } from '@/components/TextField';
 import { Toast } from '@/components/Toast';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { routes, safeNextPath } from '@/lib/routes';
 import {
-  sendAppealAction,
-  submitIdPhotoAction,
-  submitSelfieAction,
+  appealIdCheckAction,
+  startIdUploadAction,
+  submitIdCheckAction,
 } from '@/server/actions/verification';
-import type { RejectionReason } from '@/server/services/verification';
+import type { CheckState } from '@/server/services/verification';
+import type { UploadTarget } from '@/server/storage/types';
 import { Facts } from './Facts';
 import { FlowStep } from './FlowStep';
-import { photoInfo, PhotoButton } from './PhotoButton';
+import { PhotoButton } from './PhotoButton';
 import { SIGN_UP_STEPS } from './SignUpFlow';
 
 type Step =
   | 'id'
-  | 'unreadable'
   | 'selfie'
-  | 'checking'
+  | 'sending'
   | 'failed'
   | 'verified'
-  | 'pending'
+  | 'waiting'
+  | 'newSelfie'
   | 'rejected'
   | 'appealed';
 
@@ -38,44 +38,62 @@ const ID_CARD_SHAPE = { aspectRatio: '1.586' } as const;
 /** The ID check is step 5 of sign up: the ID photo, then the live selfie. */
 const CHECK_STEP = { current: 5, total: SIGN_UP_STEPS };
 
-/** Shows the photo she just took, so she can see why it was refused. */
-function usePreview(file: File | null) {
-  const url = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
-  useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
-  return url;
+/** Sends one picture to the address the server gave; true when it arrived. */
+async function put(target: UploadTarget, file: File): Promise<boolean> {
+  try {
+    const res = await fetch(target.url, { method: 'PUT', headers: target.headers, body: file });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
-export function VerifyFlow() {
+/** Where she starts: her latest check, read on the server. */
+const FIRST_STEP: Record<CheckState['kind'], Step> = {
+  start: 'id',
+  verified: 'verified',
+  waiting: 'waiting',
+  newSelfie: 'newSelfie',
+  rejected: 'rejected',
+  appealed: 'appealed',
+};
+
+/**
+ * The ID check: her ID photo, then a live selfie. A person on our team checks every ID for
+ * now (no ID service yet, D-6), so she waits for the result; it shows here and under
+ * Account > Verification.
+ */
+export function VerifyFlow({ initial }: { initial: CheckState }) {
   const t = useTranslations('verify');
   const tc = useTranslations('common');
   const next = safeNextPath(useSearchParams().get('next'));
 
-  const [step, setStep] = useState<Step>('id');
+  const [step, setStep] = useState<Step>(FIRST_STEP[initial.kind]);
   const [busy, setBusy] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
-  const [checkId, setCheckId] = useState<string | null>(null);
-  const [badPhoto, setBadPhoto] = useState<File | null>(null);
-  const [selfie, setSelfie] = useState<File | null>(null);
+  const [checkId, setCheckId] = useState<string | null>(
+    initial.kind === 'newSelfie' ? initial.checkId : null,
+  );
   const [womanReviewer, setWomanReviewer] = useState(false);
-  const [reason, setReason] = useState<RejectionReason>('expired');
   const [note, setNote] = useState('');
+  const [noteError, setNoteError] = useState(false);
   const [retry, setRetry] = useState<() => void>(() => () => setStep('id'));
-  const preview = usePreview(badPhoto);
 
   async function sendId(file: File) {
     setBusy(true);
     setFileError(null);
     try {
-      const result = await submitIdPhotoAction(photoInfo(file));
-      if (result.ok) {
-        setCheckId(result.checkId);
-        setStep('selfie');
-      } else if (result.error === 'unreadable') {
-        setBadPhoto(file);
-        setStep('unreadable');
-      } else {
-        setFileError(t(`fileErrors.${result.error}`));
+      const start = await startIdUploadAction('id', { type: file.type, size: file.size });
+      if (!start.ok) {
+        if (start.reason === 'notAllowed') return setStep('waiting');
+        return setFileError(t(`fileErrors.${start.reason}`));
       }
+      if (!(await put(start.target, file))) {
+        setRetry(() => () => void sendId(file));
+        return setStep('failed');
+      }
+      setCheckId(start.checkId);
+      setStep('selfie');
     } catch {
       setRetry(() => () => void sendId(file));
       setStep('failed');
@@ -86,17 +104,31 @@ export function VerifyFlow() {
 
   async function sendSelfie(file: File) {
     if (!checkId) return setStep('id');
-    setSelfie(file);
-    setStep('checking');
+    const back = step;
+    setFileError(null);
+    setStep('sending');
     try {
-      const outcome = await submitSelfieAction(checkId, photoInfo(file), womanReviewer);
-      if (outcome.status === 'error') {
-        if (outcome.error === 'noIdPhoto') return setStep('id');
-        setFileError(t(`fileErrors.${outcome.error === 'tooLarge' ? 'tooLarge' : 'notImage'}`));
-        return setStep('selfie');
+      const start = await startIdUploadAction(
+        'selfie',
+        { type: file.type, size: file.size },
+        checkId,
+      );
+      if (!start.ok) {
+        if (start.reason === 'notAllowed') return setStep('id');
+        setFileError(t(`fileErrors.${start.reason}`));
+        return setStep(back);
       }
-      if (outcome.status === 'rejected') setReason(outcome.reason);
-      setStep(outcome.status);
+      const sent = (await put(start.target, file)) && (await submitIdCheckAction(checkId));
+      if (!sent) {
+        setRetry(() => () => void sendSelfie(file));
+        return setStep('failed');
+      }
+      if (!sent.ok) {
+        if (sent.reason !== 'notImage') return setStep('id');
+        setFileError(t('fileErrors.notImage'));
+        return setStep(back);
+      }
+      setStep('waiting');
     } catch {
       setRetry(() => () => void sendSelfie(file));
       setStep('failed');
@@ -104,10 +136,11 @@ export function VerifyFlow() {
   }
 
   async function appeal() {
+    if (!note.trim()) return setNoteError(true);
     setBusy(true);
     try {
-      await sendAppealAction(note);
-      setStep('appealed');
+      const result = await appealIdCheckAction(note);
+      setStep(result.ok ? 'appealed' : 'id');
     } catch {
       setRetry(() => () => setStep('rejected'));
       setStep('failed');
@@ -120,6 +153,11 @@ export function VerifyFlow() {
     <Note icon="lock" tone="teal">
       {t('private')}
     </Note>
+  );
+  const fileErrorBox = fileError && (
+    <div className="err" role="alert">
+      {fileError}
+    </div>
   );
 
   switch (step) {
@@ -139,12 +177,7 @@ export function VerifyFlow() {
               ]}
             />
             {privacyNote}
-            {fileError && (
-              <div className="err" role="alert">
-                {fileError}
-              </div>
-            )}
-            <MockHint>{tc('mockHint', { hint: t('mock') })}</MockHint>
+            {fileErrorBox}
             <PhotoButton capture="environment" onPick={(f) => void sendId(f)} disabled={busy}>
               {t('takePhoto')}
             </PhotoButton>
@@ -155,35 +188,20 @@ export function VerifyFlow() {
         </FlowStep>
       );
 
-    case 'unreadable':
-      return (
-        <FlowStep key="unreadable" title={t('unreadableTitle')} step={CHECK_STEP}>
-          <section className="card">
-            <p>{t('unreadableBody')}</p>
-            <div className="photo ratio" style={{ ...ID_CARD_SHAPE, overflow: 'hidden' }}>
-              {preview ? (
-                // A local preview of her own photo; next/image cannot load blob URLs.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={preview}
-                  alt={t('unreadablePhoto')}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                />
-              ) : (
-                t('unreadablePhoto')
-              )}
-            </div>
-            <PhotoButton capture="environment" onPick={(f) => void sendId(f)} disabled={busy}>
-              {t('takeAgain')}
-            </PhotoButton>
-          </section>
-        </FlowStep>
-      );
-
     case 'selfie':
+    case 'newSelfie':
       return (
-        <FlowStep key="selfie" title={t('selfieTitle')} step={CHECK_STEP}>
+        <FlowStep
+          key={step}
+          title={t(step === 'selfie' ? 'selfieTitle' : 'newSelfieTitle')}
+          step={step === 'selfie' ? CHECK_STEP : undefined}
+        >
           <section className="card">
+            {step === 'newSelfie' && initial.kind === 'newSelfie' && initial.message && (
+              <Note icon="shield" tone="teal">
+                <span className="strong">{t('fromTeam')}</span> {initial.message}
+              </Note>
+            )}
             <p>{t('selfieBody')}</p>
             <div
               className="photo ratio"
@@ -198,11 +216,7 @@ export function VerifyFlow() {
               {t('camera')}
             </div>
             {privacyNote}
-            {fileError && (
-              <div className="err" role="alert">
-                {fileError}
-              </div>
-            )}
+            {fileErrorBox}
             <PhotoButton capture="user" onPick={(f) => void sendSelfie(f)}>
               {t('startSelfie')}
             </PhotoButton>
@@ -224,9 +238,9 @@ export function VerifyFlow() {
         </FlowStep>
       );
 
-    case 'checking':
+    case 'sending':
       return (
-        <FlowStep key="checking" title={t('checkingTitle')}>
+        <FlowStep key="sending" title={t('checkingTitle')}>
           <div className="card" role="status" aria-busy="true">
             <div className="skel" />
             <div className="skel" style={{ width: '60%' }} />
@@ -241,11 +255,7 @@ export function VerifyFlow() {
           <div className="card" role="alert">
             <p>{t('failedBody')}</p>
             <div>
-              <button
-                type="button"
-                className="btn btn-teal"
-                onClick={() => (selfie && checkId ? void sendSelfie(selfie) : retry())}
-              >
+              <button type="button" className="btn btn-teal" onClick={() => retry()}>
                 {t('uploadAgain')}
               </button>
             </div>
@@ -257,24 +267,27 @@ export function VerifyFlow() {
       return (
         <FlowStep key="verified" title={t('verifiedTitle')}>
           <section className="card">
-            <VerifiedBadge label={tc('verified')} detail={t('verifiedBadge')} />
+            <VerifiedBadge label={tc('verified')} />
             <p>{t('verifiedBody')}</p>
-            <Link className="btn btn-teal btn-full" href={next ?? routes.joinProfile}>
-              {next ? t('continueNext') : t('finishProfile')}
+            <Link className="btn btn-teal btn-full" href={next ?? routes.home}>
+              {next ? t('continueNext') : t('home')}
             </Link>
           </section>
         </FlowStep>
       );
 
-    case 'pending':
+    case 'waiting':
       return (
-        <FlowStep key="pending" title={t('pendingTitle')}>
+        <FlowStep key="waiting" title={t('pendingTitle')}>
           <section className="card">
             <VerifiedBadge tier="pending" label={tc('pending')} detail={t('pendingBadge')} />
             <p>{t('pendingBody')}</p>
             <p>{t('pendingWait')}</p>
             <div className="row">
-              <Link className="btn btn-teal" href={routes.search}>
+              <Link className="btn btn-teal" href={next ?? routes.joinProfile}>
+                {next ? t('continueNext') : t('finishProfile')}
+              </Link>
+              <Link className="btn btn-ghost" href={routes.search}>
                 {t('browse')}
               </Link>
             </div>
@@ -282,52 +295,61 @@ export function VerifyFlow() {
         </FlowStep>
       );
 
-    case 'rejected':
+    case 'rejected': {
+      const rejected = initial.kind === 'rejected' ? initial : null;
       return (
         <FlowStep key="rejected" title={t('rejectedTitle')}>
           <section className="card">
-            <VerifiedBadge tier="pending" label={t('rejectedBadge')} detail={t('rejectedWhen')} />
-            <p>
-              <span className="strong">{t('reasonLabel')}</span> {t(`reasons.${reason}`)}
-            </p>
-            <p>{t('rejectedBody')}</p>
-            <TextField
-              multiline
-              id="appeal-note"
-              label={t('noteLabel')}
-              placeholder={t('notePlaceholder')}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
-            <div className="row">
-              <button
-                type="button"
-                className="btn btn-teal"
-                onClick={() => {
-                  setCheckId(null);
-                  setSelfie(null);
-                  setStep('id');
+            <VerifiedBadge tier="pending" label={t('rejectedBadge')} />
+            {rejected && (
+              <p>
+                <span className="strong">{t('reasonLabel')}</span> {t(`reasons.${rejected.reason}`)}
+              </p>
+            )}
+            {rejected?.message && (
+              <Note icon="shield" tone="teal">
+                <span className="strong">{t('fromTeam')}</span> {rejected.message}
+              </Note>
+            )}
+            <p>{t(rejected?.canAppeal ? 'rejectedBody' : 'rejectedFinal')}</p>
+            {rejected?.canAppeal && (
+              <TextField
+                multiline
+                id="appeal-note"
+                label={t('noteLabel')}
+                placeholder={t('notePlaceholder')}
+                value={note}
+                error={noteError ? t('noteRequired') : undefined}
+                onChange={(e) => {
+                  setNote(e.target.value);
+                  setNoteError(false);
                 }}
-              >
+              />
+            )}
+            <div className="row">
+              <button type="button" className="btn btn-teal" onClick={() => setStep('id')}>
                 {t('newId')}
               </button>
-              <button
-                type="button"
-                className="btn btn-line"
-                onClick={() => void appeal()}
-                disabled={busy}
-              >
-                {t('appeal')}
-              </button>
+              {rejected?.canAppeal && (
+                <button
+                  type="button"
+                  className="btn btn-line"
+                  onClick={() => void appeal()}
+                  disabled={busy}
+                >
+                  {t('appeal')}
+                </button>
+              )}
             </div>
           </section>
         </FlowStep>
       );
+    }
 
     case 'appealed':
       return (
         <FlowStep key="appealed" title={t('appealedTitle')}>
-          <Toast message={t('appealedToast')} />
+          {initial.kind !== 'appealed' && <Toast message={t('appealedToast')} />}
           <section className="card">
             <p>{t('appealedBody')}</p>
             <Link className="btn btn-teal" href={routes.search}>
