@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
 
-test('landing search opens stays in the chosen city', async ({ page }) => {
+test('the hero has no search form and Home still leads to every stay', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Stay with sisters');
-  await page.getByRole('button', { name: 'Search' }).click();
-  await expect(page).toHaveURL(/\/search\?city=Istanbul/);
+  await expect(page.getByRole('search')).toHaveCount(0);
+  await page.getByRole('link', { name: 'See all' }).click();
+  await expect(page).toHaveURL(/\/search$/);
   await expect(page.getByRole('heading', { name: 'Hosts in Istanbul' })).toBeVisible();
   await expect(page.locator('.rcard')).toHaveCount(4);
 });
