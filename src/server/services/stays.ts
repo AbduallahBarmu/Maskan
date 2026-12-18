@@ -93,6 +93,28 @@ async function takenDates(listingId: string, now: Date) {
   ];
 }
 
+/**
+ * The listings with every night from check in to check out free: no confirmed stay, no
+ * nights held for one, and none the host closed. The same test booking uses, so a stay
+ * shown for her dates can be asked for them.
+ */
+export async function freeBetween(
+  listings: Listing[],
+  dates: { checkIn: string; checkOut: string },
+  now: Date,
+): Promise<Listing[]> {
+  const free = await Promise.all(
+    listings.map(async (listing) => {
+      const taken = [
+        ...(await takenDates(listing.id, now)),
+        ...(await getClosedNights(listing.id)),
+      ];
+      return !taken.some((range) => overlaps(dates, range));
+    }),
+  );
+  return listings.filter((_, i) => free[i]);
+}
+
 export type BookResult =
   | { ok: true; stayId: string; threadId: string; reference: string; expiresAt?: string }
   | { ok: false; reason: 'notVerified' | 'notFound' }

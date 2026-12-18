@@ -66,6 +66,7 @@ export type QuickFilter =
   | 'free'
   | 'paid'
   | 'masjid'
+  | 'metro'
   | 'prayer'
   | 'halal'
   | 'arabic'
@@ -89,6 +90,7 @@ const quickFilterTests: Record<QuickFilter, (listing: Listing) => boolean> = {
   free: (l) => l.price.amount === null,
   paid: (l) => l.price.amount !== null,
   masjid: (l) => l.masjidMinutes <= 10,
+  metro: (l) => l.transportMinutes !== undefined && l.transportMinutes <= 10,
   prayer: (l) => l.prayerSpace,
   halal: (l) => l.halalKitchen,
   arabic: (l) => l.hostLanguages.includes('Arabic'),

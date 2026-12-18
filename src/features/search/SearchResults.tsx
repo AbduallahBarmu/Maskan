@@ -1,30 +1,27 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { BottomSheet } from '@/components/BottomSheet';
 import { EmptyState } from '@/components/EmptyState';
 import { Icon } from '@/components/Icon';
 import { ResultCard, ResultCardSkeleton } from '@/features/listings/ResultCard';
-import { formatDayMonth } from '@/lib/listings';
 import { routes } from '@/lib/routes';
 import type { Listing } from '@/types/listing';
-import { FiltersPanel } from './FiltersPanel';
+import { FiltersPanel, type SearchPlace } from './FiltersPanel';
 import {
   applyFilters,
+  DEFAULT_CITY,
   emptyFilters,
   filterKey,
   pillOn,
   pills,
+  searchDates,
   togglePill,
   type SearchFilters,
 } from './filters';
-
-const DEFAULT_CITY = 'Istanbul';
-const DEFAULT_IN = '2027-01-12';
-const DEFAULT_OUT = '2027-03-12';
 
 /** Narrow screens show the filters in a sheet instead of the sidebar (see globals.css). */
 const NARROW = '(max-width: 959px)';
@@ -38,9 +35,15 @@ export interface SearchResultsProps {
 
 export function SearchResults({ listings, savedIds, signedIn }: SearchResultsProps) {
   const params = useSearchParams();
+  const router = useRouter();
   const city = params.get('city')?.trim() || DEFAULT_CITY;
-  const checkIn = params.get('in') || DEFAULT_IN;
-  const checkOut = params.get('out') || DEFAULT_OUT;
+  // The server already left out stays taken on these dates.
+  const dates = searchDates(params.get('in'), params.get('out'));
+  const place: SearchPlace = {
+    city,
+    checkIn: dates?.checkIn ?? '',
+    checkOut: dates?.checkOut ?? '',
+  };
 
   const [filters, setFilters] = useState<SearchFilters>(emptyFilters);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -53,8 +56,25 @@ export function SearchResults({ listings, savedIds, signedIn }: SearchResultsPro
   const results = applyFilters(inCity, filters);
   const saved = new Set(savedIds);
 
-  const applyFromSheet = (next: SearchFilters) => {
+  /** Filters stay on the page; where and when go in the address, so links keep them. */
+  function apply(next: SearchFilters, nextPlace: SearchPlace) {
     setFilters(next);
+    if (
+      nextPlace.city !== place.city ||
+      nextPlace.checkIn !== place.checkIn ||
+      nextPlace.checkOut !== place.checkOut
+    ) {
+      const query = new URLSearchParams({ city: nextPlace.city });
+      if (nextPlace.checkIn && nextPlace.checkOut) {
+        query.set('in', nextPlace.checkIn);
+        query.set('out', nextPlace.checkOut);
+      }
+      router.replace(`${routes.search}?${query}`, { scroll: false });
+    }
+  }
+
+  const applyFromSheet = (next: SearchFilters, nextPlace: SearchPlace) => {
+    apply(next, nextPlace);
     setSheetOpen(false);
   };
 
@@ -72,26 +92,6 @@ export function SearchResults({ listings, savedIds, signedIn }: SearchResultsPro
             <span className="meta count">{tc('stayCount', { count: results.length })}</span>
           </div>
           <div className="row" style={{ gap: 12 }}>
-            <div className="sumbar">
-              <div className="part">
-                <small>{t('where')}</small>
-                <span className="b">{city}</span>
-              </div>
-              <div className="part">
-                <small>{t('dates')}</small>
-                <span className="b">
-                  {tc('dateRange', { from: formatDayMonth(checkIn), to: formatDayMonth(checkOut) })}
-                </span>
-              </div>
-              <div className="part">
-                <small>{t('guests')}</small>
-                <span className="b">1</span>
-              </div>
-              <Link className="btn btn-teal btn-sm" href={routes.home}>
-                <Icon name="search" />
-                {t('change')}
-              </Link>
-            </div>
             <button
               type="button"
               className="pill"
@@ -110,7 +110,7 @@ export function SearchResults({ listings, savedIds, signedIn }: SearchResultsPro
             const on = pillOn(filters, pill);
             return (
               <button
-                key={`${pill.kind}-${pill.id}`}
+                key={pill.id}
                 type="button"
                 className={on ? 'pill on' : 'pill'}
                 aria-pressed={on}
@@ -134,10 +134,11 @@ export function SearchResults({ listings, savedIds, signedIn }: SearchResultsPro
             </h2>
             {/* A new key when the applied filters change (a pill, Clear filters) resets the draft. */}
             <FiltersPanel
-              key={filterKey(filters)}
-              listings={inCity}
+              key={`${filterKey(filters)}|${place.city}|${place.checkIn}|${place.checkOut}`}
+              listings={listings}
               initial={filters}
-              onApply={setFilters}
+              initialPlace={place}
+              onApply={apply}
             />
           </aside>
         )}
@@ -193,7 +194,14 @@ export function SearchResults({ listings, savedIds, signedIn }: SearchResultsPro
         title={t('allFilters')}
         closeLabel={tc('close')}
       >
-        {sheetOpen && <FiltersPanel listings={inCity} initial={filters} onApply={applyFromSheet} />}
+        {sheetOpen && (
+          <FiltersPanel
+            listings={listings}
+            initial={filters}
+            initialPlace={place}
+            onApply={applyFromSheet}
+          />
+        )}
       </BottomSheet>
     </div>
   );

@@ -20,7 +20,8 @@ test('pills narrow results at once and the empty state clears them', async ({ pa
   await expect(page.getByText('1 stay', { exact: true })).toBeVisible();
   await expect(page.locator('.rcard')).toHaveCount(1);
 
-  await pills.getByRole('button', { name: 'Instant book' }).click();
+  // Zeynep's free room is 14 minutes from a stop, so both together find nothing.
+  await pills.getByRole('button', { name: 'Near the metro' }).click();
   await expect(page.getByRole('heading', { name: 'No stays match these dates yet' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Clear filters' }).click();
@@ -39,6 +40,20 @@ test('the design filters find what hosts answered', async ({ page }) => {
   await pills.getByRole('button', { name: 'Family-friendly' }).click();
   await pills.getByRole('button', { name: 'Long-term stay OK' }).click();
   await expect(names).toHaveCount(3);
+  await pills.getByRole('button', { name: 'Long-term stay OK' }).click();
+  await pills.getByRole('button', { name: 'Near the metro' }).click();
+  await expect(names).toHaveText(['Maryam', 'Hatice', 'Sena']);
+});
+
+test('the header has no city and dates bar, and the pills are the ten kept ones', async ({
+  page,
+}) => {
+  await page.goto('/search');
+  await expect(page.getByRole('link', { name: 'Change' })).toHaveCount(0);
+  const pills = page.getByRole('group', { name: 'Quick filters' });
+  await expect(pills.getByRole('button')).toHaveCount(10);
+  await expect(pills.getByRole('button', { name: 'Private room' })).toHaveCount(0);
+  await expect(pills.getByRole('button', { name: 'Instant book' })).toHaveCount(0);
 });
 
 test('the sidebar filters apply only when she presses Apply filters', async ({
@@ -48,27 +63,42 @@ test('the sidebar filters apply only when she presses Apply filters', async ({
   test.skip(isMobile, 'Phones open the filters in a sheet');
   await page.goto('/search');
   const sidebar = page.getByRole('complementary', { name: 'Filters' });
-  await sidebar.getByLabel('Two references').check();
-  await expect(sidebar.getByText('1 stay matches')).toBeVisible();
+  for (const gone of ['Amenities', 'Host verification', 'More', 'Area', 'Host speaks']) {
+    await expect(sidebar.getByText(gone, { exact: true })).toHaveCount(0);
+  }
+  await sidebar.getByLabel('Shared room').check();
+  await expect(sidebar.getByText('No stays match')).toBeVisible();
   await expect(page.locator('.rcard')).toHaveCount(4);
   await sidebar.getByRole('button', { name: 'Apply filters' }).click();
-  await expect(page.locator('.rcard .rname')).toHaveText(['Hatice']);
-
-  // A pill applies at once, and its sidebar checkbox follows it.
-  await page
-    .getByRole('group', { name: 'Quick filters' })
-    .getByRole('button', { name: 'Private room' })
-    .click();
-  await expect(sidebar.getByLabel('Private room')).toBeChecked();
+  await expect(page.locator('.rcard')).toHaveCount(0);
 
   await sidebar.getByRole('button', { name: 'Clear all' }).click();
   await expect(page.locator('.rcard')).toHaveCount(4);
-  await expect(sidebar.getByLabel('Two references')).not.toBeChecked();
+  await expect(sidebar.getByLabel('Shared room')).not.toBeChecked();
 
   // Dollars per night: monthly prices count as a 30th; lira stays drop out.
   await sidebar.getByRole('spinbutton', { name: 'Highest price, in US dollars' }).fill('20');
   await sidebar.getByRole('button', { name: 'Apply filters' }).click();
   await expect(page.locator('.rcard .rname')).toHaveText(['Maryam', 'Zeynep']);
+  await sidebar.getByRole('button', { name: 'Clear all' }).click();
+
+  // Dates: a stay booked on any of the nights is left out (Maryam's, 12 Jan to 12 Mar).
+  await sidebar.getByLabel('Check in').fill('2027-02-01');
+  await expect(sidebar.getByText('Choose both check in and check out')).toBeVisible();
+  await sidebar.getByLabel('Check out').fill('2027-02-05');
+  await expect(sidebar.getByText('Apply to see the stays free on these dates.')).toBeVisible();
+  await sidebar.getByRole('button', { name: 'Apply filters' }).click();
+  await expect(page).toHaveURL(/in=2027-02-01&out=2027-02-05/);
+  await expect(page.locator('.rcard .rname')).toHaveText(['Zeynep', 'Hatice', 'Sena']);
+
+  // Where: another city from the list.
+  await sidebar.getByLabel('Where').selectOption('Cairo');
+  await sidebar.getByRole('button', { name: 'Apply filters' }).click();
+  await expect(page.getByRole('heading', { name: 'Hosts in Cairo' })).toBeVisible();
+  await expect(page.locator('.rcard')).toHaveCount(0);
+  await sidebar.getByLabel('Where').selectOption('Istanbul');
+  await sidebar.getByRole('button', { name: 'Clear all' }).click();
+  await expect(page.locator('.rcard')).toHaveCount(4);
 
   // All filters hides and shows the sidebar on wide screens.
   await page.getByRole('button', { name: 'All filters' }).click();
@@ -86,10 +116,10 @@ test('on a phone, All filters opens a sheet that applies when she presses Apply'
   await expect(page.getByRole('complementary', { name: 'Filters' })).toBeHidden();
   await page.getByRole('button', { name: 'All filters' }).click();
   const dialog = page.getByRole('dialog', { name: 'All filters' });
-  await dialog.getByLabel('Two references').check();
+  await dialog.getByRole('spinbutton', { name: 'Highest price, in US dollars' }).fill('20');
   await dialog.getByRole('button', { name: 'Apply filters' }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.locator('.rcard .rname')).toHaveText(['Hatice']);
+  await expect(page.locator('.rcard .rname')).toHaveText(['Maryam', 'Zeynep']);
 });
 
 test('the heart saves a stay to her account', async ({ page, isMobile }) => {

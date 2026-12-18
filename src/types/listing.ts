@@ -92,6 +92,8 @@ export interface Listing {
   keys: Feature[];
   hostLanguages: Array<'Arabic' | 'English' | 'Turkish' | 'French'>;
   masjidMinutes: number;
+  /** Walk to the nearest metro, tram, Marmaray or funicular stop, in minutes; none if not given. */
+  transportMinutes?: number;
   prayerSpace: boolean;
   halalKitchen: boolean;
   pets: boolean;

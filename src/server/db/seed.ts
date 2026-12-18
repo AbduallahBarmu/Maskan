@@ -159,6 +159,9 @@ export async function seed(db: Db) {
         const features = [
           ...[...amenities].map((feature) => ({ feature, value: 'yes' })),
           { feature: 'masjidMinutes', value: String(listing.masjidMinutes) },
+          ...(listing.transportMinutes !== undefined
+            ? [{ feature: 'transportMinutes', value: String(listing.transportMinutes) }]
+            : []),
         ];
         await tx
           .insert(t.listingFeatures)

@@ -6,6 +6,7 @@ import {
   pillOn,
   pills,
   priceBounds,
+  searchDates,
   toggle,
   togglePill,
   type SearchFilters,
@@ -47,12 +48,17 @@ describe('applyFilters', () => {
     expect(applyFilters(listings, withQuick('free', 'instant'))).toEqual([]);
   });
 
-  it('filters by trusted host, area and language', () => {
-    expect(ids(applyFilters(listings, withQuick('trusted')))).toEqual(['guesthouse-sultanahmet']);
-    expect(ids(applyFilters(listings, { ...emptyFilters, area: 'Kadıköy' }))).toEqual([
+  it('finds a metro, tram or Marmaray stop within 10 minutes on foot', () => {
+    expect(ids(applyFilters(listings, withQuick('metro')))).toEqual([
+      'room-near-university',
+      'guesthouse-sultanahmet',
       'bright-room-by-the-sea',
     ]);
-    expect(ids(applyFilters(listings, { ...emptyFilters, language: 'Turkish' }))).toHaveLength(4);
+  });
+
+  it('leaves out a stay whose host gave no distance to a stop', () => {
+    const unknown = { ...listings[0], transportMinutes: undefined };
+    expect(applyFilters([unknown], withQuick('metro'))).toEqual([]);
   });
 });
 
@@ -119,13 +125,27 @@ describe('price per night in dollars', () => {
 });
 
 describe('pills', () => {
-  it('switch the same filter as the sidebar', () => {
-    const privateRoom = pills.find((p) => p.id === 'private')!;
-    const on = togglePill(emptyFilters, privateRoom);
-    expect([...on.stayTypes]).toEqual(['private']);
-    expect(pillOn(on, privateRoom)).toBe(true);
+  it('are the ten quick filters, Near the metro after Near mosque', () => {
+    expect(pills.map((p) => p.id)).toEqual([
+      'womenOnly',
+      'hijabi',
+      'free',
+      'masjid',
+      'metro',
+      'familyFriendly',
+      'longTerm',
+      'paid',
+      'arabic',
+      'noPets',
+    ]);
+  });
+
+  it('switch their filter on and off', () => {
     const hijabi = pills.find((p) => p.id === 'hijabi')!;
-    expect([...togglePill(emptyFilters, hijabi).quick]).toEqual(['hijabi']);
+    const on = togglePill(emptyFilters, hijabi);
+    expect([...on.quick]).toEqual(['hijabi']);
+    expect(pillOn(on, hijabi)).toBe(true);
+    expect(pillOn(togglePill(on, hijabi), hijabi)).toBe(false);
   });
 
   it('give each set of filters its own key', () => {
@@ -133,6 +153,23 @@ describe('pills', () => {
     expect(filterKey({ ...emptyFilters, price: { min: 0, max: 20 } })).not.toBe(
       filterKey(emptyFilters),
     );
+  });
+});
+
+describe('dates from the address', () => {
+  it('takes two real days, check out after check in', () => {
+    expect(searchDates('2027-01-12', '2027-01-20')).toEqual({
+      checkIn: '2027-01-12',
+      checkOut: '2027-01-20',
+    });
+  });
+
+  it('means any dates when one is missing, wrong or out of order', () => {
+    expect(searchDates(null, '2027-01-20')).toBeNull();
+    expect(searchDates('2027-01-12', undefined)).toBeNull();
+    expect(searchDates('12/01/2027', '2027-01-20')).toBeNull();
+    expect(searchDates('2027-01-20', '2027-01-20')).toBeNull();
+    expect(searchDates('2027-01-20', '2027-01-12')).toBeNull();
   });
 });
 
