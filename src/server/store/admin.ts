@@ -195,7 +195,7 @@ export function memoryAdminStore(records: AdminRecords): AdminStore {
       return [...r.auditLog];
     },
     async appendAudit(entry) {
-      r.auditLog.push(entry);
+      if (!r.auditLog.some((e) => e.id === entry.id)) r.auditLog.push(entry);
     },
     async chatReadUntil(staffId, threadId) {
       return reads.get(`${staffId}:${threadId}`);

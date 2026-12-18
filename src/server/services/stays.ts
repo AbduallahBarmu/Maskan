@@ -34,8 +34,9 @@ import {
 
 /**
  * Stays and booking requests, kept in the database (src/server/store/stays.ts). The
- * 24-hour clock is worked out when a stay is read; reminders run as background jobs in
- * Phase 4.
+ * 24-hour clock is also worked out when a stay is read, so a page is right to the minute;
+ * the timed jobs (src/server/jobs) save the expiry, tell both women, and send the
+ * day-before reminder.
  */
 
 export interface StayView {

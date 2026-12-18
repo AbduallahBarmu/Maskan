@@ -329,7 +329,9 @@ export function databaseAdminStore(db: () => Db): AdminStore {
     async appendAudit(entry) {
       await db()
         .insert(auditLog)
-        .values({ ...entry, at: new Date(entry.at), reason: entry.reason ?? null });
+        .values({ ...entry, at: new Date(entry.at), reason: entry.reason ?? null })
+        // A timed job retried writes its entry once (same id).
+        .onConflictDoNothing({ target: auditLog.id });
     },
 
     async chatReadUntil(staffId, threadId) {

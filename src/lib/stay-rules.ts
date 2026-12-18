@@ -130,3 +130,89 @@ export function isoDay(date: Date): string {
 export function addDays(iso: string, days: number): string {
   return isoDay(new Date(Date.parse(`${iso}T00:00:00Z`) + days * DAY_MS));
 }
+
+/** The reminder goes out at this hour, by the home's clock, the day before check in. */
+export const REMINDER_HOUR = 10;
+
+/** The calendar day it is now in a time zone, as an ISO date. */
+export function localDay(now: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+}
+
+/** How far a time zone's clock is ahead of UTC at an instant, in milliseconds. */
+function offsetMs(at: Date, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).formatToParts(at);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((p) => p.type === type)!.value);
+  const wall = Date.UTC(
+    part('year'),
+    part('month') - 1,
+    part('day'),
+    part('hour'),
+    part('minute'),
+    part('second'),
+  );
+  return wall - Math.floor(at.getTime() / 1000) * 1000;
+}
+
+/** The instant a time zone's clock shows `hour`:00 on `day` (summer time included). */
+export function zonedTime(day: string, hour: number, timeZone: string): Date {
+  const wall = Date.parse(`${day}T${String(hour).padStart(2, '0')}:00:00Z`);
+  // Twice: the offset at the guess can differ from the offset at the answer near a change.
+  const guess = wall - offsetMs(new Date(wall), timeZone);
+  return new Date(wall - offsetMs(new Date(guess), timeZone));
+}
+
+/** When the day-before reminder is due: 10:00 by the home's clock, the day before. */
+export function reminderTime(checkIn: string, timeZone: string): Date {
+  return zonedTime(addDays(checkIn, -1), REMINDER_HOUR, timeZone);
+}
+
+/**
+ * When each timed job of a stay should run, or null when it has none: the request clock
+ * while the host still has to answer (and no report holds it), the reminder while a
+ * confirmed stay has not had one.
+ */
+export function stayJobTimes(
+  stay: Stay,
+  timeZone: string,
+): { clock: Date | null; reminder: Date | null } {
+  const clock =
+    isWaiting(stay.status) && stay.expiresAt && !stay.heldForReport
+      ? new Date(stay.expiresAt)
+      : null;
+  const reminder =
+    stay.status === 'confirmed' && !stay.remindedAt && !stay.arrivedAt
+      ? reminderTime(stay.checkIn, timeZone)
+      : null;
+  return { clock, reminder };
+}
+
+/** The request clock ran out with no answer: it expires now. */
+export function shouldExpire(stay: Stay, now: Date): boolean {
+  const { clock } = stayJobTimes(stay, 'UTC');
+  return !!clock && now >= clock;
+}
+
+/**
+ * The reminder is due and still useful: from 10:00 the day before until check in day
+ * begins by the home's clock (on the day itself the arrival card takes over).
+ */
+export function shouldRemind(stay: Stay, now: Date, timeZone: string): boolean {
+  const { reminder } = stayJobTimes(stay, timeZone);
+  return !!reminder && now >= reminder && localDay(now, timeZone) < stay.checkIn;
+}

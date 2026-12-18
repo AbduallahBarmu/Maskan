@@ -1265,6 +1265,7 @@
     "openLabel": "Open chat with {name}",
     "newCount": "{count, plural, one {# new} other {# new}}",
     "you": "You: {text}",
+    "fromMaskan": "Maskan",
     "noMessages": "No messages yet",
     "emptyTitle": "No messages yet",
     "emptyBody": "A chat opens when you send a request, join a plan or an event.",
@@ -2588,7 +2589,9 @@
         "planTakenDown": "Took a plan down",
         "planPrivate": "Made a plan private",
         "planKept": "Kept a plan",
-        "rules": "Changed the rules"
+        "rules": "Changed the rules",
+        "expiredRequest": "A request expired unanswered",
+        "remindedArrival": "Sent the day-before reminder"
       }
     },
     "rules": {
@@ -3056,5 +3059,10 @@
       "doneBody": "Thank you for being part of Maskan. Stay safe.",
       "home": "Go to the home page"
     }
+  },
+  "notices": {
+    "expired": "This request for {dates} at {listing} expired: it was not answered within 24 hours. Nothing is booked.",
+    "reminder": "Reminder from Maskan: {guest}'s stay at {listing} starts tomorrow, {date}. When she arrives, she taps “I have arrived” on the stay.",
+    "dates": "{from} to {to}"
   }
 }

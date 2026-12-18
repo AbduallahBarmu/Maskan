@@ -1,3 +1,4 @@
+import { MASKAN_SENDER } from '@/lib/message-rules';
 import type { Message, ScanFlag, Thread } from '@/types/message';
 import { getDb } from '../db/client';
 import { databaseMessageStore } from './messages-db';
@@ -73,9 +74,10 @@ export function memoryMessageStore(
     },
     async addMessage(threadId, message) {
       const thread = find(threadId);
-      if (!thread) return;
+      // Same id twice (a job retried) adds nothing, as in the database.
+      if (!thread || thread.messages.some((m) => m.id === message.id)) return;
       thread.messages.push(message);
-      thread.readAt[message.senderId] = message.sentAt;
+      if (message.senderId !== MASKAN_SENDER) thread.readAt[message.senderId] = message.sentAt;
     },
     async markRead(threadId, memberId, at) {
       const thread = find(threadId);

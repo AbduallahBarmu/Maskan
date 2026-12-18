@@ -18,6 +18,7 @@ import { chatTime } from './time';
 import { UnblockButton } from './UnblockButton';
 import { HeldNotice } from '@/features/safety/StandingBanner';
 import { canAct } from '@/server/services/reports';
+import { MASKAN_SENDER } from '@/lib/message-rules';
 
 export async function ThreadPage({ params }: { params: Promise<{ id: string }> }) {
   await connection();
@@ -51,7 +52,12 @@ export async function ThreadPage({ params }: { params: Promise<{ id: string }> }
       mine,
       body: m.body,
       meta: mine ? t(isRead(thread, m) ? 'read' : 'sent', { time }) : time,
-      sender: group && !mine ? view.members[m.senderId]?.firstName : undefined,
+      sender:
+        m.senderId === MASKAN_SENDER
+          ? t('fromMaskan')
+          : group && !mine
+            ? view.members[m.senderId]?.firstName
+            : undefined,
     };
   });
 

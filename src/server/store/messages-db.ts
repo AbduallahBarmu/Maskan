@@ -1,3 +1,4 @@
+import { MASKAN_SENDER } from '@/lib/message-rules';
 import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { Message, Thread } from '@/types/message';
 import type { Db } from '../db/connect';
@@ -107,7 +108,13 @@ export function databaseMessageStore(db: () => Db): MessageStore {
     },
     async addMessage(threadId, message) {
       await db().transaction(async (tx) => {
-        await tx.insert(messages).values(toMessageRow(threadId, message));
+        // A job that runs twice posts its notice once: same id, nothing new.
+        const added = await tx
+          .insert(messages)
+          .values(toMessageRow(threadId, message))
+          .onConflictDoNothing({ target: messages.id })
+          .returning({ id: messages.id });
+        if (added.length === 0) return;
         await tx
           .update(threadMembers)
           .set({ readAt: new Date(message.sentAt) })
@@ -162,7 +169,8 @@ function toMessageRow(threadId: string, m: Message) {
   return {
     id: m.id,
     threadId,
-    senderId: m.senderId,
+    // A notice from Maskan has no member behind it.
+    senderId: m.senderId === MASKAN_SENDER ? null : m.senderId,
     body: m.body,
     sentAt: new Date(m.sentAt),
     flags: m.flags ?? null,
@@ -179,7 +187,7 @@ function toThread(row: ThreadRow, members: MemberRow[], sent: MessageRow[]): Thr
     ...(row.stayId ? { stayId: row.stayId } : {}),
     messages: sent.map((m) => ({
       id: m.id,
-      senderId: m.senderId,
+      senderId: m.senderId ?? MASKAN_SENDER,
       body: m.body,
       sentAt: m.sentAt.toISOString(),
       ...(m.flags && m.flags.length > 0 ? { flags: m.flags } : {}),

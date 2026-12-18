@@ -553,6 +553,8 @@ export const stays = pgTable('stays', {
     .primaryKey()
     .references(() => bookingRequests.id, { onDelete: 'cascade' }),
   arrivedAt: timestamp('arrived_at', { withTimezone: true }),
+  /** When Maskan sent both women the day-before reminder (a timed job; sent once). */
+  remindedAt: timestamp('reminded_at', { withTimezone: true }),
   checkedOutAt: timestamp('checked_out_at', { withTimezone: true }),
   cancelledBy: cancelledBy('cancelled_by'),
   hostCancelReason: hostCancelReason('host_cancel_reason'),
@@ -771,9 +773,8 @@ export const messages = pgTable(
     threadId: text('thread_id')
       .notNull()
       .references(() => threads.id, { onDelete: 'cascade' }),
-    senderId: text('sender_id')
-      .notNull()
-      .references(() => users.id),
+    /** Empty for a notice from Maskan itself, such as a reminder (timed jobs). */
+    senderId: text('sender_id').references(() => users.id),
     body: text('body').notNull(),
     sentAt: timestamp('sent_at', { withTimezone: true }).notNull(),
     /** Set by the safety scan; a moderator can read the thread. */
