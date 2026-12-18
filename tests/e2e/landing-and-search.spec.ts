@@ -10,6 +10,24 @@ test('the hero has no search form and Home still leads to every stay', async ({ 
   await expect(page.locator('.rcard')).toHaveCount(4);
 });
 
+test('every stay card has one View button and nothing over its photo', async ({ page }) => {
+  await page.goto('/search');
+  const cards = page.locator('.rcard');
+  await expect(cards).toHaveCount(4);
+  for (const card of await cards.all()) {
+    await expect(card.getByRole('link', { name: /^View: / })).toHaveCount(1);
+    await expect(card.getByRole('link', { name: /Book now|Report/ })).toHaveCount(0);
+  }
+  await expect(cards.getByText('Verified sister')).toHaveCount(0);
+  await expect(cards.getByText(/ · Istanbul$/)).toHaveCount(0);
+  // Booking and reporting are on the stay's own page.
+  await cards
+    .first()
+    .getByRole('link', { name: /^View: / })
+    .click();
+  await expect(page.getByRole('link', { name: 'Report this listing' })).toBeVisible();
+});
+
 test('pills narrow results at once and the empty state clears them', async ({ page }) => {
   await page.goto('/search');
   const pills = page.getByRole('group', { name: 'Quick filters' });

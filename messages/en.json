@@ -303,10 +303,8 @@
       "body": "Check your connection. Your city, dates and filters are saved."
     },
     "card": {
-      "verified": "Verified sister",
       "save": "Save {name}’s stay",
       "saveFailed": "We could not save this. Try again.",
-      "caption": "{name} · {city}",
       "view": "View",
       "noReviews": "New",
       "reviewCount": "({count})",
