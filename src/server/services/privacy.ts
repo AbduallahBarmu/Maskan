@@ -1,6 +1,7 @@
 import 'server-only';
 import { isoDay } from '@/lib/stay-rules';
 import type { Member } from '@/types/member';
+import { alertStore } from '../store/alerts';
 import { eventStore } from '../store/events';
 import { listingStore } from '../store/listings';
 import { memberStore } from '../store/members';
@@ -9,12 +10,15 @@ import { planStore } from '../store/plans';
 import { reportStore } from '../store/reports';
 import { reviewStore } from '../store/reviews';
 import { safetyStore } from '../store/safety';
+import { savedStore } from '../store/saved';
 import { stayStore } from '../store/stays';
+import { removeProfilePhoto } from './profile-photos';
 
 /**
- * Privacy and data (Stage 1.7): a copy of her data, and deleting her account.
- * TODO(Phase 2): the export is built by a job and emailed as a link; deleting also
- * removes her ID check result and photos from storage after the legal hold period.
+ * Privacy and data (Stage 1.7): a copy of her data, which she downloads from her account
+ * (emailed as a link once Maskan sends email, D-5), and deleting her account. Her ID
+ * pictures are deleted 30 days after their check was decided (upkeep job, D-38); her
+ * profile photo goes at once.
  */
 
 const LIVE = ['requested', 'question', 'confirmed'];
@@ -82,6 +86,12 @@ export async function exportData(member: Member, now: Date) {
     appeals: (await reportStore().appeals()).filter((a) => a.memberId === member.id),
     trustedContacts: await safetyStore().contacts(member.id),
     tripShares: await safetyStore().shares(member.id),
+    savedStays: await savedStore().ids(member.id),
+    alerts: (await alertStore().forMember(member.id)).map(({ kind, city, createdAt }) => ({
+      kind,
+      city,
+      createdAt,
+    })),
   };
 }
 
@@ -117,6 +127,10 @@ export async function deleteAccount(member: Member, now: Date): Promise<DeleteRe
   await eventStore().deleteRsvpsOf(member.id);
   await safetyStore().stopSharesOf(member.id, at);
   await safetyStore().deleteContactsOf(member.id);
+  await removeProfilePhoto(member);
+  for (const alert of await alertStore().forMember(member.id)) {
+    await alertStore().remove(member.id, alert.kind, alert.city);
+  }
   return { ok: true };
 }
 

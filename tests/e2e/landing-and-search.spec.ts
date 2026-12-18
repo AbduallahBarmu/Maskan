@@ -210,3 +210,34 @@ test.describe('signed out', () => {
     expect(order).toEqual({ divider: true, welcomeFirst: true, welcomeBeforeDivider: true });
   });
 });
+
+test('"Tell me when one is added" is saved to her account', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Saves to a shared account: one project only.');
+  await page.goto('/search?city=Cairo');
+  await expect(page.getByRole('heading', { name: 'No stays match these dates yet' })).toBeVisible();
+  await page.getByRole('button', { name: 'Tell me when one is added' }).click();
+  await expect(page.getByRole('button', { name: 'We will tell you' })).toBeDisabled();
+  await expect(page.getByText('We will tell you when a stay in Cairo is added.')).toBeVisible();
+
+  // Coming back, she is still on the list.
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'We will tell you' })).toBeDisabled();
+
+  await page.goto('/account');
+  const alerts = page.getByRole('region', { name: 'Tell me when one is added' });
+  await expect(alerts.getByText('A stay in Cairo')).toBeVisible();
+  await expect(alerts.getByText(/Nothing new yet/)).toBeVisible();
+  await alerts.getByRole('button', { name: 'Stop: A stay in Cairo' }).click();
+  await expect(alerts).toHaveCount(0);
+});
+
+test.describe('a visitor', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+  test('is asked to sign in before "Tell me"', async ({ page }) => {
+    await page.goto('/search?city=Cairo');
+    await expect(page.getByRole('link', { name: 'Tell me when one is added' })).toHaveAttribute(
+      'href',
+      /^\/sign-in\?next=/,
+    );
+  });
+});

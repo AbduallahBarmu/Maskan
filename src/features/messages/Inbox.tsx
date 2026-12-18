@@ -5,6 +5,7 @@ import { Avatar } from '@/components/Avatar';
 import { routes } from '@/lib/routes';
 import { getThreads } from '@/server/services/messages';
 import { getCurrentMember } from '@/server/services/session';
+import { LiveRefresh } from './LiveRefresh';
 
 /** Her chats, newest first: stays, plans and events. */
 export async function Inbox() {
@@ -17,6 +18,7 @@ export async function Inbox() {
   if (threads.length === 0) {
     return (
       <div className="col-l">
+        <LiveRefresh />
         <div className="narrow card">
           <h1 className="t">{t('emptyTitle')}</h1>
           <p>{t('emptyBody')}</p>
@@ -32,6 +34,7 @@ export async function Inbox() {
 
   return (
     <div className="col-l">
+      <LiveRefresh />
       <div className="narrow col">
         <section className="card" aria-labelledby="inbox-title">
           <h1 className="t2" id="inbox-title">

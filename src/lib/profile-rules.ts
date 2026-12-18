@@ -48,6 +48,8 @@ export interface ProfileErrors {
   displayName?: 'required';
   birthDate?: 'required' | 'tooYoung';
   languages?: 'required';
+  /** The photo she chose could not be read. */
+  photo?: 'notImage';
 }
 
 export const BIO_MAX_LENGTH = 400;

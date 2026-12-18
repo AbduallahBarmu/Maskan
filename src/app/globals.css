@@ -321,6 +321,28 @@ body {
   color: var(--teal-ink);
   background: var(--teal-tint);
 }
+/* Unread messages on the Messages tab. */
+.nav a,
+.tabbar a {
+  position: relative;
+}
+.unread {
+  min-width: 20px;
+  height: 20px;
+  padding-inline: 6px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.tabbar .unread {
+  position: absolute;
+  top: 4px;
+  left: calc(50% + 6px);
+}
 .foot {
   background: var(--teal-ink);
   color: #ede4d3;

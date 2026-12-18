@@ -34,7 +34,9 @@ Status words used everywhere:
 
 - **Built:** Phase 1 is done. Every screen from the design, member side and admin console, works on a phone and on a desktop.
 - **Data:** everything is in the database (Stages 2.2 to 2.4, done 17 Dec 2026): members, sign-in, listings, stays, hosting, saved stays, travel plans, events, messages, trusted contacts, Trip Share, reviews, reports, appeals and the admin console's own records. `src/server/mock/` is gone; sample content lives in `src/server/db/sample/`, read only by `npm run db:reset` and the tests. The five test accounts sign in with their passwords (section 2.3).
-- **Next:** the listing editor's address step and photo upload (Stage 4.1, needs D-7 for photos); the EU server (Stage 2.1) needs your server account; Resend and Twilio before real members; the ID vendor (D-6) for Phase 3.
+- **Phases 3 to 8 (18 Dec 2026):** built as far as they go without outside services. ID checks go to a person (no vendor yet); stays, hosting, messages, plans, events, safety and the account work end to end on the database, with timed jobs (pg-boss) for request clocks, reminders, holds that end, ID pictures deleted after 30 days, event reminders and missed arrivals. Each phase's list below marks what is left.
+- **Waiting on outside services or people:** email and SMS (Resend and Twilio, D-5): every "we email and text you", alerts to trusted contacts and the on-call moderator; the ID vendor (D-6); maps and the public area circle (D-8); legal texts (a lawyer); the EU server (Stage 2.1, your server account).
+- **Next:** go back over the early stages, then the server side (Stage 2.1) when the server account is ready.
 - **Checks:** typecheck, lint, unit tests (Vitest), database tests, end-to-end tests (Playwright, desktop and phone) and the build run on every pull request.
 
 ---
@@ -709,17 +711,17 @@ Notes for your review (Stays page, 17 Dec 2026):
 | --------------- | ---------------------------------------------------------- |
 | **Goal**        | Only checked women can book, host, post or message         |
 | **Plan status** | Proposed                                                   |
-| **Progress**    | `Not started`                                              |
+| **Progress**    | `In progress`                                              |
 | **Estimate**    | 2 weeks, plus vendor onboarding time                       |
 | **Needs**       | D-6 (vendor chosen and contract signed); D-13 (tier rules) |
 
 - [ ] Vendor integration: start a check, receive the result by webhook, store only the decision
-- [ ] Unclear matches go to the moderator queue; decision within 24 hours
-- [ ] Rejection with reason and one appeal to another moderator
+- [x] Unclear matches go to the moderator queue; decision within 24 hours (until D-6, every check goes to a person)
+- [x] Rejection with reason and one appeal to another moderator
 - [ ] ID expiry handling (D-13)
 - [ ] Tier calculation job for Trusted
 - [ ] Email and SMS when a decision is made
-- [ ] Gates on every protected action, with tests
+- [x] Gates on every protected action, with tests
 
 **Exit check:** a test member completes a real ID and selfie check in the vendor's test mode and reaches Verified.
 
@@ -731,38 +733,39 @@ Notes for your review (Stays page, 17 Dec 2026):
 | --------------- | ------------------------------------------------------------------------- |
 | **Goal**        | Hosts list homes; travelers find, request and stay                        |
 | **Plan status** | Proposed                                                                  |
-| **Progress**    | `Not started`                                                             |
+| **Progress**    | `In progress`                                                             |
 | **Estimate**    | 4 to 5 weeks                                                              |
 | **Needs**       | D-7 (storage), D-8 (maps), D-14 (cancellation days), D-16 (request clock) |
 
 **Stage 4.1, listings**
 
-- [ ] Create, edit and submit listings; drafts saved
-- [ ] Photo upload to storage, resizing, at least 5
-- [ ] Moderator review of listings; changes needed; appeal
-- [ ] Exact address stored privately; public area circle offset from it
-- [ ] Rooms, prices (free or per night, week, month), calendar
+- [x] Create, edit and submit listings; drafts saved; changes to a live listing wait for a moderator while guests see the approved version
+- [x] Photo upload to storage, resizing, at least 5
+- [x] Moderator review of listings; changes needed; appeal
+- [x] Exact address stored privately
+- [ ] Public area circle offset from it (waits for D-8)
+- [x] Rooms, prices (free or per night, week, month), calendar
 
 **Stage 4.2, search**
 
-- [ ] Search by city and dates, with every filter from the design
-- [ ] Map of approximate areas (PostGIS)
-- [ ] Visitors without an account see the limited listing (D-15)
+- [x] Search by city and dates, with every filter from the design
+- [ ] Map of approximate areas (PostGIS; waits for D-8)
+- [x] Visitors without an account see the limited listing (D-15)
 
 **Stage 4.3, booking**
 
-- [ ] Booking request with the 24-hour clock (scheduled job)
-- [ ] Accept, decline with reason, ask a question (clock restarts once)
-- [ ] Instant book, with "Trusted guests only" option (D-17)
-- [ ] Accepting closes overlapping requests; no double booking
-- [ ] Withdraw, cancel by guest, cancel by host, with the policy rules
-- [ ] Reminders 24 hours before check-in; "I have arrived"
-- [ ] Email and SMS for every step in the flow board
+- [x] Booking request with the 24-hour clock (scheduled job)
+- [x] Accept, decline with reason, ask a question (clock restarts once)
+- [x] Instant book, with "Trusted guests only" option (D-17)
+- [x] Accepting closes overlapping requests; no double booking
+- [x] Withdraw, cancel by guest, cancel by host, with the policy rules
+- [x] Reminders 24 hours before check-in; "I have arrived"
+- [ ] Email and SMS for every step in the flow board (waits for D-5)
 
 **Stage 4.4, hosting dashboard**
 
-- [ ] Today: arrivals, requests, replies needed
-- [ ] Response rate and response time
+- [x] Today: arrivals, requests, replies needed
+- [x] Response rate and response time
 - [ ] Guesthouse: a calendar per room
 
 **Exit check:** two test members, one host and one guest, complete a full stay on the preview link: list, review, search, request, accept, arrive, check out.
@@ -775,17 +778,17 @@ Notes for your review (Stays page, 17 Dec 2026):
 | --------------- | ----------------------------------------------------- |
 | **Goal**        | Safe in-app conversations for stays, plans and events |
 | **Plan status** | Proposed                                              |
-| **Progress**    | `Not started`                                         |
+| **Progress**    | `In progress`                                         |
 | **Estimate**    | 2 weeks                                               |
 | **Needs**       | D-8 (realtime service)                                |
 
-- [ ] Threads open from a request, an accepted plan or an event RSVP
-- [ ] Realtime delivery, read state, unread count on the tab
-- [ ] Failed and offline messages kept and retried
-- [ ] Email or SMS when she is away
-- [ ] Safety scan with a word list; flagged threads to moderators
-- [ ] Payment banner and "terms agreed" for paid stays
-- [ ] Report a message, block a person (with the confirmed-stay rule)
+- [x] Threads open from a request, an accepted plan or an event RSVP
+- [x] Delivery, read state, unread count on the tab (open chats check every 5 seconds and the tab every 15, instead of a realtime service)
+- [x] Failed and offline messages kept and retried
+- [ ] Email or SMS when she is away (waits for D-5)
+- [x] Safety scan with a word list; flagged threads to moderators
+- [x] Payment banner and "terms agreed" for paid stays
+- [x] Report a message, block a person (with the confirmed-stay rule)
 
 **Exit check:** two test members chat in real time on two phones; a flagged phrase reaches the moderator queue.
 
@@ -797,25 +800,25 @@ Notes for your review (Stays page, 17 Dec 2026):
 | --------------- | ---------------------------------------------- |
 | **Goal**        | The second and third pillars                   |
 | **Plan status** | Proposed                                       |
-| **Progress**    | `Not started`                                  |
+| **Progress**    | `In progress`                                  |
 | **Estimate**    | 3 to 4 weeks (2 if Events move to Later)       |
 | **Needs**       | D-11 (Events in MVP?), D-18 (who may organize) |
 
 **Stage 6.1, travel plans**
 
-- [ ] Post a plan: route, dates, purpose, transport, companions, meetups, visibility
-- [ ] Block addresses and phone numbers in plan text
-- [ ] Feed by origin, destination and dates
-- [ ] Join requests; accept, decline, ask; 7-day expiry
-- [ ] Group thread, leave, remove, cancel, archive after end date
+- [x] Post a plan: route, dates, purpose, transport, companions, meetups, visibility
+- [x] Block addresses and phone numbers in plan text
+- [x] Feed by origin, destination and dates
+- [x] Join requests; accept, decline, ask; 7-day expiry
+- [x] Group thread, leave, remove, cancel, archive after end date
 
 **Stage 6.2, events**
 
-- [ ] Create event; women-only venue confirmation; first 2 events reviewed
-- [ ] Browse by city and date; RSVP or approval; venue address after RSVP
-- [ ] Capacity and waitlist; cancel frees a place
-- [ ] Reminder the day before; changes and cancellations notify everyone
-- [ ] Attendee list, check-in by name, no-shows (3 limits new RSVPs)
+- [x] Create event; women-only venue confirmation; first 2 events reviewed
+- [x] Browse by date; RSVP or approval; venue address after RSVP (one city for now)
+- [x] Capacity and waitlist; cancel frees a place (the 12-hour SMS offer waits for D-5)
+- [x] Reminder the day before, and changes and cancellations, in the event chat (email and SMS wait for D-5)
+- [x] Attendee list, check-in by name, no-shows (3 limits new RSVPs)
 
 **Exit check:** a test plan gets a companion, and a test event runs from creation to check-in.
 
@@ -827,18 +830,21 @@ Notes for your review (Stays page, 17 Dec 2026):
 | --------------- | ---------------------------------------------------------- |
 | **Goal**        | Reviews, reports, Trip Share and the tools moderators need |
 | **Plan status** | Proposed                                                   |
-| **Progress**    | `Not started`                                              |
+| **Progress**    | `In progress`                                              |
 | **Estimate**    | 3 weeks                                                    |
 | **Needs**       | D-12 (moderator console design), D-19 (urgent report rota) |
 
-- [ ] Two-way reviews: hidden until both submit or 14 days; 48-hour edit; reply once
-- [ ] Reports on any item, with categories, screenshots and a reference code
-- [ ] Urgent queue with the 4-hour target, temporary holds and alerts to the on-call moderator
-- [ ] Outcomes told to the reporter; the reported side told what, never who
-- [ ] Appeals; permanent bans for confirmed men, fraud or safety incidents
-- [ ] Trusted contacts, Trip Share links, missed check-in alerts
-- [ ] Moderator console on real data: queues, case pages, history, actions log (section 2.2)
-- [ ] Admin dashboard on real data: members, holds and bans, staff and rota, settings, audit log
+- [x] Two-way reviews: hidden until both submit or 14 days; 48-hour edit; reply once
+- [x] Reports on any item, with categories, screenshots and a reference code
+- [x] Urgent queue with the 4-hour target and temporary holds that end on their own
+- [ ] Alerts to the on-call moderator (waits for D-5 and D-19)
+- [x] Outcomes told to the reporter; the reported side told what, never who
+- [x] Appeals; permanent bans for confirmed men, fraud or safety incidents
+- [x] Trusted contacts, Trip Share links; a missed arrival is asked about in the stay chat the next morning
+- [ ] Missed check-in alerts to trusted contacts (waits for D-5)
+- [x] Moderator console on real data: queues, case pages, history, actions log (section 2.2)
+- [x] Admin dashboard on real data: members, holds and bans, staff (added with `npm run staff:add`), settings, audit log
+- [ ] Staff rota screen
 
 **Exit check:** an urgent test report reaches the on-call moderator within minutes, and the whole cycle from report to outcome works.
 
@@ -850,14 +856,15 @@ Notes for your review (Stays page, 17 Dec 2026):
 | --------------- | ---------------------------------------------------------------------------- |
 | **Goal**        | Everything a woman needs to control her account, and the pages the law needs |
 | **Plan status** | Proposed                                                                     |
-| **Progress**    | `Not started`                                                                |
+| **Progress**    | `In progress`                                                                |
 | **Estimate**    | 1 to 2 weeks                                                                 |
 
-- [ ] Profile edit, languages, photo visible to verified women only
-- [ ] Data export (file emailed or downloaded)
-- [ ] Account deletion with the upcoming-stay rule and code confirmation
+- [x] Profile edit, languages, photo visible to verified women only
+- [x] Data export, downloaded from the account (emailed once D-5 is in)
+- [x] Account deletion with the upcoming-stay rule and a confirm step
+- [ ] A one-time code to confirm the deletion
 - [ ] Terms of use, privacy notice, community guidelines, cookie notice (texts from a lawyer)
-- [ ] How trust works, help centre, contact
+- [x] How trust works, help centre, contact
 
 **Exit check:** a test member exports her data and deletes her account; safety records stay anonymised.
 
@@ -986,12 +993,12 @@ Edit the target dates when we agree them.
 | 0     | Foundations and key screens     | Confirmed   | `Done`        |            | 15 Dec 2026 | Commit `a83827d`                        |
 | 1     | Every MVP screen, mock data     | Confirmed   | `Done`        |            | 17 Dec 2026 | Exit check: PR for `phase-1/exit-check` |
 | 2     | Database, sign-in, environments | Proposed    | `In progress` |            |             | 2.2 to 2.4 done; 2.1 needs the server   |
-| 3     | Identity verification and tiers | Proposed    | `Not started` |            |             | Vendor onboarding can start early       |
-| 4     | Stays end to end                | Proposed    | `Not started` |            |             |                                         |
-| 5     | Messaging                       | Proposed    | `Not started` |            |             |                                         |
-| 6     | Travel plans and events         | Proposed    | `Not started` |            |             |                                         |
-| 7     | Safety layer and moderation     | Proposed    | `Not started` |            |             |                                         |
-| 8     | Account, privacy, content pages | Proposed    | `Not started` |            |             |                                         |
+| 3     | Identity verification and tiers | Proposed    | `In progress` |            |             | Checks by a person; vendor waits (D-6)  |
+| 4     | Stays end to end                | Proposed    | `In progress` |            |             | Maps (D-8), email/SMS (D-5) left        |
+| 5     | Messaging                       | Proposed    | `In progress` |            |             | Email/SMS when away (D-5) left          |
+| 6     | Travel plans and events         | Proposed    | `In progress` |            |             | Email/SMS (D-5) left                    |
+| 7     | Safety layer and moderation     | Proposed    | `In progress` |            |             | Alerts (D-5, D-19), rota left           |
+| 8     | Account, privacy, content pages | Proposed    | `In progress` |            |             | Legal texts from a lawyer left          |
 | 9     | Hardening                       | Proposed    | `Not started` |            |             |                                         |
 | 10    | Closed beta, Istanbul           | Proposed    | `Not started` |            |             |                                         |
 | 11    | Launch                          | Proposed    | `Not started` |            |             |                                         |
@@ -1071,34 +1078,37 @@ These are the design's open questions and proposals. Each one changes something 
 
 ## 13. Change log
 
-| Date        | Change                                                                                                                                       | By     |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 15 Dec 2026 | First draft of the plan                                                                                                                      | Claude |
-| 15 Dec 2026 | Phase 1 and D-2 (`next-intl`) confirmed; Stage 1.1 built                                                                                     | Claude |
-| 15 Dec 2026 | D-32: local database runs in Docker; Phase 2 stages updated                                                                                  | Claude |
-| 15 Dec 2026 | Stage 1.2 built (account, ID check, profiles)                                                                                                | Claude |
-| 15 Dec 2026 | Stage 1.3 built (my stays, stay page, instant book, cancel)                                                                                  | Claude |
-| 15 Dec 2026 | Stage 1.4 built (hosting: today, requests, listings, calendar)                                                                               | Claude |
-| 16 Dec 2026 | Stage 1.5 built (messages: inbox, chat, report, block)                                                                                       | Claude |
-| 16 Dec 2026 | Admin and moderation console added (section 2.2, Stage 1.8, Phases 2, 7, 9; D-33)                                                            | Claude |
-| 16 Dec 2026 | Stage 1.6 built (travel plans and events)                                                                                                    | Claude |
-| 16 Dec 2026 | D-34: Trips tab is for travel plans; my stays, plans and events moved to the account                                                         | Claude |
-| 16 Dec 2026 | Arabic removed from the app for now; Arabic stage added (D-20)                                                                               | Claude |
-| 16 Dec 2026 | D-35: menus follow sign-in; test sign-in and sign-out; members-only pages ask to sign in                                                     | Claude |
-| 16 Dec 2026 | D-36: four test accounts (Guest, Host, Both, Admin) with permissions per role; admin console placeholder                                     | Claude |
-| 16 Dec 2026 | Visitor menu: "How trust works" removed (it stays in the footer and on the landing page)                                                     | Claude |
-| 16 Dec 2026 | Header: one layout signed in or out (menu in the middle, account actions on the right); "Trips" is the menu name for travel plans everywhere | Claude |
-| 16 Dec 2026 | Stage 1.7 built (reviews, reports and holds, trusted contacts and Trip Share, trust, guidelines and help pages, privacy); D-37               | Claude |
-| 16 Dec 2026 | Stage 1.8 built (admin and moderation console from the admin design); Moderator test account; D-38, D-39                                     | Claude |
-| 17 Dec 2026 | Phase 1 exit check: the six flow boards walked against the app, gaps built; Phase 1 done. D-1, D-4, D-5, D-38, D-39 answered                 | Claude |
-| 17 Dec 2026 | D-3, D-9: Docker everywhere (own EU server); Phase 2 started with the local Docker database, schema, migrations and seed                     | Claude |
-| 17 Dec 2026 | Members' Home is the main page (`/home` removed); hosting moves into the account at `/account/hosting`; old links redirect                   | Claude |
-| 17 Dec 2026 | Stage 2.4 part 4a: reviews, reports and appeals in the database; real ratings, response rates and reply speeds instead of placeholders       | Claude |
-| 17 Dec 2026 | Stage 2.4 part 3: messages, trusted contacts and Trip Share in the database; no built-in send failure                                        | Claude |
-| 17 Dec 2026 | Stage 2.4 part 2: travel plans and events in the database; design notes removed from hosting, plans and events                               | Claude |
-| 17 Dec 2026 | Stage 2.4 part 1: rooms, stays and hosting in the database; sample content moves to `src/server/db/sample`                                   | Claude |
-| 17 Dec 2026 | D-34 changed: her own plans show in the Trips feed, marked as hers (no join or report button on them)                                        | Claude |
-| 17 Dec 2026 | Stage 2.3: real sign-in (Better Auth, password and codes), members in the database, `/admin` not found for non-staff                         | Claude |
-| 17 Dec 2026 | Home: "Our covenant" section; Stays page from the design: filter sidebar and pills, house cards, saved stays                                 | Claude |
-| 17 Dec 2026 | Stage 2.4 part 4b: the admin console's records in the database, append-only audit log; `src/server/mock/` removed                            | Claude |
-| 18 Dec 2026 | ID-check page states D-38 again (photos deleted 30 days after the decision); plan brought up to date                                         | Claude |
+| Date        | Change                                                                                                                                        | By     |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 15 Dec 2026 | First draft of the plan                                                                                                                       | Claude |
+| 15 Dec 2026 | Phase 1 and D-2 (`next-intl`) confirmed; Stage 1.1 built                                                                                      | Claude |
+| 15 Dec 2026 | D-32: local database runs in Docker; Phase 2 stages updated                                                                                   | Claude |
+| 15 Dec 2026 | Stage 1.2 built (account, ID check, profiles)                                                                                                 | Claude |
+| 15 Dec 2026 | Stage 1.3 built (my stays, stay page, instant book, cancel)                                                                                   | Claude |
+| 15 Dec 2026 | Stage 1.4 built (hosting: today, requests, listings, calendar)                                                                                | Claude |
+| 16 Dec 2026 | Stage 1.5 built (messages: inbox, chat, report, block)                                                                                        | Claude |
+| 16 Dec 2026 | Admin and moderation console added (section 2.2, Stage 1.8, Phases 2, 7, 9; D-33)                                                             | Claude |
+| 16 Dec 2026 | Stage 1.6 built (travel plans and events)                                                                                                     | Claude |
+| 16 Dec 2026 | D-34: Trips tab is for travel plans; my stays, plans and events moved to the account                                                          | Claude |
+| 16 Dec 2026 | Arabic removed from the app for now; Arabic stage added (D-20)                                                                                | Claude |
+| 16 Dec 2026 | D-35: menus follow sign-in; test sign-in and sign-out; members-only pages ask to sign in                                                      | Claude |
+| 16 Dec 2026 | D-36: four test accounts (Guest, Host, Both, Admin) with permissions per role; admin console placeholder                                      | Claude |
+| 16 Dec 2026 | Visitor menu: "How trust works" removed (it stays in the footer and on the landing page)                                                      | Claude |
+| 16 Dec 2026 | Header: one layout signed in or out (menu in the middle, account actions on the right); "Trips" is the menu name for travel plans everywhere  | Claude |
+| 16 Dec 2026 | Stage 1.7 built (reviews, reports and holds, trusted contacts and Trip Share, trust, guidelines and help pages, privacy); D-37                | Claude |
+| 16 Dec 2026 | Stage 1.8 built (admin and moderation console from the admin design); Moderator test account; D-38, D-39                                      | Claude |
+| 17 Dec 2026 | Phase 1 exit check: the six flow boards walked against the app, gaps built; Phase 1 done. D-1, D-4, D-5, D-38, D-39 answered                  | Claude |
+| 17 Dec 2026 | D-3, D-9: Docker everywhere (own EU server); Phase 2 started with the local Docker database, schema, migrations and seed                      | Claude |
+| 17 Dec 2026 | Members' Home is the main page (`/home` removed); hosting moves into the account at `/account/hosting`; old links redirect                    | Claude |
+| 17 Dec 2026 | Stage 2.4 part 4a: reviews, reports and appeals in the database; real ratings, response rates and reply speeds instead of placeholders        | Claude |
+| 17 Dec 2026 | Stage 2.4 part 3: messages, trusted contacts and Trip Share in the database; no built-in send failure                                         | Claude |
+| 17 Dec 2026 | Stage 2.4 part 2: travel plans and events in the database; design notes removed from hosting, plans and events                                | Claude |
+| 17 Dec 2026 | Stage 2.4 part 1: rooms, stays and hosting in the database; sample content moves to `src/server/db/sample`                                    | Claude |
+| 17 Dec 2026 | D-34 changed: her own plans show in the Trips feed, marked as hers (no join or report button on them)                                         | Claude |
+| 18 Dec 2026 | Phase 4: Trusted guests only (D-17) and the limited listing for visitors (D-15)                                                               | Claude |
+| 18 Dec 2026 | Early bugs fixed: ID checks by a person, sign-up profile saved, holds that end, one staff list (`npm run staff:add`), sample dates from today | Claude |
+| 18 Dec 2026 | Phases 5 to 8 as far as they go without outside services; this plan's lists brought up to date                                                | Claude |
+| 17 Dec 2026 | Stage 2.3: real sign-in (Better Auth, password and codes), members in the database, `/admin` not found for non-staff                          | Claude |
+| 17 Dec 2026 | Home: "Our covenant" section; Stays page from the design: filter sidebar and pills, house cards, saved stays                                  | Claude |
+| 17 Dec 2026 | Stage 2.4 part 4b: the admin console's records in the database, append-only audit log; `src/server/mock/` removed                             | Claude |
+| 18 Dec 2026 | ID-check page states D-38 again (photos deleted 30 days after the decision); plan brought up to date                                          | Claude |

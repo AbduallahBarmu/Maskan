@@ -24,6 +24,7 @@ import { getEvents } from '@/server/services/events';
 import { sendMessage } from '@/server/services/messages';
 import { getPlans } from '@/server/services/plans';
 import type { StaffMember } from '@/types/admin';
+import type { ListingDraft } from '@/types/hosting';
 
 const now = new Date();
 const supervisor: StaffMember = {
@@ -309,5 +310,85 @@ describe('queue counts', () => {
     const waiting = (await adminStore().idChecks()).filter((c) => c.status === 'waiting');
     expect(counts.idChecks).toBe(waiting.length);
     expect(counts.urgentReports).toBeGreaterThanOrEqual(0);
+  });
+});
+
+/** A sample listing's working copy, filled in as the editor's last step requires. */
+const ready = (draft: ListingDraft): ListingDraft => ({
+  ...draft,
+  roomType: draft.roomType ?? 'private',
+  bathroom: draft.bathroom ?? 'shared',
+  womenOnly: draft.womenOnly ?? 'full',
+  description: draft.description || 'A bright room.',
+  photos: draft.photos.length >= 5 ? draft.photos : ['1.jpg', '2.jpg', '3.jpg', '4.jpg', '5.jpg'],
+  free: true,
+  why: 'reward',
+  cancellation: draft.cancellation ?? 'flexible',
+});
+
+describe('changes to a live listing', () => {
+  it('wait for a moderator while the listing stays live, then go out on approval', async () => {
+    const { saveDraft, submitForReview } = await import('@/server/services/hosting');
+    const record = (await listingStore().all()).find(
+      (r) => r.host.listingId === 'guesthouse-sultanahmet',
+    )!;
+    const { id, hostId } = record.host;
+    const draft = ready({ ...record.host.draft, title: 'Guesthouse room, now with a desk' });
+    expect(record.host.state).toBe('live');
+    expect((await saveDraft(hostId, id, draft)).ok).toBe(true);
+    expect((await submitForReview(hostId, id, now)).ok).toBe(true);
+    let host = (await listingStore().get(id))!.host;
+    expect(host.state).toBe('live');
+    expect(host.submittedAt).toBe(now.toISOString());
+    // While they wait she cannot change them again, nor send them twice.
+    expect((await saveDraft(hostId, id, draft)).ok).toBe(false);
+    expect((await submitForReview(hostId, id, now)).ok).toBe(false);
+    expect((await getQueueCounts()).listings).toBeGreaterThan(0);
+
+    // Asking for changes keeps it live, and she can edit again.
+    await decideListing(
+      moderator,
+      id,
+      { kind: 'changes', fixes: ['Show the desk'], message: '' },
+      now,
+    );
+    host = (await listingStore().get(id))!.host;
+    expect(host).toMatchObject({ state: 'live', fixes: ['Show the desk'] });
+    expect(host.submittedAt).toBeUndefined();
+    expect((await saveDraft(hostId, id, draft)).ok).toBe(true);
+
+    // Sent again and approved: still live, nothing waiting.
+    await submitForReview(hostId, id, now);
+    expect(
+      (await decideListing(moderator, id, { kind: 'approve', checks: [...LISTING_CHECKS] }, now))
+        .ok,
+    ).toBe(true);
+    host = (await listingStore().get(id))!.host;
+    expect(host.state).toBe('live');
+    expect(host.submittedAt).toBeUndefined();
+    expect(host.fixes).toBeUndefined();
+  });
+
+  it('a paused listing stays paused when its changes are approved or declined', async () => {
+    const { saveDraft, setPaused, submitForReview } = await import('@/server/services/hosting');
+    const record = (await listingStore().all()).find(
+      (r) => r.host.listingId === 'room-near-university',
+    )!;
+    const { id, hostId } = record.host;
+    await setPaused(hostId, id, true);
+    await saveDraft(
+      hostId,
+      id,
+      ready({ ...record.host.draft, description: 'Now with a sea view desk.' }),
+    );
+    await submitForReview(hostId, id, now);
+    await decideListing(moderator, id, { kind: 'reject', reason: 'Photos do not match.' }, now);
+    expect((await listingStore().get(id))!.host).toMatchObject({
+      state: 'paused',
+      rejectionReason: 'Photos do not match.',
+    });
+    await submitForReview(hostId, id, now);
+    await decideListing(moderator, id, { kind: 'approve', checks: [...LISTING_CHECKS] }, now);
+    expect((await listingStore().get(id))!.host.state).toBe('paused');
   });
 });

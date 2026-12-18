@@ -1,9 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MASKAN_SENDER, stayThreadId } from '@/lib/message-rules';
-import { localDay, reminderTime, shouldRemind, stayJobTimes, zonedTime } from '@/lib/stay-rules';
+import {
+  localDay,
+  missedArrival,
+  reminderTime,
+  shouldRemind,
+  stayJobTimes,
+  zonedTime,
+} from '@/lib/stay-rules';
 import { timeZoneOf } from '@/lib/places';
 import { withStayJobs, type StayJobs } from '@/server/jobs/scheduler';
 import {
+  checkMissedArrivals,
   expireRequest,
   remindArrival,
   stableId,
@@ -216,5 +224,39 @@ describe('keeping jobs in step', () => {
     await expect(store.insert(stay)).resolves.toBeUndefined();
     expect(await store.get(stay.id)).toBeDefined();
     quiet.mockRestore();
+  });
+});
+
+describe('a missed arrival', () => {
+  it('is asked about once, the morning after check-in day, while the stay lasts', async () => {
+    const stay = request({
+      status: 'confirmed',
+      confirmedAt: SENT.toISOString(),
+      listingId: 'family-spare-room',
+      checkIn: '2027-01-20',
+      checkOut: '2027-01-24',
+    });
+    await stayStore().insert(stay);
+    const tz = 'Europe/Istanbul';
+    expect(missedArrival(stay, new Date('2027-01-21T06:59:00Z'), tz)).toBe(false);
+    expect(missedArrival(stay, new Date('2027-01-21T07:00:00Z'), tz)).toBe(true);
+    expect(missedArrival(stay, new Date('2027-01-23T20:59:00Z'), tz)).toBe(true);
+    expect(missedArrival(stay, new Date('2027-01-23T21:00:00Z'), tz)).toBe(false);
+    expect(
+      missedArrival(
+        { ...stay, arrivedAt: '2027-01-20T15:00:00Z' },
+        new Date('2027-01-21T08:00:00Z'),
+        tz,
+      ),
+    ).toBe(false);
+
+    await checkMissedArrivals(new Date('2027-01-21T06:00:00Z'));
+    expect(await notices(stay)).toHaveLength(0);
+    await checkMissedArrivals(new Date('2027-01-21T07:00:00Z'));
+    await checkMissedArrivals(new Date('2027-01-21T07:15:00Z'));
+    const sent = await notices(stay);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].body).toContain('did you arrive');
+    expect((await logged(stay)).map((e) => e.action)).toEqual(['missedArrival']);
   });
 });

@@ -209,6 +209,28 @@ test('editing the profile shows on the public profile', async ({ page }, testInf
   await expect(page.getByText('layla@maskan.com')).toHaveCount(0);
 });
 
+test('a new profile photo is saved and shown to verified women', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Changes a shared account: one project only.');
+  await page.goto('/account/profile');
+  await expect(page.getByText('Only verified women see your photo.')).toBeVisible();
+  await takePhoto(page, 'me.png');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Profile saved.')).toBeVisible({ timeout: 10_000 });
+
+  await page.goto('/members/member-layla');
+  const photo = page.getByRole('img', { name: 'Layla' }).first().locator('img');
+  await expect(photo).toHaveAttribute('src', /^\/api\/profile-photos\/member-layla\//);
+  await expect
+    .poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  const src = (await photo.getAttribute('src'))!;
+
+  // A visitor gets nothing at that address.
+  const visitor = await page.context().browser()!.newContext({ storageState: signedOut });
+  expect((await visitor.request.get(new URL(src, page.url()).href)).status()).toBe(404);
+  await visitor.close();
+});
+
 test('a host profile lists her room', async ({ page }) => {
   await page.goto('/listing/room-near-university');
   await page.getByRole('link', { name: 'View profile' }).click();

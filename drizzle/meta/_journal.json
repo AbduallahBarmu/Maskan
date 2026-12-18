@@ -106,6 +106,13 @@
       "when": 1797601574134,
       "tag": "0014_id_checks_by_hand",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797618535092,
+      "tag": "0015_alerts_and_arrivals",
+      "breakpoints": true
     }
   ]
 }

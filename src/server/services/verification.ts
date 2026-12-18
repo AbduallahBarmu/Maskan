@@ -1,10 +1,19 @@
 import 'server-only';
-import sharp from 'sharp';
 import type { IdCheck, IdRejectReason } from '@/types/admin';
 import type { Member } from '@/types/member';
 import { fileStorage, type UploadTarget } from '../storage';
 import { adminStore } from '../store/admin';
 import { memberStore } from '../store/members';
+import {
+  keepCleanPicture,
+  MAX_PICTURE_BYTES,
+  pictureProblem,
+  UUID,
+  type FileProblem,
+  type PhotoInfo,
+} from './pictures';
+
+export type { FileProblem, PhotoInfo };
 
 /**
  * ID and live selfie check. There is no ID service yet (decision D-6), so a person checks
@@ -14,28 +23,12 @@ import { memberStore } from '../store/members';
  * it instead, and only unclear matches reach a person.
  */
 
-export const MAX_ID_PHOTO_BYTES = 10 * 1024 * 1024;
-// Phones send JPEG from the camera; sharp reads these three.
-const ID_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+export const MAX_ID_PHOTO_BYTES = MAX_PICTURE_BYTES;
 /** Pictures are kept this long after the decision, for an appeal (D-38). */
 export const ID_PHOTO_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export type IdPicture = 'id' | 'selfie';
-
-export interface PhotoInfo {
-  type: string;
-  size: number;
-}
-
-export type FileProblem = 'notImage' | 'tooLarge';
-
-function fileProblem(file: PhotoInfo): FileProblem | null {
-  if (!ID_PHOTO_TYPES.includes(file.type)) return 'notImage';
-  if (file.size <= 0 || file.size > MAX_ID_PHOTO_BYTES) return 'tooLarge';
-  return null;
-}
 
 /** Where her browser sends a picture, and where it is kept once checked. */
 const incomingKey = (checkId: string, what: IdPicture) => `id-checks/${checkId}/incoming-${what}`;
@@ -93,7 +86,7 @@ export async function startIdUpload(
   file: PhotoInfo,
   checkId?: string,
 ): Promise<StartResult> {
-  const problem = fileProblem(file);
+  const problem = pictureProblem(file);
   if (problem) return { ok: false, reason: problem };
   const state = await checkState(member);
   if (state.kind === 'verified' || state.kind === 'waiting' || state.kind === 'appealed') {
@@ -121,24 +114,8 @@ export async function startIdUpload(
 }
 
 /** Turns a phone picture upright, drops its metadata (place, device) and keeps a JPEG. */
-async function keepPicture(checkId: string, what: IdPicture): Promise<boolean> {
-  const storage = fileStorage();
-  const incoming = incomingKey(checkId, what);
-  try {
-    const original = await storage.read(incoming, MAX_ID_PHOTO_BYTES);
-    if (!original) return false;
-    const clean = await sharp(original)
-      .rotate()
-      .resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true })
-      .jpeg({ quality: 88 })
-      .toBuffer();
-    await storage.write(idPictureKey(checkId, what), clean, 'image/jpeg');
-    return true;
-  } catch {
-    return false;
-  } finally {
-    await storage.remove([incoming]);
-  }
+function keepPicture(checkId: string, what: IdPicture): Promise<boolean> {
+  return keepCleanPicture(incomingKey(checkId, what), idPictureKey(checkId, what));
 }
 
 export type SubmitResult =

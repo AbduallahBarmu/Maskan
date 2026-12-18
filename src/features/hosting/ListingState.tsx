@@ -3,7 +3,9 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { Icon } from '@/components/Icon';
+import { Note } from '@/components/Note';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
+import { editsWaiting } from '@/lib/hosting-rules';
 import { routes } from '@/lib/routes';
 import { getHostListing } from '@/server/services/hosting';
 import { getHostingMember } from '@/server/services/session';
@@ -93,8 +95,34 @@ export async function ListingState({ params }: { params: Promise<{ id: string }>
             <p className="hint">{tl('pausedNote')}</p>
           )}
           <p>{t('liveBody')}</p>
+          {editsWaiting(listing) ? (
+            <Note icon="clock">{t('editsWaiting')}</Note>
+          ) : listing.fixes?.length ? (
+            <div className="col-s">
+              <span className="strong">{t('editsFixes')}</span>
+              <ul className="facts" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}>
+                {listing.fixes.map((fix) => (
+                  <li key={fix} className="fact">
+                    <i>
+                      <Icon name="flag" size={18} />
+                    </i>
+                    <span>{fix}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : listing.rejectionReason ? (
+            <p>
+              <span className="strong">{t('editsDeclined')}</span> {listing.rejectionReason}
+            </p>
+          ) : null}
           <div className="row">
-            <Link className="btn btn-teal" href={routes.hosting}>
+            {!editsWaiting(listing) && (
+              <Link className="btn btn-teal" href={routes.hostingEdit(listing.id, 1)}>
+                {t('editListing')}
+              </Link>
+            )}
+            <Link className="btn btn-line" href={routes.hosting}>
               {t('goToday')}
             </Link>
             {listing.listingId && (

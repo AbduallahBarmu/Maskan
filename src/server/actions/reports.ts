@@ -7,8 +7,10 @@ import {
   appeal,
   appealDecision,
   fileReport,
+  startScreenshot,
   type AppealResult,
   type FileReportResult,
+  type ScreenshotUpload,
 } from '../services/reports';
 import { getCurrentMember } from '../services/session';
 
@@ -29,6 +31,17 @@ export async function fileReportAction(
   );
   revalidatePath(routes.myReports);
   return result;
+}
+
+/** Step 1 of a screenshot: where her browser sends it. It is kept when the report is sent. */
+export async function startScreenshotAction(file: {
+  type: string;
+  size: number;
+}): Promise<ScreenshotUpload> {
+  return startScreenshot(await getCurrentMember(), {
+    type: String(file.type),
+    size: Number(file.size),
+  });
 }
 
 export async function appealAction(text: string): Promise<AppealResult> {

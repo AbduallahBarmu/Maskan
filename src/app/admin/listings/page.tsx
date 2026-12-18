@@ -2,6 +2,7 @@ import { AdminSkeleton } from '@/features/admin/AdminSkeleton';
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { editsWaiting } from '@/lib/hosting-rules';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { AdminHead, DoneNote, FilterTabs, Sla, Who } from '@/features/admin/ui';
@@ -68,6 +69,9 @@ async function AdminListingsContent({ searchParams }: PageProps<'/admin/listings
                       <span className="thumb" aria-hidden="true" />
                       <div>
                         <b>{listing.draft.title}</b>
+                        {editsWaiting(listing) && (
+                          <span className="tag tag-amber">{t('listings.changesToLive')}</span>
+                        )}
                         <span>
                           {t('listings.photos', { count: listing.draft.photos.length })}
                           {watchPhotos.length > 0 &&

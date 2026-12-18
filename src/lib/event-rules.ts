@@ -1,5 +1,5 @@
 import type { EventInput, MaskanEvent, Rsvp } from '@/types/event';
-import { addDays } from './stay-rules';
+import { addDays, localDay, REMINDER_HOUR, zonedTime } from './stay-rules';
 
 /** An organizer's first events wait for a moderator. */
 export const REVIEWED_FIRST_EVENTS = 2;
@@ -32,6 +32,16 @@ export function validateEvent(input: EventInput, today: string): EventErrors {
   if (input.price !== null && !(input.price > 0)) errors.price = 'range';
   if (!input.venueConfirmed) errors.venue = 'required';
   return errors;
+}
+
+/**
+ * The day-before reminder in an event's chat is due from 10:00 the day before, by the
+ * city's clock, until the event day begins (on the day the event page takes over).
+ */
+export function eventReminderDue(event: MaskanEvent, now: Date, timeZone: string): boolean {
+  if (event.state !== 'live') return false;
+  const from = zonedTime(addDays(event.date, -1), REMINDER_HOUR, timeZone);
+  return now >= from && localDay(now, timeZone) < event.date;
 }
 
 export function goingCount(rsvps: Rsvp[]): number {

@@ -18,7 +18,11 @@ import {
   type ProfileErrors,
 } from '@/lib/profile-rules';
 import { routes } from '@/lib/routes';
-import { saveProfileAction, setupProfileAction } from '@/server/actions/profile';
+import {
+  saveProfileAction,
+  setupProfileAction,
+  startProfilePhotoAction,
+} from '@/server/actions/profile';
 import type { ProfileUpdate } from '@/server/services/members';
 import { PhotoButton } from './PhotoButton';
 
@@ -64,6 +68,8 @@ export function ProfileForm({ mode, initial, todayIso }: ProfileFormProps) {
   const [needs, setNeeds] = useState(initial.prayerFoodNeeds ?? '');
   const [hijab, setHijab] = useState(initial.wearsHijab ?? false);
   const [photo, setPhoto] = useState<File | null>(null);
+  // Sent to storage once, on the first save after she picks it.
+  const [photoId, setPhotoId] = useState<string | null>(null);
   const [errors, setErrors] = useState<ProfileErrors>({});
   const [busy, setBusy] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -80,6 +86,18 @@ export function ProfileForm({ mode, initial, todayIso }: ProfileFormProps) {
     { length: year && month ? daysInMonth(year, month) : 31 },
     (_, i) => i + 1,
   );
+
+  /** Sends the photo she picked to storage; its id goes with the profile. */
+  async function sendPhoto(file: File): Promise<string | null> {
+    const start = await startProfilePhotoAction({ type: file.type, size: file.size });
+    if (!start.ok) return null;
+    const res = await fetch(start.target.url, {
+      method: 'PUT',
+      headers: start.target.headers,
+      body: file,
+    });
+    return res.ok ? start.id : null;
+  }
 
   function update(): ProfileUpdate {
     return {
@@ -102,7 +120,21 @@ export function ProfileForm({ mode, initial, todayIso }: ProfileFormProps) {
     setBusy(true);
     setSaveFailed(false);
     try {
-      const result = await (mode === 'setup' ? setupProfileAction : saveProfileAction)(update());
+      let sentPhoto = photoId;
+      if (photo && !sentPhoto) {
+        sentPhoto = await sendPhoto(photo);
+        if (!sentPhoto) return setErrors({ photo: 'notImage' });
+        setPhotoId(sentPhoto);
+      }
+      const result = await (mode === 'setup' ? setupProfileAction : saveProfileAction)({
+        ...update(),
+        ...(sentPhoto && { photoId: sentPhoto }),
+      });
+      if (result.ok && sentPhoto) {
+        // Saved: the next pick is a new photo.
+        setPhoto(null);
+        setPhotoId(null);
+      }
       if (!result.ok) return setErrors(result.errors);
       if (mode === 'setup') router.push(routes.home);
       else toast.show(te('saved'));
@@ -124,17 +156,32 @@ export function ProfileForm({ mode, initial, todayIso }: ProfileFormProps) {
         <div className="row">
           {photoUrl ? (
             <span className="av lg" role="img" aria-label={displayName}>
-              {/* Local preview only: photos upload to storage in Phase 4. */}
+              {/* Her pick, before it is saved. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={photoUrl} alt="" />
             </span>
           ) : (
             <Avatar name={displayName || '?'} photo={initial.photo} size="lg" />
           )}
-          <PhotoButton className="btn btn-line" onPick={setPhoto}>
-            {mode === 'setup' && !photo ? t('addPhoto') : t('changePhoto')}
-          </PhotoButton>
+          <div className="col-s">
+            <PhotoButton
+              className="btn btn-line"
+              onPick={(file) => {
+                setPhoto(file);
+                setPhotoId(null);
+                setErrors((current) => ({ ...current, photo: undefined }));
+              }}
+            >
+              {mode === 'setup' && !photo ? t('addPhoto') : t('changePhoto')}
+            </PhotoButton>
+            <span className="hint">{t('photoWho')}</span>
+          </div>
         </div>
+        {errors.photo && (
+          <div className="err" role="alert">
+            {t('errors.photo')}
+          </div>
+        )}
 
         {mode === 'edit' && (
           <TextField

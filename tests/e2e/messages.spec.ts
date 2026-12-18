@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { uniqueDates } from './support/dates';
+import { signedInAs } from './support/session';
 
 /** Layla sends Maryam a request, then opens its chat from the "sent" screen. */
 async function openFreshChat(page: Page) {
@@ -136,4 +137,40 @@ test('blocking stops the chat, and unblocking opens it again', async ({
   await expect(page.getByLabel('Message', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Unblock' }).click();
   await expect(page.getByLabel('Message', { exact: true })).toBeVisible();
+});
+
+test('a new message shows in the open chat and on the Messages tab without a reload', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(60_000);
+  await openFreshChat(page);
+  const chat = page.url();
+
+  // Maryam answers from her own browser.
+  const host = await browser.newContext({ storageState: signedInAs('host') });
+  const hostPage = await host.newPage();
+  await hostPage.goto(chat);
+  await hostPage.getByLabel('Message', { exact: true }).fill('Welcome, Layla! The room is ready.');
+  await hostPage.getByRole('button', { name: 'Send' }).click();
+  await expect(hostPage.getByRole('log').getByText('The room is ready.')).toBeVisible();
+
+  // Layla's open chat shows it on its own.
+  await expect(log(page).getByText('Welcome, Layla! The room is ready.')).toBeVisible({
+    timeout: 15_000,
+  });
+
+  // Maryam writes again while Layla is on another page: the tab counts it.
+  await page.goto('/account');
+  const badge = page.getByLabel(/unread message/).filter({ visible: true });
+  await expect(badge).toBeVisible();
+  // The label has the exact count; the badge itself shows 9+ above nine.
+  const count = async () => Number((await badge.getAttribute('aria-label'))!.match(/\d+/)![0]);
+  const before = await count();
+  await hostPage.getByLabel('Message', { exact: true }).fill('Do you need a towel?');
+  await hostPage.getByRole('button', { name: 'Send' }).click();
+  await expect(hostPage.getByRole('log').getByText('Do you need a towel?')).toBeVisible();
+  // Other tests write to Layla at the same time: the count goes up by at least this one.
+  await expect.poll(count, { timeout: 25_000 }).toBeGreaterThan(before);
+  await host.close();
 });

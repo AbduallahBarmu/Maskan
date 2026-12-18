@@ -1,4 +1,4 @@
-import type { ListingDraft } from '@/types/hosting';
+import type { HostListing, ListingDraft } from '@/types/hosting';
 import { isStayCity } from './places';
 import type { Stay } from '@/types/stay';
 import { isWaiting, overlaps } from './stay-rules';
@@ -90,6 +90,24 @@ export function stepsComplete(draft: ListingDraft): number {
     done = step;
   }
   return done;
+}
+
+/** A live or paused listing whose guests see the approved version. */
+export function isPublished(listing: Pick<HostListing, 'state'>): boolean {
+  return listing.state === 'live' || listing.state === 'paused';
+}
+
+/**
+ * Changes to a live or paused listing wait for a moderator: guests keep seeing the
+ * approved version until she approves them (the plan: draft and live listing kept apart).
+ */
+export function editsWaiting(listing: Pick<HostListing, 'state' | 'submittedAt'>): boolean {
+  return isPublished(listing) && !!listing.submittedAt;
+}
+
+/** Whether a moderator has something to decide on this listing. */
+export function awaitingReview(listing: Pick<HostListing, 'state' | 'submittedAt'>): boolean {
+  return listing.state === 'underReview' || editsWaiting(listing);
 }
 
 export function canSubmit(draft: ListingDraft): boolean {

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { TextField } from '@/components/TextField';
 import { REPORT_DETAILS_MAX_LENGTH, REPORT_MAX_PICTURES } from '@/lib/message-rules';
 import { routes } from '@/lib/routes';
-import { fileReportAction } from '@/server/actions/reports';
+import { fileReportAction, startScreenshotAction } from '@/server/actions/reports';
 import type { ReportCategory, ReportTarget } from '@/types/report';
 
 const categories: ReportCategory[] = [
@@ -26,8 +26,11 @@ export function ReportForm({ target, backHref }: { target: ReportTarget; backHre
   const [category, setCategory] = useState<ReportCategory | null>(null);
   const [missing, setMissing] = useState(false);
   const [details, setDetails] = useState('');
-  // Screenshots stay on her phone for now: only their names travel (stored in Phase 4).
-  const [pictures, setPictures] = useState<Array<{ name: string; url: string }>>([]);
+  // Each screenshot is sent to private storage as she adds it; the report keeps it once sent.
+  const [pictures, setPictures] = useState<
+    Array<{ id: string; url: string; state: 'sending' | 'sent' }>
+  >([]);
+  const [pictureFailed, setPictureFailed] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
@@ -39,8 +42,37 @@ export function ReportForm({ target, backHref }: { target: ReportTarget; backHre
     if (done) heading.current?.focus();
   }, [done]);
 
+  /** Sends one screenshot to storage; it shows at once and is ready when "sent". */
+  async function addPicture(file: File) {
+    const url = URL.createObjectURL(file);
+    setPictures((list) => [...list, { id: '', url, state: 'sending' }]);
+    const drop = () => {
+      setPictures((list) => list.filter((p) => p.url !== url));
+      URL.revokeObjectURL(url);
+      setPictureFailed(true);
+    };
+    try {
+      const start = await startScreenshotAction({ type: file.type, size: file.size });
+      if (!start.ok) return drop();
+      const res = await fetch(start.target.url, {
+        method: 'PUT',
+        headers: start.target.headers,
+        body: file,
+      });
+      if (!res.ok) return drop();
+      setPictures((list) =>
+        list.map((p) => (p.url === url ? { ...p, id: start.id, state: 'sent' } : p)),
+      );
+    } catch {
+      drop();
+    }
+  }
+
+  const stillSending = pictures.some((p) => p.state === 'sending');
+
   async function send() {
     if (!category) return setMissing(true);
+    if (stillSending) return;
     if (tooLong) return;
     setBusy(true);
     setFailed(null);
@@ -49,10 +81,17 @@ export function ReportForm({ target, backHref }: { target: ReportTarget; backHre
         target,
         category,
         details,
-        pictures.map((p) => p.name),
+        pictures.map((p) => p.id),
       );
       if (result.ok) setDone({ reference: result.reference, urgent: result.urgent });
-      else setFailed(result.reason === 'self' ? t('self') : t('failed'));
+      else
+        setFailed(
+          result.reason === 'self'
+            ? t('self')
+            : result.reason === 'notImage'
+              ? t('notImage')
+              : t('failed'),
+        );
     } catch {
       setFailed(t('failed'));
     } finally {
@@ -125,7 +164,7 @@ export function ReportForm({ target, backHref }: { target: ReportTarget; backHre
           <ul className="row" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
             {pictures.map((p, i) => (
               <li key={p.url} className="col-s" style={{ gap: 4, alignItems: 'center' }}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- a local preview, never uploaded */}
+                {/* eslint-disable-next-line @next/next/no-img-element -- a local preview of her file */}
                 <img
                   src={p.url}
                   alt={t('pictureAlt', { n: i + 1 })}
@@ -148,7 +187,7 @@ export function ReportForm({ target, backHref }: { target: ReportTarget; backHre
         <input
           ref={fileInput}
           type="file"
-          accept="image/*"
+          accept="image/jpeg,image/png,image/webp"
           multiple
           hidden
           onChange={(event) => {
@@ -157,10 +196,8 @@ export function ReportForm({ target, backHref }: { target: ReportTarget; backHre
             );
             event.target.value = '';
             const room = REPORT_MAX_PICTURES - pictures.length;
-            setPictures([
-              ...pictures,
-              ...files.slice(0, room).map((f) => ({ name: f.name, url: URL.createObjectURL(f) })),
-            ]);
+            setPictureFailed(false);
+            files.slice(0, room).forEach((f) => void addPicture(f));
           }}
         />
         {pictures.length < REPORT_MAX_PICTURES && (
@@ -175,6 +212,11 @@ export function ReportForm({ target, backHref }: { target: ReportTarget; backHre
           </div>
         )}
         <span className="hint">{t('picturesHint', { max: REPORT_MAX_PICTURES })}</span>
+        {pictureFailed && (
+          <div className="err" role="alert">
+            {t('pictureFailed')}
+          </div>
+        )}
       </div>
       <p className="hint">{t('anonymous')}</p>
       {failed && (
@@ -183,8 +225,19 @@ export function ReportForm({ target, backHref }: { target: ReportTarget; backHre
         </div>
       )}
       <div className="row">
-        <button type="button" className="btn btn-teal" disabled={busy} onClick={() => void send()}>
-          {busy ? t('sending') : failed ? t('sendAgain') : t('send')}
+        <button
+          type="button"
+          className="btn btn-teal"
+          disabled={busy || stillSending}
+          onClick={() => void send()}
+        >
+          {busy
+            ? t('sending')
+            : stillSending
+              ? t('uploading')
+              : failed
+                ? t('sendAgain')
+                : t('send')}
         </button>
         <Link className="btn btn-line" href={backHref}>
           {t('goBack')}
