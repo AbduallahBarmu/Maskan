@@ -28,6 +28,8 @@ export interface ListingEditorProps {
   /** Ids of the listing's stored photos; other names in the draft are sample photos. */
   storedPhotos: string[];
   step: number;
+  /** A live or paused listing: what she sends are changes, and guests see the old one meanwhile. */
+  published?: boolean;
 }
 
 /** Chips that work as a single choice. */
@@ -72,6 +74,7 @@ export function ListingEditor({
   initial,
   storedPhotos,
   step: initialStep,
+  published = false,
 }: ListingEditorProps) {
   const t = useTranslations('hosting.editor');
   const tc = useTranslations('common');
@@ -649,7 +652,7 @@ export function ListingEditor({
               disabled={busy}
               onClick={() => void submit()}
             >
-              {t('review.submit')}
+              {t(published ? 'review.submitChanges' : 'review.submit')}
             </button>
           )}
           {step > 1 && (

@@ -78,7 +78,8 @@
       "signIn": "Sign in",
       "join": "Join Maskan"
     },
-    "admin": "Admin console"
+    "admin": "Admin console",
+    "unread": "{count, plural, one {# unread message} other {# unread messages}}"
   },
   "common": {
     "homeType": {
@@ -290,8 +291,9 @@
       "clear": "Clear filters",
       "notify": "Tell me when one is added",
       "notifyDone": "We will tell you",
-      "notifyStatus": "We will email you when a stay in {city} matches.",
-      "postPlan": "Post a travel plan"
+      "notifyStatus": "We will tell you when a stay in {city} is added. You see it on your account.",
+      "postPlan": "Post a travel plan",
+      "notifyFailed": "That did not go through. Try again."
     },
     "loading": {
       "eyebrow": "Stays",
@@ -646,6 +648,7 @@
     "title": "A few words about you",
     "addPhoto": "Add a photo (optional)",
     "changePhoto": "Change photo",
+    "photoWho": "Only verified women see your photo. Others see your initial.",
     "bio": "Short bio",
     "bioPlaceholder": "I study Turkish and love quiet evenings.",
     "birth": "Date of birth",
@@ -666,7 +669,8 @@
       "displayName": "Write a name.",
       "birthRequired": "Choose your date of birth.",
       "tooYoung": "Maskan is for women aged {min} and over.",
-      "languages": "Add at least one language."
+      "languages": "Add at least one language.",
+      "photo": "That photo could not be used. Choose a JPEG, PNG or WebP under 10 MB."
     }
   },
   "account": {
@@ -760,6 +764,16 @@
       "empty": "Tap the heart on a stay to keep it here.",
       "find": "Find a stay",
       "open": "Open"
+    },
+    "alerts": {
+      "title": "Tell me when one is added",
+      "stayIn": "A stay in {city}",
+      "anyEvent": "A new event",
+      "newStays": "{count, plural, one {# new stay since you asked} other {# new stays since you asked}}",
+      "newEvents": "{count, plural, one {# new event since you asked} other {# new events since you asked}}",
+      "nothingYet": "Nothing new yet. Asked on {date}.",
+      "see": "See them",
+      "stop": "Stop"
     }
   },
   "profile": {
@@ -1080,7 +1094,10 @@
       "goToday": "Go to today",
       "viewAsGuest": "View as a guest",
       "pausedTitle": "Your listing is paused",
-      "draftTitle": "Finish your listing"
+      "draftTitle": "Finish your listing",
+      "editsWaiting": "Your changes are with a moderator, usually within 48 hours. Guests see your listing as it was until they are approved.",
+      "editsFixes": "Before your changes go live, the moderator asks you to:",
+      "editsDeclined": "Your changes were not approved. Your listing stays as it was. Reason:"
     },
     "editor": {
       "continue": "Continue",
@@ -1244,6 +1261,7 @@
         "edit": "Edit",
         "addressNote": "Your exact address stays hidden until you accept a guest.",
         "submit": "Submit for review",
+        "submitChanges": "Send changes for review",
         "incomplete": "Some steps are not finished. Open them with Edit."
       },
       "errors": {
@@ -1556,7 +1574,8 @@
     "emptyTitle": "No events on those dates",
     "emptyBody": "We can tell you when one is added.",
     "tellMe": "Tell me",
-    "toldYou": "We will tell you when an event is added.",
+    "toldYou": "We will tell you when an event is added. You see it on your account.",
+    "tellMeFailed": "That did not go through. Try again.",
     "clear": "Clear filters",
     "yours": "Events you organize",
     "states": {
@@ -1805,7 +1824,7 @@
       "noteSaved": "Note saved.",
       "tierChanged": "Tier changed. She was told.",
       "signedOut": "She is signed out on all devices.",
-      "dataSent": "A copy of her data is on its way to her.",
+      "dataSent": "Logged. Email is not set up yet: ask her to download it from Account, Privacy, Download my data.",
       "decided": "Decision sent to both.",
       "removed": "Message removed.",
       "warned": "Warning sent.",
@@ -1961,7 +1980,8 @@
         "alerted": "Her trusted contacts were alerted. This is logged with your name.",
         "toSupervisor": "Sent to the supervisor queue."
       },
-      "pictures": "{count, plural, one {# screenshot} other {# screenshots}} attached. They open here once photos are stored (Phase 4)."
+      "pictures": "{count, plural, one {# screenshot} other {# screenshots}} attached",
+      "pictureAlt": "Screenshot {n}, open full size"
     },
     "chain": {
       "received": "Report received",
@@ -2197,7 +2217,8 @@
         "approve": "Approved and live.",
         "changes": "Changes asked. Her 48 hour clock stops until she sends it again.",
         "reject": "Rejected. She sees the reason on her listing."
-      }
+      },
+      "changesToLive": "Changes to a live listing"
     },
     "listing": {
       "metadata": "Listing review",
@@ -2258,7 +2279,8 @@
         "photo": "Remove or crop photo {n}: it may show where the home is",
         "whoLives": "Say whether anyone else lives in the home",
         "masjid": "Add the distance to the nearest masjid"
-      }
+      },
+      "changesNote": "These are changes to a listing guests can already book. Guests see the approved version until you approve. Asking for changes or not approving keeps it live as it was."
     },
     "hosts": {
       "title": "Host performance",
@@ -2619,7 +2641,8 @@
         "planKept": "Kept a plan",
         "rules": "Changed the rules",
         "expiredRequest": "A request expired unanswered",
-        "remindedArrival": "Sent the day-before reminder"
+        "remindedArrival": "Sent the day-before reminder",
+        "missedArrival": "Asked a guest who had not said she arrived"
       }
     },
     "rules": {
@@ -2781,7 +2804,10 @@
     "addPictures": "Add screenshots",
     "picturesHint": "Up to {max}. A screenshot of the message or page helps us act faster.",
     "pictureAlt": "Screenshot {n}",
-    "removePicture": "Remove screenshot {n}"
+    "removePicture": "Remove screenshot {n}",
+    "uploading": "Adding…",
+    "pictureFailed": "That screenshot could not be added. Use a JPEG, PNG or WebP under 10 MB.",
+    "notImage": "A screenshot could not be read. Remove it and try again."
   },
   "reviews": {
     "title": "Reviews",
@@ -3096,6 +3122,8 @@
   "notices": {
     "expired": "This request for {dates} at {listing} expired: it was not answered within 24 hours. Nothing is booked.",
     "reminder": "Reminder from Maskan: {guest}'s stay at {listing} starts tomorrow, {date}. When she arrives, she taps “I have arrived” on the stay.",
-    "dates": "{from} to {to}"
+    "dates": "{from} to {to}",
+    "eventReminder": "Reminder from Maskan: {title} is tomorrow, {date} at {time}. Meet at {meetingPoint}. If you cannot come, tap “I cannot come” on the event so your place goes to someone else.",
+    "missedArrival": "Salam {guest}, did you arrive at {listing}? Tap “I have arrived” on your stay so your host and anyone you share the trip with know you are safe. If something is wrong, call 112."
   }
 }

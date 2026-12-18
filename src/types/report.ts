@@ -27,7 +27,7 @@ export interface Report {
   subjectId?: string;
   category: ReportCategory;
   details: string;
-  /** Screenshots she attached: file names only until photos are stored (Phase 4). */
+  /** Screenshots she attached: their keys in private storage, cleaned of metadata. */
   pictures?: string[];
   urgent: boolean;
   status: ReportStatus;

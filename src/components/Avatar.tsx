@@ -17,7 +17,15 @@ export function Avatar({ name, photo, size = 'md', verified = false }: AvatarPro
   return (
     <span className={className} role="img" aria-label={name}>
       {photo ? (
-        <Image src={photo} alt="" width={pixels[size]} height={pixels[size]} />
+        <Image
+          src={photo}
+          alt=""
+          width={pixels[size]}
+          height={pixels[size]}
+          // Uploaded photos are private (verified women only): the browser fetches them
+          // with her session, not the image optimizer.
+          unoptimized={photo.startsWith('/api/')}
+        />
       ) : (
         <span aria-hidden="true">{name.charAt(0)}</span>
       )}

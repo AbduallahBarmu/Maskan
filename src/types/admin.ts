@@ -56,6 +56,7 @@ export const AUDIT_ACTIONS = [
   // Written by timed jobs, not by a person (staffId SYSTEM_ACTOR).
   'expiredRequest',
   'remindedArrival',
+  'missedArrival',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { Icon } from '@/components/Icon';
 import { ResultCard, ResultCardSkeleton } from '@/features/listings/ResultCard';
 import { routes } from '@/lib/routes';
+import { tellMeAction } from '@/server/actions/alerts';
 import type { Listing } from '@/types/listing';
 import { FiltersPanel } from './FiltersPanel';
 import {
@@ -33,10 +34,18 @@ export interface SearchResultsProps {
   priceCeiling: number;
   /** Stays the signed-in member saved; empty for visitors. */
   savedIds: string[];
+  /** Cities she asked to be told about ("Tell me when one is added"). */
+  alertCities: string[];
   signedIn: boolean;
 }
 
-export function SearchResults({ listings, priceCeiling, savedIds, signedIn }: SearchResultsProps) {
+export function SearchResults({
+  listings,
+  priceCeiling,
+  savedIds,
+  alertCities,
+  signedIn,
+}: SearchResultsProps) {
   const params = useSearchParams();
   const router = useRouter();
   const [loading, startLoading] = useTransition();
@@ -47,11 +56,13 @@ export function SearchResults({ listings, priceCeiling, savedIds, signedIn }: Se
   const city = place.city;
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [notifyRequested, setNotifyRequested] = useState(false);
+  const [askedNow, setAskedNow] = useState<string[]>([]);
+  const [notifyFailed, setNotifyFailed] = useState(false);
   const t = useTranslations('search');
   const tc = useTranslations('common');
 
   const results = listings;
+  const notifyRequested = alertCities.includes(city) || askedNow.includes(city);
   const saved = new Set(savedIds);
 
   /** Every filter goes in the address: the server searches, and links keep the search. */
@@ -159,20 +170,45 @@ export function SearchResults({ listings, priceCeiling, savedIds, signedIn }: Se
                   >
                     {t('empty.clear')}
                   </button>
-                  <button
-                    type="button"
-                    className="btn btn-line"
-                    onClick={() => setNotifyRequested(true)}
-                    disabled={notifyRequested}
-                  >
-                    {notifyRequested ? t('empty.notifyDone') : t('empty.notify')}
-                  </button>
+                  {signedIn ? (
+                    <button
+                      type="button"
+                      className="btn btn-line"
+                      onClick={() => {
+                        setNotifyFailed(false);
+                        tellMeAction('stay', city)
+                          .then((result) => {
+                            if (result.ok) setAskedNow((list) => [...list, city]);
+                            else setNotifyFailed(true);
+                          })
+                          .catch(() => setNotifyFailed(true));
+                      }}
+                      disabled={notifyRequested}
+                    >
+                      {notifyRequested ? t('empty.notifyDone') : t('empty.notify')}
+                    </button>
+                  ) : (
+                    <Link
+                      className="btn btn-line"
+                      href={`${routes.signIn}?${new URLSearchParams({
+                        next: `${routes.search}?${params.toString()}`,
+                      })}`}
+                    >
+                      {t('empty.notify')}
+                    </Link>
+                  )}
                   <Link className="btn btn-ghost" href={routes.plans}>
                     {t('empty.postPlan')}
                   </Link>
                 </>
               }
-              status={notifyRequested ? t('empty.notifyStatus', { city }) : ''}
+              status={
+                notifyFailed
+                  ? t('empty.notifyFailed')
+                  : notifyRequested
+                    ? t('empty.notifyStatus', { city })
+                    : ''
+              }
             />
           )}
         </div>

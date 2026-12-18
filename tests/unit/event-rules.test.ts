@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   canCheckIn,
   canRsvp,
+  eventReminderDue,
   matchesEvent,
   needsReview,
   nextOnWaitlist,
@@ -126,5 +127,22 @@ describe('matchesEvent', () => {
   it('lists only live, upcoming events', () => {
     expect(matchesEvent(event({ state: 'underReview' }), {}, today)).toBe(false);
     expect(matchesEvent(event({ date: addDays(today, -1) }), {}, today)).toBe(false);
+  });
+});
+
+describe('the day-before event reminder', () => {
+  const tz = 'Europe/Istanbul';
+  const live = event({ date: '2027-02-10', state: 'live' });
+  it('is due from 10:00 the day before, by the city clock, until the day begins', () => {
+    expect(eventReminderDue(live, new Date('2027-02-09T06:59:00Z'), tz)).toBe(false);
+    expect(eventReminderDue(live, new Date('2027-02-09T07:00:00Z'), tz)).toBe(true);
+    expect(eventReminderDue(live, new Date('2027-02-09T20:59:00Z'), tz)).toBe(true);
+    expect(eventReminderDue(live, new Date('2027-02-09T21:00:00Z'), tz)).toBe(false);
+  });
+  it('is never due for an event that is not live', () => {
+    const at = new Date('2027-02-09T12:00:00Z');
+    for (const state of ['underReview', 'cancelled', 'rejected', 'finished'] as const) {
+      expect(eventReminderDue({ ...live, state }, at, tz)).toBe(false);
+    }
   });
 });

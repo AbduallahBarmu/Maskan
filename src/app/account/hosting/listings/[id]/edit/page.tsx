@@ -4,7 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 import { ListingEditor } from '@/features/hosting/ListingEditor';
 import { storedPhotoIds } from '@/server/services/photos';
-import { LISTING_STEPS } from '@/lib/hosting-rules';
+import { editsWaiting, isPublished, LISTING_STEPS } from '@/lib/hosting-rules';
 import { routes } from '@/lib/routes';
 import { getHostListing } from '@/server/services/hosting';
 import { getHostingMember } from '@/server/services/session';
@@ -20,15 +20,24 @@ async function Editor({ params, searchParams }: PageProps<'/account/hosting/list
   const host = await getHostingMember();
   const listing = await getHostListing(host.id, id);
   if (!listing) notFound();
-  // Under review it cannot change; send her to its status instead.
-  if (listing.state === 'underReview') redirect(routes.hostingListing(id));
+  // Under review it cannot change, nor while changes to a live listing wait: send her to
+  // its status instead.
+  if (listing.state === 'underReview' || editsWaiting(listing)) {
+    redirect(routes.hostingListing(id));
+  }
   const wanted = Number(Array.isArray(step) ? step[0] : step) || 1;
   // She can open any step she has reached, but not skip ahead of unfinished ones.
   const allowed = Math.min(Math.max(1, wanted), listing.stepsDone + 1, LISTING_STEPS);
   // No key: moving between steps keeps her unsaved edits and photo previews in place.
   const storedPhotos = await storedPhotoIds(id);
   return (
-    <ListingEditor id={id} initial={listing.draft} storedPhotos={storedPhotos} step={allowed} />
+    <ListingEditor
+      id={id}
+      initial={listing.draft}
+      storedPhotos={storedPhotos}
+      step={allowed}
+      published={isPublished(listing)}
+    />
   );
 }
 

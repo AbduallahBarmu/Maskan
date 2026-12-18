@@ -2,10 +2,11 @@ import { expect, test, type Page } from '@playwright/test';
 import { signedOut } from './support/session';
 
 /** The menus, on desktop (header) and phone (header and bottom tab bar). */
+/** A menu link by its name; Messages may also say how many are unread ("Messages 2 unread messages"). */
 const menuLink = (page: Page, name: string) =>
   page
     .locator('header, .tabbar')
-    .getByRole('link', { name, exact: true })
+    .getByRole('link', { name: new RegExp(`^${name}( \\d+ unread messages?)?$`) })
     .filter({ visible: true });
 
 test.describe('signed out', () => {

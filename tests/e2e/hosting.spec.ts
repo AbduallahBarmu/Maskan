@@ -213,3 +213,53 @@ test('the calendar closes and opens a free day', async ({ page }) => {
   await closed.click();
   await expect(page.getByRole('button', { name: `${label}, Free` })).toBeVisible();
 });
+
+test('changes to a live listing wait for a moderator while guests see it as it was', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'desktop', 'Changes a shared listing: one project only.');
+  test.setTimeout(60_000);
+  await page.goto('/account/hosting/listings/room-near-university');
+  await page.getByRole('link', { name: 'Edit listing' }).click();
+  await expect(page.getByRole('heading', { name: 'Tell us about the room' })).toBeVisible();
+  await page.getByLabel('Title').fill('Room near the university, with a desk');
+  await page.getByRole('button', { name: 'Continue' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Add photos' })).toBeVisible();
+  const photo = (n: number) => ({
+    name: `desk-${n}.png`,
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=',
+      'base64',
+    ),
+  });
+  // Enough for the five a listing needs, whatever the sample listing had.
+  await page.locator('input[type=file]').setInputFiles([1, 2, 3, 4, 5].map(photo));
+  const photos = page.getByRole('list', { name: 'Your photos, in order' }).getByRole('img');
+  await expect.poll(() => photos.count()).toBeGreaterThanOrEqual(5);
+  await expect(photos.last()).toBeVisible();
+  for (const heading of [
+    'Free or paid?',
+    'When can guests stay?',
+    /House rules/,
+    'Where is the home?',
+    'Check and send',
+  ]) {
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Send changes for review' }).click();
+  await expect(page.getByText(/Your changes are with a moderator/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Edit listing' })).toHaveCount(0);
+
+  // Guests still see the approved listing.
+  await page.goto('/listing/room-near-university');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Room near the university');
+
+  // The moderator finds it with the new listings, marked as changes.
+  await switchTo(page.context(), 'moderator');
+  await page.goto('/admin/listings');
+  const row = page.getByRole('row').filter({ hasText: 'Room near the university, with a desk' });
+  await expect(row.getByText('Changes to a live listing')).toBeVisible();
+});

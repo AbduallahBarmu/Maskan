@@ -23,6 +23,7 @@ export type MemberPatch = Partial<
   Pick<
     Member,
     | 'firstName'
+    | 'photo'
     | 'bio'
     | 'birthDate'
     | 'city'

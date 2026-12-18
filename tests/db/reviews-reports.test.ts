@@ -87,14 +87,12 @@ describe('the database report store', () => {
       'other',
       'The map would not load.',
       new Date(),
-      ['screen.png'],
     );
     expect(result.ok).toBe(true);
     const filed = (await reportStore().all()).find((r) => r.details === 'The map would not load.')!;
     expect(filed).toMatchObject({
       reporterId: 'member-aisha',
       target: { kind: 'general' },
-      pictures: ['screen.png'],
       status: 'open',
       urgent: false,
     });

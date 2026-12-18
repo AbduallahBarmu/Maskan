@@ -365,7 +365,10 @@ export async function signOutAllAction(_: FormState, fd: FormData): Promise<Form
   return { done: 'signedOut' };
 }
 
-/** Her data goes to her, never to the desk. TODO(Phase 6): emailed to her contact. */
+/**
+ * Her data goes to her, never to the desk: logged here, and emailed to her once Maskan
+ * sends email (D-5). Until then she downloads it from her account.
+ */
 export async function sendDataAction(_: FormState, fd: FormData): Promise<FormState> {
   const by = await who();
   const data = await exportForMember(by, text(fd, 'memberId'), new Date());

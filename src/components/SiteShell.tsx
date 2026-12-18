@@ -4,6 +4,8 @@ import { Suspense, type ReactNode } from 'react';
 import type { Role } from '@/lib/account-rules';
 import { can } from '@/lib/permissions';
 import { routes } from '@/lib/routes';
+import { UnreadCount } from '@/features/messages/UnreadCount';
+import { getUnreadTotal } from '@/server/services/messages';
 import { getViewer } from '@/server/services/session';
 import { Brand } from './Brand';
 import { Icon, type IconName } from './Icon';
@@ -40,6 +42,12 @@ async function menuRoles(variant: SiteShellProps['variant']): Promise<Role[] | n
   return (await getViewer())?.roles ?? null;
 }
 
+/** Her unread messages, for the badge on the Messages tab (it then checks for itself). */
+async function unreadNow(): Promise<number> {
+  const viewer = await getViewer();
+  return viewer ? getUnreadTotal(viewer.id, new Date()) : 0;
+}
+
 /** The pages everyone can browse, in the middle of the header for visitors and staff. */
 const browseTabs: Array<{ id: MemberTab; href: string; icon: IconName }> = [
   { id: 'stays', href: routes.search, icon: 'search' },
@@ -51,9 +59,12 @@ const browseTabs: Array<{ id: MemberTab; href: string; icon: IconName }> = [
 async function MainNav({
   items,
   activeTab,
+  unread,
 }: {
   items: Array<{ id: MemberTab; href: string; icon: IconName }>;
   activeTab?: MemberTab;
+  /** Members only: shown on the Messages tab. */
+  unread?: number;
 }) {
   const t = await getTranslations('shell');
   return (
@@ -67,6 +78,7 @@ async function MainNav({
         >
           <Icon name={tab.icon} />
           {t(`nav.${tab.id}`)}
+          {tab.id === 'messages' && unread !== undefined && <UnreadCount initial={unread} />}
         </Link>
       ))}
     </nav>
@@ -111,7 +123,13 @@ async function HeaderNav({ variant, activeTab }: Pick<SiteShellProps, 'variant' 
   }
   // Members have no Events tab: events open from Trips, so Trips stays lit there. Hosting
   // is part of the account.
-  return <MainNav items={tabs} activeTab={activeTab === 'events' ? 'trips' : activeTab} />;
+  return (
+    <MainNav
+      items={tabs}
+      activeTab={activeTab === 'events' ? 'trips' : activeTab}
+      unread={await unreadNow()}
+    />
+  );
 }
 
 /** The phone tab bar, for members only. */
@@ -119,6 +137,7 @@ async function TabBar({ variant, activeTab }: Pick<SiteShellProps, 'variant' | '
   const roles = await menuRoles(variant);
   if (!roles || !can(roles, 'member')) return null;
   const t = await getTranslations('shell');
+  const unread = await unreadNow();
   return (
     <nav className="tabbar" aria-label={t('mainNav')}>
       {tabs.map((tab) => (
@@ -130,6 +149,7 @@ async function TabBar({ variant, activeTab }: Pick<SiteShellProps, 'variant' | '
         >
           <Icon name={tab.icon} size={22} />
           {t(`nav.${tab.id}`)}
+          {tab.id === 'messages' && <UnreadCount initial={unread} />}
         </Link>
       ))}
     </nav>

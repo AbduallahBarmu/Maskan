@@ -3,7 +3,9 @@ import 'server-only';
 import { getHostReplies, type HostReplies } from './host-stats';
 import {
   canSubmit,
+  editsWaiting,
   emptyDraft,
+  isPublished,
   LISTING_STEPS,
   requestsClosedByAccepting,
   stepsComplete,
@@ -202,7 +204,8 @@ export type DraftSave =
 
 /**
  * Saves the draft as it is, valid or not, so "Save draft and leave" never loses work.
- * A live listing's changes go back to review in Phase 4; the mock only edits drafts.
+ * On a live or paused listing this is her working copy: guests keep seeing the approved
+ * listing until a moderator approves the changes she sends.
  */
 export async function saveDraft(
   hostId: string,
@@ -211,7 +214,9 @@ export async function saveDraft(
 ): Promise<DraftSave> {
   const listing = await getHostListing(hostId, id);
   if (!listing) return { ok: false, reason: 'notFound' };
-  if (listing.state === 'underReview') return { ok: false, reason: 'notAllowed' };
+  if (listing.state === 'underReview' || editsWaiting(listing)) {
+    return { ok: false, reason: 'notAllowed' };
+  }
   // Closed days belong to the calendar, not to the form.
   const saved = {
     ...draft,
@@ -226,10 +231,21 @@ export async function saveDraft(
 export async function submitForReview(hostId: string, id: string, now: Date): Promise<DraftSave> {
   const listing = await getHostListing(hostId, id);
   if (!listing) return { ok: false, reason: 'notFound' };
+  const submittedAt = now.toISOString();
+  // Changes to a live or paused listing: it stays as it is for guests while a moderator looks.
+  if (isPublished(listing)) {
+    if (editsWaiting(listing) || !canSubmit(listing.draft)) {
+      return { ok: false, reason: 'notAllowed' };
+    }
+    await listingStore().update(id, { submittedAt, fixes: null, rejectionReason: null });
+    const { fixes, rejectionReason, ...rest } = listing;
+    void fixes;
+    void rejectionReason;
+    return { ok: true, listing: { ...rest, submittedAt } };
+  }
   const editable =
     listing.state === 'draft' || listing.state === 'changesNeeded' || listing.state === 'rejected';
   if (!editable || !canSubmit(listing.draft)) return { ok: false, reason: 'notAllowed' };
-  const submittedAt = now.toISOString();
   await listingStore().update(id, {
     state: 'underReview',
     stepsDone: LISTING_STEPS,

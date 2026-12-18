@@ -18,6 +18,15 @@ import { planStore } from '../store/plans';
 import { memberStore } from '../store/members';
 import { stayStore } from '../store/stays';
 import { adminStore } from '../store/admin';
+import { fileStorage, type UploadTarget } from '../storage';
+import {
+  keepCleanPicture,
+  MAX_PICTURE_BYTES,
+  pictureProblem,
+  UUID,
+  type FileProblem,
+  type PhotoInfo,
+} from './pictures';
 
 /**
  * Reports and account standing. In Phase 7 moderators work these from the admin console;
@@ -91,7 +100,43 @@ export async function describeTarget(
 
 export type FileReportResult =
   | { ok: true; reference: string; urgent: boolean }
-  | { ok: false; reason: 'notFound' | 'self' | 'category' | 'tooLong' | 'tooManyPictures' };
+  | {
+      ok: false;
+      reason: 'notFound' | 'self' | 'category' | 'tooLong' | 'tooManyPictures' | 'notImage';
+    };
+
+/** Where her browser sends a screenshot before the report is sent, and where it is kept. */
+const incomingScreenshot = (memberId: string, id: string) =>
+  `report-pictures/${memberId}/incoming-${id}`;
+export const screenshotKey = (memberId: string, id: string) =>
+  `report-pictures/${memberId}/${id}.jpg`;
+
+export type ScreenshotUpload =
+  { ok: true; id: string; target: UploadTarget } | { ok: false; reason: FileProblem };
+
+/** Step 1 for each screenshot: an address her browser sends it to. */
+export async function startScreenshot(
+  reporter: Member,
+  file: PhotoInfo,
+): Promise<ScreenshotUpload> {
+  const problem = pictureProblem(file);
+  if (problem) return { ok: false, reason: problem };
+  const id = crypto.randomUUID();
+  const target = await fileStorage().uploadTarget(
+    incomingScreenshot(reporter.id, id),
+    file.type,
+    file.size,
+  );
+  return { ok: true, id, target };
+}
+
+/** A report's screenshot for staff: the cleaned JPEG, or null. */
+export async function readScreenshot(reportId: string, n: number): Promise<Buffer | null> {
+  const report = (await reportStore().all()).find((r) => r.id === reportId);
+  const key = report?.pictures?.[n];
+  if (!key?.startsWith('report-pictures/')) return null;
+  return fileStorage().read(key, MAX_PICTURE_BYTES);
+}
 
 /**
  * Files a report. The woman it is about is never told who sent it. Safety and suspected
@@ -108,9 +153,20 @@ export async function fileReport(
   if (!REPORT_CATEGORIES.includes(category)) return { ok: false, reason: 'category' };
   if (details.length > REPORT_DETAILS_MAX_LENGTH) return { ok: false, reason: 'tooLong' };
   if (pictures.length > REPORT_MAX_PICTURES) return { ok: false, reason: 'tooManyPictures' };
+  if (pictures.some((p) => !UUID.test(p))) return { ok: false, reason: 'notImage' };
   const found = await resolve(target, reporter.id);
   if (!found) return { ok: false, reason: 'notFound' };
   if (found.subjectId === reporter.id) return { ok: false, reason: 'self' };
+  // Each screenshot she sent is cleaned of its metadata and kept for the moderators.
+  const kept = await Promise.all(
+    pictures.map((id) =>
+      keepCleanPicture(incomingScreenshot(reporter.id, id), screenshotKey(reporter.id, id)),
+    ),
+  );
+  if (kept.some((ok) => !ok)) {
+    await fileStorage().remove(pictures.map((id) => screenshotKey(reporter.id, id)));
+    return { ok: false, reason: 'notImage' };
+  }
   const urgent = isUrgent(category);
   const n = await reportStore().nextNumber();
   const id = `report-${n}`;
@@ -123,7 +179,7 @@ export async function fileReport(
     subjectId: found.subjectId,
     category,
     details: details.trim(),
-    ...(pictures.length > 0 && { pictures: pictures.map((p) => p.slice(0, 120)) }),
+    ...(pictures.length > 0 && { pictures: pictures.map((id) => screenshotKey(reporter.id, id)) }),
     urgent,
     status: 'open',
     createdAt: now.toISOString(),

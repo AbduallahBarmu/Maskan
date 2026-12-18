@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
 import { ActionButton, ConfirmButton } from '@/components/ConfirmButton';
@@ -12,6 +13,8 @@ import {
   rsvpAction,
   stillComingAction,
 } from '@/server/actions/events';
+import { routes } from '@/lib/routes';
+import { tellMeAction } from '@/server/actions/alerts';
 
 /** "I am coming", "Ask to come" or "Join the waitlist": the server decides which. */
 export function RsvpButton({ eventId, label }: { eventId: string; label: string }) {
@@ -200,15 +203,44 @@ export function FinishEvent({ eventId }: { eventId: string }) {
   );
 }
 
-/** "Tell me when one is added". Saved with notifications in Phase 6. */
-export function TellMe() {
+/**
+ * "Tell me when one is added": saved to her account, which shows new events. Visitors sign
+ * in first.
+ */
+export function TellMe({ told, signedIn }: { told: boolean; signedIn: boolean }) {
   const t = useTranslations('events');
-  const [done, setDone] = useState(false);
-  return done ? (
-    <span role="status">{t('toldYou')}</span>
-  ) : (
-    <button type="button" className="btn btn-teal" onClick={() => setDone(true)}>
-      {t('tellMe')}
-    </button>
+  const [done, setDone] = useState(told);
+  const [failed, setFailed] = useState(false);
+  if (!signedIn) {
+    return (
+      <Link
+        className="btn btn-teal"
+        href={`${routes.signIn}?${new URLSearchParams({ next: routes.events })}`}
+      >
+        {t('tellMe')}
+      </Link>
+    );
+  }
+  if (done) return <span role="status">{t('toldYou')}</span>;
+  return (
+    <>
+      <button
+        type="button"
+        className="btn btn-teal"
+        onClick={() => {
+          setFailed(false);
+          tellMeAction('event', '')
+            .then((result) => (result.ok ? setDone(true) : setFailed(true)))
+            .catch(() => setFailed(true));
+        }}
+      >
+        {t('tellMe')}
+      </button>
+      {failed && (
+        <span role="alert" className="err">
+          {t('tellMeFailed')}
+        </span>
+      )}
+    </>
   );
 }

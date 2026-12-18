@@ -6,6 +6,7 @@ import { PageSkeleton } from '@/components/PageSkeleton';
 import { Avatar } from '@/components/Avatar';
 import { SiteShell } from '@/components/SiteShell';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
+import { Alerts } from '@/features/account/Alerts';
 import { HostingSection, HostingSectionSkeleton } from '@/features/account/HostingSection';
 import { MyTrips, MyTripsSkeleton } from '@/features/account/MyTrips';
 import { SavedStays, SavedStaysSkeleton } from '@/features/account/SavedStays';
@@ -88,6 +89,10 @@ async function AccountPageContent() {
 
           <Suspense fallback={<SavedStaysSkeleton />}>
             <SavedStays memberId={member.id} />
+          </Suspense>
+
+          <Suspense fallback={null}>
+            <Alerts memberId={member.id} />
           </Suspense>
 
           <section className="card">

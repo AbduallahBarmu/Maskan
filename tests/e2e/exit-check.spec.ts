@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { signedInAs } from './support/session';
+import { signedInAs, switchTo } from './support/session';
+
+/** A 1×1 PNG, as a phone screenshot would arrive. */
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
+  'base64',
+);
 
 /** Paths the Phase 1 exit check found missing against the design's flow boards. */
 
@@ -35,10 +41,32 @@ test('a group chat links back to its plan', async ({ page }) => {
   await expect(page).toHaveURL(/\/plans\/cappadocia$/);
 });
 
-test('a report can carry screenshots', async ({ page }) => {
+test('a report carries her screenshots to the moderator', async ({ page, context }, info) => {
+  desktopOnly(info.project.name);
   await page.goto('/report?kind=listing&id=room-near-university');
   await expect(page.getByText('Screenshots (optional)')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Add screenshots' })).toBeVisible();
+  await page.getByRole('radio', { name: 'Rule violation' }).click();
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'screen.png',
+    mimeType: 'image/png',
+    buffer: PNG,
+  });
+  await expect(page.getByRole('img', { name: 'Screenshot 1' })).toBeVisible();
+  await page.getByRole('button', { name: 'Send report' }).click();
+  const sent = page.getByText(/^Reference RPT-\d+\.$/);
+  await expect(sent).toBeVisible({ timeout: 10_000 });
+  const reference = (await sent.textContent())!.match(/RPT-\d+/)![0];
+
+  // A visitor or the reporter cannot open it; the moderator sees it on the case.
+  expect((await page.request.get('/api/reports/report-1/pictures/0')).status()).toBe(404);
+  await switchTo(context, 'moderator');
+  await page.goto('/admin/reports');
+  await page.getByRole('link', { name: new RegExp(reference) }).click();
+  await expect(page.getByText('1 screenshot attached')).toBeVisible();
+  const picture = page.getByRole('img', { name: 'Screenshot 1, open full size' });
+  await expect
+    .poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
 });
 
 test('no page promises a stage that is already built', async ({ page }) => {

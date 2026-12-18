@@ -1,6 +1,7 @@
 import 'server-only';
 import { notFound } from 'next/navigation';
 import { timeLeft, ID_CHECK_HOURS, LISTING_HOURS, URGENT_HOURS } from '@/lib/admin-rules';
+import { awaitingReview } from '@/lib/hosting-rules';
 import { isStaff } from '@/lib/account-rules';
 import type { AuditAction, AuditEntry, StaffMember } from '@/types/admin';
 import type { Member } from '@/types/member';
@@ -137,7 +138,7 @@ export async function getQueueCounts(): Promise<QueueCounts> {
     urgentReports: open.filter((r) => r.urgent).length,
     openReports: open.length,
     idChecks: (await adminStore().idChecks()).filter((c) => c.status === 'waiting').length,
-    listings: (await getAllHostListings()).filter((l) => l.state === 'underReview').length,
+    listings: (await getAllHostListings()).filter(awaitingReview).length,
     disputes: (await adminStore().disputes()).filter((d) => d.status === 'open').length,
     flagged: (await openFlaggedMessages()).length,
     appeals: (await reportStore().appeals()).filter((a) => !a.decision).length,
@@ -154,7 +155,7 @@ export async function getOldest(now: Date) {
     .filter((c) => c.status === 'waiting')
     .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt))[0];
   const listing = (await getAllHostListings())
-    .filter((l) => l.state === 'underReview' && l.submittedAt)
+    .filter((l) => awaitingReview(l) && l.submittedAt)
     .sort((a, b) => a.submittedAt!.localeCompare(b.submittedAt!))[0];
   const flaggedToday = (await openFlaggedMessages()).filter(
     ({ message }) => now.getTime() - Date.parse(message.sentAt) < 86_400_000,

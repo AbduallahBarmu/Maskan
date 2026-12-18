@@ -113,7 +113,30 @@ async function AdminCaseContent({ params, searchParams }: PageProps<'/admin/repo
               </div>
             )}
             {report.pictures && report.pictures.length > 0 && (
-              <p className="hint">{t('case.pictures', { count: report.pictures.length })}</p>
+              <div className="col-s" style={{ gap: 4 }}>
+                <span className="lbl">{t('case.pictures', { count: report.pictures.length })}</span>
+                <div className="row">
+                  {report.pictures.map((key, n) =>
+                    key.startsWith('report-pictures/') ? (
+                      <a
+                        key={key}
+                        href={`/api/reports/${report.id}/pictures/${n}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element -- private, staff only */}
+                        <img
+                          src={`/api/reports/${report.id}/pictures/${n}`}
+                          alt={t('case.pictureAlt', { n: n + 1 })}
+                          width={120}
+                          height={120}
+                          style={{ objectFit: 'cover', borderRadius: 8 }}
+                        />
+                      </a>
+                    ) : null,
+                  )}
+                </div>
+              </div>
             )}
             {view.threadId && (
               <div className="row">

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { routes } from '@/lib/routes';
 import { updateProfile, type ProfileUpdate, type UpdateProfileResult } from '../services/members';
+import { startProfilePhoto, type PhotoUpload } from '../services/profile-photos';
 import { getCurrentMember } from '../services/session';
 
 /** Saves the signed-in member's profile. The member is read on the server, never sent. */
@@ -16,6 +17,15 @@ export async function saveProfileAction(update: ProfileUpdate): Promise<UpdatePr
     revalidatePath(routes.member(member.id));
   }
   return result;
+}
+
+/** Step 1 of a new photo: where her browser sends it. It is kept when she saves. */
+export async function startProfilePhotoAction(file: {
+  type: string;
+  size: number;
+}): Promise<PhotoUpload> {
+  const member = await getCurrentMember();
+  return startProfilePhoto(member, { type: String(file.type), size: Number(file.size) });
 }
 
 /** Sign-up step 6: the new member's profile, saved to her account as Edit profile does. */

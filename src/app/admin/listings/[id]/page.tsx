@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { ListingDecide } from '@/features/admin/ListingForms';
+import { awaitingReview, editsWaiting } from '@/lib/hosting-rules';
 import { AdminHead, Sla } from '@/features/admin/ui';
 import { getListingReview } from '@/server/services/admin/listings';
 import { storedPhotoIds } from '@/server/services/photos';
@@ -131,7 +132,8 @@ async function ListingReviewPageContent({ params }: PageProps<'/admin/listings/[
             <h2 className="t2" id="listing-decide">
               {t('listing.decide')}
             </h2>
-            {listing.state === 'underReview' ? (
+            {editsWaiting(listing) && <p className="hint">{t('listing.changesNote')}</p>}
+            {awaitingReview(listing) ? (
               <ListingDecide
                 id={listing.id}
                 host={host.firstName}

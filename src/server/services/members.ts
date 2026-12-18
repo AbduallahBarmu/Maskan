@@ -2,6 +2,7 @@ import 'server-only';
 import { ageOn, ageRange, validateProfile, type ProfileErrors } from '@/lib/profile-rules';
 import type { Member, PublicProfile } from '@/types/member';
 import { memberStore } from '../store/members';
+import { saveProfilePhoto } from './profile-photos';
 
 export async function getMember(id: string): Promise<Member | undefined> {
   return memberStore().get(id);
@@ -48,6 +49,8 @@ export interface ProfileUpdate {
   prayerFoodNeeds?: string;
   /** Only Edit profile asks; left out, it stays as it is. */
   wearsHijab?: boolean;
+  /** A new photo she already sent (startProfilePhotoAction); left out, hers stays. */
+  photoId?: string;
 }
 
 export type UpdateProfileResult = { ok: true } | { ok: false; errors: ProfileErrors };
@@ -61,6 +64,9 @@ export async function updateProfile(
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   const member = await getMember(id);
   if (!member) throw new Error(`No member ${id}`);
+  if (update.photoId && !(await saveProfilePhoto(member, update.photoId))) {
+    return { ok: false, errors: { photo: 'notImage' } };
+  }
   await memberStore().update(id, {
     firstName: update.displayName.trim(),
     bio: update.bio.trim(),

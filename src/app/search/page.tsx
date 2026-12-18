@@ -7,6 +7,7 @@ import { SearchResults, SearchResultsSkeleton } from '@/features/search/SearchRe
 import { forVisitor } from '@/lib/listings';
 import { withStats } from '@/server/services/host-stats';
 import { priceCeiling, searchStays } from '@/server/services/listings';
+import { getAlerts } from '@/server/services/alerts';
 import { getSavedIds } from '@/server/services/saved';
 import { getViewer } from '@/server/services/session';
 
@@ -35,11 +36,15 @@ async function Results({ searchParams }: Pick<PageProps<'/search'>, 'searchParam
   // Visitors without an account never get a host's face (D-15).
   const listings = await withStats(viewer ? found : found.map(forVisitor), now);
   const savedIds = viewer ? await getSavedIds(viewer.id) : [];
+  const alertCities = viewer
+    ? (await getAlerts(viewer.id, now)).filter((a) => a.kind === 'stay').map((a) => a.city)
+    : [];
   return (
     <SearchResults
       listings={listings}
       priceCeiling={ceiling}
       savedIds={savedIds}
+      alertCities={alertCities}
       signedIn={!!viewer}
     />
   );

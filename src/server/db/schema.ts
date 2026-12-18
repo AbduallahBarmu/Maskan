@@ -854,6 +854,30 @@ export const savedListings = pgTable(
   ],
 );
 
+export const alertKind = pgEnum('alert_kind', ['stay', 'event']);
+
+/**
+ * "Tell me when one is added": a stay in a city, or any event. `known` holds what was
+ * already live when she asked or last looked, so what is new is everything else.
+ */
+export const alerts = pgTable(
+  'alerts',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: alertKind('kind').notNull(),
+    /** The stay city; empty for events, which are any city. */
+    city: text('city').notNull().default(''),
+    known: text('known')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.kind, t.city] })],
+);
+
 export const reviewSubject = pgEnum('review_subject', ['stay', 'plan', 'event']);
 
 /**

@@ -6,7 +6,7 @@ export const QUEUES = {
   arrivalReminder: 'arrival-reminder',
   /** Every few minutes: catches up anything a job above missed. */
   sweep: 'stay-jobs-sweep',
-  /** Every 15 minutes: holds that have ended, ID pictures past their 30 days. */
+  /** Every 15 minutes: holds that have ended, ID pictures past their 30 days, event reminders. */
   upkeep: 'upkeep',
 } as const;
 

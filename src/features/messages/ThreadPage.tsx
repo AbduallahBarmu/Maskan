@@ -13,6 +13,7 @@ import { routes } from '@/lib/routes';
 import { getThread } from '@/server/services/messages';
 import { getCurrentMember } from '@/server/services/session';
 import { Conversation, type ShownMessage } from './Conversation';
+import { LiveRefresh } from './LiveRefresh';
 import { TermsAgreed } from './TermsAgreed';
 import { chatTime } from './time';
 import { UnblockButton } from './UnblockButton';
@@ -143,6 +144,7 @@ export async function ThreadPage({ params }: { params: Promise<{ id: string }> }
           {view.blockedBy && <Note icon="lock">{t('blockedBy')}</Note>}
 
           {held && <HeldNotice />}
+          <LiveRefresh />
           <Conversation
             threadId={thread.id}
             messages={shown}

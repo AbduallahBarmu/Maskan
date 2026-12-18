@@ -1,6 +1,7 @@
 import 'server-only';
 import { removeDroppedPhotos } from '../photos';
 import { LISTING_HOURS, timeLeft, type TimeLeft } from '@/lib/admin-rules';
+import { awaitingReview, editsWaiting } from '@/lib/hosting-rules';
 import type { StaffMember } from '@/types/admin';
 import type { HostListing } from '@/types/hosting';
 import type { Member } from '@/types/member';
@@ -44,7 +45,7 @@ function view(
     listing,
     host,
     left:
-      listing.state === 'underReview' && listing.submittedAt
+      awaitingReview(listing) && listing.submittedAt
         ? timeLeft(listing.submittedAt, LISTING_HOURS, now)
         : null,
     hostLive: hostListings.filter((l) => l.hostId === host.id && l.state === 'live').length,
@@ -61,7 +62,8 @@ export async function getListingQueue(filter: ListingFilter, now: Date): Promise
   }[filter];
   const hostListings = await getAllHostListings();
   const kept = hostListings
-    .filter((l) => l.state === state)
+    // Changes to a live listing wait with the new listings.
+    .filter((l) => (filter === 'waiting' ? awaitingReview(l) : l.state === state))
     .sort((a, b) => (a.submittedAt ?? '').localeCompare(b.submittedAt ?? ''));
   const hosts = await memberStore().getMany(kept.map((l) => l.hostId));
   return kept
@@ -107,22 +109,30 @@ export async function decideListing(
   const record = await listingStore().get(id);
   const listing = record && !record.removed ? record.host : undefined;
   if (!listing) return { ok: false, reason: 'notFound' };
-  if (listing.state !== 'underReview') return { ok: false, reason: 'decided' };
+  if (!awaitingReview(listing)) return { ok: false, reason: 'decided' };
+  // Changes to a live or paused listing: whatever is decided, it stays as guests know it.
+  const edits = editsWaiting(listing);
+  // Read before publishing: approving changes keeps a paused listing paused.
+  const stateBefore = listing.state;
   const title = listing.draft.title || 'Listing';
   if (decision.kind === 'approve') {
     if (LISTING_CHECKS.some((c) => !decision.checks.includes(c)))
       return { ok: false, reason: 'checks' };
     await removeDroppedPhotos(await listingStore().publish(id, now));
-    await audit(by.id, 'approvedListing', title, undefined, now);
+    if (edits) await listingStore().update(id, { state: stateBefore, submittedAt: null });
+    await audit(by.id, 'approvedListing', title, edits ? 'Changes' : undefined, now);
   } else if (decision.kind === 'changes') {
     const fixes = decision.fixes.map((f) => f.trim()).filter(Boolean);
     if (fixes.length === 0) return { ok: false, reason: 'fixes' };
-    await listingStore().update(id, { state: 'changesNeeded', fixes });
+    await listingStore().update(
+      id,
+      edits ? { fixes, submittedAt: null } : { state: 'changesNeeded', fixes },
+    );
     await audit(by.id, 'askedChanges', title, fixes.join('; '), now);
   } else {
     if (!decision.reason.trim()) return { ok: false, reason: 'reason' };
     await listingStore().update(id, {
-      state: 'rejected',
+      ...(edits ? { submittedAt: null } : { state: 'rejected' }),
       rejectionReason: decision.reason.trim(),
       rejectedBy: by.id,
     });

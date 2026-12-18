@@ -84,6 +84,7 @@ export function databaseMemberStore(db: () => Db): MemberStore {
         };
         const profilePatch = {
           ...(patch.firstName !== undefined && { firstName: patch.firstName }),
+          ...('photo' in patch && { photoKey: patch.photo ?? null }),
           ...(patch.bio !== undefined && { bio: patch.bio }),
           ...(patch.city !== undefined && { city: patch.city }),
           ...('homeCity' in patch && { homeCity: patch.homeCity ?? null }),

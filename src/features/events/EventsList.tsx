@@ -3,6 +3,7 @@ import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { EVENT_FILTER_KEYS, type EventFilters } from '@/lib/event-rules';
 import { routes } from '@/lib/routes';
+import { hasAlert } from '@/server/services/alerts';
 import { getEvents } from '@/server/services/events';
 import { getMemberViewer } from '@/server/services/session';
 import { EventCard } from './EventCard';
@@ -65,7 +66,10 @@ export async function EventsList({ searchParams }: { searchParams: Promise<Searc
           <h2 className="t2">{t('emptyTitle')}</h2>
           <p>{t('emptyBody')}</p>
           <div className="row">
-            <TellMe />
+            <TellMe
+              signedIn={!!viewer}
+              told={viewer ? await hasAlert(viewer.id, 'event', '') : false}
+            />
             {filtered && (
               <Link className="btn btn-line" href={routes.events}>
                 {t('clear')}

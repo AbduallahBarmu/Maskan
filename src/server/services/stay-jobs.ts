@@ -1,15 +1,17 @@
 import 'server-only';
 import { createHash } from 'node:crypto';
 import { createTranslator } from 'next-intl';
+import { stayThreadId } from '@/lib/message-rules';
 import { formatDayMonth } from '@/lib/listings';
 import { isStayCity, timeZoneOf } from '@/lib/places';
-import { shouldExpire, shouldRemind } from '@/lib/stay-rules';
+import { addDays, missedArrival, shouldExpire, shouldRemind } from '@/lib/stay-rules';
 import { timeZone as defaultTimeZone } from '@/i18n/locales';
 import type { Stay } from '@/types/stay';
 import en from '../../../messages/en.json';
 import { adminStore } from '../store/admin';
 import { listingStore } from '../store/listings';
 import { memberStore } from '../store/members';
+import { messageStore } from '../store/messages';
 import { stayStore } from '../store/stays';
 import { postNotice } from './chats';
 
@@ -45,7 +47,11 @@ async function listingTitle(stay: Stay): Promise<string> {
   return record?.listing?.title || record?.host.draft.title || stay.listingId;
 }
 
-async function audit(stay: Stay, action: 'expiredRequest' | 'remindedArrival', at: Date) {
+async function audit(
+  stay: Stay,
+  action: 'expiredRequest' | 'remindedArrival' | 'missedArrival',
+  at: Date,
+) {
   await adminStore().appendAudit({
     id: `aud-${stableId(stay.id, action)}`,
     at: at.toISOString(),
@@ -103,6 +109,35 @@ export async function remindArrival(stayId: string, now: Date = new Date()): Pro
   if (!stay.remindedAt) await stayStore().update(stayId, { remindedAt: at.toISOString() });
   await audit(stay, 'remindedArrival', now);
   return 'done';
+}
+
+/**
+ * The morning after her check-in day, if she has not tapped "I have arrived", Maskan asks
+ * her in the stay chat (her host sees it too). Telling her trusted contacts waits for text
+ * and email (D-5). Run by the upkeep job; posts once per stay.
+ */
+export async function checkMissedArrivals(now: Date = new Date()): Promise<number> {
+  let asked = 0;
+  // Only stays whose check-in day has passed lately can be missing an arrival.
+  const since = addDays(now.toISOString().slice(0, 10), -60);
+  for (const stay of await stayStore().all()) {
+    if (stay.status !== 'confirmed' || stay.arrivedAt || stay.checkIn < since) continue;
+    const timeZone = await stayTimeZone(stay.listingId);
+    if (!missedArrival(stay, now, timeZone)) continue;
+    const id = stableId(stay.id, 'missed-arrival');
+    const thread = await messageStore().get(stayThreadId(stay.id));
+    if (thread?.messages.some((m) => m.id === id)) continue;
+    const guest = await memberStore().get(stay.guestId);
+    await postNotice(
+      stay,
+      id,
+      t('missedArrival', { guest: guest?.firstName ?? '', listing: await listingTitle(stay) }),
+      now,
+    );
+    await audit(stay, 'missedArrival', now);
+    asked++;
+  }
+  return asked;
 }
 
 /**

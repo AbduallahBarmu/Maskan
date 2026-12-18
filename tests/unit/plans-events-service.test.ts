@@ -263,3 +263,35 @@ describe('her own trips', () => {
     expect(feed.find((v) => v.plan.id === 'cappadocia')?.state).toBe('accepted');
   });
 });
+
+describe('event reminders', () => {
+  it('everyone going gets one reminder in the event chat the day before', async () => {
+    const { remindEvents } = await import('@/server/services/event-jobs');
+    const { eventStore } = await import('@/server/store/events');
+    const { messageStore } = await import('@/server/store/messages');
+    const { groupThreadId } = await import('@/lib/message-rules');
+    // The day before the first sample event with someone going, at noon in Istanbul.
+    const events = await eventStore().all();
+    let target = events[0];
+    for (const e of events) {
+      const going = (await eventStore().rsvps(e.id)).some((r) => r.status === 'going');
+      if (e.state === 'live' && e.city === 'Istanbul' && going) {
+        target = e;
+        break;
+      }
+    }
+    const dayBefore = new Date(`${addDays(target.date, -1)}T09:00:00Z`);
+    const posted = await remindEvents(dayBefore);
+    expect(posted).toBeGreaterThan(0);
+    const thread = await messageStore().get(groupThreadId('event', target.id));
+    const reminders = thread!.messages.filter((x) => x.body.startsWith('Reminder from Maskan'));
+    expect(reminders).toHaveLength(1);
+    expect(reminders[0].body).toContain(target.meetingPoint);
+    // Running again posts nothing new.
+    await remindEvents(dayBefore);
+    const again = await messageStore().get(groupThreadId('event', target.id));
+    expect(again!.messages.filter((x) => x.body.startsWith('Reminder from Maskan'))).toHaveLength(
+      1,
+    );
+  });
+});

@@ -177,6 +177,16 @@ export function zonedTime(day: string, hour: number, timeZone: string): Date {
   return new Date(wall - offsetMs(new Date(guess), timeZone));
 }
 
+/**
+ * She has not tapped "I have arrived" by the morning after her check-in day (10:00 by the
+ * home's clock): Maskan asks her in the stay chat, while the stay lasts.
+ */
+export function missedArrival(stay: Stay, now: Date, timeZone: string): boolean {
+  if (stay.status !== 'confirmed' || stay.arrivedAt) return false;
+  const from = zonedTime(addDays(stay.checkIn, 1), REMINDER_HOUR, timeZone);
+  return now >= from && localDay(now, timeZone) < stay.checkOut;
+}
+
 /** When the day-before reminder is due: 10:00 by the home's clock, the day before. */
 export function reminderTime(checkIn: string, timeZone: string): Date {
   return zonedTime(addDays(checkIn, -1), REMINDER_HOUR, timeZone);
