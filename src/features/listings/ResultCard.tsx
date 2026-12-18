@@ -44,7 +44,6 @@ export function ResultCard({
   const price = priceParts(listing.price, t);
   const href = routes.listing(listing.id);
   const { host } = listing;
-  const verified = host.tier !== 'pending';
   const rating = listing.stats?.rating;
   const replies = listing.stats ? replyTexts(listing.stats, t) : [];
   const checked = host.tier === 'trusted' ? t('common.trustedHost') : t('common.verifiedHost');
@@ -56,7 +55,7 @@ export function ResultCard({
           <Photo
             src={listing.photo.src}
             alt={listing.photo.alt || listing.title}
-            sizes="(max-width: 639px) 100vw, (max-width: 1100px) 50vw, 420px"
+            sizes="(max-width: 639px) 100vw, (max-width: 1100px) 50vw, 340px"
             eager={eager}
           />
         ) : (
@@ -64,21 +63,12 @@ export function ResultCard({
             <Pattern fade />
           </div>
         )}
-        {verified && (
-          <span className="rbadge">
-            <Icon name="check" size={13} />
-            {t('search.card.verified')}
-          </span>
-        )}
         <SaveButton
           listingId={listing.id}
           hostName={host.firstName}
           saved={saved}
           signedIn={signedIn}
         />
-        <span className="rcap" aria-hidden="true">
-          {t('search.card.caption', { name: host.firstName, city: listing.city })}
-        </span>
       </div>
 
       <div className="body">
@@ -136,18 +126,14 @@ export function ResultCard({
               <small>{t(`search.card.per.${listing.price.period}`)}</small>
             )}
           </span>
-          <span className="row" style={{ gap: 4 }}>
-            <Link className="quiet link" href={routes.report({ kind: 'listing', id: listing.id })}>
-              {t('common.report')}
-            </Link>
-            <Link
-              className="btn btn-line btn-sm"
-              href={href}
-              aria-label={`${listing.instantBook ? t('common.bookNow') : t('search.card.view')}: ${listing.title}`}
-            >
-              {listing.instantBook ? t('common.bookNow') : t('search.card.view')}
-            </Link>
-          </span>
+          {/* Every stay opens the same way; booking and reporting are on its page. */}
+          <Link
+            className="btn btn-line btn-sm"
+            href={href}
+            aria-label={`${t('search.card.view')}: ${listing.title}`}
+          >
+            {t('search.card.view')}
+          </Link>
         </div>
       </div>
     </article>
