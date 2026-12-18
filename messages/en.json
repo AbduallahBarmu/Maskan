@@ -2088,7 +2088,7 @@
         "rejected": "Rejected",
         "newSelfie": "New selfie asked"
       },
-      "deleted": "Maskan never keeps her ID photos: they stay with the ID-check provider. Only the result and the date stay on her record.",
+      "deleted": "Maskan never keeps her ID photos: they stay with the ID-check provider and are deleted 30 days after the decision. Only the result and the date stay on her record.",
       "rejectTitle": "Reject {name}'s ID check",
       "rejectReason": "Why",
       "reasons": {

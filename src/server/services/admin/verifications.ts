@@ -9,8 +9,8 @@ import { audit } from './core';
 
 /**
  * ID checks the system could not decide (Stage 1.8). Photos stay with the ID vendor
- * (D-6): the console shows them blurred, and each look is logged. Proposal: the files
- * are deleted 30 days after the decision; only the result and date stay on her record.
+ * (D-6): the console shows them blurred, and each look is logged. The files are deleted
+ * 30 days after the decision (D-38); only the result and date stay on her record.
  */
 
 export type IdFilter = 'waiting' | 'approved' | 'rejected';
