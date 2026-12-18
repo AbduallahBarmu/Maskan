@@ -286,10 +286,6 @@
   },
   "search": {
     "title": "Hosts in {city}",
-    "where": "Where",
-    "dates": "Dates",
-    "guests": "Guests",
-    "change": "Change",
     "allFilters": "All filters",
     "quickFilters": "Quick filters",
     "empty": {
@@ -334,6 +330,11 @@
       }
     },
     "filters": {
+      "where": "Where",
+      "dates": "Dates",
+      "anyDates": "Any dates: choose them to see only stays free on every night.",
+      "datesBoth": "Choose both check in and check out, or neither.",
+      "datesOrder": "Check out must be after check in.",
       "price": "Price per night",
       "priceMin": "Lowest price, in US dollars",
       "priceMax": "Highest price, in US dollars",
@@ -346,39 +347,9 @@
         "entire": "Entire home",
         "suite": "Guest suite"
       },
-      "amenities": "Amenities",
-      "amenityLabels": {
-        "wifi": "Wi-Fi",
-        "halal": "Halal kitchen",
-        "prayer": "Prayer mat + qibla",
-        "separateBed": "Separate bed",
-        "femaleOnlyFloor": "Female-only floor"
-      },
-      "host": "Host verification",
-      "hostLabels": {
-        "hijabi": "Hijabi host",
-        "idVerified": "ID verified",
-        "trusted": "Two references",
-        "hostedFive": "Has hosted 5+ times"
-      },
-      "more": "More",
-      "moreLabels": {
-        "womenOnly": "Fully women-only home",
-        "free": "Free hosting",
-        "masjid": "Masjid within 10 minutes on foot",
-        "familyFriendly": "Mothers with children welcome",
-        "longTerm": "Stays of 30 nights or more",
-        "paid": "Paid stays",
-        "arabic": "Host speaks Arabic",
-        "noPets": "No pets in the home",
-        "instant": "Instant book"
-      },
-      "area": "Area",
-      "anyArea": "Any area",
-      "hostSpeaks": "Host speaks",
-      "anyLanguage": "Any language",
       "apply": "Apply filters",
       "matches": "{count, plural, =0 {No stays match} one {# stay matches} other {# stays match}}",
+      "matchesAfterDates": "Apply to see the stays free on these dates.",
       "clearAll": "Clear all"
     },
     "filtersTitle": "Filters",
@@ -386,14 +357,13 @@
       "womenOnly": "Women-only home",
       "hijabi": "Hijabi host",
       "free": "Free hosting",
-      "private": "Private room",
       "masjid": "Near mosque",
+      "metro": "Near the metro",
       "familyFriendly": "Family-friendly",
       "longTerm": "Long-term stay OK",
       "paid": "Paid",
       "arabic": "Speaks Arabic",
-      "noPets": "No pets",
-      "instant": "Instant book"
+      "noPets": "No pets"
     }
   },
   "listing": {
@@ -1214,7 +1184,7 @@
           "dog": "Dog"
         },
         "masjid": "Nearest masjid, minutes on foot",
-        "transport": "Public transport, minutes",
+        "transport": "Nearest metro, tram or Marmaray stop, minutes on foot",
         "cancellation": "Cancellation policy",
         "policies": {
           "flexible": "Flexible",

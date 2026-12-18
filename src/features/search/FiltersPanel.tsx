@@ -2,60 +2,116 @@
 
 import { useTranslations } from 'next-intl';
 import { useId, useState, type CSSProperties } from 'react';
-import { Icon, type IconName } from '@/components/Icon';
-import type { QuickFilter } from '@/lib/listings';
 import type { Listing } from '@/types/listing';
 import {
-  amenityFilters,
   applyFilters,
   emptyFilters,
-  hostFilters,
-  moreFilters,
   priceBounds,
+  SEARCH_CITIES,
   stayTypes,
   toggle,
   type PriceRange,
   type SearchFilters,
 } from './filters';
 
-export interface FiltersPanelProps {
-  listings: Listing[];
-  initial: SearchFilters;
-  onApply: (filters: SearchFilters) => void;
+/** Where and when she is looking. Empty dates mean any dates. */
+export interface SearchPlace {
+  city: string;
+  checkIn: string;
+  checkOut: string;
 }
 
+export interface FiltersPanelProps {
+  /** Every stay, already narrowed to the dates in `initialPlace`. */
+  listings: Listing[];
+  initial: SearchFilters;
+  initialPlace: SearchPlace;
+  onApply: (filters: SearchFilters, place: SearchPlace) => void;
+}
+
+const sameCity = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
 /**
- * Every filter, in the sidebar on wide screens and in the filters sheet on phones.
- * Edits a draft; nothing changes until she presses Apply filters, or Clear all.
+ * Where, dates, price and stay type, in the sidebar on wide screens and in the filters
+ * sheet on phones. Edits a draft; nothing changes until she presses Apply filters, or
+ * Clear all.
  */
-export function FiltersPanel({ listings, initial, onApply }: FiltersPanelProps) {
+export function FiltersPanel({ listings, initial, initialPlace, onApply }: FiltersPanelProps) {
   const t = useTranslations('search.filters');
   const tc = useTranslations('common');
   const id = useId();
-  const bounds = priceBounds(listings);
   const [draft, setDraft] = useState<SearchFilters>(initial);
+  const [place, setPlace] = useState<SearchPlace>(initialPlace);
+  const inCity = listings.filter((listing) => sameCity(listing.city, place.city));
+  const bounds = priceBounds(inCity);
   const [range, setRange] = useState<PriceRange>(initial.price ?? bounds);
-  const areas = [...new Set(listings.map((listing) => listing.neighbourhood))];
-  const languages = [...new Set(listings.flatMap((listing) => listing.hostLanguages))].sort();
+  // A city from the Home search that is not on the list still shows as chosen.
+  const cities = SEARCH_CITIES.some((city) => sameCity(city, initialPlace.city))
+    ? SEARCH_CITIES
+    : [initialPlace.city, ...SEARCH_CITIES];
 
   // The full range means any price, so stays in other currencies still show.
   const price = range.min <= bounds.min && range.max >= bounds.max ? null : range;
   const next: SearchFilters = { ...draft, price };
-  const count = applyFilters(listings, next).length;
-
-  const toggleQuick = (quick: QuickFilter) =>
-    setDraft({ ...draft, quick: toggle(draft.quick, quick) });
-
-  const check = (quick: QuickFilter, label: string, icon?: IconName) => (
-    <label key={quick} className="chk">
-      <input type="checkbox" checked={draft.quick.has(quick)} onChange={() => toggleQuick(quick)} />
-      {icon && <Icon name={icon} size={18} />}
-      <span>{label}</span>
-    </label>
-  );
+  const halfDates = !place.checkIn !== !place.checkOut;
+  const badDates = halfDates || (!!place.checkIn && place.checkOut <= place.checkIn);
+  // Which stays are free is known for the applied dates only.
+  const datesChanged =
+    place.checkIn !== initialPlace.checkIn || place.checkOut !== initialPlace.checkOut;
+  const count = applyFilters(inCity, next).length;
 
   return (
     <div className="fpanel">
+      <div className="fgroup">
+        <label className="flbl" htmlFor={`${id}-city`}>
+          {t('where')}
+        </label>
+        <div className="fld">
+          <select
+            id={`${id}-city`}
+            value={cities.find((city) => sameCity(city, place.city)) ?? place.city}
+            onChange={(e) => setPlace({ ...place, city: e.target.value })}
+          >
+            {cities.map((city) => (
+              <option key={city}>{city}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <fieldset className="fgroup">
+        <legend className="flbl">{t('dates')}</legend>
+        <div className="fdates">
+          <div className="fld">
+            <label htmlFor={`${id}-in`}>{tc('checkIn')}</label>
+            <input
+              id={`${id}-in`}
+              type="date"
+              value={place.checkIn}
+              max={place.checkOut || undefined}
+              onChange={(e) => setPlace({ ...place, checkIn: e.target.value })}
+            />
+          </div>
+          <div className="fld">
+            <label htmlFor={`${id}-out`}>{tc('checkOut')}</label>
+            <input
+              id={`${id}-out`}
+              type="date"
+              value={place.checkOut}
+              min={place.checkIn || undefined}
+              onChange={(e) => setPlace({ ...place, checkOut: e.target.value })}
+            />
+          </div>
+        </div>
+        {badDates ? (
+          <p className="hint err" role="alert">
+            {halfDates ? t('datesBoth') : t('datesOrder')}
+          </p>
+        ) : (
+          !place.checkIn && <p className="hint">{t('anyDates')}</p>
+        )}
+      </fieldset>
+
       <fieldset className="fgroup">
         <legend className="flbl">{t('price')}</legend>
         {bounds.max > 0 ? (
@@ -80,63 +136,27 @@ export function FiltersPanel({ listings, initial, onApply }: FiltersPanelProps) 
         ))}
       </fieldset>
 
-      <fieldset className="fgroup">
-        <legend className="flbl">{t('amenities')}</legend>
-        {amenityFilters.map((a) => check(a.id, t(`amenityLabels.${a.id}`), a.icon))}
-      </fieldset>
-
-      <fieldset className="fgroup">
-        <legend className="flbl">{t('host')}</legend>
-        {hostFilters.map((h) => check(h, t(`hostLabels.${h}`)))}
-      </fieldset>
-
-      <fieldset className="fgroup">
-        <legend className="flbl">{t('more')}</legend>
-        {moreFilters.map((m) => check(m, t(`moreLabels.${m}`)))}
-        <div className="fld">
-          <label htmlFor={`${id}-area`}>{t('area')}</label>
-          <select
-            id={`${id}-area`}
-            value={draft.area}
-            onChange={(e) => setDraft({ ...draft, area: e.target.value })}
-          >
-            <option value="">{t('anyArea')}</option>
-            {areas.map((area) => (
-              <option key={area}>{area}</option>
-            ))}
-          </select>
-        </div>
-        <div className="fld">
-          <label htmlFor={`${id}-lang`}>{t('hostSpeaks')}</label>
-          <select
-            id={`${id}-lang`}
-            value={draft.language}
-            onChange={(e) => setDraft({ ...draft, language: e.target.value })}
-          >
-            <option value="">{t('anyLanguage')}</option>
-            {languages.map((language) => (
-              <option key={language} value={language}>
-                {tc(`languages.${language}`)}
-              </option>
-            ))}
-          </select>
-        </div>
-      </fieldset>
-
       <div className="col-s" style={{ gap: 6 }}>
         <p className="small center" aria-live="polite">
-          {t('matches', { count })}
+          {badDates ? '' : datesChanged ? t('matchesAfterDates') : t('matches', { count })}
         </p>
-        <button type="button" className="btn btn-teal btn-full" onClick={() => onApply(next)}>
+        <button
+          type="button"
+          className="btn btn-teal btn-full"
+          disabled={badDates}
+          onClick={() => onApply(next, place)}
+        >
           {t('apply')}
         </button>
         <button
           type="button"
           className="btn btn-ghost btn-full"
           onClick={() => {
+            const cleared = { ...place, checkIn: '', checkOut: '' };
             setDraft(emptyFilters);
+            setPlace(cleared);
             setRange(bounds);
-            onApply(emptyFilters);
+            onApply(emptyFilters, cleared);
           }}
         >
           {t('clearAll')}

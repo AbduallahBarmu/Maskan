@@ -296,6 +296,9 @@ function toListing(
     keys: p.keys,
     hostLanguages: p.hostLanguages,
     masjidMinutes: Number(parts.features.get('masjidMinutes') ?? 0),
+    ...(parts.features.has('transportMinutes') && {
+      transportMinutes: Number(parts.features.get('transportMinutes')),
+    }),
     prayerSpace: parts.features.has('prayerSpace'),
     halalKitchen: parts.features.has('halalKitchen'),
     pets: row.pets,

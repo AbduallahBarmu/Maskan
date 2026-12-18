@@ -4,7 +4,9 @@ import { emptyDraft } from '@/lib/hosting-rules';
 import { resetDb } from '@/server/db/connect';
 import { listingFeatures, listings } from '@/server/db/schema';
 import { seed } from '@/server/db/seed';
+import { getSearchableListings } from '@/server/services/listings';
 import { getSavedIds, getSavedListings, setSaved } from '@/server/services/saved';
+import { freeBetween } from '@/server/services/stays';
 import { listingStore } from '@/server/store/listings';
 import { memberStore } from '@/server/store/members';
 import { openTestDb } from './support';
@@ -17,12 +19,37 @@ beforeAll(async () => {
 });
 afterAll(() => pool.end());
 
+describe('search by dates', () => {
+  it('leaves out a stay confirmed on any of the nights, and keeps the rest', async () => {
+    const all = await getSearchableListings();
+    // Maryam's room is booked from 12 Jan to 12 Mar 2027; Sena's has only a question.
+    const free = await freeBetween(
+      all,
+      { checkIn: '2027-02-01', checkOut: '2027-02-05' },
+      new Date(),
+    );
+    expect(free.map((l) => l.id)).not.toContain('room-near-university');
+    expect(free.map((l) => l.id)).toContain('bright-room-by-the-sea');
+  });
+
+  it('frees the night the guest checks out', async () => {
+    const all = await getSearchableListings();
+    const free = await freeBetween(
+      all,
+      { checkIn: '2027-03-12', checkOut: '2027-03-14' },
+      new Date(),
+    );
+    expect(free.map((l) => l.id)).toContain('room-near-university');
+  });
+});
+
 describe('what search filters on', () => {
   it('reads stay type, amenities, longest stay and the host’s hijab choice', async () => {
     const guesthouse = (await listingStore().get('guesthouse-sultanahmet'))?.listing;
     expect(guesthouse).toMatchObject({
       stayType: 'private',
       maxNights: 14,
+      transportMinutes: 4,
       amenities: ['prayerSpace', 'halalKitchen', 'wifi', 'separateBed', 'femaleOnlyFloor'],
       host: { wearsHijab: true, completedStays: 6 },
     });

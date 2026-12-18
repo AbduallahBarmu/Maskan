@@ -34,6 +34,7 @@ function draftFromListing(l: Listing): ListingDraft {
     whoLivesHere: '',
     pets: l.pets ? 'cat' : 'none',
     masjidMinutes: l.masjidMinutes,
+    transportMinutes: l.transportMinutes,
     cancellation: l.cancellation,
   };
 }

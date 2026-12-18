@@ -35,7 +35,7 @@ export const hostListings: HostListing[] = [
       whoLivesHere: 'Maryam and her sister',
       pets: 'none',
       masjidMinutes: 4,
-      transportMinutes: 5,
+      transportMinutes: 7,
       cancellation: 'moderate',
     },
   },
