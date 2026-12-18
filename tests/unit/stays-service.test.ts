@@ -1,16 +1,21 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { BookingRequestInput } from '@/lib/booking-rules';
 import { addDays, isoDay } from '@/lib/stay-rules';
+import { sampleListingRecords } from '@/server/db/sample';
 import { members } from '@/server/db/sample/members';
+import { addresses } from '@/server/db/sample/stays';
+import { memoryListingStore, setListingStore } from '@/server/store/listings';
 import { answerQuestion, book, cancel, getStay, getStays, withdraw } from '@/server/services/stays';
 
 const layla = members.find((m) => m.id === 'member-layla')!;
 const now = new Date();
+/** A day counted from today, as the sample data dates its rooms and stays. */
+const day = (n: number) => addDays(isoDay(now), n);
 
 const input: BookingRequestInput = {
   listingId: 'room-near-university',
-  checkIn: '2027-04-12',
-  checkOut: '2027-06-12',
+  checkIn: day(115),
+  checkOut: day(176),
   guests: 1,
   message: 'Salam!',
   shareWithContacts: true,
@@ -36,8 +41,8 @@ describe('book', () => {
       {
         ...input,
         listingId: 'guesthouse-sultanahmet',
-        checkIn: '2027-05-01',
-        checkOut: '2027-05-03',
+        checkIn: day(134),
+        checkOut: day(136),
         message: '',
       },
       now,
@@ -73,6 +78,40 @@ describe('book', () => {
     expect(await book({ ...layla, tier: 'pending' }, input, now)).toEqual({
       ok: false,
       reason: 'notVerified',
+    });
+  });
+
+  describe('a host who takes Trusted guests only (D-17)', () => {
+    const trustedOnly = (only: boolean) =>
+      setListingStore(
+        memoryListingStore(
+          sampleListingRecords().map((r) =>
+            r.listing && r.host.id === input.listingId
+              ? { ...r, listing: { ...r.listing, trustedGuestsOnly: only } }
+              : r,
+          ),
+          addresses,
+        ),
+      );
+    beforeAll(() => trustedOnly(true));
+    afterAll(() => trustedOnly(false));
+
+    it('turns away a verified guest who is not Trusted, and books nothing', async () => {
+      const before = (await getStays(layla.id, now)).length;
+      expect(await book({ ...layla, tier: 'verified' }, input, now)).toEqual({
+        ok: false,
+        reason: 'trustedOnly',
+      });
+      expect((await getStays(layla.id, now)).length).toBe(before);
+    });
+
+    it('takes a Trusted guest', async () => {
+      const result = await book(
+        { ...layla, tier: 'trusted' },
+        { ...input, checkIn: day(195), checkOut: day(226) },
+        now,
+      );
+      expect(result.ok).toBe(true);
     });
   });
 

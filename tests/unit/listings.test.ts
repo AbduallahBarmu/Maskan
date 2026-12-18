@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  forVisitor,
   addMonths,
   formatDayMonth,
   listingCopy,
@@ -12,6 +13,19 @@ import { listings } from '@/server/db/sample/listings';
 import { tEn } from '../support/i18n';
 
 const byId = (id: string) => listings.find((listing) => listing.id === id)!;
+
+describe('forVisitor', () => {
+  it("drops the host's face and keeps the room, area and price (D-15)", () => {
+    const listing = listings.find((l) => l.host.photo)!;
+    const seen = forVisitor(listing);
+    expect(seen.host.photo).toBeUndefined();
+    expect(seen.host.firstName).toBe(listing.host.firstName);
+    expect(seen.photo).toEqual(listing.photo);
+    expect(seen.neighbourhood).toBe(listing.neighbourhood);
+    expect(seen.price).toEqual(listing.price);
+    expect(listing.host.photo).toBeDefined();
+  });
+});
 
 describe('priceParts', () => {
   it('formats a monthly price', () => {

@@ -371,9 +371,12 @@
     },
     "yourHost": "Your host",
     "tierVerified": "Tier 2 verified",
+    "trustedGuestsOnly": "Trusted guests only",
     "ask": "Ask {name}",
     "viewProfile": "View profile",
     "reportHost": "Report host",
+    "visitorHost": "{name} is a verified host. Her photo and profile, and the names on her reviews, are for members.",
+    "signInToSee": "Sign in to see them",
     "theRoom": "The room",
     "prayerFoodNearby": "Prayer, food and nearby",
     "rules": "House rules and who lives here",
@@ -423,6 +426,12 @@
       "title": "Check your identity first",
       "body": "Hosts open their homes only to verified women. It takes a few minutes, and we bring you back to this room.",
       "start": "Start the check"
+    },
+    "trustedGate": {
+      "title": "{host} welcomes Trusted guests only",
+      "body": "{host} has chosen to host women who are Trusted: verified, with 3 good stays or events and no upheld report in the last 6 months. Other hosts in this city welcome every verified woman.",
+      "otherRooms": "See other rooms",
+      "howTrust": "How trust works"
     },
     "backToRoom": "Back to the room",
     "sending": "Sending your request…",
@@ -2808,6 +2817,11 @@
     "hoursLeft": "{count, plural, one {# hour left to edit} other {# hours left to edit}}",
     "reply": "Reply once",
     "replyFrom": "Reply from {name}",
+    "replyFromHost": "Reply from the host",
+    "anonymous": {
+      "guest": "A verified guest",
+      "host": "The host"
+    },
     "report": "Report review",
     "heading": {
       "stay": "Review your stay",

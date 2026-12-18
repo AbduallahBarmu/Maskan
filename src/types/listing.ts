@@ -83,6 +83,8 @@ export interface Listing {
   stayType?: RoomType;
   homeType: HomeType;
   instantBook: boolean;
+  /** The host takes Trusted guests only (D-17), for requests and instant book alike. */
+  trustedGuestsOnly: boolean;
   price: Price;
   host: Host;
   photo: Photo;

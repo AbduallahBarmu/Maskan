@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 import { readSearch, toStaySearch } from '@/features/search/filters';
 import { SearchResults, SearchResultsSkeleton } from '@/features/search/SearchResults';
+import { forVisitor } from '@/lib/listings';
 import { withStats } from '@/server/services/host-stats';
 import { priceCeiling, searchStays } from '@/server/services/listings';
 import { getSavedIds } from '@/server/services/saved';
@@ -31,7 +32,8 @@ async function Results({ searchParams }: Pick<PageProps<'/search'>, 'searchParam
     priceCeiling(place.city),
     getViewer(),
   ]);
-  const listings = await withStats(found, now);
+  // Visitors without an account never get a host's face (D-15).
+  const listings = await withStats(viewer ? found : found.map(forVisitor), now);
   const savedIds = viewer ? await getSavedIds(viewer.id) : [];
   return (
     <SearchResults

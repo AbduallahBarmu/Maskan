@@ -12,11 +12,14 @@ export async function ReviewsSection({
   listingId,
   headingLevel = 2,
   limit = 5,
+  anonymous = false,
 }: {
   about?: string;
   listingId?: string;
   headingLevel?: 2 | 3;
   limit?: number;
+  /** For visitors without an account: no names of who wrote or replied (D-15). */
+  anonymous?: boolean;
 }) {
   await connection();
   const now = new Date();
@@ -38,7 +41,7 @@ export async function ReviewsSection({
       </div>
       {count === 0 && <p className="muted">{t('noneYet')}</p>}
       {list.slice(0, limit).map((view) => (
-        <ReviewCard key={view.review.id} view={view} />
+        <ReviewCard key={view.review.id} view={view} anonymous={anonymous} />
       ))}
     </section>
   );

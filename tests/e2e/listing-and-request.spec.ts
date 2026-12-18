@@ -23,3 +23,43 @@ test('a verified member sends a booking request', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Waiting for Maryam' })).toBeVisible();
   await expect(page.getByText(/^Reference MSK-\d{4}$/)).toBeVisible();
 });
+
+test.describe('a visitor without an account (D-15)', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('sees the room, area, price and rules, never the host face or review names', async ({
+    page,
+  }) => {
+    await page.goto('/listing/room-near-university');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Room near the university');
+    await expect(
+      page.getByRole('heading', { name: 'House rules and who lives here' }),
+    ).toBeVisible();
+
+    const hostCard = page.locator('section.card').filter({ hasText: 'Your host' });
+    await expect(hostCard.getByRole('heading', { name: 'Maryam' })).toBeVisible();
+    await expect(hostCard.locator('img')).toHaveCount(0);
+    await expect(hostCard.getByRole('link', { name: 'Report host' })).toHaveCount(0);
+    await expect(hostCard.getByRole('link', { name: 'Sign in to see them' })).toHaveAttribute(
+      'href',
+      '/sign-in?next=%2Flisting%2Froom-near-university',
+    );
+
+    const reviews = page.locator('section[aria-labelledby="reviews-heading"]');
+    await expect(reviews.getByText('A verified guest').first()).toBeVisible();
+    await expect(reviews.getByText('Aisha')).toHaveCount(0);
+    await expect(reviews.getByRole('link', { name: 'Report review' })).toHaveCount(0);
+
+    // Search cards carry no host face either.
+    await page.goto('/search');
+    await expect(page.locator('.rhost img')).toHaveCount(0);
+  });
+});
+
+test('a member sees the host face and who wrote each review', async ({ page }) => {
+  await page.goto('/listing/room-near-university');
+  const hostCard = page.locator('section.card').filter({ hasText: 'Your host' });
+  await expect(hostCard.getByRole('link', { name: 'Report host' })).toBeVisible();
+  const reviews = page.locator('section[aria-labelledby="reviews-heading"]');
+  await expect(reviews.getByText('Aisha').first()).toBeVisible();
+});

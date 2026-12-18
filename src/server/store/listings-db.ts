@@ -380,6 +380,7 @@ function toListing(
     stayType: row.stayType ?? undefined,
     homeType: row.homeType ?? 'women-only',
     instantBook: row.instantBook,
+    trustedGuestsOnly: row.trustedGuestsOnly,
     price: {
       amount: parts.price.amount === null ? null : Number(parts.price.amount),
       currency: parts.price.currency,

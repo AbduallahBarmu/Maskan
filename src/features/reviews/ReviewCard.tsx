@@ -10,21 +10,25 @@ export async function ReviewCard({
   view,
   actions,
   reportable = true,
+  anonymous = false,
 }: {
   view: ReviewView;
   /** Reply or edit controls, under the review. */
   actions?: ReactNode;
   /** Others may report a review; its writer does not. */
   reportable?: boolean;
+  /** A visitor without an account sees no names (D-15), and cannot report. */
+  anonymous?: boolean;
 }) {
   const t = await getTranslations('reviews');
   const { review } = view;
+  const author = anonymous ? t(`anonymous.${view.authorRole ?? 'guest'}`) : view.authorName;
   return (
-    <article className="card col-s" aria-label={view.authorName}>
+    <article className="card col-s" aria-label={author}>
       <div className="row" style={{ flexWrap: 'nowrap' }}>
-        <Avatar name={view.authorName} verified />
+        <Avatar name={author} verified />
         <div className="col-s" style={{ gap: 0 }}>
-          <span className="strong">{view.authorName}</span>
+          <span className="strong">{author}</span>
           <span className="muted">{view.title}</span>
         </div>
       </div>
@@ -40,12 +44,14 @@ export async function ReviewCard({
       <p>{review.text}</p>
       {review.reply && (
         <div className="panel ivory col-s">
-          <span className="lbl">{t('replyFrom', { name: view.aboutName })}</span>
+          <span className="lbl">
+            {anonymous ? t('replyFromHost') : t('replyFrom', { name: view.aboutName })}
+          </span>
           <p>{review.reply.text}</p>
         </div>
       )}
       {actions}
-      {reportable && (
+      {reportable && !anonymous && (
         <Link className="quiet link" href={routes.report({ kind: 'review', id: review.id })}>
           {t('report')}
         </Link>
