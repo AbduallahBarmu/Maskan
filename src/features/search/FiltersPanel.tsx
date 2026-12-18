@@ -158,7 +158,7 @@ export function FiltersPanel({
         ))}
       </fieldset>
 
-      <div className="col-s" style={{ gap: 6 }}>
+      <div className="col-s factions" style={{ gap: 6 }}>
         <p className="small center" aria-live="polite">
           {badDates ? '' : t('matches', { count })}
         </p>

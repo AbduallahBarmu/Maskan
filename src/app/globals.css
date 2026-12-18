@@ -1002,16 +1002,23 @@ a.chip {
   grid-template-columns: minmax(0, 1fr);
 }
 .fside {
-  position: sticky;
-  top: 72px;
+  /* Full height, in the page: it never scrolls on its own or runs under the footer. */
+  align-self: stretch;
   display: flex;
   flex-direction: column;
   gap: 22px;
-  max-height: calc(100dvh - 72px);
-  min-height: 100%;
-  overflow-y: auto;
-  padding: 40px 28px 32px;
+  padding: 40px 28px 72px;
   border-inline-end: 1px solid var(--line);
+}
+/* The count and buttons stay in view at the bottom of the screen while she scrolls. */
+.fside .factions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-inline: -28px;
+  padding: 12px 28px 16px;
+  background: var(--ivory);
+  border-top: 1px solid var(--line);
 }
 .fpanel {
   display: flex;
