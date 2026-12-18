@@ -15,6 +15,7 @@ export const listings: Listing[] = [
     stayType: 'private',
     homeType: 'women-only',
     instantBook: false,
+    trustedGuestsOnly: false,
     price: { amount: 260, currency: 'USD', period: 'month' },
     host: {
       memberId: 'member-maryam',
@@ -92,6 +93,7 @@ export const listings: Listing[] = [
     stayType: 'private',
     homeType: 'women-only',
     instantBook: false,
+    trustedGuestsOnly: false,
     price: { amount: null, currency: 'USD', period: 'night' },
     host: {
       memberId: 'member-zeynep',
@@ -129,6 +131,7 @@ export const listings: Listing[] = [
     stayType: 'private',
     homeType: 'women-only',
     instantBook: true,
+    trustedGuestsOnly: false,
     price: { amount: 45, currency: 'USD', period: 'night' },
     host: {
       memberId: 'member-hatice',
@@ -166,6 +169,7 @@ export const listings: Listing[] = [
     stayType: 'private',
     homeType: 'women-only-scheduled',
     instantBook: false,
+    trustedGuestsOnly: false,
     price: { amount: 11000, currency: 'TRY', period: 'month' },
     host: {
       memberId: 'member-sena',

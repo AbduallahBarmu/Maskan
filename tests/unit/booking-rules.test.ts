@@ -3,6 +3,7 @@ import {
   answerDeadline,
   bookingReference,
   canRequestToBook,
+  meetsHostLimit,
   hasErrors,
   validateBookingRequest,
   type BookingRequestInput,
@@ -64,6 +65,15 @@ describe('validateBookingRequest', () => {
       listing,
     );
     expect(Object.keys(errors).sort()).toEqual(['dates', 'message', 'rules']);
+  });
+});
+
+describe('meetsHostLimit', () => {
+  it('lets anyone through unless the host takes Trusted guests only', () => {
+    expect(meetsHostLimit({ tier: 'verified' }, { trustedGuestsOnly: false })).toBe(true);
+    expect(meetsHostLimit({ tier: 'verified' }, { trustedGuestsOnly: true })).toBe(false);
+    expect(meetsHostLimit({ tier: 'pending' }, { trustedGuestsOnly: true })).toBe(false);
+    expect(meetsHostLimit({ tier: 'trusted' }, { trustedGuestsOnly: true })).toBe(true);
   });
 });
 
