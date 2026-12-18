@@ -32,10 +32,10 @@ Status words used everywhere:
 
 ## 1. Where we are now
 
-- **Built:** Phase 1 is done. Every screen from the design, member side and admin console, works on sample data, on a phone and on a desktop. The exit check walked all six flow boards against the app and closed the gaps it found (see Phase 1).
-- **Data:** members, sign-in, listings, stays, hosting, travel plans, events, messages, trusted contacts, Trip Share, reviews, reports and appeals are in the local Docker database (Stages 2.3 and 2.4). The admin console's own records (ID checks, holds, bans, rules, audit log) are still sample data in `src/server/mock/` until Stage 2.4 part 4b. The five test accounts sign in with their passwords (section 2.3).
-- **Next:** Stage 2.4 part 4b (the admin console's records, then `src/server/mock/` is deleted); the EU server (Stage 2.1) needs your server account; Resend and Twilio before real members.
-- **Checks:** typecheck, lint, unit tests (Vitest), end-to-end tests (Playwright, desktop and phone) and the build run on every pull request.
+- **Built:** Phase 1 is done. Every screen from the design, member side and admin console, works on a phone and on a desktop.
+- **Data:** everything is in the database (Stages 2.2 to 2.4, done 17 Dec 2026): members, sign-in, listings, stays, hosting, saved stays, travel plans, events, messages, trusted contacts, Trip Share, reviews, reports, appeals and the admin console's own records. `src/server/mock/` is gone; sample content lives in `src/server/db/sample/`, read only by `npm run db:reset` and the tests. The five test accounts sign in with their passwords (section 2.3).
+- **Next:** the listing editor's address step and photo upload (Stage 4.1, needs D-7 for photos); the EU server (Stage 2.1) needs your server account; Resend and Twilio before real members; the ID vendor (D-6) for Phase 3.
+- **Checks:** typecheck, lint, unit tests (Vitest), database tests, end-to-end tests (Playwright, desktop and phone) and the build run on every pull request.
 
 ---
 
@@ -598,7 +598,7 @@ Notes for your review:
 - [ ] Migrations run automatically on deploy
 - [x] Seed script with the design's sample stays (Maryam, Zeynep, Hatice, Sena) and test members
 - [ ] Database backups: nightly copies to storage outside the server, and a tested restore
-- [ ] Services read and write the database instead of the sample data: members done (Stage 2.3); the rest in Stage 2.4
+- [x] Services read and write the database instead of the sample data: members in Stage 2.3, everything else in Stage 2.4
 
 Notes for your review (local database, 17 Dec 2026):
 
@@ -643,7 +643,7 @@ Asked for on 17 Dec 2026: real data, no sample data in the app. Four parts, one 
 - [x] Part 2: travel plans and events
 - [x] Part 3: messages, trusted contacts and Trip Share
 - [x] Part 4a: reviews, reports and appeals; the "[rating]" placeholders show real numbers
-- [ ] Part 4b: the admin console's records (ID checks, holds, bans, disputes, rules, audit log, case history); then `src/server/mock/` is gone
+- [x] Part 4b: the admin console's records (ID checks, holds, bans, disputes, rules, audit log, case history); then `src/server/mock/` is gone
 
 Decided with you (17 Dec 2026):
 
@@ -687,6 +687,19 @@ Notes for your review (part 4a, 17 Dec 2026):
   - A line with no data yet is left out ("No reviews yet" for ratings). Nothing is made up.
 - **The landing page's hero card** now says "ID checked by our team" instead of a made-up date and reply time.
 - **Left for part 4b:** the admin console's own records, the "Proposal:" badges (on the listing page too), and the fake waits (`mockLatency`) that slow every action by up to 1.5 seconds.
+
+Notes for your review (part 4b, 17 Dec 2026):
+
+- **The admin console's records are in the database:** staff, each case's history, assignee and incident mark, holds and bans, warnings, ID checks, disputes, moderation rules and never-flag phrases, staff notes, cleared flags, taken-down plans, logged chat reads and ID-photo looks. They no longer reset when the app restarts.
+- **The audit log is append only.** The database itself refuses any change or deletion, whoever asks; a test proves it.
+- **Removed:** `src/server/mock/`, the fake waits (`mockLatency`) on every action, and the last six "Proposal:" badges. Their rules stay, now stated plainly, among them D-38 on the ID-check page: ID photos stay with the provider and are deleted 30 days after the decision.
+- **Left on purpose:** the "Testing:" hints on the sign-in code and ID-check screens, until codes are really sent and the ID vendor is in (`MOCK_MODE`, Stage 2.3).
+
+Notes for your review (Stays page, 17 Dec 2026):
+
+- **The Stays page follows the "Hosts in Istanbul" design:** quick-filter pills that stay in step with a filter sidebar, price per night in dollars with a two-handle slider, stay type, amenities and host checks. No map (D-8 can bring it back).
+- **New facts behind the filters:** stay type (with "Guest suite"), an optional "I wear hijab" on the profile, and the amenities separate bed, female-only floor and "mothers with children welcome".
+- **Saved stays:** the heart on a card saves it to her account, listed under Saved stays.
 
 ---
 
@@ -972,7 +985,7 @@ Edit the target dates when we agree them.
 | ----- | ------------------------------- | ----------- | ------------- | ---------- | ----------- | --------------------------------------- |
 | 0     | Foundations and key screens     | Confirmed   | `Done`        |            | 15 Dec 2026 | Commit `a83827d`                        |
 | 1     | Every MVP screen, mock data     | Confirmed   | `Done`        |            | 17 Dec 2026 | Exit check: PR for `phase-1/exit-check` |
-| 2     | Database, sign-in, environments | Proposed    | `Not started` |            |             |                                         |
+| 2     | Database, sign-in, environments | Proposed    | `In progress` |            |             | 2.2 to 2.4 done; 2.1 needs the server   |
 | 3     | Identity verification and tiers | Proposed    | `Not started` |            |             | Vendor onboarding can start early       |
 | 4     | Stays end to end                | Proposed    | `Not started` |            |             |                                         |
 | 5     | Messaging                       | Proposed    | `Not started` |            |             |                                         |
@@ -1086,3 +1099,6 @@ These are the design's open questions and proposals. Each one changes something 
 | 17 Dec 2026 | Stage 2.4 part 1: rooms, stays and hosting in the database; sample content moves to `src/server/db/sample`                                   | Claude |
 | 17 Dec 2026 | D-34 changed: her own plans show in the Trips feed, marked as hers (no join or report button on them)                                        | Claude |
 | 17 Dec 2026 | Stage 2.3: real sign-in (Better Auth, password and codes), members in the database, `/admin` not found for non-staff                         | Claude |
+| 17 Dec 2026 | Home: "Our covenant" section; Stays page from the design: filter sidebar and pills, house cards, saved stays                                 | Claude |
+| 17 Dec 2026 | Stage 2.4 part 4b: the admin console's records in the database, append-only audit log; `src/server/mock/` removed                            | Claude |
+| 18 Dec 2026 | ID-check page states D-38 again (photos deleted 30 days after the decision); plan brought up to date                                         | Claude |
