@@ -85,6 +85,13 @@
       "when": 1797589157396,
       "tag": "0011_drop_listing_features",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797590164158,
+      "tag": "0012_listing_address_parts",
+      "breakpoints": true
     }
   ]
 }

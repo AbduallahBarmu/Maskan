@@ -1,5 +1,6 @@
 import type { IconName } from '@/components/Icon';
 import type { PriceRange, QuickFilter, StaySearch } from '@/lib/listings';
+import { STAY_CITIES } from '@/lib/places';
 import type { RoomType } from '@/types/hosting';
 
 export type { PriceRange } from '@/lib/listings';
@@ -79,8 +80,8 @@ export function filterKey(filters: SearchFilters): string {
   ].join('|');
 }
 
-/** The cities she can pick under Where. */
-export const SEARCH_CITIES = ['Istanbul', 'Cairo', 'Makkah', 'London'] as const;
+/** The cities she can pick under Where: the cities hosts can list in. */
+export const SEARCH_CITIES = STAY_CITIES;
 
 /** Where search starts when the address names no city. */
 export const DEFAULT_CITY = SEARCH_CITIES[0];

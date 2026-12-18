@@ -10,7 +10,7 @@ export const hostListings: HostListing[] = [
     hostId: HOSTING_MEMBER_ID,
     state: 'live',
     listingId: 'room-near-university',
-    stepsDone: 6,
+    stepsDone: 7,
     draft: {
       roomType: 'private',
       bathroom: 'shared',
@@ -73,7 +73,7 @@ export const hostListings: HostListing[] = [
     hostId: 'member-sena',
     state: 'live',
     listingId: 'bright-room-by-the-sea',
-    stepsDone: 6,
+    stepsDone: 7,
     draft: {
       roomType: 'private',
       bathroom: 'shared',

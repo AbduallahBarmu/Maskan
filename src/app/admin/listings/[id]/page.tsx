@@ -104,7 +104,11 @@ async function ListingReviewPageContent({ params }: PageProps<'/admin/listings/[
                 {t('listing.hours', { quiet: d.quietHours || '—', guests: d.guestHours || '—' })}
               </dd>
               <dt>{t('listing.masjid')}</dt>
-              <dd>{d.masjidMinutes ? t('listing.minutes', { n: d.masjidMinutes }) : '—'}</dd>
+              <dd>
+                {d.masjidMinutes !== undefined ? t('listing.minutes', { n: d.masjidMinutes }) : '—'}
+              </dd>
+              <dt>{t('listing.area')}</dt>
+              <dd>{d.address ? `${d.address.neighbourhood}, ${d.address.city}` : '—'}</dd>
             </dl>
           </section>
         </div>

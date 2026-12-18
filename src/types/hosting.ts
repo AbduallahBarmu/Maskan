@@ -1,3 +1,4 @@
+import type { StayCity } from '@/lib/places';
 import type { Currency, Listing, PricePeriod } from './listing';
 
 /** Where a listing is between "Create listing" and guests finding it. */
@@ -23,7 +24,19 @@ export const AMENITIES = [
 ] as const;
 export type Amenity = (typeof AMENITIES)[number];
 
-/** What a host fills in over the six steps. Everything is optional while it is a draft. */
+/**
+ * Where the home is. Guests see the neighbourhood and city; the street only once she
+ * accepts their stay. The country follows from the city.
+ */
+export interface ListingAddress {
+  city: StayCity;
+  country: string;
+  neighbourhood: string;
+  /** Street, building and door. */
+  street: string;
+}
+
+/** What a host fills in over the seven steps. Everything is optional while it is a draft. */
 export interface ListingDraft {
   roomType?: RoomType;
   bathroom?: 'private' | 'shared';
@@ -51,6 +64,7 @@ export interface ListingDraft {
   masjidMinutes?: number;
   transportMinutes?: number;
   cancellation?: Listing['cancellation'];
+  address?: ListingAddress;
 }
 
 /** One of a host's listings, with its moderation state. */
@@ -61,7 +75,7 @@ export interface HostListing {
   draft: ListingDraft;
   /** The public listing guests see, once it is live. */
   listingId?: string;
-  /** Highest step she has completed, 0 to 6. */
+  /** Highest step she has completed, 0 to 7. */
   stepsDone: number;
   /** From the moderator. */
   fixes?: string[];

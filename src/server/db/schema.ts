@@ -375,7 +375,11 @@ export const listingLocations = pgTable(
     listingId: text('listing_id')
       .primaryKey()
       .references(() => listings.id, { onDelete: 'cascade' }),
+    /** One line: street, neighbourhood, city. What a confirmed guest is shown. */
     address: text('address').notNull(),
+    /** Street, building and door, as the host wrote it. */
+    street: text('street'),
+    country: text('country'),
     point: geometry('point', { type: 'point', mode: 'xy', srid: 4326 }),
     publicPoint: geometry('public_point', { type: 'point', mode: 'xy', srid: 4326 }),
     neighbourhood: text('neighbourhood').notNull(),
