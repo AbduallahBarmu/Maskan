@@ -8,6 +8,7 @@ import { getTranslations } from 'next-intl/server';
 import { ListingDecide } from '@/features/admin/ListingForms';
 import { AdminHead, Sla } from '@/features/admin/ui';
 import { getListingReview } from '@/server/services/admin/listings';
+import { storedPhotoIds } from '@/server/services/photos';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('admin.listing');
@@ -23,6 +24,7 @@ async function ListingReviewPageContent({ params }: PageProps<'/admin/listings/[
   const t = await getTranslations('admin');
   const { listing, host, left, watchPhotos } = view;
   const d = listing.draft;
+  const stored = new Set(await storedPhotoIds(listing.id));
   const submitted = listing.submittedAt
     ? new Intl.DateTimeFormat('en-GB', {
         day: 'numeric',
@@ -55,13 +57,25 @@ async function ListingReviewPageContent({ params }: PageProps<'/admin/listings/[
             <ul className="g3" style={{ listStyle: 'none', padding: 0, margin: 0, gap: 12 }}>
               {d.photos.map((p, i) => (
                 <li key={p} className="col-s" style={{ gap: 4 }}>
-                  <span
-                    className="thumb"
-                    style={{ width: '100%', height: 96 }}
-                    aria-hidden="true"
-                  />
+                  {stored.has(p) ? (
+                    // Pending photos are served to staff only; already sized on the server.
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={`/api/photos/${p}/thumb`}
+                      alt={t('listing.photoAlt', { n: i + 1 })}
+                      style={{ width: '100%', height: 96, objectFit: 'cover', borderRadius: 12 }}
+                    />
+                  ) : (
+                    <span
+                      className="thumb"
+                      style={{ width: '100%', height: 96 }}
+                      aria-hidden="true"
+                    />
+                  )}
                   <span className="muted">
-                    {t('listing.photo', { n: i + 1, file: p })}
+                    {stored.has(p)
+                      ? t('listing.photoAlt', { n: i + 1 })
+                      : t('listing.photo', { n: i + 1, file: p })}
                     {watchPhotos.includes(i + 1) && (
                       <span className="tag tag-amber" style={{ marginInlineStart: 6 }}>
                         {t('listing.check')}

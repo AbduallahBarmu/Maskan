@@ -1,4 +1,5 @@
 import 'server-only';
+import { removeDroppedPhotos } from '../photos';
 import { LISTING_HOURS, timeLeft, type TimeLeft } from '@/lib/admin-rules';
 import type { StaffMember } from '@/types/admin';
 import type { HostListing } from '@/types/hosting';
@@ -111,7 +112,7 @@ export async function decideListing(
   if (decision.kind === 'approve') {
     if (LISTING_CHECKS.some((c) => !decision.checks.includes(c)))
       return { ok: false, reason: 'checks' };
-    await listingStore().publish(id, now);
+    await removeDroppedPhotos(await listingStore().publish(id, now));
     await audit(by.id, 'approvedListing', title, undefined, now);
   } else if (decision.kind === 'changes') {
     const fixes = decision.fixes.map((f) => f.trim()).filter(Boolean);

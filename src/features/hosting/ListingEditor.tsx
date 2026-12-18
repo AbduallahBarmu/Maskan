@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Note } from '@/components/Note';
 import { Steps } from '@/components/Steps';
+import { PhotoStep } from './PhotoStep';
 import { TextField } from '@/components/TextField';
 import {
   ADDRESS_STEP,
@@ -12,7 +13,6 @@ import {
   MAX_WALK_MINUTES,
   MIN_PHOTOS,
   NEIGHBOURHOOD_MAX_LENGTH,
-  photosMissing,
   STREET_MAX_LENGTH,
   validateStep,
   type DraftErrors,
@@ -25,6 +25,8 @@ import { AMENITIES, type ListingAddress, type ListingDraft } from '@/types/hosti
 export interface ListingEditorProps {
   id: string;
   initial: ListingDraft;
+  /** Ids of the listing's stored photos; other names in the draft are sample photos. */
+  storedPhotos: string[];
   step: number;
 }
 
@@ -65,7 +67,12 @@ function Choice<T extends string>({
 }
 
 /** Create or edit a listing in seven steps. Saved on every step, valid or not. */
-export function ListingEditor({ id, initial, step: initialStep }: ListingEditorProps) {
+export function ListingEditor({
+  id,
+  initial,
+  storedPhotos,
+  step: initialStep,
+}: ListingEditorProps) {
   const t = useTranslations('hosting.editor');
   const tc = useTranslations('common');
   const router = useRouter();
@@ -74,8 +81,6 @@ export function ListingEditor({ id, initial, step: initialStep }: ListingEditorP
   const [errors, setErrors] = useState<DraftErrors>({});
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [previews, setPreviews] = useState<Record<string, string>>({});
-  const fileInput = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
   const update = (patch: Partial<ListingDraft>) => setDraft((d) => ({ ...d, ...patch }));
@@ -98,11 +103,6 @@ export function ListingEditor({ id, initial, step: initialStep }: ListingEditorP
     window.scrollTo({ top: 0 });
     heading.current?.focus({ preventScroll: true });
   }, [step]);
-
-  useEffect(
-    () => () => Object.values(previews).forEach((url) => URL.revokeObjectURL(url)),
-    [previews],
-  );
 
   async function save(): Promise<boolean> {
     setBusy(true);
@@ -224,110 +224,18 @@ export function ListingEditor({ id, initial, step: initialStep }: ListingEditorP
       );
       break;
 
-    case 2: {
-      const missing = photosMissing(draft);
-      const slots = Math.max(6, draft.photos.length);
+    case 2:
       content = (
-        <section className="card">
-          <p>{t('step2.body', { min: MIN_PHOTOS })}</p>
-          <div
-            style={{
-              display: 'grid',
-              gap: 10,
-              gridTemplateColumns: 'repeat(auto-fill, minmax(104px, 1fr))',
-            }}
-          >
-            {Array.from({ length: slots }, (_, i) => {
-              const name = draft.photos[i];
-              const preview = name ? previews[name] : undefined;
-              return (
-                <div
-                  key={i}
-                  className="photo ratio"
-                  style={{ position: 'relative', overflow: 'hidden' }}
-                >
-                  {preview ? (
-                    // Her own photo before upload; next/image cannot load blob URLs.
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={preview}
-                      alt={t('step2.photo', { n: i + 1 })}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                    />
-                  ) : (
-                    <span
-                      style={{
-                        paddingTop: 28,
-                        fontSize: 13,
-                        overflowWrap: 'anywhere',
-                        textAlign: 'center',
-                      }}
-                    >
-                      {name ?? t('step2.photo', { n: i + 1 })}
-                    </span>
-                  )}
-                  {name && (
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-line"
-                      style={{
-                        position: 'absolute',
-                        insetBlockStart: 4,
-                        insetInlineEnd: 4,
-                        minHeight: 36,
-                        width: 36,
-                        padding: 0,
-                      }}
-                      aria-label={t('step2.remove', { n: i + 1 })}
-                      onClick={() => update({ photos: draft.photos.filter((_, j) => j !== i) })}
-                    >
-                      ×
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-          {missing > 0 && (
-            <p
-              className={errors.photos ? 'err' : 'hint'}
-              role={errors.photos ? 'alert' : undefined}
-            >
-              {t('step2.missing', { count: draft.photos.length, min: MIN_PHOTOS, left: missing })}
-            </p>
-          )}
-          <input
-            ref={fileInput}
-            type="file"
-            accept="image/*"
-            multiple
-            hidden
-            onChange={(event) => {
-              const files = Array.from(event.target.files ?? []).filter((f) =>
-                f.type.startsWith('image/'),
-              );
-              event.target.value = '';
-              const names = files.map((f, i) => `${Date.now()}-${i}-${f.name}`);
-              setPreviews((p) => ({
-                ...p,
-                ...Object.fromEntries(files.map((f, i) => [names[i], URL.createObjectURL(f)])),
-              }));
-              update({ photos: [...draft.photos, ...names] });
-            }}
-          />
-          <div>
-            <button
-              type="button"
-              className="btn btn-line"
-              onClick={() => fileInput.current?.click()}
-            >
-              {t('step2.add')}
-            </button>
-          </div>
-        </section>
+        <PhotoStep
+          listingId={id}
+          photos={draft.photos}
+          stored={storedPhotos}
+          min={MIN_PHOTOS}
+          invalid={!!errors.photos}
+          onChange={(photos) => update({ photos })}
+        />
       );
       break;
-    }
 
     case 3:
       content = (

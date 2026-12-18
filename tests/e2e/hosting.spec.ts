@@ -101,10 +101,39 @@ test('a new listing goes through seven steps to review', async ({ page }) => {
       'base64',
     ),
   });
+  // Each file is uploaded, checked and resized on the server before it shows.
   await page.locator('input[type=file]').setInputFiles([1, 2, 3].map(photo));
+  await expect(page.getByRole('img', { name: 'Photo 3' })).toBeVisible();
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByText('3 of 5 photos added. Add 2 more to continue.')).toBeVisible();
-  await page.locator('input[type=file]').setInputFiles([4, 5].map(photo));
+  // A file that is not a photo is refused with a reason, and nothing is added.
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') });
+  await expect(page.getByRole('alert').filter({ hasText: 'Only JPEG, PNG or WebP' })).toBeVisible();
+  await page.getByRole('button', { name: 'Dismiss' }).click();
+  await page.locator('input[type=file]').setInputFiles([4, 5, 6].map(photo));
+  await expect(page.getByRole('img', { name: 'Photo 6' })).toBeVisible();
+  const photos = page.getByRole('list', { name: 'Your photos, in order' });
+  const sources = () =>
+    photos.getByRole('img').evaluateAll((imgs) => imgs.map((i) => i.getAttribute('src')));
+  const uploaded = await sources();
+  // The third becomes the cover, the new second moves later, and the last is removed.
+  await page.getByRole('button', { name: 'Make photo 3 the cover' }).click();
+  await page.getByRole('button', { name: 'Move photo 2 later' }).click();
+  await page.getByRole('button', { name: 'Remove photo 6' }).click();
+  expect(await sources()).toEqual([
+    uploaded[2],
+    uploaded[1],
+    uploaded[0],
+    uploaded[3],
+    uploaded[4],
+  ]);
+  await expect(photos.getByText('Cover', { exact: true })).toHaveCount(1);
+  // Pending photos are hers to see, not anyone's.
+  const response = await page.request.get(uploaded[2]!);
+  expect(response.headers()['content-type']).toBe('image/webp');
+  expect(response.headers()['cache-control']).toBe('private, no-store');
   await page.getByRole('button', { name: 'Continue' }).click();
 
   await expect(page.getByRole('heading', { name: 'Free or paid?' })).toBeVisible();
@@ -147,6 +176,11 @@ test('a new listing goes through seven steps to review', async ({ page }) => {
   await switchTo(page.context(), 'moderator');
   await page.goto('/admin/listings');
   await page.getByRole('link', { name: `Review ${title}` }).click();
+  // The moderator sees the photos themselves, in her order, before they are public.
+  await expect(page.getByRole('img', { name: 'Photo 5' })).toBeVisible();
+  const cover = await page.getByRole('img', { name: 'Photo 1' }).getAttribute('src');
+  expect(cover).toBe(uploaded[2]);
+  expect((await page.request.get(cover!)).status()).toBe(200);
   await page.getByRole('link', { name: 'Ask for changes' }).click();
   await page.getByLabel('Something else').fill('Add a photo of the bathroom');
   await page.getByRole('button', { name: 'Send to Maryam' }).click();

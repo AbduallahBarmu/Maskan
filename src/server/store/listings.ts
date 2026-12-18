@@ -16,6 +16,16 @@ export interface ListingRecord {
   removed: boolean;
 }
 
+/** One stored photo of a listing. Pending until a moderator approves the listing with it. */
+export interface StoredPhoto {
+  id: string;
+  listingId: string;
+  /** Folder of its sizes in file storage, or a site path for sample photos. */
+  storageKey: string;
+  position: number;
+  status: 'pending' | 'approved' | 'rejected';
+}
+
 /** What services may change on the host's side. `null` clears a field. */
 export interface ListingPatch {
   state?: ListingState;
@@ -48,8 +58,18 @@ export interface ListingStore {
   forHost(hostId: string): Promise<ListingRecord[]>;
   create(hostId: string, draft: ListingDraft): Promise<HostListing>;
   update(id: string, patch: ListingPatch): Promise<void>;
-  /** A moderator approved it: the host's draft becomes what guests see, and it is live. */
-  publish(id: string, now: Date): Promise<void>;
+  /**
+   * A moderator approved it: the host's draft becomes what guests see, and it is live.
+   * Its photos take the draft's order; stored photos she removed are dropped, and their
+   * storage folders returned so the files can be deleted.
+   */
+  publish(id: string, now: Date): Promise<{ droppedPhotos: string[] }>;
+  /** Every stored photo of a listing, in order. */
+  photos(listingId: string): Promise<StoredPhoto[]>;
+  photo(photoId: string): Promise<StoredPhoto | undefined>;
+  /** A new photo she uploaded: pending, after the others. */
+  addPhoto(listingId: string, photo: { id: string; storageKey: string }): Promise<void>;
+  removePhoto(photoId: string): Promise<void>;
   remove(id: string): Promise<void>;
   /** Days its host closed on her calendar. */
   setClosed(id: string, date: string, closed: boolean): Promise<void>;
@@ -76,6 +96,7 @@ export function memoryListingStore(
   addresses: Record<string, string> = {},
 ): ListingStore {
   const find = (id: string) => records.find((r) => r.host.id === id);
+  const stored: StoredPhoto[] = [];
   // Live and public: what search can show. The memory store knows closed days, not stays.
   const live = () =>
     records.flatMap((r) => (r.listing && !r.removed && r.host.state === 'live' ? [r] : []));
@@ -135,6 +156,35 @@ export function memoryListingStore(
       const record = find(id);
       if (!record) throw new Error(`No listing ${id}`);
       record.host.state = 'live';
+      const order = record.host.draft.photos;
+      const mine = stored.filter((p) => p.listingId === id);
+      if (!mine.some((p) => order.includes(p.id))) return { droppedPhotos: [] };
+      const dropped = mine.filter((p) => !order.includes(p.id));
+      for (const photo of dropped) stored.splice(stored.indexOf(photo), 1);
+      for (const photo of mine.filter((p) => order.includes(p.id))) {
+        photo.position = order.indexOf(photo.id);
+        photo.status = 'approved';
+      }
+      return { droppedPhotos: dropped.map((p) => p.storageKey) };
+    },
+    async photos(listingId) {
+      return stored
+        .filter((p) => p.listingId === listingId)
+        .sort((a, b) => a.position - b.position);
+    },
+    async photo(photoId) {
+      return stored.find((p) => p.id === photoId);
+    },
+    async addPhoto(listingId, photo) {
+      const last = Math.max(
+        -1,
+        ...stored.filter((p) => p.listingId === listingId).map((p) => p.position),
+      );
+      stored.push({ ...photo, listingId, position: last + 1, status: 'pending' });
+    },
+    async removePhoto(photoId) {
+      const at = stored.findIndex((p) => p.id === photoId);
+      if (at >= 0) stored.splice(at, 1);
     },
     async remove(id) {
       const record = find(id);
