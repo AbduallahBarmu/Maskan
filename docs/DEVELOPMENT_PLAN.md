@@ -862,7 +862,7 @@ Notes for your review (Stays page, 17 Dec 2026):
 - [x] Profile edit, languages, photo visible to verified women only
 - [x] Data export, downloaded from the account (emailed once D-5 is in)
 - [x] Account deletion with the upcoming-stay rule and a confirm step
-- [ ] A one-time code to confirm the deletion
+- [x] A one-time code to her sign-in email or phone confirms the deletion (printed in the dev terminal until D-5)
 - [ ] Terms of use, privacy notice, community guidelines, cookie notice (texts from a lawyer)
 - [x] How trust works, help centre, contact
 
@@ -880,14 +880,15 @@ Notes for your review (Stays page, 17 Dec 2026):
 | **Estimate**    | 2 to 3 weeks                                    |
 
 - [ ] Security review: access checks, rate limits, uploads, webhooks, secrets
-- [ ] Accessibility check against WCAG 2.2 AA (contrast, keyboard, screen readers, 44px targets)
+- [x] Automated accessibility check (axe, WCAG 2.2 AA rules) of 31 pages on desktop and phone, 18 Dec 2026: one contrast fault, fixed
+- [ ] Accessibility check by hand: keyboard only, screen readers (VoiceOver, TalkBack)
 - [ ] Performance: Core Web Vitals on a mid-range phone on 4G
 - [ ] End-to-end tests for every flow board's main path and key failure paths
 - [ ] Load test of search and messaging
 - [ ] Backups restored once as a drill
 - [ ] Monitoring and alerts: errors, failed jobs, SMS failures, urgent queue age
 - [ ] Admin overview numbers (from the database, plus PostHog for visits)
-- [ ] Staff sign in with a second step; staff sessions expire after 12 hours
+- [x] Staff sign in with a second step (an authenticator app code); staff sessions expire after 12 hours; `npm run staff:reset-step` for a lost phone
 - [ ] Public REST API `/api/v1` documented with OpenAPI (only if the native app is planned soon)
 
 **Exit check:** no open high-severity issues; all checks green.
@@ -1078,37 +1079,38 @@ These are the design's open questions and proposals. Each one changes something 
 
 ## 13. Change log
 
-| Date        | Change                                                                                                                                        | By     |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 15 Dec 2026 | First draft of the plan                                                                                                                       | Claude |
-| 15 Dec 2026 | Phase 1 and D-2 (`next-intl`) confirmed; Stage 1.1 built                                                                                      | Claude |
-| 15 Dec 2026 | D-32: local database runs in Docker; Phase 2 stages updated                                                                                   | Claude |
-| 15 Dec 2026 | Stage 1.2 built (account, ID check, profiles)                                                                                                 | Claude |
-| 15 Dec 2026 | Stage 1.3 built (my stays, stay page, instant book, cancel)                                                                                   | Claude |
-| 15 Dec 2026 | Stage 1.4 built (hosting: today, requests, listings, calendar)                                                                                | Claude |
-| 16 Dec 2026 | Stage 1.5 built (messages: inbox, chat, report, block)                                                                                        | Claude |
-| 16 Dec 2026 | Admin and moderation console added (section 2.2, Stage 1.8, Phases 2, 7, 9; D-33)                                                             | Claude |
-| 16 Dec 2026 | Stage 1.6 built (travel plans and events)                                                                                                     | Claude |
-| 16 Dec 2026 | D-34: Trips tab is for travel plans; my stays, plans and events moved to the account                                                          | Claude |
-| 16 Dec 2026 | Arabic removed from the app for now; Arabic stage added (D-20)                                                                                | Claude |
-| 16 Dec 2026 | D-35: menus follow sign-in; test sign-in and sign-out; members-only pages ask to sign in                                                      | Claude |
-| 16 Dec 2026 | D-36: four test accounts (Guest, Host, Both, Admin) with permissions per role; admin console placeholder                                      | Claude |
-| 16 Dec 2026 | Visitor menu: "How trust works" removed (it stays in the footer and on the landing page)                                                      | Claude |
-| 16 Dec 2026 | Header: one layout signed in or out (menu in the middle, account actions on the right); "Trips" is the menu name for travel plans everywhere  | Claude |
-| 16 Dec 2026 | Stage 1.7 built (reviews, reports and holds, trusted contacts and Trip Share, trust, guidelines and help pages, privacy); D-37                | Claude |
-| 16 Dec 2026 | Stage 1.8 built (admin and moderation console from the admin design); Moderator test account; D-38, D-39                                      | Claude |
-| 17 Dec 2026 | Phase 1 exit check: the six flow boards walked against the app, gaps built; Phase 1 done. D-1, D-4, D-5, D-38, D-39 answered                  | Claude |
-| 17 Dec 2026 | D-3, D-9: Docker everywhere (own EU server); Phase 2 started with the local Docker database, schema, migrations and seed                      | Claude |
-| 17 Dec 2026 | Members' Home is the main page (`/home` removed); hosting moves into the account at `/account/hosting`; old links redirect                    | Claude |
-| 17 Dec 2026 | Stage 2.4 part 4a: reviews, reports and appeals in the database; real ratings, response rates and reply speeds instead of placeholders        | Claude |
-| 17 Dec 2026 | Stage 2.4 part 3: messages, trusted contacts and Trip Share in the database; no built-in send failure                                         | Claude |
-| 17 Dec 2026 | Stage 2.4 part 2: travel plans and events in the database; design notes removed from hosting, plans and events                                | Claude |
-| 17 Dec 2026 | Stage 2.4 part 1: rooms, stays and hosting in the database; sample content moves to `src/server/db/sample`                                    | Claude |
-| 17 Dec 2026 | D-34 changed: her own plans show in the Trips feed, marked as hers (no join or report button on them)                                         | Claude |
-| 18 Dec 2026 | Phase 4: Trusted guests only (D-17) and the limited listing for visitors (D-15)                                                               | Claude |
-| 18 Dec 2026 | Early bugs fixed: ID checks by a person, sign-up profile saved, holds that end, one staff list (`npm run staff:add`), sample dates from today | Claude |
-| 18 Dec 2026 | Phases 5 to 8 as far as they go without outside services; this plan's lists brought up to date                                                | Claude |
-| 17 Dec 2026 | Stage 2.3: real sign-in (Better Auth, password and codes), members in the database, `/admin` not found for non-staff                          | Claude |
-| 17 Dec 2026 | Home: "Our covenant" section; Stays page from the design: filter sidebar and pills, house cards, saved stays                                  | Claude |
-| 17 Dec 2026 | Stage 2.4 part 4b: the admin console's records in the database, append-only audit log; `src/server/mock/` removed                             | Claude |
-| 18 Dec 2026 | ID-check page states D-38 again (photos deleted 30 days after the decision); plan brought up to date                                          | Claude |
+| Date        | Change                                                                                                                                                    | By     |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 15 Dec 2026 | First draft of the plan                                                                                                                                   | Claude |
+| 15 Dec 2026 | Phase 1 and D-2 (`next-intl`) confirmed; Stage 1.1 built                                                                                                  | Claude |
+| 15 Dec 2026 | D-32: local database runs in Docker; Phase 2 stages updated                                                                                               | Claude |
+| 15 Dec 2026 | Stage 1.2 built (account, ID check, profiles)                                                                                                             | Claude |
+| 15 Dec 2026 | Stage 1.3 built (my stays, stay page, instant book, cancel)                                                                                               | Claude |
+| 15 Dec 2026 | Stage 1.4 built (hosting: today, requests, listings, calendar)                                                                                            | Claude |
+| 16 Dec 2026 | Stage 1.5 built (messages: inbox, chat, report, block)                                                                                                    | Claude |
+| 16 Dec 2026 | Admin and moderation console added (section 2.2, Stage 1.8, Phases 2, 7, 9; D-33)                                                                         | Claude |
+| 16 Dec 2026 | Stage 1.6 built (travel plans and events)                                                                                                                 | Claude |
+| 16 Dec 2026 | D-34: Trips tab is for travel plans; my stays, plans and events moved to the account                                                                      | Claude |
+| 16 Dec 2026 | Arabic removed from the app for now; Arabic stage added (D-20)                                                                                            | Claude |
+| 16 Dec 2026 | D-35: menus follow sign-in; test sign-in and sign-out; members-only pages ask to sign in                                                                  | Claude |
+| 16 Dec 2026 | D-36: four test accounts (Guest, Host, Both, Admin) with permissions per role; admin console placeholder                                                  | Claude |
+| 16 Dec 2026 | Visitor menu: "How trust works" removed (it stays in the footer and on the landing page)                                                                  | Claude |
+| 16 Dec 2026 | Header: one layout signed in or out (menu in the middle, account actions on the right); "Trips" is the menu name for travel plans everywhere              | Claude |
+| 16 Dec 2026 | Stage 1.7 built (reviews, reports and holds, trusted contacts and Trip Share, trust, guidelines and help pages, privacy); D-37                            | Claude |
+| 16 Dec 2026 | Stage 1.8 built (admin and moderation console from the admin design); Moderator test account; D-38, D-39                                                  | Claude |
+| 17 Dec 2026 | Phase 1 exit check: the six flow boards walked against the app, gaps built; Phase 1 done. D-1, D-4, D-5, D-38, D-39 answered                              | Claude |
+| 17 Dec 2026 | D-3, D-9: Docker everywhere (own EU server); Phase 2 started with the local Docker database, schema, migrations and seed                                  | Claude |
+| 17 Dec 2026 | Members' Home is the main page (`/home` removed); hosting moves into the account at `/account/hosting`; old links redirect                                | Claude |
+| 17 Dec 2026 | Stage 2.4 part 4a: reviews, reports and appeals in the database; real ratings, response rates and reply speeds instead of placeholders                    | Claude |
+| 17 Dec 2026 | Stage 2.4 part 3: messages, trusted contacts and Trip Share in the database; no built-in send failure                                                     | Claude |
+| 17 Dec 2026 | Stage 2.4 part 2: travel plans and events in the database; design notes removed from hosting, plans and events                                            | Claude |
+| 17 Dec 2026 | Stage 2.4 part 1: rooms, stays and hosting in the database; sample content moves to `src/server/db/sample`                                                | Claude |
+| 17 Dec 2026 | D-34 changed: her own plans show in the Trips feed, marked as hers (no join or report button on them)                                                     | Claude |
+| 18 Dec 2026 | Phase 4: Trusted guests only (D-17) and the limited listing for visitors (D-15)                                                                           | Claude |
+| 18 Dec 2026 | Early bugs fixed: ID checks by a person, sign-up profile saved, holds that end, one staff list (`npm run staff:add`), sample dates from today             | Claude |
+| 18 Dec 2026 | Phases 5 to 8 as far as they go without outside services; this plan's lists brought up to date                                                            | Claude |
+| 18 Dec 2026 | Her account mode is saved and leads her account page; deleting an account needs a code; staff second step and 12-hour staff sessions; accessibility check | Claude |
+| 17 Dec 2026 | Stage 2.3: real sign-in (Better Auth, password and codes), members in the database, `/admin` not found for non-staff                                      | Claude |
+| 17 Dec 2026 | Home: "Our covenant" section; Stays page from the design: filter sidebar and pills, house cards, saved stays                                              | Claude |
+| 17 Dec 2026 | Stage 2.4 part 4b: the admin console's records in the database, append-only audit log; `src/server/mock/` removed                                         | Claude |
+| 18 Dec 2026 | ID-check page states D-38 again (photos deleted 30 days after the decision); plan brought up to date                                                      | Claude |

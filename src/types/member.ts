@@ -1,5 +1,5 @@
 import type { Standing } from './report';
-import type { Role } from '@/lib/account-rules';
+import type { AccountMode, Role } from '@/lib/account-rules';
 import type { AgeRange } from '@/lib/profile-rules';
 import type { VerificationTier } from './listing';
 
@@ -14,6 +14,8 @@ export interface Member {
   /** Email or phone she signed up with. Private. */
   contact: string;
   roles: Role[];
+  /** The side she chose on her account page; unset until she picks one. */
+  mode?: AccountMode;
   tier: VerificationTier;
   verification: VerificationStatus;
   /** ISO date of her last ID check. */

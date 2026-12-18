@@ -43,7 +43,7 @@ import { memberStore } from '../store/members';
  * Better Auth's (src/server/auth); the actions start one with the id returned here.
  */
 
-type CodePurpose = 'signUp' | 'signIn' | 'reset';
+type CodePurpose = 'signUp' | 'signIn' | 'reset' | 'deleteAccount';
 
 /** Better Auth's provider id for an account with a password. */
 const CREDENTIAL = 'credential';
@@ -176,6 +176,31 @@ export async function verifyCode(challengeId: string, code: string, now: Date): 
   return result;
 }
 
+/**
+ * Checks a code sent to confirm something she asked for while signed in (deleting her
+ * account). Only a code of that purpose, sent to her own contact, counts; it is then used up.
+ */
+export async function confirmOwnCode(
+  challengeId: string,
+  contact: string,
+  purpose: Extract<CodePurpose, 'deleteAccount'>,
+  code: string,
+  now: Date,
+): Promise<CodeCheck> {
+  const row = await findChallenge(challengeId);
+  if (!row || row.purpose !== purpose || row.contact !== normaliseContact(contact)) {
+    return { ok: false, error: 'expired' };
+  }
+  const result = await verifyCode(challengeId, code, now);
+  if (!result.ok) return result;
+  const used = await db()
+    .update(signInCodes)
+    .set({ usedAt: now })
+    .where(and(eq(signInCodes.id, challengeId), isNull(signInCodes.usedAt)))
+    .returning({ id: signInCodes.id });
+  return used.length > 0 ? result : { ok: false, error: 'expired' };
+}
+
 /** Sign up, step 2: the roles she chose wait with the code until the account is made. */
 export async function chooseRoles(challengeId: string, choice: JoinChoice): Promise<boolean> {
   const row = await findChallenge(challengeId);
@@ -194,7 +219,9 @@ export async function chooseRoles(challengeId: string, choice: JoinChoice): Prom
  */
 export async function accountForCode(challengeId: string, now: Date): Promise<string | null> {
   const row = await findChallenge(challengeId);
-  if (!row?.confirmedAt || row.usedAt || row.purpose === 'reset') return null;
+  // A reset signs in to nothing, and a code to delete an account never signs anyone in.
+  if (!row?.confirmedAt || row.usedAt || row.purpose === 'reset' || row.purpose === 'deleteAccount')
+    return null;
   const used = await db()
     .update(signInCodes)
     .set({ usedAt: now })

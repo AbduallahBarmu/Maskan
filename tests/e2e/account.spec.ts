@@ -238,3 +238,30 @@ test('a host profile lists her room', async ({ page }) => {
   await expect(page.getByText('Host in Fatih · Arabic, Turkish')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Her room' })).toBeVisible();
 });
+
+test('her chosen mode is saved and her account leads with it', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Changes a shared account: one project only.');
+  await page.goto('/account');
+  const headings = () => page.getByRole('heading', { level: 2 }).allTextContents();
+  const order = async () => {
+    const all = await headings();
+    return { events: all.indexOf('My events'), plans: all.indexOf('My travel plans') };
+  };
+  await page.getByRole('button', { name: 'Organizing' }).click();
+  await expect(page.getByRole('button', { name: 'Organizing' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect.poll(async () => (await order()).events < (await order()).plans).toBe(true);
+
+  // Saved with her account: still chosen after a reload.
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Organizing' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  expect((await order()).events).toBeLessThan((await order()).plans);
+
+  await page.getByRole('button', { name: 'Traveling' }).click();
+  await expect.poll(async () => (await order()).events > (await order()).plans).toBe(true);
+});

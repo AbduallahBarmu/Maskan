@@ -38,7 +38,8 @@
     "postPlan": "Post a travel plan",
     "event": "Event",
     "createEvent": "Create an event",
-    "eventAttendees": "Attendees"
+    "eventAttendees": "Attendees",
+    "staffCheck": "Staff sign-in check"
   },
   "shell": {
     "homeLabel": "Maskan home",
@@ -685,6 +686,8 @@
     },
     "yourRoles": "Your roles",
     "mode": "Mode",
+    "modeHint": "Your account page shows this side first.",
+    "modeFailed": "Your choice was not saved. Try again.",
     "modes": {
       "traveling": "Traveling",
       "hosting": "Hosting",
@@ -3107,7 +3110,10 @@
       "body": "You can no longer sign in. Your profile and listings disappear, your plans are cancelled and your Trip Shares stop. Reviews you wrote stay, signed \"Former member\".",
       "button": "Delete my account",
       "confirmTitle": "Delete your account?",
-      "confirmBody": "This cannot be undone. You would need to sign up and pass the ID check again.",
+      "confirmBody": "This cannot be undone. You would need to sign up and pass the ID check again. To be sure it is you, we send a code to your sign-in email or phone.",
+      "sendCode": "Send me a code",
+      "codeTitle": "Enter the code to delete your account",
+      "codeBody": "Once you confirm, your account is deleted straight away.",
       "confirm": "Delete my account",
       "keep": "Keep my account",
       "blocked": "{count, plural, one {You have # stay still to come.} other {You have # stays still to come.}} Cancel or decline it first, so nobody is left without a room.",
@@ -3125,5 +3131,20 @@
     "dates": "{from} to {to}",
     "eventReminder": "Reminder from Maskan: {title} is tomorrow, {date} at {time}. Meet at {meetingPoint}. If you cannot come, tap “I cannot come” on the event so your place goes to someone else.",
     "missedArrival": "Salam {guest}, did you arrive at {listing}? Tap “I have arrived” on your stay so your host and anyone you share the trip with know you are safe. If something is wrong, call 112."
+  },
+  "staffCheck": {
+    "title": "Enter your authenticator code",
+    "setupTitle": "Set up your second step",
+    "setupBody": "Staff sign in with a code from an authenticator app as well as their password. Add Maskan to an app such as Google Authenticator, Microsoft Authenticator or 1Password once, on your phone, then type the code it shows.",
+    "keyLabel": "Your setup key",
+    "keyHint": "In the app, choose to add an account by setup key and type this key. Keep it to yourself: anyone with it can make your codes.",
+    "openApp": "Open in my authenticator app",
+    "codeLabel": "Code from your app",
+    "codeHint": "The {digits} digits it shows now. A new one comes every 30 seconds.",
+    "confirm": "Open the console",
+    "wrong": "{triesLeft, plural, one {That code is not right. # try left.} other {That code is not right. # tries left.}}",
+    "locked": "Too many wrong codes. Try again after {time}.",
+    "failed": "That did not go through. Check your connection and try again.",
+    "signOut": "Sign out"
   }
 }

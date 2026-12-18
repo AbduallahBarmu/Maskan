@@ -113,6 +113,27 @@
       "when": 1797618535092,
       "tag": "0015_alerts_and_arrivals",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797620466442,
+      "tag": "0016_account_mode",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797620618480,
+      "tag": "0017_delete_account_code",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797620909056,
+      "tag": "0018_staff_second_step",
+      "breakpoints": true
     }
   ]
 }

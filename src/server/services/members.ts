@@ -1,4 +1,5 @@
 import 'server-only';
+import { isAccountMode } from '@/lib/account-rules';
 import { ageOn, ageRange, validateProfile, type ProfileErrors } from '@/lib/profile-rules';
 import type { Member, PublicProfile } from '@/types/member';
 import { memberStore } from '../store/members';
@@ -78,4 +79,11 @@ export async function updateProfile(
     ...(update.wearsHijab !== undefined && { wearsHijab: update.wearsHijab }),
   });
   return { ok: true };
+}
+
+/** Saves which side of Maskan she is using now. Refuses anything but the three modes. */
+export async function setMode(memberId: string, mode: unknown): Promise<boolean> {
+  if (!isAccountMode(mode)) return false;
+  await memberStore().update(memberId, { mode });
+  return true;
 }

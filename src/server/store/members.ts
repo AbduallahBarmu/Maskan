@@ -32,6 +32,7 @@ export type MemberPatch = Partial<
     | 'prayerFoodNeeds'
     | 'wearsHijab'
     | 'roles'
+    | 'mode'
     | 'standing'
     | 'tier'
     | 'verification'

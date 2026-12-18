@@ -2,7 +2,12 @@
 
 import { revalidatePath } from 'next/cache';
 import { routes } from '@/lib/routes';
-import { updateProfile, type ProfileUpdate, type UpdateProfileResult } from '../services/members';
+import {
+  setMode,
+  updateProfile,
+  type ProfileUpdate,
+  type UpdateProfileResult,
+} from '../services/members';
 import { startProfilePhoto, type PhotoUpload } from '../services/profile-photos';
 import { getCurrentMember } from '../services/session';
 
@@ -31,4 +36,12 @@ export async function startProfilePhotoAction(file: {
 /** Sign-up step 6: the new member's profile, saved to her account as Edit profile does. */
 export async function setupProfileAction(update: ProfileUpdate): Promise<UpdateProfileResult> {
   return saveProfileAction(update);
+}
+
+/** Her account page's mode chips: saved with her account, then the page leads with it. */
+export async function setModeAction(mode: string): Promise<boolean> {
+  const member = await getCurrentMember();
+  const saved = await setMode(member.id, mode);
+  if (saved) revalidatePath(routes.account);
+  return saved;
 }

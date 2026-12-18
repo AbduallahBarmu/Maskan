@@ -3,9 +3,11 @@ import { makeSignature } from 'better-auth/crypto';
 import { openDb, resetDb } from '../../src/server/db/connect';
 import * as t from '../../src/server/db/schema';
 import { seed } from '../../src/server/db/seed';
+import { isStaff } from '../../src/lib/account-rules';
 import { members } from '../../src/server/db/sample/members';
 import { accounts } from './support/accounts';
-import { AUTH_DIR, e2eEnv } from './support/env';
+import { seal } from '../../src/server/auth/secret-box';
+import { AUTH_DIR, E2E_ADMIN_TOTP_KEY, e2eEnv } from './support/env';
 
 /**
  * A fresh test database for every run, with the sample data, and a real signed-in session
@@ -22,13 +24,36 @@ export default async function globalSetup() {
     await seed(db);
     const cookies: Record<string, string> = {};
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
-    for (const member of members.filter((m) => !m.deletedAt)) {
+    /** A session and its signed cookie value; staff sessions start with the second step done. */
+    async function session(userId: string, opts: { checked: boolean; startedAt?: Date }) {
       const token = crypto.randomUUID().replaceAll('-', '');
-      await db.insert(t.sessions).values({ token, userId: member.id, expiresAt });
+      const [row] = await db
+        .insert(t.sessions)
+        .values({ token, userId, expiresAt, createdAt: opts.startedAt ?? new Date() })
+        .returning({ id: t.sessions.id });
+      if (opts.checked)
+        await db.insert(t.sessionChecks).values({ sessionId: row.id, at: new Date() });
       // As Better Auth signs it: the token, a dot, then its HMAC-SHA256 signature.
       const signature = await makeSignature(token, e2eEnv.BETTER_AUTH_SECRET);
-      cookies[member.id] = encodeURIComponent(`${token}.${signature}`);
+      return encodeURIComponent(`${token}.${signature}`);
     }
+    for (const member of members.filter((m) => !m.deletedAt)) {
+      cookies[member.id] = await session(member.id, { checked: isStaff(member.roles) });
+    }
+    // The Admin account's authenticator is set up with a known test key (roles.spec.ts);
+    // the Moderator sets hers up in admin.spec.ts.
+    await db.insert(t.staffSecondSteps).values({
+      userId: 'staff-admin',
+      secret: seal(E2E_ADMIN_TOTP_KEY, e2eEnv.BETTER_AUTH_SECRET),
+      confirmedAt: new Date(),
+    });
+    // For the second-step tests (admin.spec.ts): a staff session before its check, and one
+    // started 13 hours ago.
+    cookies['staff-moderator:unchecked'] = await session('staff-moderator', { checked: false });
+    cookies['staff-admin:expired'] = await session('staff-admin', {
+      checked: true,
+      startedAt: new Date(Date.now() - 13 * 3_600_000),
+    });
     mkdirSync(AUTH_DIR, { recursive: true });
     writeFileSync(`${AUTH_DIR}/cookies.json`, JSON.stringify(cookies));
     for (const [name, memberId] of Object.entries(accounts)) {

@@ -45,6 +45,13 @@ describe('the database member store', () => {
     expect([...found.keys()].sort()).toEqual(['member-layla', 'member-maryam']);
   });
 
+  it('saves the side she chose, and clears it', async () => {
+    await memberStore().update('member-noor', { mode: 'organizer' });
+    expect((await memberStore().get('member-noor'))?.mode).toBe('organizer');
+    await memberStore().update('member-noor', { mode: undefined });
+    expect((await memberStore().get('member-noor'))?.mode).toBeUndefined();
+  });
+
   it('saves changes to her standing, tier, roles and profile', async () => {
     await memberStore().update('member-noor', {
       standing: 'onHold',

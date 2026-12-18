@@ -17,6 +17,7 @@
     "db:down": "docker compose down",
     "db:reset": "tsx scripts/db-reset.ts",
     "staff:add": "tsx scripts/staff-add.ts",
+    "staff:reset-step": "tsx scripts/staff-reset-step.ts",
     "db:migrate": "drizzle-kit migrate",
     "db:generate": "drizzle-kit generate",
     "db:studio": "drizzle-kit studio",

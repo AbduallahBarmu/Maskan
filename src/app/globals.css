@@ -2210,6 +2210,17 @@ a.chip {
   color: #fff;
   display: block;
 }
+/* Sign out: a text button on the dark sidebar, not the browser's grey button. */
+.side-me .link {
+  background: none;
+  border: 0;
+  color: inherit;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .side-gap {
   height: 14px;
 }

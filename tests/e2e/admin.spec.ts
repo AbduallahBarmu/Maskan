@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { signedInAs, switchTo } from './support/session';
+import { totpCode, totpStep } from '../../src/lib/totp';
+import { signedInAs, signedOut, switchTo, switchToMember } from './support/session';
 
 // The admin console (Stage 1.8). Signed in as Elif, the Moderator test account, unless a
 // test switches to Nadia, the Admin (supervisor) test account.
@@ -105,4 +106,50 @@ test('the top search opens a case by its number', async ({ page }) => {
   await page.getByRole('searchbox', { name: 'Search' }).fill('RPT-0003');
   await page.getByRole('searchbox', { name: 'Search' }).press('Enter');
   await expect(page).toHaveURL(/\/admin\/reports\/report-3$/);
+});
+
+test.describe('signing in as staff', () => {
+  test.use({ storageState: signedOut });
+
+  test('the console waits for the authenticator code, set up the first time', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'desktop', 'Sets up a shared staff account: one project only.');
+    await switchToMember(page.context(), 'staff-moderator:unchecked');
+    await page.goto('/admin/reports');
+    await expect(page).toHaveURL(/\/staff-check$/);
+    await expect(page.getByRole('heading', { name: 'Set up your second step' })).toBeVisible();
+    const key = (await page.getByText(/^([A-Z2-7]{4} ){7}[A-Z2-7]{4}$/).textContent())!;
+    await expect(page.getByRole('link', { name: 'Open in my authenticator app' })).toHaveAttribute(
+      'href',
+      new RegExp(`^otpauth://totp/Maskan%3A.+\\?secret=${key.replaceAll(' ', '')}&issuer=Maskan`),
+    );
+
+    await page.getByLabel('Code from your app').fill('000000');
+    await page.getByRole('button', { name: 'Open the console' }).click();
+    await expect(page.getByText('That code is not right. 4 tries left.')).toBeVisible();
+
+    // What her app would show now.
+    await page.getByLabel('Code from your app').fill(totpCode(key, totpStep(new Date())));
+    await page.getByRole('button', { name: 'Open the console' }).click();
+    await expect(page).toHaveURL(/\/admin$/);
+    await page.goto('/admin/reports');
+    await expect(page).toHaveURL(/\/admin\/reports$/);
+    // Done for this session: the check page sends her on.
+    await page.goto('/staff-check');
+    await expect(page).toHaveURL(/\/admin$/);
+  });
+
+  test('a staff session ends after 12 hours', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'Ends a shared session: one project only.');
+    await switchToMember(page.context(), 'staff-admin:expired');
+    await page.goto('/admin/reports');
+    await expect(page).toHaveURL(/\/sign-in\?next=%2Fadmin%2Freports$/);
+  });
+
+  test('members never see the staff check page', async ({ page }) => {
+    await switchToMember(page.context(), 'member-layla');
+    const response = await page.goto('/staff-check');
+    expect(response?.status()).toBe(404);
+  });
 });
