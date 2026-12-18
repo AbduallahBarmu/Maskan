@@ -8,10 +8,19 @@ import type {
   ModerationRules,
   StaffMember,
 } from '@/types/admin';
+import { accountRoleOf } from '@/lib/admin-rules';
+import type { Standing } from '@/types/report';
 import { getDb } from '../db/client';
 import { databaseAdminStore } from './admin-db';
+import { memberStore } from './members';
 
 export type DecisionKind = 'hold' | 'ban';
+
+/** What else changes with her standing: records ended, and one record set. */
+export interface StandingChange {
+  end?: DecisionKind[];
+  set?: { kind: DecisionKind; decision: AccountDecision };
+}
 
 /**
  * The admin console's own records (Stage 1.8): staff, case histories, holds and bans,
@@ -20,6 +29,11 @@ export type DecisionKind = 'hold' | 'ban';
  */
 export interface AdminStore {
   staff(): Promise<StaffMember[]>;
+  /**
+   * Adds her to the staff list, or changes her role and shift, and gives her account the
+   * matching role, in one transaction: the staff list owns who is staff and with what role.
+   */
+  saveStaff(member: StaffMember): Promise<void>;
 
   /** Every report's action chain, by report id. A report with none starts at "received". */
   caseHistory(): Promise<Map<string, CaseEvent[]>>;
@@ -36,6 +50,13 @@ export interface AdminStore {
   decision(kind: DecisionKind, memberId: string): Promise<AccountDecision | undefined>;
   setDecision(kind: DecisionKind, memberId: string, decision: AccountDecision): Promise<void>;
   endDecision(kind: DecisionKind, memberId: string): Promise<void>;
+  /**
+   * Her standing and its hold or ban record change together, in one transaction, so the
+   * two never disagree. Every hold, lift, ban and unban goes through here.
+   */
+  changeStanding(memberId: string, standing: Standing, change: StandingChange): Promise<void>;
+  /** Holds whose end date has passed, still in force: the upkeep job lifts them. */
+  endedHolds(now: Date): Promise<string[]>;
   warnings(memberId: string): Promise<string[]>;
   warn(memberId: string, text: string): Promise<void>;
 
@@ -109,6 +130,17 @@ export function memoryAdminStore(records: AdminRecords): AdminStore {
     async staff() {
       return r.staff;
     },
+    async saveStaff(member) {
+      const found = await memberStore().get(member.id);
+      if (!found) throw new Error(`No account ${member.id}`);
+      const roles = found.roles.filter((role) => role !== 'admin' && role !== 'moderator');
+      await memberStore().update(member.id, {
+        roles: [...roles, accountRoleOf(member.role)],
+      });
+      const i = r.staff.findIndex((s) => s.id === member.id);
+      if (i >= 0) r.staff[i] = member;
+      else r.staff.push(member);
+    },
     async caseHistory() {
       return new Map(Object.entries(r.caseHistory));
     },
@@ -138,6 +170,16 @@ export function memoryAdminStore(records: AdminRecords): AdminStore {
     },
     async endDecision(kind, memberId) {
       delete pick(kind)[memberId];
+    },
+    async changeStanding(memberId, standing, change) {
+      await memberStore().update(memberId, { standing });
+      for (const kind of change.end ?? []) delete pick(kind)[memberId];
+      if (change.set) pick(change.set.kind)[memberId] = change.set.decision;
+    },
+    async endedHolds(now) {
+      return Object.entries(r.holds)
+        .filter(([, d]) => d.until !== undefined && Date.parse(d.until) <= now.getTime())
+        .map(([memberId]) => memberId);
     },
     async warnings(memberId) {
       return r.warnings[memberId] ?? [];

@@ -22,27 +22,43 @@ const eye = (
 );
 
 /**
- * One picture, blurred until the staff member chooses to look. The look is logged first.
- * TODO(Phase 2): the picture streams from the ID vendor; the mock has none.
+ * One picture, blurred until the staff member chooses to look. The look is logged first,
+ * then the picture loads from Maskan's private storage, for staff who looked only.
+ * `picture` says whether Maskan keeps it: deleted 30 days after the decision, or none.
  */
 export function IdPicture({
   id,
   what,
   seen,
+  picture,
 }: {
   id: string;
   what: 'id' | 'selfie';
   seen: boolean;
+  picture: 'kept' | 'removed' | 'none';
 }) {
+  const kept = picture === 'kept';
   const t = useTranslations('admin.idCheck');
   const [shown, setShown] = useState(seen);
   const [pending, start] = useTransition();
   return (
     <div className="idbox">
-      <div className={what === 'id' ? 'idcard' : 'idcard blur'} />
-      <div className="over">
+      {shown && kept ? (
+        // Served by /api/id-checks only to staff who chose to look; never cached.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          className="idimg"
+          src={`/api/id-checks/${id}/${what}`}
+          alt={t(what === 'id' ? 'idPhoto' : 'selfie')}
+        />
+      ) : (
+        <div className={what === 'id' ? 'idcard' : 'idcard blur'} />
+      )}
+      <div className="over" hidden={shown && kept}>
         {shown ? (
-          <span role="status">{t('vendor')}</span>
+          <span role="status">
+            {t(picture === 'kept' ? 'loading' : picture === 'removed' ? 'removed' : 'noPicture')}
+          </span>
         ) : (
           <>
             {eye}

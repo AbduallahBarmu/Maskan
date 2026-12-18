@@ -30,3 +30,20 @@ export function uniqueDates(nights: number): { in: string; out: string } {
   const iso = (d: Date) => d.toISOString().slice(0, 10);
   return { in: iso(start), out: iso(end) };
 }
+
+/**
+ * A day counted from today, as the sample data counts it (src/server/db/sample): its
+ * upcoming stays are dated from the day the database was reset, which is today in a run.
+ */
+export function sampleDay(days: number): string {
+  return new Date(Date.now() + days * DAY).toISOString().slice(0, 10);
+}
+
+/** "4 Apr", as the pages write a day. */
+export function dayMonth(iso: string): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(new Date(`${iso}T00:00:00Z`));
+}

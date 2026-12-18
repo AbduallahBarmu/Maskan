@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { sampleDay } from './support/dates';
 
 test('the hero has no search form and Home still leads to every stay', async ({ page }) => {
   await page.goto('/');
@@ -101,14 +102,15 @@ test('the sidebar filters apply only when she presses Apply filters', async ({
   await expect(page.locator('.rcard .rname')).toHaveText(['Maryam', 'Zeynep']);
   await sidebar.getByRole('button', { name: 'Clear all' }).click();
 
-  // Dates: a stay booked on any of the nights is left out (Maryam's, 12 Jan to 12 Mar).
-  await sidebar.getByLabel('Check in').fill('2027-02-01');
+  // Dates: a stay booked on any of the nights is left out (Maryam's, days 25 to 84).
+  const [checkIn, checkOut] = [sampleDay(45), sampleDay(49)];
+  await sidebar.getByLabel('Check in').fill(checkIn);
   await expect(sidebar.getByText('Choose both check in and check out')).toBeVisible();
-  await sidebar.getByLabel('Check out').fill('2027-02-05');
+  await sidebar.getByLabel('Check out').fill(checkOut);
   // The count already knows which stays are free on these dates.
   await expect(sidebar.getByText('3 stays match')).toBeVisible();
   await sidebar.getByRole('button', { name: 'Apply filters' }).click();
-  await expect(page).toHaveURL(/in=2027-02-01&out=2027-02-05/);
+  await expect(page).toHaveURL(new RegExp(`in=${checkIn}&out=${checkOut}`));
   await expect(page.locator('.rcard .rname')).toHaveText(['Zeynep', 'Hatice', 'Sena']);
 
   // Where: another city from the list.

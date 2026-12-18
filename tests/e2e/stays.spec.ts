@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { uniqueDates } from './support/dates';
+import { dayMonth, sampleDay, uniqueDates } from './support/dates';
 
 async function openRequestForm(page: Page, listing: string, nights: number) {
   const dates = uniqueDates(nights);
@@ -65,16 +65,19 @@ test('instant book confirms at once, and the stay can be cancelled', async ({ pa
 });
 
 test('instant book offers free dates when someone booked first', async ({ page }) => {
-  await page.goto('/listing/guesthouse-sultanahmet/request?in=2027-04-02&out=2027-04-04');
+  // Another guest has these two nights in the sample data (105 days from the reset).
+  const [taken, free, freeOut] = [sampleDay(105), sampleDay(107), sampleDay(109)];
+  await page.goto(`/listing/guesthouse-sultanahmet/request?in=${taken}&out=${free}`);
   await page.getByLabel(/I accept the house rules/).check();
   await page.getByRole('button', { name: 'Confirm booking' }).click();
   await expect(
     page.getByRole('heading', { name: 'Someone just booked those dates' }),
   ).toBeVisible();
-  await expect(page.getByText('The room is free on 4 Apr to 6 Apr.')).toBeVisible();
-  await page.getByRole('button', { name: 'Choose 4 Apr to 6 Apr' }).click();
-  await expect(page.getByLabel('Check in')).toHaveValue('2027-04-04');
-  await expect(page.getByLabel('Check out')).toHaveValue('2027-04-06');
+  const range = `${dayMonth(free)} to ${dayMonth(freeOut)}`;
+  await expect(page.getByText(`The room is free on ${range}.`)).toBeVisible();
+  await page.getByRole('button', { name: `Choose ${range}` }).click();
+  await expect(page.getByLabel('Check in')).toHaveValue(free);
+  await expect(page.getByLabel('Check out')).toHaveValue(freeOut);
 });
 
 test('a declined request shows similar stays', async ({ page }) => {

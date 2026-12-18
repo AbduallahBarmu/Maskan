@@ -1,31 +1,44 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
+import { routes } from '@/lib/routes';
+import { getCurrentMember } from '../services/session';
 import {
-  sendAppeal,
-  submitIdPhoto,
-  submitSelfie,
-  type CheckOutcome,
-  type IdPhotoResult,
-  type PhotoInfo,
+  appealIdCheck,
+  startIdUpload,
+  submitIdCheck,
+  type AppealResult,
+  type IdPicture,
+  type StartResult,
+  type SubmitResult,
 } from '../services/verification';
 
-/**
- * Only the photo's name, size and type are sent while the check is a mock. In
- * Phase 3 the photo goes straight from her phone to the ID vendor, never to Maskan.
- */
-export async function submitIdPhotoAction(photo: PhotoInfo): Promise<IdPhotoResult> {
-  return submitIdPhoto(photo);
+/** Where her browser sends one picture. She is read on the server, never sent. */
+export async function startIdUploadAction(
+  what: IdPicture,
+  file: { type: string; size: number },
+  checkId?: string,
+): Promise<StartResult> {
+  const member = await getCurrentMember();
+  return startIdUpload(
+    member,
+    what === 'selfie' ? 'selfie' : 'id',
+    { type: String(file.type), size: Number(file.size) },
+    checkId,
+  );
 }
 
-export async function submitSelfieAction(
-  checkId: string,
-  photo: PhotoInfo,
-  womanReviewer: boolean,
-): Promise<CheckOutcome | { status: 'error'; error: string }> {
-  void womanReviewer;
-  return submitSelfie(checkId, photo, new Date());
+/** Both pictures are sent: the check waits for a person. */
+export async function submitIdCheckAction(checkId: string): Promise<SubmitResult> {
+  const member = await getCurrentMember();
+  const result = await submitIdCheck(member, String(checkId), new Date());
+  if (result.ok) revalidatePath(routes.accountVerification);
+  return result;
 }
 
-export async function sendAppealAction(note: string): Promise<{ ok: true }> {
-  return sendAppeal(note);
+export async function appealIdCheckAction(text: string): Promise<AppealResult> {
+  const member = await getCurrentMember();
+  const result = await appealIdCheck(member, String(text), new Date());
+  if (result.ok) revalidatePath(routes.accountVerification);
+  return result;
 }

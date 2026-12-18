@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 async function JoinProfilePageContent() {
   const t = await getTranslations('profileSetup');
-  // TODO(Phase 2): the account just created. Until then, the sample member's name.
+  // The account she has just created: her profile is saved to it.
   const member = await getCurrentMember();
   const todayIso = (await today()).toISOString().slice(0, 10);
   return (

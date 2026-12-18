@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BookingRequestInput } from '@/lib/booking-rules';
+import { addDays, isoDay } from '@/lib/stay-rules';
 import { members } from '@/server/db/sample/members';
 import { answerQuestion, book, cancel, getStay, getStays, withdraw } from '@/server/services/stays';
 
@@ -55,15 +56,16 @@ describe('book', () => {
       {
         ...input,
         listingId: 'guesthouse-sultanahmet',
-        checkIn: '2027-04-02',
-        checkOut: '2027-04-04',
+        // Another guest has these nights in the sample data.
+        checkIn: addDays(isoDay(now), 105),
+        checkOut: addDays(isoDay(now), 107),
       },
       now,
     );
     expect(result).toEqual({
       ok: false,
       reason: 'datesTaken',
-      freeDates: { checkIn: '2027-04-04', checkOut: '2027-04-06' },
+      freeDates: { checkIn: addDays(isoDay(now), 107), checkOut: addDays(isoDay(now), 109) },
     });
   });
 

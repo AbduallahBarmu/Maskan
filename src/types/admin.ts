@@ -120,7 +120,8 @@ export interface AccountDecision {
   caseRef?: string;
 }
 
-export type IdCheckReason = 'faceMatch' | 'unreadable' | 'nameDiffers' | 'expired';
+/** Why a person decides. 'person': no ID service yet (D-6), so a moderator checks every ID. */
+export type IdCheckReason = 'faceMatch' | 'unreadable' | 'nameDiffers' | 'expired' | 'person';
 export type IdCheckStatus = 'waiting' | 'approved' | 'rejected' | 'newSelfie';
 export type IdRejectReason = 'face' | 'unreadable' | 'expired' | 'man' | 'other';
 
@@ -128,18 +129,19 @@ export type IdRejectReason = 'face' | 'unreadable' | 'expired' | 'man' | 'other'
 export interface IdCheck {
   id: string;
   memberId: string;
-  country: string;
-  document: 'passport' | 'idCard';
   reason: IdCheckReason;
   submittedAt: string;
+  /** What the ID vendor read and scored. None until there is a vendor (reason 'person'). */
+  country?: string;
+  document?: 'passport' | 'idCard';
   /** Face match, 0 to 100; 80 passes. */
-  faceMatch: number;
-  liveness: boolean;
-  documentReal: boolean;
+  faceMatch?: number;
+  liveness?: boolean;
+  documentReal?: boolean;
   /** ISO date the ID expires. */
-  expires: string;
-  nameMatches: boolean;
-  age: number;
+  expires?: string;
+  nameMatches?: boolean;
+  age?: number;
   status: IdCheckStatus;
   /** Rejections so far: after 2 she can appeal to a person. */
   rejections: number;
@@ -148,6 +150,12 @@ export interface IdCheck {
   rejectReason?: IdRejectReason;
   message?: string;
   note?: string;
+  /** Her request for a second review: a different moderator decides. */
+  appeal?: string;
+  /** Who made the decision she appealed. */
+  firstDecidedBy?: string;
+  /** Her ID photo and selfie were deleted from storage then. */
+  photosRemovedAt?: string;
 }
 
 export type DisputeOutcome = 'noRuleBroken' | 'hostBroke' | 'guestBroke';

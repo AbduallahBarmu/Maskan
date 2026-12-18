@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { TEST_CODE } from './support/env';
-import { signedOut } from './support/session';
+import { signedOut, switchTo } from './support/session';
 
-/** A 1×1 PNG. The mock ID check reads only the file name. */
+/** A 1×1 PNG: enough for the ID check, which keeps the picture for a person to look at. */
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
   'base64',
@@ -13,21 +13,17 @@ async function takePhoto(page: Page, name: string) {
   await page.locator('input[type="file"]').setInputFiles(photo(name));
 }
 
-/** ID photo, then the selfie once the selfie step is showing. */
-async function passCheck(page: Page, idName: string) {
-  await takePhoto(page, idName);
-  await expect(page.getByRole('heading', { name: 'Take a live selfie' })).toBeVisible();
-  await takePhoto(page, 'selfie.png');
-}
-
 test.describe('joining', () => {
   test.use({ storageState: signedOut });
 
-  test('a new member signs up, checks her ID and writes her profile', async ({
+  test('a new member signs up, sends her ID for a person to check, and writes her profile', async ({
     page,
+    context,
   }, testInfo) => {
     // Each browser makes its own account: the first one really exists after this.
     const email = `amina-${testInfo.project.name}-${process.env.E2E_RUN_SEED}@maskan.com`;
+    // Each project's member has her own name, so the moderator finds the right check.
+    const name = testInfo.project.name === 'desktop' ? 'Amina' : 'Amira';
     await page.goto('/join');
     await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
 
@@ -36,7 +32,7 @@ test.describe('joining', () => {
 
     await page.getByLabel('Email or phone number').fill(email);
     await page.getByLabel('Password').fill('short');
-    await page.getByLabel('Name others will see').fill('Amina');
+    await page.getByLabel('Name others will see').fill(name);
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByText('Use at least 10 characters.')).toBeVisible();
     await page.getByLabel('Password').fill('a-long-test-password');
@@ -64,12 +60,31 @@ test.describe('joining', () => {
     await page.getByRole('button', { name: 'Continue' }).click();
 
     await expect(page.getByRole('heading', { name: 'Show us your ID' })).toBeVisible();
+    // A link cannot send her to another site.
+    await page.goto('/verify?next=https%3A%2F%2Fmaskan.com');
+    await expect(page.getByRole('link', { name: 'I will do this later' })).toHaveAttribute(
+      'href',
+      '/',
+    );
+    await page.goto('/verify');
+    // The picture goes in once the page is ready for it.
+    await page.waitForLoadState('networkidle');
     await takePhoto(page, 'passport.png');
     await expect(page.getByRole('heading', { name: 'Take a live selfie' })).toBeVisible();
+    await page.getByRole('button', { name: 'Prefer a woman to review your photos?' }).click();
+    await expect(page.getByText('A woman on our team will review your photos.')).toBeVisible();
     await takePhoto(page, 'selfie.png');
-    await expect(page.getByRole('heading', { name: 'You are verified' })).toBeVisible({
+    await expect(page.getByRole('heading', { name: 'A person is checking your ID' })).toBeVisible({
       timeout: 10_000,
     });
+    // Coming back later, she sees the same: one check at a time.
+    await page.goto('/verify?next=%2Flisting%2Froom-near-university');
+    await expect(page.getByRole('heading', { name: 'A person is checking your ID' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Continue where you were' })).toHaveAttribute(
+      'href',
+      '/listing/room-near-university',
+    );
+    await page.goto('/verify');
     await page.getByRole('link', { name: 'Finish my profile' }).click();
 
     await expect(page.getByRole('heading', { name: 'A few words about you' })).toBeVisible();
@@ -86,6 +101,36 @@ test.describe('joining', () => {
 
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole('heading', { name: 'Every woman is welcome' })).toHaveCount(0);
+
+    // Her profile was saved to her account.
+    await page.goto('/account/profile');
+    await expect(page.getByLabel('Year')).toHaveValue('1999');
+    await expect(page.getByRole('button', { name: 'Remove Arabic' })).toBeVisible();
+
+    // A moderator looks at her pictures (each look logged) and approves.
+    const own = await context.cookies();
+    await switchTo(context, 'moderator');
+    await page.goto('/admin/verifications');
+    await page.getByRole('link', { name: `Review ${name}'s ID check` }).click();
+    await expect(page.getByRole('heading', { name: 'Check by hand' })).toBeVisible();
+    await page.getByRole('button', { name: 'Show ID' }).click();
+    const picture = page.getByRole('img', { name: 'ID photo page' });
+    await expect(picture).toBeVisible();
+    await expect
+      .poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+    await page.getByRole('button', { name: `Approve, ${name} is verified` }).click();
+    await expect(page.getByText(`${name} is verified.`)).toBeVisible();
+
+    // Back as her: verified.
+    await context.addCookies(own);
+    await page.goto('/verify');
+    await expect(page.getByRole('heading', { name: 'You are verified' })).toBeVisible();
+  });
+
+  test('a visitor cannot open an ID picture', async ({ request }) => {
+    const res = await request.get('/api/id-checks/00000000-0000-4000-8000-000000000000/id');
+    expect(res.status()).toBe(404);
   });
 
   test('an email that already has an account is refused', async ({ page }) => {
@@ -95,54 +140,6 @@ test.describe('joining', () => {
     await page.getByLabel('Name others will see').fill('Layla');
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByText('There is already an account with this.')).toBeVisible();
-  });
-});
-
-test.describe('ID check outcomes', () => {
-  test('a blurred photo can be taken again', async ({ page }) => {
-    await page.goto('/verify');
-    await takePhoto(page, 'id-blur.png');
-    await expect(page.getByRole('heading', { name: 'We could not read that' })).toBeVisible();
-    await takePhoto(page, 'passport.png');
-    await expect(page.getByRole('heading', { name: 'Take a live selfie' })).toBeVisible();
-  });
-
-  test('an unsure check goes to a person', async ({ page }) => {
-    await page.goto('/verify');
-    await takePhoto(page, 'passport-unsure.png');
-    await page.getByRole('button', { name: 'Prefer a woman to review your photos?' }).click();
-    await expect(page.getByText('A woman on our team will review your photos.')).toBeVisible();
-    await takePhoto(page, 'selfie.png');
-    await expect(page.getByRole('heading', { name: 'A person is checking your ID' })).toBeVisible({
-      timeout: 10_000,
-    });
-  });
-
-  test('a refused ID can be appealed', async ({ page }) => {
-    await page.goto('/verify');
-    await passCheck(page, 'passport-expired.png');
-    await expect(page.getByRole('heading', { name: 'We could not verify you' })).toBeVisible({
-      timeout: 10_000,
-    });
-    await expect(page.getByText('the ID has expired.')).toBeVisible();
-    await page.getByLabel('Your note to the reviewer').fill('I renewed it last week.');
-    await page.getByRole('button', { name: 'Send appeal' }).click();
-    await expect(page.getByRole('heading', { name: 'Your appeal is in' })).toBeVisible();
-  });
-
-  test('after the check she goes back to the room she wanted', async ({ page }) => {
-    await page.goto('/verify?next=%2Flisting%2Froom-near-university%2Frequest');
-    await passCheck(page, 'passport.png');
-    await page.getByRole('link', { name: 'Continue where you were' }).click({ timeout: 10_000 });
-    await expect(page).toHaveURL(/\/listing\/room-near-university\/request$/);
-  });
-
-  test('a link cannot send her to another site', async ({ page }) => {
-    await page.goto('/verify?next=https%3A%2F%2Fmaskan.com');
-    await expect(page.getByRole('link', { name: 'I will do this later' })).toHaveAttribute(
-      'href',
-      '/',
-    );
   });
 });
 

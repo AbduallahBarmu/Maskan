@@ -2499,6 +2499,18 @@ a.chip {
 .idbox .over .btn {
   background: rgba(255, 255, 255, 0.95);
 }
+/* Her real picture, once a staff member chose to look. */
+.idbox .idimg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--ivory-2);
+}
+.idbox .over[hidden] {
+  display: none;
+}
 .checks {
   display: flex;
   flex-direction: column;

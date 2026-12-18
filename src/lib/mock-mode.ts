@@ -4,10 +4,3 @@
  * as the one-time code. TODO(Phase 2): set to false and remove the hints.
  */
 export const MOCK_MODE = true;
-
-/**
- * Mock ID check outcomes, picked by words in the photo's file name:
- * "blur" → unreadable, "unsure" → a person reviews it, "expired" → rejected.
- * Anything else is verified.
- */
-export const MOCK_ID_FILE_HINTS = { unreadable: 'blur', pending: 'unsure', rejected: 'expired' };

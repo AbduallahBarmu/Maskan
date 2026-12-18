@@ -8,7 +8,7 @@ import {
   maskContact,
   priorityOf,
   staffCan,
-  staffRoleOf,
+  accountRoleOf,
   timeLeft,
 } from '@/lib/admin-rules';
 
@@ -16,10 +16,9 @@ const now = new Date('2026-12-16T10:00:00Z');
 const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
 
 describe('staff roles', () => {
-  it('admins are supervisors; moderators are moderators; members are neither', () => {
-    expect(staffRoleOf(['admin'])).toBe('supervisor');
-    expect(staffRoleOf(['moderator'])).toBe('moderator');
-    expect(staffRoleOf(['traveler', 'host'])).toBeNull();
+  it('supervisors have admin accounts; moderators have moderator accounts', () => {
+    expect(accountRoleOf('supervisor')).toBe('admin');
+    expect(accountRoleOf('moderator')).toBe('moderator');
   });
 
   it('only a supervisor bans, reverses a ban, changes rules or deletes an account', () => {

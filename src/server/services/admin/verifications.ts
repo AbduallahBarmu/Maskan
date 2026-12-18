@@ -8,9 +8,11 @@ import { reportStore } from '../../store/reports';
 import { audit } from './core';
 
 /**
- * ID checks the system could not decide (Stage 1.8). Photos stay with the ID vendor
- * (D-6): the console shows them blurred, and each look is logged. The files are deleted
- * 30 days after the decision (D-38); only the result and date stay on her record.
+ * ID checks a person decides (Stage 1.8). Until there is an ID vendor (D-6) that is every
+ * check: her pictures are in private storage (src/server/services/verification.ts). The
+ * console shows them blurred until a staff member chooses to look, and each look is
+ * logged. The files are deleted 30 days after the decision (D-38); only the result and
+ * date stay on her record.
  */
 
 export type IdFilter = 'waiting' | 'approved' | 'rejected';
@@ -85,7 +87,8 @@ export type IdDecision =
   | { kind: 'newSelfie'; message: string; note?: string }
   | { kind: 'reject'; reason: IdRejectReason; message: string; note?: string };
 
-export type IdResult = { ok: true } | { ok: false; reason: 'notFound' | 'decided' | 'message' };
+export type IdResult =
+  { ok: true } | { ok: false; reason: 'notFound' | 'decided' | 'message' | 'sameReviewer' };
 
 /** She is told by email and text (Phase 6). A second rejection lets her appeal to a person. */
 export async function decideIdCheck(
@@ -98,6 +101,8 @@ export async function decideIdCheck(
   const member = check && (await memberStore().get(check.memberId));
   if (!check || !member) return { ok: false, reason: 'notFound' };
   if (check.status !== 'waiting') return { ok: false, reason: 'decided' };
+  // Her second review goes to someone other than whoever decided first.
+  if (check.appeal && check.firstDecidedBy === by.id) return { ok: false, reason: 'sameReviewer' };
   if (decision.kind !== 'approve' && !decision.message.trim()) {
     return { ok: false, reason: 'message' };
   }

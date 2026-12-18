@@ -582,55 +582,56 @@
       "glare": "No glare",
       "sharp": "Text sharp enough to read"
     },
-    "private": "Your ID and selfie are encrypted. Hosts and guests never see them.",
+    "private": "Only our team sees your ID and selfie, and we delete them 30 days after the check. Hosts and guests never see them.",
     "takePhoto": "Take or upload photo",
     "later": "I will do this later",
-    "unreadableTitle": "We could not read that",
-    "unreadableBody": "The photo is blurred or has glare. Try again near a window, with the card flat on a dark table.",
-    "unreadablePhoto": "Blurred photo",
-    "takeAgain": "Take it again",
     "fileErrors": {
-      "notImage": "Choose a photo (JPG, PNG or HEIC).",
+      "notImage": "Choose a photo (JPG, PNG or WebP).",
       "tooLarge": "That photo is over 10 MB. Take it again a little further away."
     },
     "selfieTitle": "Take a live selfie",
+    "newSelfieTitle": "Please take a new selfie",
+    "fromTeam": "From our team:",
     "selfieBody": "Look at the camera and turn your head slowly when asked. You may wear hijab or niqab to the camera, but your face must be visible for this check only.",
     "camera": "Camera",
     "startSelfie": "Start the selfie",
     "womanReviewer": "Prefer a woman to review your photos? Ask for that here.",
     "womanReviewerAsked": "A woman on our team will review your photos.",
-    "checkingTitle": "Checking your photos",
-    "checkingBody": "This usually takes under a minute.",
+    "checkingTitle": "Sending your photos",
+    "checkingBody": "Keep this page open for a moment.",
     "failedTitle": "Your photos did not upload",
     "failedBody": "Your connection dropped. Nothing was lost.",
     "uploadAgain": "Upload again",
     "verifiedTitle": "You are verified",
-    "verifiedBadge": "Today, by Maskan",
-    "verifiedBody": "You can now book, host, message and join plans.",
+    "verifiedBody": "You can book, host, message and join plans.",
     "finishProfile": "Finish my profile",
     "continueNext": "Continue where you were",
+    "home": "Go to Home",
     "pendingTitle": "A person is checking your ID",
     "pendingBadge": "Within 24 hours",
-    "pendingBody": "The automatic check was not sure. A woman on our team will look. We will email and text you.",
+    "pendingBody": "A woman on our team checks every ID by hand for now: she compares your ID with your selfie. The result shows here and under Account, Verification.",
     "pendingWait": "While you wait you can browse stays and save them. Booking and messaging open when you are verified.",
     "browse": "Browse stays",
     "rejectedTitle": "We could not verify you",
     "rejectedBadge": "Not verified",
-    "rejectedWhen": "Reviewed today",
     "reasonLabel": "Reason:",
     "reasons": {
+      "face": "the selfie and the ID do not match.",
+      "unreadable": "we could not read the ID.",
       "expired": "the ID has expired.",
-      "mismatch": "the selfie and the ID do not match."
+      "man": "we could not confirm this is a woman’s account.",
+      "other": "see the note from our team."
     },
     "rejectedBody": "Send a valid ID, or ask for a second review if you think this is a mistake. A different reviewer will look.",
+    "rejectedFinal": "A second person has already looked. You can send a new ID.",
     "noteLabel": "Your note to the reviewer",
     "notePlaceholder": "Tell us what we should know",
+    "noteRequired": "Write a few words for the reviewer.",
     "newId": "Send a new ID",
     "appeal": "Send appeal",
     "appealedTitle": "Your appeal is in",
     "appealedToast": "Appeal sent.",
-    "appealedBody": "We answer by email within 3 days. You can still browse stays.",
-    "mock": "name the ID photo with \"blur\" to see the unreadable state, \"unsure\" for a person's review or \"expired\" for a rejection."
+    "appealedBody": "A different person on our team looks again, usually within 24 hours. The result shows here and under Account, Verification. You can still browse stays."
   },
   "profileSetup": {
     "title": "A few words about you",
@@ -1762,6 +1763,7 @@
       "already": "This was already done.",
       "closed": "This case is closed.",
       "decided": "Someone already decided this.",
+      "sameReviewer": "She asked for a second review: a different moderator decides it.",
       "noAccount": "This report is not about an account.",
       "noMessage": "This report is not about a message.",
       "noContacts": "She has no trusted contacts.",
@@ -2055,6 +2057,7 @@
         "decided": "Decision"
       },
       "from": "{country} · {document}",
+      "byHand": "ID photo and live selfie",
       "document": {
         "passport": "Passport",
         "idCard": "ID card"
@@ -2063,9 +2066,11 @@
         "faceMatch": "Face match {score}%, needs 80%",
         "unreadable": "ID could not be read",
         "nameDiffers": "Name differs from profile",
-        "expired": "ID may be expired"
+        "expired": "ID may be expired",
+        "person": "Every ID is checked by a person for now"
       },
       "secondTry": "Second try",
+      "appealed": "Second review asked",
       "reported": "Reported",
       "status": {
         "waiting": "Waiting",
@@ -2094,9 +2099,24 @@
       "selfie": "Live selfie",
       "showId": "Show ID",
       "showSelfie": "Show selfie",
-      "vendor": "Logged. The picture opens from the ID provider once it is connected (Phase 3).",
+      "loading": "Logged. Loading the picture…",
+      "removed": "Logged. The picture was deleted 30 days after the decision.",
+      "noPicture": "Logged. Maskan keeps no picture for this check.",
       "blurred": "Pictures stay blurred until you choose to see them. Each look is logged with your name.",
       "automatic": "Automatic checks",
+      "byHand": {
+        "title": "Check by hand",
+        "body": "There is no ID-check service yet, so you are the check. Open both pictures and confirm each point before you approve.",
+        "items": {
+          "face": "The selfie is the same woman as the ID photo",
+          "real": "The ID looks real and every corner is readable",
+          "expiry": "The ID has not expired",
+          "name": "The name on the ID matches {name}",
+          "age": "She is 18 or older"
+        }
+      },
+      "appealTitle": "Her request for a second review",
+      "appealFirst": "{name} decided first, so a different moderator decides now.",
       "faceMatch": "Face match",
       "faceScore": "{score}%, needs 80%",
       "liveness": "Liveness",
@@ -2124,6 +2144,7 @@
         "newSelfie": "New selfie asked"
       },
       "deleted": "Maskan never keeps her ID photos: they stay with the ID-check provider and are deleted 30 days after the decision. Only the result and the date stay on her record.",
+      "deletedByHand": "Her ID photo and selfie are kept in Maskan’s private EU storage, seen only by staff who choose to look, and deleted 30 days after the decision. Only the result and the date stay on her record.",
       "rejectTitle": "Reject {name}'s ID check",
       "rejectReason": "Why",
       "reasons": {

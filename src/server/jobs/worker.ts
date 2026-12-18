@@ -1,7 +1,8 @@
 import 'server-only';
 import { expireRequest, remindArrival, sweepStays } from '../services/stay-jobs';
+import { runUpkeep } from '../services/upkeep';
 import { getBoss } from './boss';
-import { QUEUES, SWEEP_CRON, type StayJobData } from './queues';
+import { QUEUES, SWEEP_CRON, UPKEEP_CRON, type StayJobData } from './queues';
 
 /**
  * Runs the timed jobs in this server process (started from src/instrumentation.ts).
@@ -20,4 +21,9 @@ export async function startJobWorker(): Promise<void> {
     if (done.expired + done.reminded > 0) console.info('[jobs] sweep caught up', done);
   });
   await boss.schedule(QUEUES.sweep, SWEEP_CRON);
+  await boss.work(QUEUES.upkeep, async () => {
+    const done = await runUpkeep();
+    if (done.liftedHolds + done.removedIdPictures > 0) console.info('[jobs] upkeep', done);
+  });
+  await boss.schedule(QUEUES.upkeep, UPKEEP_CRON);
 }

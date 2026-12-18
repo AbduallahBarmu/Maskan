@@ -52,7 +52,7 @@ test('an ID check is approved and she becomes verified', async ({ page }, info) 
   await page.getByRole('link', { name: "Review Nur's ID check" }).click();
   await expect(page.getByRole('heading', { name: "Check Nur's ID" })).toBeVisible();
   await page.getByRole('button', { name: 'Show ID' }).click();
-  await expect(page.getByText(/Logged\. The picture opens from the ID provider/)).toBeVisible();
+  await expect(page.getByText('Logged. Maskan keeps no picture for this check.')).toBeVisible();
   await page.getByRole('button', { name: 'Approve, Nur is verified' }).click();
   await expect(page.getByText('Nur is verified. She was told by email and text.')).toBeVisible();
 });

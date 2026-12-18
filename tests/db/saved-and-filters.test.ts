@@ -6,6 +6,7 @@ import { listingAmenities, listingLocations, listings } from '@/server/db/schema
 import { seed } from '@/server/db/seed';
 import { pills, stayTypes } from '@/features/search/filters';
 import { matchesSearch, type StaySearch } from '@/lib/listings';
+import { addDays, isoDay } from '@/lib/stay-rules';
 import { getSearchableListings, priceCeiling, searchStays } from '@/server/services/listings';
 import { getSavedIds, getSavedListings, setSaved } from '@/server/services/saved';
 import { listingStore } from '@/server/store/listings';
@@ -20,15 +21,17 @@ beforeAll(async () => {
 });
 afterAll(() => pool.end());
 
-const NOW = new Date('2026-12-18T12:00:00Z');
+const NOW = new Date();
+/** A day counted from today, as the sample data dates its upcoming stays. */
+const day = (n: number) => addDays(isoDay(NOW), n);
 const any: StaySearch = { quick: [], stayTypes: [], price: null };
 const ids = (items: { id: string }[]) => items.map((item) => item.id);
 
 describe('search by dates, in the database', () => {
   it('leaves out a stay confirmed on any of the nights, and keeps the rest', async () => {
-    // Maryam's room is booked from 12 Jan to 12 Mar 2027; Sena's has only a question.
+    // Maryam's room is booked from day 25 to day 84 of the sample; Sena's has a question.
     const free = ids(
-      await searchStays({ ...any, dates: { checkIn: '2027-02-01', checkOut: '2027-02-05' } }, NOW),
+      await searchStays({ ...any, dates: { checkIn: day(45), checkOut: day(49) } }, NOW),
     );
     expect(free).not.toContain('room-near-university');
     expect(free).toContain('bright-room-by-the-sea');
@@ -36,7 +39,7 @@ describe('search by dates, in the database', () => {
 
   it('frees the night the guest checks out', async () => {
     const free = ids(
-      await searchStays({ ...any, dates: { checkIn: '2027-03-12', checkOut: '2027-03-14' } }, NOW),
+      await searchStays({ ...any, dates: { checkIn: day(84), checkOut: day(86) } }, NOW),
     );
     expect(free).toContain('room-near-university');
   });

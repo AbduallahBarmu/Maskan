@@ -191,12 +191,16 @@ async function pauseIfDangerous(memberId: string, flags: ScanFlag[], now: Date) 
   if (pauseAbove === null || flagScore(flags) <= pauseAbove) return;
   const sender = await memberStore().get(memberId);
   if (!sender || sender.standing === 'banned' || sender.standing === 'onHold') return;
-  await memberStore().update(memberId, { standing: 'onHold' });
-  await adminStore().setDecision('hold', memberId, {
-    by: 'system',
-    at: now.toISOString(),
-    reason: 'rules',
-    message: 'Your messages are paused while we look at one of them.',
+  await adminStore().changeStanding(memberId, 'onHold', {
+    set: {
+      kind: 'hold',
+      decision: {
+        by: 'system',
+        at: now.toISOString(),
+        reason: 'rules',
+        message: 'Your messages are paused while we look at one of them.',
+      },
+    },
   });
 }
 
