@@ -2775,3 +2775,59 @@ ul.wordlist {
     display: block;
   }
 }
+
+/* Listing editor: photo step */
+.pgrid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(130px, 40%), 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ptile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.ptile .photo {
+  position: relative;
+  overflow: hidden;
+}
+.ptile .photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ptile .photo.perr {
+  border-color: var(--danger);
+}
+.pname {
+  padding: 8px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.pcover {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-start: 8px;
+}
+.ptools {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ptools .btn {
+  min-height: 36px;
+  min-width: 36px;
+  padding-inline: 10px;
+}
+.ptile progress {
+  width: 100%;
+  accent-color: var(--teal);
+}
+[dir='rtl'] .pflip {
+  display: inline-block;
+  transform: scaleX(-1);
+}

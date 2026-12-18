@@ -12,6 +12,7 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import { LONG_TERM_NIGHTS, NEAR_MINUTES, type QuickFilter, type StaySearch } from '@/lib/listings';
+import { photoSrc } from '@/lib/photo-rules';
 import { countryOf, isStayCity } from '@/lib/places';
 import { addDays, isoDay } from '@/lib/stay-rules';
 import { AMENITIES, type HostListing, type ListingDraft, type ListingState } from '@/types/hosting';
@@ -64,7 +65,8 @@ export function databaseListingStore(db: () => Db): ListingStore {
       db()
         .select()
         .from(listingPhotos)
-        .where(and(inArray(listingPhotos.listingId, ids), eq(listingPhotos.position, 0))),
+        .where(and(inArray(listingPhotos.listingId, ids), eq(listingPhotos.status, 'approved')))
+        .orderBy(asc(listingPhotos.position)),
       db().select().from(listingAmenities).where(inArray(listingAmenities.listingId, ids)),
       db()
         .select({ listingId: rooms.listingId, during: availability.during })
@@ -81,7 +83,8 @@ export function databaseListingStore(db: () => Db): ListingStore {
       const location = locations.find((l) => l.listingId === row.id);
       const host = toHostListing(row, closedDates, location);
       const room = roomRows.find((r) => r.room.listingId === row.id);
-      const photo = photos.find((p) => p.listingId === row.id);
+      const approved = photos.filter((p) => p.listingId === row.id);
+      const photo = approved[0];
       const member = hosts.get(row.hostId);
       const amenities = new Set(ticked.filter((a) => a.listingId === row.id).map((a) => a.amenity));
       const listing =
@@ -91,7 +94,7 @@ export function databaseListingStore(db: () => Db): ListingStore {
               neighbourhood: location.neighbourhood,
               maxGuests: room.room.maxGuests,
               price: room.price,
-              photo,
+              photos: approved,
               amenities,
               host: member,
             })
@@ -175,7 +178,7 @@ export function databaseListingStore(db: () => Db): ListingStore {
       await db().update(listings).set(values).where(eq(listings.id, id));
     },
     async publish(id, now) {
-      await db().transaction(async (tx) => {
+      return db().transaction(async (tx) => {
         const [row] = await tx.select().from(listings).where(eq(listings.id, id));
         if (!row) throw new Error(`No listing ${id}`);
         const d = row.draft;
@@ -241,6 +244,7 @@ export function databaseListingStore(db: () => Db): ListingStore {
             .values({ listingId: id, ...where })
             .onConflictDoUpdate({ target: listingLocations.listingId, set: where });
         }
+        const droppedPhotos = await orderPhotos(tx, id, d.photos ?? []);
         // What she ticks now is the whole list: unticking everything clears it.
         await tx.delete(listingAmenities).where(eq(listingAmenities.listingId, id));
         const ticked = AMENITIES.filter((a) => d.amenities?.includes(a));
@@ -249,7 +253,42 @@ export function databaseListingStore(db: () => Db): ListingStore {
             .insert(listingAmenities)
             .values(ticked.map((amenity) => ({ listingId: id, amenity })));
         }
+        return { droppedPhotos };
       });
+    },
+    async photos(listingId) {
+      return db()
+        .select()
+        .from(listingPhotos)
+        .where(eq(listingPhotos.listingId, listingId))
+        .orderBy(asc(listingPhotos.position));
+    },
+    async photo(photoId) {
+      const [row] = await db().select().from(listingPhotos).where(eq(listingPhotos.id, photoId));
+      return row;
+    },
+    async addPhoto(listingId, photo) {
+      // Two uploads finishing at once can pick the same next place: try again.
+      for (let attempt = 0; ; attempt++) {
+        try {
+          await db()
+            .insert(listingPhotos)
+            .values({
+              id: photo.id,
+              listingId,
+              storageKey: photo.storageKey,
+              status: 'pending',
+              position: sql`(select coalesce(max(${listingPhotos.position}), -1) + 1
+                from ${listingPhotos} where ${listingPhotos.listingId} = ${listingId})`,
+            });
+          return;
+        } catch (error) {
+          if (attempt >= 4) throw error;
+        }
+      }
+    },
+    async removePhoto(photoId) {
+      await db().delete(listingPhotos).where(eq(listingPhotos.id, photoId));
     },
     async remove(id) {
       await db().update(listings).set({ status: 'removed' }).where(eq(listings.id, id));
@@ -321,7 +360,8 @@ function toListing(
     neighbourhood: string;
     maxGuests: number;
     price: typeof prices.$inferSelect;
-    photo: typeof listingPhotos.$inferSelect;
+    /** Approved photos in order; the first is the cover. */
+    photos: Array<typeof listingPhotos.$inferSelect>;
     amenities: ReadonlySet<string>;
     host: import('@/types/member').Member;
   },
@@ -355,7 +395,11 @@ function toListing(
       wearsHijab: parts.host.wearsHijab ?? false,
       completedStays: parts.host.completedStays,
     },
-    photo: { src: parts.photo.storageKey, alt: parts.photo.alt },
+    photo: { src: photoSrc(parts.photos[0], 'card'), alt: parts.photos[0].alt },
+    // One photo is the cover alone: the listing page shows it from `photo`.
+    ...(parts.photos.length > 1 && {
+      gallery: parts.photos.map((p) => ({ src: photoSrc(p, 'large'), alt: p.alt })),
+    }),
     keys: p.keys,
     hostLanguages: p.hostLanguages,
     ...(row.masjidMinutes !== null && { masjidMinutes: row.masjidMinutes }),
@@ -426,7 +470,7 @@ function searchConditions(search: StaySearch, today: string): SQL[] {
     isNotNull(listings.publishedAt),
     exists(
       sql`(select 1 from ${listingPhotos} where ${listingPhotos.listingId} = ${listings.id}
-        and ${listingPhotos.position} = 0)`,
+        and ${listingPhotos.status} = 'approved')`,
     ),
   ];
   if (search.city) where.push(sql`lower(${listingLocations.city}) = lower(${search.city})`);
@@ -451,4 +495,40 @@ function searchConditions(search: StaySearch, today: string): SQL[] {
     );
   }
   return where;
+}
+
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+
+/**
+ * On approval, stored photos take the draft's order and are approved; ones she removed are
+ * deleted. A draft naming none of its stored photos (the sample listings) leaves them be.
+ * Returns the storage folders of the deleted ones.
+ */
+async function orderPhotos(tx: Tx, listingId: string, order: readonly string[]): Promise<string[]> {
+  const rows = await tx.select().from(listingPhotos).where(eq(listingPhotos.listingId, listingId));
+  const kept = rows
+    .filter((r) => order.includes(r.id))
+    .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  if (kept.length === 0) return [];
+  const dropped = rows.filter((r) => !order.includes(r.id));
+  if (dropped.length > 0) {
+    await tx.delete(listingPhotos).where(
+      inArray(
+        listingPhotos.id,
+        dropped.map((r) => r.id),
+      ),
+    );
+  }
+  // Out of the way of the one-photo-per-place index, then into the new order.
+  await tx
+    .update(listingPhotos)
+    .set({ position: sql`${listingPhotos.position} + 100000` })
+    .where(eq(listingPhotos.listingId, listingId));
+  for (const [position, row] of kept.entries()) {
+    await tx
+      .update(listingPhotos)
+      .set({ position, status: 'approved' })
+      .where(eq(listingPhotos.id, row.id));
+  }
+  return dropped.map((r) => r.storageKey).filter((key) => !key.startsWith('/'));
 }

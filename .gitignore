@@ -25,3 +25,6 @@ next-env.d.ts
 
 # e2e sessions, made by tests/e2e/global-setup.ts
 /tests/e2e/.auth/
+
+# photos stored on this machine in development (STORAGE_DRIVER=local)
+/.storage/

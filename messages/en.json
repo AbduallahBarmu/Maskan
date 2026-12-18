@@ -1110,7 +1110,28 @@
         "photo": "Photo {n}",
         "add": "Add photos",
         "remove": "Remove photo {n}",
-        "missing": "{count} of {min} photos added. Add {left} more to continue."
+        "missing": "{count} of {min} photos added. Add {left} more to continue.",
+        "listLabel": "Your photos, in order",
+        "cover": "Cover",
+        "makeCover": "Make cover",
+        "makeCoverLabel": "Make photo {n} the cover",
+        "moveEarlier": "Move photo {n} earlier",
+        "moveLater": "Move photo {n} later",
+        "uploading": "Uploading {name}",
+        "percent": "{percent}% sent",
+        "checking": "Checking the photo…",
+        "dismiss": "Dismiss",
+        "limits": "JPEG, PNG or WebP, up to {max} MB each, {most} photos at most. The first photo is the cover. We remove the location and camera details stored in photos.",
+        "errors": {
+          "type": "Only JPEG, PNG or WebP photos.",
+          "tooLarge": "This photo is over {max} MB.",
+          "empty": "This file is empty.",
+          "tooMany": "You can add {most} photos at most.",
+          "notImage": "We could not read this as a photo.",
+          "missing": "The photo did not arrive. Try again.",
+          "notAllowed": "Photos cannot change while the listing is being checked.",
+          "failed": "The upload failed. Check your connection and try again."
+        }
       },
       "step3": {
         "title": "Free or paid?",
@@ -2155,6 +2176,7 @@
       "eyebrow": "{name} · submitted {when}",
       "photos": "Photos",
       "photo": "Photo {n} · {file}",
+      "photoAlt": "Photo {n}",
       "check": "Check",
       "watchNote": "Photo {photos} may show a door number, street sign or face.",
       "text": "The listing",

@@ -60,6 +60,72 @@ describe('the database listing store', () => {
     ).toBe(false);
   });
 
+  it('keeps uploaded photos pending, then orders and approves them on publish', async () => {
+    const created = await listingStore().create('member-sena', emptyDraft());
+    const ids = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()];
+    // Uploads finishing together still get their own places.
+    await Promise.all(
+      ids.map((id) =>
+        listingStore().addPhoto(created.id, { id, storageKey: `listings/${created.id}/${id}` }),
+      ),
+    );
+    const pending = await listingStore().photos(created.id);
+    expect(pending.map((p) => p.position).sort()).toEqual([0, 1, 2]);
+    expect(pending.every((p) => p.status === 'pending')).toBe(true);
+    await listingStore().removePhoto(ids[1]);
+    expect(await listingStore().photo(ids[1])).toBeUndefined();
+
+    // She keeps the third as the cover, then the first; one more upload was left out.
+    const extra = crypto.randomUUID();
+    await listingStore().addPhoto(created.id, {
+      id: extra,
+      storageKey: `listings/${created.id}/${extra}`,
+    });
+    await listingStore().update(created.id, {
+      draft: { ...emptyDraft(), photos: [ids[2], ids[0]] },
+    });
+    const result = await listingStore().publish(created.id, new Date());
+    expect(result.droppedPhotos).toEqual([`listings/${created.id}/${extra}`]);
+    expect(
+      (await listingStore().photos(created.id)).map((p) => [p.id, p.position, p.status]),
+    ).toEqual([
+      [ids[2], 0, 'approved'],
+      [ids[0], 1, 'approved'],
+    ]);
+  });
+
+  it('leaves sample photos alone when the draft names none of them', async () => {
+    const before = await listingStore().photos('room-near-university');
+    expect(
+      (await listingStore().publish('room-near-university', new Date())).droppedPhotos,
+    ).toEqual([]);
+    expect(await listingStore().photos('room-near-university')).toEqual(before);
+    const live = (await listingStore().get('room-near-university'))?.listing;
+    expect(live?.photo.src).toBe(before[0].storageKey);
+    expect(live?.gallery).toBeUndefined();
+  });
+
+  it('shows approved uploads on cards and the listing page, cover first', async () => {
+    // Runs on a copy of a live listing's draft, so the sample listing itself is unchanged.
+    const sample = (await listingStore().get('room-near-university'))!.host;
+    const created = await listingStore().create('member-maryam', sample.draft);
+    const [cover, second] = [crypto.randomUUID(), crypto.randomUUID()];
+    for (const id of [second, cover]) {
+      await listingStore().addPhoto(created.id, { id, storageKey: `listings/${created.id}/${id}` });
+    }
+    await listingStore().update(created.id, {
+      draft: { ...sample.draft, photos: [cover, second] },
+    });
+    await listingStore().publish(created.id, new Date());
+    const live = (await listingStore().get(created.id))?.listing;
+    expect(live?.photo.src).toBe(`/api/photos/${cover}/card`);
+    expect(live?.gallery?.map((p) => p.src)).toEqual([
+      `/api/photos/${cover}/large`,
+      `/api/photos/${second}/large`,
+    ]);
+    await listingStore().remove(created.id);
+  });
+
   it('closes and opens days on the calendar', async () => {
     await listingStore().setClosed('room-near-university', '2027-06-01', true);
     await listingStore().setClosed('room-near-university', '2027-06-02', true);
