@@ -87,7 +87,8 @@ test('the sidebar filters apply only when she presses Apply filters', async ({
   await sidebar.getByLabel('Check in').fill('2027-02-01');
   await expect(sidebar.getByText('Choose both check in and check out')).toBeVisible();
   await sidebar.getByLabel('Check out').fill('2027-02-05');
-  await expect(sidebar.getByText('Apply to see the stays free on these dates.')).toBeVisible();
+  // The count already knows which stays are free on these dates.
+  await expect(sidebar.getByText('3 stays match')).toBeVisible();
   await sidebar.getByRole('button', { name: 'Apply filters' }).click();
   await expect(page).toHaveURL(/in=2027-02-01&out=2027-02-05/);
   await expect(page.locator('.rcard .rname')).toHaveText(['Zeynep', 'Hatice', 'Sena']);

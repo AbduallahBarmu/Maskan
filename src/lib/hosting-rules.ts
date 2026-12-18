@@ -6,6 +6,16 @@ import { isWaiting, overlaps } from './stay-rules';
 export const MIN_PHOTOS = 5;
 export const LISTING_STEPS = 6;
 export const TITLE_MAX_LENGTH = 80;
+/** Walking minutes to a masjid or a stop: whole minutes, up to two hours. Also a database check. */
+export const MAX_WALK_MINUTES = 120;
+
+/** Whether a walking time is left empty or is a whole number of minutes in range. */
+export function validWalkMinutes(minutes: number | undefined): boolean {
+  return (
+    minutes === undefined ||
+    (Number.isInteger(minutes) && minutes >= 0 && minutes <= MAX_WALK_MINUTES)
+  );
+}
 
 export type DraftErrors = Partial<
   Record<
@@ -18,8 +28,10 @@ export type DraftErrors = Partial<
     | 'price'
     | 'why'
     | 'nights'
-    | 'cancellation',
-    'required' | 'tooFew' | 'order' | 'tooLong'
+    | 'cancellation'
+    | 'masjidMinutes'
+    | 'transportMinutes',
+    'required' | 'tooFew' | 'order' | 'tooLong' | 'range'
   >
 >;
 
@@ -43,7 +55,11 @@ export function validateStep(step: number, draft: ListingDraft): DraftErrors {
   if ((step === 4 || step === 6) && (draft.minNights < 1 || draft.maxNights < draft.minNights)) {
     errors.nights = 'order';
   }
-  if ((step === 5 || step === 6) && !draft.cancellation) errors.cancellation = 'required';
+  if (step === 5 || step === 6) {
+    if (!draft.cancellation) errors.cancellation = 'required';
+    if (!validWalkMinutes(draft.masjidMinutes)) errors.masjidMinutes = 'range';
+    if (!validWalkMinutes(draft.transportMinutes)) errors.transportMinutes = 'range';
+  }
   return errors;
 }
 

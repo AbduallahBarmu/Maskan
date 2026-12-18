@@ -1,12 +1,13 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { emptyDraft } from '@/lib/hosting-rules';
 import { resetDb } from '@/server/db/connect';
-import { listingFeatures, listings } from '@/server/db/schema';
+import { listingAmenities, listings } from '@/server/db/schema';
 import { seed } from '@/server/db/seed';
-import { getSearchableListings } from '@/server/services/listings';
+import { pills, stayTypes } from '@/features/search/filters';
+import { matchesSearch, type StaySearch } from '@/lib/listings';
+import { getSearchableListings, priceCeiling, searchStays } from '@/server/services/listings';
 import { getSavedIds, getSavedListings, setSaved } from '@/server/services/saved';
-import { freeBetween } from '@/server/services/stays';
 import { listingStore } from '@/server/store/listings';
 import { memberStore } from '@/server/store/members';
 import { openTestDb } from './support';
@@ -19,27 +20,74 @@ beforeAll(async () => {
 });
 afterAll(() => pool.end());
 
-describe('search by dates', () => {
+const NOW = new Date('2026-12-18T12:00:00Z');
+const any: StaySearch = { quick: [], stayTypes: [], price: null };
+const ids = (items: { id: string }[]) => items.map((item) => item.id);
+
+describe('search by dates, in the database', () => {
   it('leaves out a stay confirmed on any of the nights, and keeps the rest', async () => {
-    const all = await getSearchableListings();
     // Maryam's room is booked from 12 Jan to 12 Mar 2027; Sena's has only a question.
-    const free = await freeBetween(
-      all,
-      { checkIn: '2027-02-01', checkOut: '2027-02-05' },
-      new Date(),
+    const free = ids(
+      await searchStays({ ...any, dates: { checkIn: '2027-02-01', checkOut: '2027-02-05' } }, NOW),
     );
-    expect(free.map((l) => l.id)).not.toContain('room-near-university');
-    expect(free.map((l) => l.id)).toContain('bright-room-by-the-sea');
+    expect(free).not.toContain('room-near-university');
+    expect(free).toContain('bright-room-by-the-sea');
   });
 
   it('frees the night the guest checks out', async () => {
-    const all = await getSearchableListings();
-    const free = await freeBetween(
-      all,
-      { checkIn: '2027-03-12', checkOut: '2027-03-14' },
-      new Date(),
+    const free = ids(
+      await searchStays({ ...any, dates: { checkIn: '2027-03-12', checkOut: '2027-03-14' } }, NOW),
     );
-    expect(free.map((l) => l.id)).toContain('room-near-university');
+    expect(free).toContain('room-near-university');
+  });
+
+  it('leaves out a day the host closed', async () => {
+    await listingStore().setClosed('bright-room-by-the-sea', '2027-06-10', true);
+    const dates = { checkIn: '2027-06-09', checkOut: '2027-06-11' };
+    expect(ids(await searchStays({ ...any, dates }, NOW))).not.toContain('bright-room-by-the-sea');
+    await listingStore().setClosed('bright-room-by-the-sea', '2027-06-10', false);
+    expect(ids(await searchStays({ ...any, dates }, NOW))).toContain('bright-room-by-the-sea');
+  });
+});
+
+describe('search filters, in the database', () => {
+  it('agrees with the plain-code filters on every pill and stay type', async () => {
+    const all = await getSearchableListings();
+    const searches: StaySearch[] = [
+      ...pills.map((pill) => ({ ...any, quick: [pill.id] })),
+      ...stayTypes.map((type) => ({ ...any, stayTypes: [type] })),
+      { ...any, quick: ['masjid', 'metro'] },
+      { ...any, price: { min: 0, max: 20 } },
+      { ...any, price: { min: 30, max: 50 } },
+    ];
+    for (const search of searches) {
+      const expected = ids(all.filter((listing) => matchesSearch(listing, search)));
+      expect(ids(await searchStays(search, NOW)), JSON.stringify(search)).toEqual(expected);
+    }
+  });
+
+  it('finds stays within 10 minutes of a masjid or a stop from the number columns', async () => {
+    expect(ids(await searchStays({ ...any, quick: ['metro'] }, NOW))).toEqual([
+      'room-near-university',
+      'guesthouse-sultanahmet',
+      'bright-room-by-the-sea',
+    ]);
+  });
+
+  it('matches the city in any letter case, and only that city', async () => {
+    expect(await searchStays({ ...any, city: 'istanbul' }, NOW)).toHaveLength(4);
+    expect(await searchStays({ ...any, city: 'Cairo' }, NOW)).toHaveLength(0);
+  });
+
+  it('tops the price slider at the dearest dollar stay in the city, in tens', async () => {
+    expect(await priceCeiling('Istanbul')).toBe(50);
+    expect(await priceCeiling('Cairo')).toBe(0);
+  });
+
+  it('refuses walking minutes outside 0 to 120', async () => {
+    await expect(
+      db.execute(sql`update listings set masjid_minutes = 500 where id = 'family-spare-room'`),
+    ).rejects.toThrow();
   });
 });
 
@@ -69,11 +117,12 @@ describe('what search filters on', () => {
     await listingStore().publish(created.id, new Date());
     const [row] = await db.select().from(listings).where(eq(listings.id, created.id));
     expect(row.stayType).toBe('suite');
-    const features = await db
-      .select({ feature: listingFeatures.feature })
-      .from(listingFeatures)
-      .where(eq(listingFeatures.listingId, created.id));
-    expect(features.map((f) => f.feature).sort()).toEqual(['familyFriendly', 'separateBed']);
+    expect(row.masjidMinutes).toBeNull();
+    const ticked = await db
+      .select({ amenity: listingAmenities.amenity })
+      .from(listingAmenities)
+      .where(eq(listingAmenities.listingId, created.id));
+    expect(ticked.map((a) => a.amenity).sort()).toEqual(['familyFriendly', 'separateBed']);
   });
 
   it('saves the hijab choice from her profile', async () => {

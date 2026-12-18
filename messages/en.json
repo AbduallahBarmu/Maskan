@@ -345,7 +345,6 @@
       },
       "apply": "Apply filters",
       "matches": "{count, plural, =0 {No stays match} one {# stay matches} other {# stays match}}",
-      "matchesAfterDates": "Apply to see the stays free on these dates.",
       "clearAll": "Clear all"
     },
     "filtersTitle": "Filters",
@@ -416,7 +415,8 @@
     "fallback": {
       "speaks": "Speaks {languages}",
       "guestsHint": "{count, plural, one {This room is for one guest} other {Up to # guests in this room}}",
-      "mapCaption": "{area}. Masjid {minutes} min."
+      "mapCaption": "{area}. Masjid {minutes} min.",
+      "mapCaptionArea": "{area}."
     }
   },
   "request": {
@@ -1211,7 +1211,8 @@
         "descriptionRequired": "Describe the room and the home.",
         "priceRequired": "Choose free or paid, and a price if paid.",
         "nights": "The longest stay must be at least the shortest.",
-        "photosTooFew": "Add at least 5 photos."
+        "photosTooFew": "Add at least 5 photos.",
+        "walkMinutes": "Use whole minutes, from 0 to 120."
       }
     },
     "reviews": {

@@ -3,74 +3,63 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import { BottomSheet } from '@/components/BottomSheet';
 import { EmptyState } from '@/components/EmptyState';
 import { Icon } from '@/components/Icon';
 import { ResultCard, ResultCardSkeleton } from '@/features/listings/ResultCard';
 import { routes } from '@/lib/routes';
 import type { Listing } from '@/types/listing';
-import { FiltersPanel, type SearchPlace } from './FiltersPanel';
+import { FiltersPanel } from './FiltersPanel';
 import {
-  applyFilters,
-  DEFAULT_CITY,
   emptyFilters,
   filterKey,
   pillOn,
   pills,
-  searchDates,
+  readSearch,
   togglePill,
+  writeSearch,
   type SearchFilters,
+  type SearchPlace,
 } from './filters';
 
 /** Narrow screens show the filters in a sheet instead of the sidebar (see globals.css). */
 const NARROW = '(max-width: 959px)';
 
 export interface SearchResultsProps {
+  /** The stays that match the address, found by the database. */
   listings: Listing[];
+  /** Top of the price slider for this city, in dollars a night. */
+  priceCeiling: number;
   /** Stays the signed-in member saved; empty for visitors. */
   savedIds: string[];
   signedIn: boolean;
 }
 
-export function SearchResults({ listings, savedIds, signedIn }: SearchResultsProps) {
+export function SearchResults({ listings, priceCeiling, savedIds, signedIn }: SearchResultsProps) {
   const params = useSearchParams();
   const router = useRouter();
-  const city = params.get('city')?.trim() || DEFAULT_CITY;
-  // The server already left out stays taken on these dates.
-  const dates = searchDates(params.get('in'), params.get('out'));
-  const place: SearchPlace = {
-    city,
-    checkIn: dates?.checkIn ?? '',
-    checkOut: dates?.checkOut ?? '',
-  };
-
-  const [filters, setFilters] = useState<SearchFilters>(emptyFilters);
+  const [loading, startLoading] = useTransition();
+  const fromAddress = readSearch(new URLSearchParams(params.toString()));
+  // While a search loads, quick clicks build on what she asked for last, not the old address.
+  const requested = useRef(fromAddress);
+  const { filters, place } = loading ? requested.current : fromAddress;
+  const city = place.city;
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [notifyRequested, setNotifyRequested] = useState(false);
   const t = useTranslations('search');
   const tc = useTranslations('common');
 
-  const inCity = listings.filter((listing) => listing.city.toLowerCase() === city.toLowerCase());
-  const results = applyFilters(inCity, filters);
+  const results = listings;
   const saved = new Set(savedIds);
 
-  /** Filters stay on the page; where and when go in the address, so links keep them. */
-  function apply(next: SearchFilters, nextPlace: SearchPlace) {
-    setFilters(next);
-    if (
-      nextPlace.city !== place.city ||
-      nextPlace.checkIn !== place.checkIn ||
-      nextPlace.checkOut !== place.checkOut
-    ) {
-      const query = new URLSearchParams({ city: nextPlace.city });
-      if (nextPlace.checkIn && nextPlace.checkOut) {
-        query.set('in', nextPlace.checkIn);
-        query.set('out', nextPlace.checkOut);
-      }
-      router.replace(`${routes.search}?${query}`, { scroll: false });
-    }
+  /** Every filter goes in the address: the server searches, and links keep the search. */
+  function apply(next: SearchFilters, nextPlace: SearchPlace = place) {
+    requested.current = { filters: next, place: nextPlace };
+    startLoading(() => {
+      router.replace(`${routes.search}?${writeSearch(next, nextPlace)}`, { scroll: false });
+    });
   }
 
   const applyFromSheet = (next: SearchFilters, nextPlace: SearchPlace) => {
@@ -114,7 +103,7 @@ export function SearchResults({ listings, savedIds, signedIn }: SearchResultsPro
                 type="button"
                 className={on ? 'pill on' : 'pill'}
                 aria-pressed={on}
-                onClick={() => setFilters(togglePill(filters, pill))}
+                onClick={() => apply(togglePill(filters, pill))}
               >
                 <span className={pill.id === 'hijabi' ? 'pill-moon' : undefined}>
                   <Icon name={pill.icon} size={18} />
@@ -135,7 +124,8 @@ export function SearchResults({ listings, savedIds, signedIn }: SearchResultsPro
             {/* A new key when the applied filters change (a pill, Clear filters) resets the draft. */}
             <FiltersPanel
               key={`${filterKey(filters)}|${place.city}|${place.checkIn}|${place.checkOut}`}
-              listings={listings}
+              priceCeiling={priceCeiling}
+              matching={results.length}
               initial={filters}
               initialPlace={place}
               onApply={apply}
@@ -143,7 +133,7 @@ export function SearchResults({ listings, savedIds, signedIn }: SearchResultsPro
           </aside>
         )}
 
-        <div className="rmain">
+        <div className="rmain" aria-busy={loading}>
           {results.length > 0 ? (
             <div className="rgrid">
               {results.map((listing, i) => (
@@ -165,7 +155,7 @@ export function SearchResults({ listings, savedIds, signedIn }: SearchResultsPro
                   <button
                     type="button"
                     className="btn btn-teal"
-                    onClick={() => setFilters(emptyFilters)}
+                    onClick={() => apply(emptyFilters)}
                   >
                     {t('empty.clear')}
                   </button>
@@ -196,7 +186,8 @@ export function SearchResults({ listings, savedIds, signedIn }: SearchResultsPro
       >
         {sheetOpen && (
           <FiltersPanel
-            listings={listings}
+            priceCeiling={priceCeiling}
+            matching={results.length}
             initial={filters}
             initialPlace={place}
             onApply={applyFromSheet}

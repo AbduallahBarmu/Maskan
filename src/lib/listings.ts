@@ -1,4 +1,5 @@
 import type { Translator } from '@/i18n/types';
+import type { RoomType } from '@/types/hosting';
 import type { Listing, ListingDetailsCopy, Locale, Price } from '@/types/listing';
 
 export interface PriceParts {
@@ -57,7 +58,10 @@ export function listingCopy(
     rules: [],
     gallery: [listing.photo],
     guestsHint: t('listing.fallback.guestsHint', { count: listing.maxGuests }),
-    mapCaption: t('listing.fallback.mapCaption', { area, minutes: listing.masjidMinutes }),
+    mapCaption:
+      listing.masjidMinutes === undefined
+        ? t('listing.fallback.mapCaptionArea', { area })
+        : t('listing.fallback.mapCaption', { area, minutes: listing.masjidMinutes }),
   };
 }
 
@@ -75,13 +79,38 @@ export type QuickFilter =
 
 /** A stay of a month or more. */
 export const LONG_TERM_NIGHTS = 30;
+/** "Near" a masjid or a stop: this many minutes on foot or fewer. */
+export const NEAR_MINUTES = 10;
+
+/** A price range in US dollars per night, both ends included. */
+export interface PriceRange {
+  min: number;
+  max: number;
+}
+
+/**
+ * One search on the Stays page. The database answers it (listing store `search`); the
+ * memory store and the tests use `matchesSearch` below, which must agree with it.
+ */
+export interface StaySearch {
+  /** Any letter case. Every city when left out. */
+  city?: string;
+  /** Only stays free on every night from check in to check out. */
+  dates?: { checkIn: string; checkOut: string };
+  /** Yes-or-no filters; all must match. */
+  quick: readonly QuickFilter[];
+  /** Any one may match; empty for any type. */
+  stayTypes: readonly RoomType[];
+  /** Null for any price. Stays priced in another currency match no range. */
+  price: PriceRange | null;
+}
 
 const quickFilterTests: Record<QuickFilter, (listing: Listing) => boolean> = {
   womenOnly: (l) => l.homeType === 'women-only',
   free: (l) => l.price.amount === null,
   paid: (l) => l.price.amount !== null,
-  masjid: (l) => l.masjidMinutes <= 10,
-  metro: (l) => l.transportMinutes !== undefined && l.transportMinutes <= 10,
+  masjid: (l) => l.masjidMinutes !== undefined && l.masjidMinutes <= NEAR_MINUTES,
+  metro: (l) => l.transportMinutes !== undefined && l.transportMinutes <= NEAR_MINUTES,
   arabic: (l) => l.hostLanguages.includes('Arabic'),
   noPets: (l) => !l.pets,
   hijabi: (l) => l.host.wearsHijab,
@@ -100,8 +129,26 @@ export function nightlyUsd(price: Price): number | null {
   return price.amount / nights;
 }
 
-export function applyQuickFilters(items: Listing[], active: ReadonlySet<QuickFilter>): Listing[] {
-  return items.filter((listing) => [...active].every((key) => quickFilterTests[key](listing)));
+export function applyQuickFilters(items: Listing[], active: Iterable<QuickFilter>): Listing[] {
+  const keys = [...active];
+  return items.filter((listing) => keys.every((key) => quickFilterTests[key](listing)));
+}
+
+/** The search's filters in plain code, dates aside (they need stays and closed days). */
+export function matchesSearch(listing: Listing, search: StaySearch): boolean {
+  if (search.city && listing.city.toLowerCase() !== search.city.toLowerCase()) return false;
+  if (!search.quick.every((key) => quickFilterTests[key](listing))) return false;
+  if (
+    search.stayTypes.length > 0 &&
+    !(listing.stayType && search.stayTypes.includes(listing.stayType))
+  ) {
+    return false;
+  }
+  if (search.price) {
+    const nightly = nightlyUsd(listing.price);
+    if (nightly === null || nightly < search.price.min || nightly > search.price.max) return false;
+  }
+  return true;
 }
 
 const DAY = 24 * 60 * 60 * 1000;

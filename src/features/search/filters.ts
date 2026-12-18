@@ -1,13 +1,8 @@
 import type { IconName } from '@/components/Icon';
-import { applyQuickFilters, nightlyUsd, type QuickFilter } from '@/lib/listings';
+import type { PriceRange, QuickFilter, StaySearch } from '@/lib/listings';
 import type { RoomType } from '@/types/hosting';
-import type { Listing } from '@/types/listing';
 
-/** A price range in US dollars per night, both ends included. */
-export interface PriceRange {
-  min: number;
-  max: number;
-}
+export type { PriceRange } from '@/lib/listings';
 
 export interface SearchFilters {
   /** Yes-or-no filters; all must match. */
@@ -58,29 +53,6 @@ export const pills: readonly Pill[] = [
 
 export const stayTypes: readonly RoomType[] = ['private', 'shared', 'entire', 'suite'];
 
-/** The dollar range the slider covers: from 0 to the dearest dollar-priced stay, in tens. */
-export function priceBounds(listings: Listing[]): PriceRange {
-  const prices = listings.flatMap((l) => nightlyUsd(l.price) ?? []);
-  const top = Math.max(0, ...prices);
-  return { min: 0, max: Math.ceil(top / 10) * 10 };
-}
-
-export function applyFilters(listings: Listing[], filters: SearchFilters): Listing[] {
-  const { price } = filters;
-  return applyQuickFilters(listings, filters.quick).filter((listing) => {
-    if (
-      filters.stayTypes.size > 0 &&
-      !(listing.stayType && filters.stayTypes.has(listing.stayType))
-    )
-      return false;
-    if (price) {
-      const nightly = nightlyUsd(listing.price);
-      if (nightly === null || nightly < price.min || nightly > price.max) return false;
-    }
-    return true;
-  });
-}
-
 export function toggle<T>(set: ReadonlySet<T>, item: T): Set<T> {
   const next = new Set(set);
   if (next.has(item)) next.delete(item);
@@ -127,4 +99,79 @@ export function searchDates(
     !!day && ISO_DAY.test(day) && !Number.isNaN(Date.parse(`${day}T00:00:00Z`));
   if (!real(checkIn) || !real(checkOut) || checkOut <= checkIn) return null;
   return { checkIn, checkOut };
+}
+
+/** Where and when she is looking. Empty dates mean any dates. */
+export interface SearchPlace {
+  city: string;
+  checkIn: string;
+  checkOut: string;
+}
+
+const listParam = <T extends string>(value: string | null, allowed: readonly T[]): T[] =>
+  (value ?? '').split(',').filter((v): v is T => (allowed as readonly string[]).includes(v));
+
+const dollars = (value: string | null): number | null => {
+  if (value === null || value.trim() === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
+};
+
+/**
+ * The page address as filters: `city`, `in`, `out`, `f` (pills), `type` (stay types) and
+ * `min`/`max` (dollars a night). Anything unknown or malformed is left out, so the
+ * server can trust what it gets.
+ */
+export function readSearch(params: URLSearchParams): {
+  filters: SearchFilters;
+  place: SearchPlace;
+} {
+  const dates = searchDates(params.get('in'), params.get('out'));
+  const min = dollars(params.get('min'));
+  const max = dollars(params.get('max'));
+  return {
+    filters: {
+      quick: new Set(
+        listParam(
+          params.get('f'),
+          pills.map((p) => p.id),
+        ),
+      ),
+      stayTypes: new Set(listParam(params.get('type'), stayTypes)),
+      price: min !== null && max !== null && min <= max ? { min, max } : null,
+    },
+    place: {
+      city: params.get('city')?.trim() || DEFAULT_CITY,
+      checkIn: dates?.checkIn ?? '',
+      checkOut: dates?.checkOut ?? '',
+    },
+  };
+}
+
+/** The filters as a page address; the opposite of readSearch. */
+export function writeSearch(filters: SearchFilters, place: SearchPlace): URLSearchParams {
+  const query = new URLSearchParams({ city: place.city });
+  if (place.checkIn && place.checkOut) {
+    query.set('in', place.checkIn);
+    query.set('out', place.checkOut);
+  }
+  if (filters.quick.size > 0) query.set('f', [...filters.quick].join(','));
+  if (filters.stayTypes.size > 0) query.set('type', [...filters.stayTypes].join(','));
+  if (filters.price) {
+    query.set('min', String(filters.price.min));
+    query.set('max', String(filters.price.max));
+  }
+  return query;
+}
+
+/** What the database is asked. */
+export function toStaySearch(filters: SearchFilters, place: SearchPlace): StaySearch {
+  const dates = searchDates(place.checkIn, place.checkOut);
+  return {
+    city: place.city,
+    ...(dates && { dates }),
+    quick: [...filters.quick],
+    stayTypes: [...filters.stayTypes],
+    price: filters.price,
+  };
 }

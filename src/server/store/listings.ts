@@ -1,3 +1,5 @@
+import { matchesSearch, nightlyUsd, type StaySearch } from '@/lib/listings';
+import { overlaps } from '@/lib/stay-rules';
 import type { HostListing, ListingDraft, ListingState } from '@/types/hosting';
 import type { Listing } from '@/types/listing';
 import { getDb } from '../db/client';
@@ -32,6 +34,15 @@ export interface ListingPatch {
 export interface ListingStore {
   /** Every listing, removed ones included. */
   all(): Promise<ListingRecord[]>;
+  /**
+   * Live listings that match, oldest first: just their ids and hosts, so the service can
+   * leave out hidden hosts before loading them. `now` decides which stays still hold nights.
+   */
+  search(search: StaySearch, now: Date): Promise<Array<{ id: string; hostId: string }>>;
+  /** These listings, in the given order's set (oldest first). */
+  records(ids: readonly string[]): Promise<ListingRecord[]>;
+  /** The dearest dollar price a night among live listings in the city; 0 if none. */
+  maxNightlyUsd(city: string): Promise<number>;
   get(id: string): Promise<ListingRecord | undefined>;
   /** Her listings, removed ones left out. */
   forHost(hostId: string): Promise<ListingRecord[]>;
@@ -65,9 +76,35 @@ export function memoryListingStore(
   addresses: Record<string, string> = {},
 ): ListingStore {
   const find = (id: string) => records.find((r) => r.host.id === id);
+  // Live and public: what search can show. The memory store knows closed days, not stays.
+  const live = () =>
+    records.flatMap((r) => (r.listing && !r.removed && r.host.state === 'live' ? [r] : []));
   return {
     async all() {
       return records;
+    },
+    async search(search) {
+      return live()
+        .filter((r) => r.listing && matchesSearch(r.listing, search))
+        .filter(
+          (r) =>
+            !search.dates ||
+            !r.host.draft.closedDates.some((day) =>
+              overlaps(search.dates!, { checkIn: day, checkOut: addDay(day) }),
+            ),
+        )
+        .map((r) => ({ id: r.host.id, hostId: r.host.hostId }));
+    },
+    async records(ids) {
+      return records.filter((r) => ids.includes(r.host.id));
+    },
+    async maxNightlyUsd(city) {
+      const prices = live().flatMap((r) =>
+        r.listing && r.listing.city.toLowerCase() === city.toLowerCase()
+          ? (nightlyUsd(r.listing.price) ?? [])
+          : [],
+      );
+      return Math.max(0, ...prices);
     },
     async get(id) {
       return find(id);
@@ -113,4 +150,8 @@ export function memoryListingStore(
       return addresses[id];
     },
   };
+}
+
+function addDay(iso: string): string {
+  return new Date(Date.parse(`${iso}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 }

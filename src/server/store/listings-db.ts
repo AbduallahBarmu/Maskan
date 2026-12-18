@@ -1,15 +1,30 @@
-import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm';
-import { addDays } from '@/lib/stay-rules';
-import type { Amenity, HostListing, ListingDraft, ListingState } from '@/types/hosting';
+import {
+  and,
+  asc,
+  eq,
+  exists,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  notExists,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
+import { LONG_TERM_NIGHTS, NEAR_MINUTES, type QuickFilter, type StaySearch } from '@/lib/listings';
+import { addDays, isoDay } from '@/lib/stay-rules';
+import { AMENITIES, type HostListing, type ListingDraft, type ListingState } from '@/types/hosting';
 import type { Listing, ListingPresentation } from '@/types/listing';
 import type { Db } from '../db/connect';
 import {
   availability,
-  listingFeatures,
+  bookingRequests,
+  listingAmenities,
   listingLocations,
   listingPhotos,
   listings,
   prices,
+  profiles,
   rooms,
 } from '../db/schema';
 import { memberStore } from './members';
@@ -24,21 +39,6 @@ const ROOM_TYPES = {
   suite: 'Guest suite',
 };
 
-/** Features that are amenities the host ticks; the rest (masjid minutes...) carry values. In the editor's order. */
-const AMENITIES: readonly Amenity[] = [
-  'prayerSpace',
-  'halalKitchen',
-  'wifi',
-  'workspace',
-  'washer',
-  'noSmoking',
-  'noAlcohol',
-  'noPets',
-  'separateBed',
-  'femaleOnlyFloor',
-  'familyFriendly',
-];
-
 /**
  * Listings as the app knows them, read from listings and the tables around it: its
  * address, first room and that room's price, first photo, features and closed days.
@@ -46,10 +46,14 @@ const AMENITIES: readonly Amenity[] = [
  */
 export function databaseListingStore(db: () => Db): ListingStore {
   async function records(where?: SQL): Promise<ListingRecord[]> {
-    const rows = await db().select().from(listings).where(where).orderBy(asc(listings.createdAt));
+    const rows = await db()
+      .select()
+      .from(listings)
+      .where(where)
+      .orderBy(asc(listings.createdAt), asc(listings.id));
     if (rows.length === 0) return [];
     const ids = rows.map((r) => r.id);
-    const [locations, roomRows, photos, features, closed] = await Promise.all([
+    const [locations, roomRows, photos, ticked, closed] = await Promise.all([
       db().select().from(listingLocations).where(inArray(listingLocations.listingId, ids)),
       db()
         .select({ room: rooms, price: prices })
@@ -60,7 +64,7 @@ export function databaseListingStore(db: () => Db): ListingStore {
         .select()
         .from(listingPhotos)
         .where(and(inArray(listingPhotos.listingId, ids), eq(listingPhotos.position, 0))),
-      db().select().from(listingFeatures).where(inArray(listingFeatures.listingId, ids)),
+      db().select().from(listingAmenities).where(inArray(listingAmenities.listingId, ids)),
       db()
         .select({ listingId: rooms.listingId, during: availability.during })
         .from(availability)
@@ -78,9 +82,7 @@ export function databaseListingStore(db: () => Db): ListingStore {
       const room = roomRows.find((r) => r.room.listingId === row.id);
       const photo = photos.find((p) => p.listingId === row.id);
       const member = hosts.get(row.hostId);
-      const feats = new Map(
-        features.filter((f) => f.listingId === row.id).map((f) => [f.feature, f.value]),
-      );
+      const amenities = new Set(ticked.filter((a) => a.listingId === row.id).map((a) => a.amenity));
       const listing =
         row.publishedAt && location && room?.price && photo && member
           ? toListing(row, {
@@ -89,7 +91,7 @@ export function databaseListingStore(db: () => Db): ListingStore {
               maxGuests: room.room.maxGuests,
               price: room.price,
               photo,
-              features: feats,
+              amenities,
               host: member,
             })
           : undefined;
@@ -105,6 +107,32 @@ export function databaseListingStore(db: () => Db): ListingStore {
 
   return {
     all: () => records(),
+    async search(search, now) {
+      const rows = await db()
+        .select({ id: listings.id, hostId: listings.hostId })
+        .from(listings)
+        .innerJoin(listingLocations, eq(listingLocations.listingId, listings.id))
+        .innerJoin(rooms, eq(rooms.listingId, listings.id))
+        .innerJoin(prices, eq(prices.roomId, rooms.id))
+        .innerJoin(profiles, eq(profiles.userId, listings.hostId))
+        .where(and(...searchConditions(search, isoDay(now))))
+        .orderBy(asc(listings.createdAt), asc(listings.id));
+      return rows;
+    },
+    async records(ids) {
+      return ids.length === 0 ? [] : records(inArray(listings.id, [...ids]));
+    },
+    async maxNightlyUsd(city) {
+      const [row] = await db()
+        .select({ max: sql<string | null>`max(${nightlyUsd})` })
+        .from(listings)
+        .innerJoin(listingLocations, eq(listingLocations.listingId, listings.id))
+        .innerJoin(rooms, eq(rooms.listingId, listings.id))
+        .innerJoin(prices, eq(prices.roomId, rooms.id))
+        .innerJoin(profiles, eq(profiles.userId, listings.hostId))
+        .where(and(...searchConditions({ city, quick: [], stayTypes: [], price: null }, '')));
+      return row?.max === null || row?.max === undefined ? 0 : Number(row.max);
+    },
     async get(id) {
       return (await records(eq(listings.id, id)))[0];
     },
@@ -190,18 +218,20 @@ export function databaseListingStore(db: () => Db): ListingStore {
             })
             .where(eq(prices.roomId, room.id));
         }
-        const features = [
-          ...(d.amenities ?? []).map((a) => ({ feature: a, value: 'yes' })),
-          ...(d.masjidMinutes !== undefined
-            ? [{ feature: 'masjidMinutes', value: String(d.masjidMinutes) }]
-            : []),
-          ...(d.transportMinutes !== undefined
-            ? [{ feature: 'transportMinutes', value: String(d.transportMinutes) }]
-            : []),
-        ];
-        if (features.length > 0) {
-          await tx.delete(listingFeatures).where(eq(listingFeatures.listingId, id));
-          await tx.insert(listingFeatures).values(features.map((f) => ({ listingId: id, ...f })));
+        await tx
+          .update(listings)
+          .set({
+            masjidMinutes: d.masjidMinutes ?? null,
+            transportMinutes: d.transportMinutes ?? null,
+          })
+          .where(eq(listings.id, id));
+        // What she ticks now is the whole list: unticking everything clears it.
+        await tx.delete(listingAmenities).where(eq(listingAmenities.listingId, id));
+        const ticked = AMENITIES.filter((a) => d.amenities?.includes(a));
+        if (ticked.length > 0) {
+          await tx
+            .insert(listingAmenities)
+            .values(ticked.map((amenity) => ({ listingId: id, amenity })));
         }
       });
     },
@@ -259,7 +289,7 @@ function toListing(
     maxGuests: number;
     price: typeof prices.$inferSelect;
     photo: typeof listingPhotos.$inferSelect;
-    features: Map<string, string>;
+    amenities: ReadonlySet<string>;
     host: import('@/types/member').Member;
   },
 ): Listing {
@@ -295,14 +325,12 @@ function toListing(
     photo: { src: parts.photo.storageKey, alt: parts.photo.alt },
     keys: p.keys,
     hostLanguages: p.hostLanguages,
-    masjidMinutes: Number(parts.features.get('masjidMinutes') ?? 0),
-    ...(parts.features.has('transportMinutes') && {
-      transportMinutes: Number(parts.features.get('transportMinutes')),
-    }),
-    prayerSpace: parts.features.has('prayerSpace'),
-    halalKitchen: parts.features.has('halalKitchen'),
+    ...(row.masjidMinutes !== null && { masjidMinutes: row.masjidMinutes }),
+    ...(row.transportMinutes !== null && { transportMinutes: row.transportMinutes }),
+    prayerSpace: parts.amenities.has('prayerSpace'),
+    halalKitchen: parts.amenities.has('halalKitchen'),
     pets: row.pets,
-    amenities: AMENITIES.filter((a) => parts.features.has(a)),
+    amenities: AMENITIES.filter((a) => parts.amenities.has(a)),
     maxNights: row.maxNights,
     mapArea: p.mapArea,
     availableFrom:
@@ -325,4 +353,69 @@ function daysOf(range: string): string[] {
   const days: string[] = [];
   for (let day = from; day < to; day = addDays(day, 1)) days.push(day);
   return days;
+}
+
+/** Dollars a night: a week is 7 nights and a month 30; free is 0; other currencies null. */
+const nightlyUsd = sql`case
+  when ${prices.amount} is null then 0
+  when ${prices.currency} <> 'USD' then null
+  else ${prices.amount} / case ${prices.period} when 'night' then 1 when 'week' then 7 else 30 end
+end`;
+
+const hasAmenity = (amenity: (typeof AMENITIES)[number]) =>
+  exists(
+    sql`(select 1 from ${listingAmenities} where ${listingAmenities.listingId} = ${listings.id}
+      and ${listingAmenities.amenity} = ${amenity})`,
+  );
+
+/** Each pill as SQL; the same tests as quickFilterTests in src/lib/listings.ts. */
+const QUICK: Record<QuickFilter, SQL> = {
+  womenOnly: sql`${listings.homeType} = 'women-only'`,
+  free: isNull(prices.amount),
+  paid: isNotNull(prices.amount),
+  masjid: lte(listings.masjidMinutes, NEAR_MINUTES),
+  metro: lte(listings.transportMinutes, NEAR_MINUTES),
+  // The languages the listing shows (its presentation), as the card does.
+  arabic: sql`coalesce(${listings.presentation} -> 'hostLanguages', '[]'::jsonb) ? 'Arabic'`,
+  noPets: eq(listings.pets, false),
+  hijabi: eq(profiles.wearsHijab, true),
+  familyFriendly: hasAmenity('familyFriendly'),
+  longTerm: sql`${listings.maxNights} >= ${LONG_TERM_NIGHTS}`,
+};
+
+/**
+ * Live, complete listings that match. With dates: no confirmed stay, no held nights and no
+ * closed day between them, the same test booking uses (check out is a free night).
+ */
+function searchConditions(search: StaySearch, today: string): SQL[] {
+  const where: SQL[] = [
+    eq(listings.status, 'live'),
+    isNotNull(listings.publishedAt),
+    exists(
+      sql`(select 1 from ${listingPhotos} where ${listingPhotos.listingId} = ${listings.id}
+        and ${listingPhotos.position} = 0)`,
+    ),
+  ];
+  if (search.city) where.push(sql`lower(${listingLocations.city}) = lower(${search.city})`);
+  for (const key of search.quick) where.push(QUICK[key]);
+  if (search.stayTypes.length > 0) where.push(inArray(listings.stayType, [...search.stayTypes]));
+  if (search.price) {
+    where.push(sql`${nightlyUsd} between ${search.price.min} and ${search.price.max}`);
+  }
+  if (search.dates) {
+    const asked = sql`daterange(${search.dates.checkIn}::date, ${search.dates.checkOut}::date)`;
+    where.push(
+      notExists(
+        sql`(select 1 from ${availability} join ${rooms} r on r.id = ${availability.roomId}
+          where r.listing_id = ${listings.id} and ${availability.during} && ${asked}
+          and (${availability.reason} = 'hostBlocked' or ${availability.requestId} is null))`,
+      ),
+      notExists(
+        sql`(select 1 from ${bookingRequests} where ${bookingRequests.listingId} = ${listings.id}
+          and ${bookingRequests.status} = 'confirmed' and ${bookingRequests.checkOut} > ${today}::date
+          and daterange(${bookingRequests.checkIn}, ${bookingRequests.checkOut}) && ${asked})`,
+      ),
+    );
+  }
+  return where;
 }

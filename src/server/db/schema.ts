@@ -1,5 +1,7 @@
 import { sql } from 'drizzle-orm';
-import type { ListingDraft } from '../../types/hosting';
+import { locales } from '../../i18n/locales';
+import { AUDIT_ACTIONS, CASE_EVENT_KINDS } from '../../types/admin';
+import { AMENITIES, type ListingDraft } from '../../types/hosting';
 import type { ListingPresentation } from '../../types/listing';
 import type { ReportTarget } from '../../types/report';
 import {
@@ -18,6 +20,7 @@ import {
   pgSequence,
   pgTable,
   primaryKey,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -51,6 +54,8 @@ const daterange = customType<{ data: string }>({ dataType: () => 'daterange' });
 
 // ----- Accounts -------------------------------------------------------------------
 
+/** Languages the app is written in (src/i18n/locales.ts). */
+export const locale = pgEnum('locale', locales);
 export const standing = pgEnum('standing', ['active', 'onHold', 'banned']);
 /** Plan 6.3: contact confirmed ("pending" in the app), Verified, Trusted. */
 export const tier = pgEnum('tier', ['pending', 'verified', 'trusted']);
@@ -86,7 +91,7 @@ export const users = pgTable(
     phoneVerified: boolean('phone_verified').notNull().default(false),
     /** Better Auth's picture field; unused, profiles hold the photo. */
     image: text('image'),
-    locale: text('locale').notNull().default('en'),
+    locale: locale('locale').notNull().default('en'),
     standing: standing('standing').notNull().default('active'),
     tier: tier('tier').notNull().default('pending'),
     tierSince: timestamp('tier_since', { withTimezone: true }),
@@ -325,6 +330,10 @@ export const listings = pgTable(
     /** First approved: from then it has a public page, and keeps it while live or paused. */
     publishedAt: timestamp('published_at', { withTimezone: true }),
     availableFrom: date('available_from'),
+    /** Minutes on foot to the nearest masjid; null when the host did not say. */
+    masjidMinutes: smallint('masjid_minutes'),
+    /** Minutes on foot to the nearest metro, tram, Marmaray or funicular stop; null when not said. */
+    transportMinutes: smallint('transport_minutes'),
     /**
      * What the listing page shows beyond the columns: short facts, the map area, the
      * host's languages, and the longer copy and gallery. Written by hand for the sample
@@ -343,6 +352,16 @@ export const listings = pgTable(
     index('listings_host').on(t.hostId),
     index('listings_status').on(t.status),
     check('listings_nights', sql`${t.minNights} >= 1 and ${t.maxNights} >= ${t.minNights}`),
+    // The same limit as MAX_WALK_MINUTES in src/lib/hosting-rules.ts.
+    check('listings_masjid_minutes', sql`${t.masjidMinutes} between 0 and 120`),
+    check('listings_transport_minutes', sql`${t.transportMinutes} between 0 and 120`),
+    // Search: "within 10 minutes of a masjid / a stop" among live listings.
+    index('listings_live_masjid')
+      .on(t.masjidMinutes)
+      .where(sql`${t.status} = 'live'`),
+    index('listings_live_transport')
+      .on(t.transportMinutes)
+      .where(sql`${t.status} = 'live'`),
   ],
 );
 
@@ -368,17 +387,21 @@ export const listingLocations = pgTable(
   ],
 );
 
-/** Prayer space, halal kitchen, masjid minutes, WiFi... */
-export const listingFeatures = pgTable(
-  'listing_features',
+export const amenity = pgEnum('amenity', AMENITIES);
+
+/** What the host ticked: prayer space, halal kitchen, WiFi... One row each. */
+export const listingAmenities = pgTable(
+  'listing_amenities',
   {
     listingId: text('listing_id')
       .notNull()
       .references(() => listings.id, { onDelete: 'cascade' }),
-    feature: text('feature').notNull(),
-    value: text('value').notNull().default('yes'),
+    amenity: amenity('amenity').notNull(),
   },
-  (t) => [primaryKey({ columns: [t.listingId, t.feature] })],
+  (t) => [
+    primaryKey({ columns: [t.listingId, t.amenity] }),
+    index('listing_amenities_amenity').on(t.amenity, t.listingId),
+  ],
 );
 
 /** One for a single room, several for a guesthouse. */
@@ -961,6 +984,9 @@ export const staff = pgTable('staff', {
 });
 
 /** Each line of a report's action chain. */
+/** Steps in a report's action chain (src/types/admin.ts). */
+export const caseEventKind = pgEnum('case_event_kind', CASE_EVENT_KINDS);
+
 export const caseEvents = pgTable(
   'case_events',
   {
@@ -969,8 +995,7 @@ export const caseEvents = pgTable(
       .notNull()
       .references(() => reports.id, { onDelete: 'cascade' }),
     at: timestamp('at', { withTimezone: true }).notNull(),
-    /** A CaseEventKind (src/types/admin.ts). */
-    kind: text('kind').notNull(),
+    kind: caseEventKind('kind').notNull(),
     /** Staff id; none for what the system did. */
     by: text('by'),
     detail: text('detail'),
@@ -1153,6 +1178,9 @@ export const takenDownPlans = pgTable('taken_down_plans', {
   at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
 });
 
+/** Everything the audit log records (src/types/admin.ts). */
+export const auditAction = pgEnum('audit_action', AUDIT_ACTIONS);
+
 /**
  * Every staff action. Append only: migration 0009 adds a trigger that refuses any
  * UPDATE or DELETE, so not even the app can change the record. No foreign keys, so an
@@ -1164,8 +1192,7 @@ export const auditLog = pgTable(
     id: text('id').primaryKey(),
     at: timestamp('at', { withTimezone: true }).notNull(),
     staffId: text('staff_id').notNull(),
-    /** An AuditAction (src/types/admin.ts). */
-    action: text('action').notNull(),
+    action: auditAction('action').notNull(),
     /** Who or what it was about, as written at the time. */
     about: text('about').notNull(),
     reason: text('reason'),

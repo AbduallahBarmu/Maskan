@@ -14,44 +14,47 @@ export interface StaffMember {
   dutyUntil: string;
 }
 
-export type AuditAction =
-  | 'openedChat'
-  | 'lookedAtId'
-  | 'assigned'
-  | 'status'
-  | 'hold'
-  | 'liftHold'
-  | 'ban'
-  | 'reverseBan'
-  | 'warn'
-  | 'removedMessage'
-  | 'dismissed'
-  | 'resolved'
-  | 'incident'
-  | 'alertContacts'
-  | 'messaged'
-  | 'toSupervisor'
-  | 'approvedId'
-  | 'rejectedId'
-  | 'askedSelfie'
-  | 'approvedListing'
-  | 'askedChanges'
-  | 'rejectedListing'
-  | 'approvedEvent'
-  | 'rejectedEvent'
-  | 'tier'
-  | 'note'
-  | 'signOutAll'
-  | 'exportData'
-  | 'deletedAccount'
-  | 'clearedFlag'
-  | 'neverFlag'
-  | 'decidedDispute'
-  | 'decidedAppeal'
-  | 'planTakenDown'
-  | 'planPrivate'
-  | 'planKept'
-  | 'rules';
+/** Everything the audit log records. The database's `audit_action` list is made from it. */
+export const AUDIT_ACTIONS = [
+  'openedChat',
+  'lookedAtId',
+  'assigned',
+  'status',
+  'hold',
+  'liftHold',
+  'ban',
+  'reverseBan',
+  'warn',
+  'removedMessage',
+  'dismissed',
+  'resolved',
+  'incident',
+  'alertContacts',
+  'messaged',
+  'toSupervisor',
+  'approvedId',
+  'rejectedId',
+  'askedSelfie',
+  'approvedListing',
+  'askedChanges',
+  'rejectedListing',
+  'approvedEvent',
+  'rejectedEvent',
+  'tier',
+  'note',
+  'signOutAll',
+  'exportData',
+  'deletedAccount',
+  'clearedFlag',
+  'neverFlag',
+  'decidedDispute',
+  'decidedAppeal',
+  'planTakenDown',
+  'planPrivate',
+  'planKept',
+  'rules',
+] as const;
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
 export interface AuditEntry {
   id: string;
@@ -64,25 +67,27 @@ export interface AuditEntry {
   reason?: string;
 }
 
-/** One line in a report's action chain. */
-export type CaseEventKind =
-  | 'received'
-  | 'markedUrgent'
-  | 'assigned'
-  | 'openedChat'
-  | 'paused'
-  | 'status'
-  | 'hold'
-  | 'ban'
-  | 'warned'
-  | 'removedMessage'
-  | 'incident'
-  | 'alert'
-  | 'toSupervisor'
-  | 'messaged'
-  | 'toldReporter'
-  | 'dismissed'
-  | 'resolved';
+/** Steps in a report's action chain. The database's `case_event_kind` list is made from it. */
+export const CASE_EVENT_KINDS = [
+  'received',
+  'markedUrgent',
+  'assigned',
+  'openedChat',
+  'paused',
+  'status',
+  'hold',
+  'ban',
+  'warned',
+  'removedMessage',
+  'incident',
+  'alert',
+  'toSupervisor',
+  'messaged',
+  'toldReporter',
+  'dismissed',
+  'resolved',
+] as const;
+export type CaseEventKind = (typeof CASE_EVENT_KINDS)[number];
 
 export interface CaseEvent {
   at: string;

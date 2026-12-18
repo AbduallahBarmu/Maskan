@@ -1158,6 +1158,10 @@ a.chip {
   min-width: 0;
   padding: 32px 46px 64px;
 }
+.rmain[aria-busy='true'] {
+  opacity: 0.6;
+  transition: opacity 0.15s;
+}
 .rgrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

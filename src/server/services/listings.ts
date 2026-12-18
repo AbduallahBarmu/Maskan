@@ -1,4 +1,5 @@
 import 'server-only';
+import type { StaySearch } from '@/lib/listings';
 import type { Listing } from '@/types/listing';
 import { listingStore, type ListingRecord } from '../store/listings';
 import { contentHidden, hiddenAmong } from './admin/visibility';
@@ -14,7 +15,7 @@ const published = (records: ListingRecord[]) =>
 
 /**
  * Every listing with a public page, paused and removed ones included, so past stays keep
- * their room. Search uses getSearchableListings.
+ * their room. Search uses searchStays.
  */
 export async function getListings(): Promise<Listing[]> {
   return withoutGoneHosts(published(await listingStore().all()));
@@ -38,8 +39,33 @@ export async function isRemoved(listingId: string): Promise<boolean> {
 
 /** Listings guests can find and book: live, not paused or removed. */
 export async function getSearchableListings(): Promise<Listing[]> {
-  const records = await listingStore().all();
-  return withoutGoneHosts(published(records.filter((r) => !r.removed && r.host.state === 'live')));
+  return searchStays({ quick: [], stayTypes: [], price: null }, new Date());
+}
+
+/** Ids of the stays that match, hidden hosts left out. The filters run in the database. */
+async function matchingIds(search: StaySearch, now: Date): Promise<string[]> {
+  const found = await listingStore().search(search, now);
+  const gone = await hiddenAmong(new Set(found.map((f) => f.hostId)));
+  return found.filter((f) => !gone.has(f.hostId)).map((f) => f.id);
+}
+
+/** The Stays page: live stays that match, oldest first. */
+export async function searchStays(search: StaySearch, now: Date): Promise<Listing[]> {
+  const ids = await matchingIds(search, now);
+  const byId = new Map(
+    (await listingStore().records(ids)).flatMap((r) => (r.listing ? [[r.host.id, r.listing]] : [])),
+  );
+  return ids.flatMap((id) => byId.get(id) ?? []);
+}
+
+/** How many stays match: the filter sidebar's count before she applies it. */
+export async function countStays(search: StaySearch, now: Date): Promise<number> {
+  return (await matchingIds(search, now)).length;
+}
+
+/** The price slider's top, in tens of dollars a night, for the city's live stays. */
+export async function priceCeiling(city: string): Promise<number> {
+  return Math.ceil((await listingStore().maxNightlyUsd(city)) / 10) * 10;
 }
 
 /** Days a host closed on her calendar, as one-night ranges. */
