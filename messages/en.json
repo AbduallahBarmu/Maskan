@@ -1189,8 +1189,21 @@
         },
         "cancellationHint": "Flexible: free until 1 day before. Moderate: 5 days. Strict: 14 days. These day counts are a proposal."
       },
-      "step6": {
+      "address": {
+        "title": "Where is the home?",
+        "city": "City",
+        "chooseCity": "Choose a city",
+        "country": "Country",
+        "countryHint": "Follows from the city.",
+        "neighbourhood": "Neighbourhood",
+        "neighbourhoodPlaceholder": "e.g. Fatih",
+        "street": "Street, building and door",
+        "streetPlaceholder": "e.g. Kirazlı Mescit Sokak 12, door 4",
+        "streetHint": "Only a guest you accept sees this. Everyone else sees the neighbourhood and city."
+      },
+      "review": {
         "title": "Check and send",
+        "address": "Address",
         "room": "Room",
         "photos": "Photos",
         "photosValue": "{count} added",
@@ -1212,7 +1225,12 @@
         "priceRequired": "Choose free or paid, and a price if paid.",
         "nights": "The longest stay must be at least the shortest.",
         "photosTooFew": "Add at least 5 photos.",
-        "walkMinutes": "Use whole minutes, from 0 to 120."
+        "walkMinutes": "Use whole minutes, from 0 to 120.",
+        "cityRequired": "Choose the city the home is in.",
+        "neighbourhoodRequired": "Write the neighbourhood.",
+        "neighbourhoodTooLong": "Keep the neighbourhood under 80 characters.",
+        "streetRequired": "Write the street, building and door.",
+        "streetTooLong": "Keep the street under 160 characters."
       }
     },
     "reviews": {
@@ -2149,6 +2167,7 @@
       "rules": "House rules",
       "hours": "Quiet {quiet} · guests {guests}",
       "masjid": "Nearest masjid",
+      "area": "Neighbourhood and city",
       "minutes": "{n} min walk",
       "decide": "Decide",
       "whatWeCheck": "What we check",

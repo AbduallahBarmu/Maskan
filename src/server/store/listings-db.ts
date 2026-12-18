@@ -12,6 +12,7 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import { LONG_TERM_NIGHTS, NEAR_MINUTES, type QuickFilter, type StaySearch } from '@/lib/listings';
+import { countryOf, isStayCity } from '@/lib/places';
 import { addDays, isoDay } from '@/lib/stay-rules';
 import { AMENITIES, type HostListing, type ListingDraft, type ListingState } from '@/types/hosting';
 import type { Listing, ListingPresentation } from '@/types/listing';
@@ -77,8 +78,8 @@ export function databaseListingStore(db: () => Db): ListingStore {
         .filter((c) => c.listingId === row.id)
         .flatMap((c) => daysOf(c.during))
         .sort();
-      const host = toHostListing(row, closedDates);
       const location = locations.find((l) => l.listingId === row.id);
+      const host = toHostListing(row, closedDates, location);
       const room = roomRows.find((r) => r.room.listingId === row.id);
       const photo = photos.find((p) => p.listingId === row.id);
       const member = hosts.get(row.hostId);
@@ -225,6 +226,21 @@ export function databaseListingStore(db: () => Db): ListingStore {
             transportMinutes: d.transportMinutes ?? null,
           })
           .where(eq(listings.id, id));
+        if (d.address && isStayCity(d.address.city)) {
+          const where = {
+            address: [d.address.street.trim(), d.address.neighbourhood.trim(), d.address.city].join(
+              ', ',
+            ),
+            street: d.address.street.trim(),
+            neighbourhood: d.address.neighbourhood.trim(),
+            city: d.address.city,
+            country: countryOf(d.address.city),
+          };
+          await tx
+            .insert(listingLocations)
+            .values({ listingId: id, ...where })
+            .onConflictDoUpdate({ target: listingLocations.listingId, set: where });
+        }
         // What she ticks now is the whole list: unticking everything clears it.
         await tx.delete(listingAmenities).where(eq(listingAmenities.listingId, id));
         const ticked = AMENITIES.filter((a) => d.amenities?.includes(a));
@@ -265,13 +281,30 @@ export function databaseListingStore(db: () => Db): ListingStore {
   };
 }
 
-function toHostListing(row: Row, closedDates: string[]): HostListing {
+type Location = typeof listingLocations.$inferSelect;
+
+/**
+ * The host's side. A listing approved before the address step has no address in its
+ * draft: it starts from the one guests' stays use, so editing it never loses it.
+ */
+function toHostListing(row: Row, closedDates: string[], location?: Location): HostListing {
+  const draft = row.draft as Omit<ListingDraft, 'closedDates'>;
+  const address =
+    draft.address ??
+    (location && isStayCity(location.city)
+      ? {
+          city: location.city,
+          country: location.country ?? countryOf(location.city),
+          neighbourhood: location.neighbourhood,
+          street: location.street ?? '',
+        }
+      : undefined);
   return {
     id: row.id,
     hostId: row.hostId,
     // A removed listing is no longer the host's: it keeps the state it had.
     state: (row.status === 'removed' ? 'paused' : row.status) as ListingState,
-    draft: { ...(row.draft as Omit<ListingDraft, 'closedDates'>), closedDates },
+    draft: { ...draft, ...(address && { address }), closedDates },
     listingId: row.publishedAt ? row.id : undefined,
     stepsDone: row.stepsDone,
     fixes: row.fixes ?? undefined,

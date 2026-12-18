@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { hashPassword } from 'better-auth/crypto';
 import { contactKind, normaliseContact } from '@/lib/account-rules';
+import { countryOf, isStayCity, streetOf } from '@/lib/places';
 import type { Amenity } from '@/types/hosting';
 import { sampleListingRecords } from './sample';
 import { members, samplePasswords } from './sample/members';
@@ -156,8 +157,12 @@ export async function seed(db: Db) {
           address:
             addresses[host.id] ??
             `[Street, building and door], ${listing.neighbourhood}, ${listing.city}`,
+          street: addresses[host.id]
+            ? streetOf(addresses[host.id], listing.neighbourhood, listing.city)
+            : '[Street, building and door]',
           neighbourhood: listing.neighbourhood,
           city: listing.city,
+          country: isStayCity(listing.city) ? countryOf(listing.city) : null,
         });
         const amenities = new Set<Amenity>(listing.amenities);
         if (listing.prayerSpace) amenities.add('prayerSpace');

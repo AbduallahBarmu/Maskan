@@ -129,6 +129,7 @@ describe('listings', () => {
       free: true,
       why: 'reward',
       cancellation: 'moderate',
+      address: { city: 'Istanbul', country: 'Türkiye', neighbourhood: 'Fatih', street: 'Street 1' },
     });
     expect((await submitForReview(host, draft.id, now)).ok).toBe(true);
     expect((await saveDraft(host, draft.id, draft.draft)).ok).toBe(false);

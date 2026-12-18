@@ -7,16 +7,20 @@ import { Note } from '@/components/Note';
 import { Steps } from '@/components/Steps';
 import { TextField } from '@/components/TextField';
 import {
+  ADDRESS_STEP,
   LISTING_STEPS,
   MAX_WALK_MINUTES,
   MIN_PHOTOS,
+  NEIGHBOURHOOD_MAX_LENGTH,
   photosMissing,
+  STREET_MAX_LENGTH,
   validateStep,
   type DraftErrors,
 } from '@/lib/hosting-rules';
+import { countryOf, isStayCity, STAY_CITIES } from '@/lib/places';
 import { routes } from '@/lib/routes';
 import { saveDraftAction, submitListingAction } from '@/server/actions/hosting';
-import { AMENITIES, type ListingDraft } from '@/types/hosting';
+import { AMENITIES, type ListingAddress, type ListingDraft } from '@/types/hosting';
 
 export interface ListingEditorProps {
   id: string;
@@ -60,7 +64,7 @@ function Choice<T extends string>({
   );
 }
 
-/** Create or edit a listing in six steps. Saved on every step, valid or not. */
+/** Create or edit a listing in seven steps. Saved on every step, valid or not. */
 export function ListingEditor({ id, initial, step: initialStep }: ListingEditorProps) {
   const t = useTranslations('hosting.editor');
   const tc = useTranslations('common');
@@ -75,6 +79,20 @@ export function ListingEditor({ id, initial, step: initialStep }: ListingEditorP
   const heading = useRef<HTMLHeadingElement>(null);
 
   const update = (patch: Partial<ListingDraft>) => setDraft((d) => ({ ...d, ...patch }));
+  const address: ListingAddress = draft.address ?? {
+    city: '' as ListingAddress['city'],
+    country: '',
+    neighbourhood: '',
+    street: '',
+  };
+  const updateAddress = (patch: Partial<ListingAddress>) =>
+    setDraft((d) => {
+      const next = { ...address, ...d.address, ...patch };
+      return {
+        ...d,
+        address: { ...next, country: isStayCity(next.city) ? countryOf(next.city) : '' },
+      };
+    });
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -119,7 +137,7 @@ export function ListingEditor({ id, initial, step: initialStep }: ListingEditorP
   }
 
   async function submit() {
-    const found = validateStep(6, draft);
+    const found = validateStep(LISTING_STEPS, draft);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     if (!(await save())) return;
@@ -141,7 +159,8 @@ export function ListingEditor({ id, initial, step: initialStep }: ListingEditorP
     t('step3.title'),
     t('step4.title'),
     t('step5.title'),
-    t('step6.title'),
+    t('address.title'),
+    t('review.title'),
   ];
 
   let content: ReactNode;
@@ -529,10 +548,80 @@ export function ListingEditor({ id, initial, step: initialStep }: ListingEditorP
       );
       break;
 
+    case ADDRESS_STEP:
+      content = (
+        <section className="card col">
+          <div className="g2" style={{ gap: 16 }}>
+            <div className={errors.city ? 'fld bad' : 'fld'}>
+              <label htmlFor="l-city">{t('address.city')}</label>
+              <select
+                id="l-city"
+                value={address.city}
+                aria-invalid={!!errors.city}
+                aria-describedby={errors.city ? 'l-city-n' : undefined}
+                onChange={(e) => updateAddress({ city: e.target.value as ListingAddress['city'] })}
+              >
+                <option value="" disabled>
+                  {t('address.chooseCity')}
+                </option>
+                {STAY_CITIES.map((city) => (
+                  <option key={city}>{city}</option>
+                ))}
+              </select>
+              {errors.city && (
+                <div className="err" id="l-city-n">
+                  {t('errors.cityRequired')}
+                </div>
+              )}
+            </div>
+            <TextField
+              id="l-country"
+              label={t('address.country')}
+              value={address.country}
+              readOnly
+              hint={t('address.countryHint')}
+            />
+          </div>
+          <TextField
+            id="l-neighbourhood"
+            label={t('address.neighbourhood')}
+            placeholder={t('address.neighbourhoodPlaceholder')}
+            value={address.neighbourhood}
+            maxLength={NEIGHBOURHOOD_MAX_LENGTH}
+            autoComplete="address-level3"
+            error={
+              errors.neighbourhood &&
+              (errors.neighbourhood === 'tooLong'
+                ? t('errors.neighbourhoodTooLong')
+                : t('errors.neighbourhoodRequired'))
+            }
+            onChange={(e) => updateAddress({ neighbourhood: e.target.value })}
+          />
+          <TextField
+            id="l-street"
+            label={t('address.street')}
+            placeholder={t('address.streetPlaceholder')}
+            value={address.street}
+            maxLength={STREET_MAX_LENGTH}
+            autoComplete="street-address"
+            hint={t('address.streetHint')}
+            error={
+              errors.street &&
+              (errors.street === 'tooLong' ? t('errors.streetTooLong') : t('errors.streetRequired'))
+            }
+            onChange={(e) => updateAddress({ street: e.target.value })}
+          />
+          <Note icon="lock" tone="teal">
+            {t('review.addressNote')}
+          </Note>
+        </section>
+      );
+      break;
+
     default: {
       const rows: Array<{ label: string; value: string; step: number }> = [
         {
-          label: t('step6.room'),
+          label: t('review.room'),
           value: [
             draft.roomType && t(`step1.roomTypes.${draft.roomType}`),
             draft.bathroom &&
@@ -544,12 +633,12 @@ export function ListingEditor({ id, initial, step: initialStep }: ListingEditorP
           step: 1,
         },
         {
-          label: t('step6.photos'),
-          value: t('step6.photosValue', { count: draft.photos.length }),
+          label: t('review.photos'),
+          value: t('review.photosValue', { count: draft.photos.length }),
           step: 2,
         },
         {
-          label: t('step6.price'),
+          label: t('review.price'),
           value:
             draft.free === undefined
               ? ''
@@ -559,8 +648,8 @@ export function ListingEditor({ id, initial, step: initialStep }: ListingEditorP
           step: 3,
         },
         {
-          label: t('step6.stay'),
-          value: t('step6.stayValue', {
+          label: t('review.stay'),
+          value: t('review.stayValue', {
             min: draft.minNights,
             max: draft.maxNights,
             booking: t(`step4.bookings.${draft.booking}`).toLowerCase(),
@@ -568,7 +657,7 @@ export function ListingEditor({ id, initial, step: initialStep }: ListingEditorP
           step: 4,
         },
         {
-          label: t('step6.rules'),
+          label: t('review.rules'),
           value: [
             draft.quietHours && `${t('step5.quietHours')} ${draft.quietHours}`,
             ...draft.amenities.map((a) => t(`step5.amenityOptions.${a}`).toLowerCase()),
@@ -576,6 +665,14 @@ export function ListingEditor({ id, initial, step: initialStep }: ListingEditorP
             .filter(Boolean)
             .join(', '),
           step: 5,
+        },
+        {
+          label: t('review.address'),
+          value:
+            draft.address && isStayCity(draft.address.city)
+              ? [draft.address.neighbourhood, draft.address.city].filter(Boolean).join(', ')
+              : '',
+          step: ADDRESS_STEP,
         },
       ];
       const incomplete = Object.keys(errors).length > 0;
@@ -585,25 +682,25 @@ export function ListingEditor({ id, initial, step: initialStep }: ListingEditorP
             <div key={row.step} className="li">
               <div className="col-s" style={{ gap: 0, flex: 1, minWidth: 180 }}>
                 <span className="strong">{row.label}</span>
-                <span className="muted">{row.value || t('step6.none')}</span>
+                <span className="muted">{row.value || t('review.none')}</span>
               </div>
               <button
                 type="button"
                 className="btn btn-line btn-sm"
-                aria-label={`${t('step6.edit')}: ${row.label}`}
+                aria-label={`${t('review.edit')}: ${row.label}`}
                 onClick={() => goTo(row.step)}
               >
-                {t('step6.edit')}
+                {t('review.edit')}
               </button>
             </div>
           ))}
           {incomplete && (
             <div className="err" role="alert">
-              {t('step6.incomplete')}
+              {t('review.incomplete')}
             </div>
           )}
           <Note icon="lock" tone="teal">
-            {t('step6.addressNote')}
+            {t('review.addressNote')}
           </Note>
         </section>
       );
@@ -644,7 +741,7 @@ export function ListingEditor({ id, initial, step: initialStep }: ListingEditorP
               disabled={busy}
               onClick={() => void submit()}
             >
-              {t('step6.submit')}
+              {t('review.submit')}
             </button>
           )}
           {step > 1 && (

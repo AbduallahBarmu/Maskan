@@ -1,8 +1,25 @@
-import type { HostListing, ListingDraft } from '@/types/hosting';
+import { LISTING_STEPS } from '@/lib/hosting-rules';
+import { countryOf, isStayCity, streetOf } from '@/lib/places';
+import type { HostListing, ListingAddress, ListingDraft } from '@/types/hosting';
 import type { Listing } from '@/types/listing';
 import type { ListingRecord } from '../../store/listings';
 import { hostListings } from './hosting';
 import { listings } from './listings';
+import { addresses } from './stays';
+
+/** A live sample listing's address, as its host would have entered it. */
+function addressOf(listing: Listing): ListingAddress | undefined {
+  if (!isStayCity(listing.city)) return undefined;
+  const line = addresses[listing.id];
+  return {
+    city: listing.city,
+    country: countryOf(listing.city),
+    neighbourhood: listing.neighbourhood,
+    street: line
+      ? streetOf(line, listing.neighbourhood, listing.city)
+      : '[Street, building and door]',
+  };
+}
 
 /**
  * Sample content for a local or test database: loaded by the seed (`npm run db:reset`)
@@ -49,10 +66,12 @@ export function sampleListingRecords(): ListingRecord[] {
         hostId: l.host.memberId,
         state: 'live',
         listingId: l.id,
-        stepsDone: 6,
+        stepsDone: LISTING_STEPS,
         draft: draftFromListing(l),
       },
     );
+    const address = addressOf(l);
+    if (address && !host.draft.address) host.draft.address = address;
     return { host, listing: copy(l), removed: false };
   });
   const drafts = hostListings

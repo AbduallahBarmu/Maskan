@@ -77,7 +77,7 @@ test('asking a question waits for her answer', async ({ page }) => {
   await expect(page.getByText('Do you arrive before 22:00?')).toBeVisible();
 });
 
-test('a new listing goes through six steps to review', async ({ page }) => {
+test('a new listing goes through seven steps to review', async ({ page }) => {
   await page.goto('/account/hosting/listings');
   await page.getByRole('button', { name: 'Create listing' }).click();
   await expect(page.getByRole('heading', { name: 'Tell us about the room' })).toBeVisible();
@@ -120,8 +120,25 @@ test('a new listing goes through six steps to review', async ({ page }) => {
   await page.getByRole('radio', { name: 'Moderate' }).click();
   await page.getByRole('button', { name: 'Continue' }).click();
 
+  await expect(page.getByRole('heading', { name: 'Where is the home?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByText('Choose the city the home is in.')).toBeVisible();
+  await expect(page.getByText('Write the street, building and door.')).toBeVisible();
+  await page.getByLabel('City').selectOption('Istanbul');
+  await expect(page.getByLabel('Country')).toHaveValue('Türkiye');
+  await page.getByLabel('Neighbourhood').fill('Fatih');
+  await page.getByLabel('Street, building and door').fill('Kirazlı Mescit Sokak 12, door 4');
+  await page.getByRole('button', { name: 'Continue' }).click();
+
   await expect(page.getByRole('heading', { name: 'Check and send' })).toBeVisible();
   await expect(page.getByText('5 added')).toBeVisible();
+  await expect(page.getByText('Fatih, Istanbul')).toBeVisible();
+  // Back to the address: what she wrote is still there.
+  await page.getByRole('button', { name: 'Edit: Address' }).click();
+  await expect(page.getByLabel('Street, building and door')).toHaveValue(
+    'Kirazlı Mescit Sokak 12, door 4',
+  );
+  await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('button', { name: 'Submit for review' }).click();
   await expect(page.getByRole('heading', { name: 'We are checking your listing' })).toBeVisible();
 

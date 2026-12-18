@@ -2,7 +2,7 @@ import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { emptyDraft } from '@/lib/hosting-rules';
 import { resetDb } from '@/server/db/connect';
-import { listingAmenities, listings } from '@/server/db/schema';
+import { listingAmenities, listingLocations, listings } from '@/server/db/schema';
 import { seed } from '@/server/db/seed';
 import { pills, stayTypes } from '@/features/search/filters';
 import { matchesSearch, type StaySearch } from '@/lib/listings';
@@ -123,6 +123,47 @@ describe('what search filters on', () => {
       .from(listingAmenities)
       .where(eq(listingAmenities.listingId, created.id));
     expect(ticked.map((a) => a.amenity).sort()).toEqual(['familyFriendly', 'separateBed']);
+  });
+
+  it('publishing writes the address from the address step, street kept apart', async () => {
+    const created = await listingStore().create('member-sena', emptyDraft());
+    await listingStore().update(created.id, {
+      draft: {
+        ...emptyDraft(),
+        title: 'Room by the tram',
+        address: {
+          city: 'Istanbul',
+          country: 'Türkiye',
+          neighbourhood: 'Beşiktaş',
+          street: 'Çırağan Caddesi 5, door 2',
+        },
+      },
+    });
+    await listingStore().publish(created.id, new Date());
+    const [where] = await db
+      .select()
+      .from(listingLocations)
+      .where(eq(listingLocations.listingId, created.id));
+    expect(where).toMatchObject({
+      address: 'Çırağan Caddesi 5, door 2, Beşiktaş, Istanbul',
+      street: 'Çırağan Caddesi 5, door 2',
+      neighbourhood: 'Beşiktaş',
+      city: 'Istanbul',
+      country: 'Türkiye',
+    });
+    expect(await listingStore().address(created.id)).toBe(
+      'Çırağan Caddesi 5, door 2, Beşiktaş, Istanbul',
+    );
+  });
+
+  it('opens a listing approved before the address step with its address filled in', async () => {
+    const record = await listingStore().get('room-near-university');
+    expect(record?.host.draft.address).toEqual({
+      city: 'Istanbul',
+      country: 'Türkiye',
+      neighbourhood: 'Fatih',
+      street: '[Street, building and door]',
+    });
   });
 
   it('saves the hijab choice from her profile', async () => {
