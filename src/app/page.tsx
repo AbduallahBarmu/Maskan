@@ -16,6 +16,7 @@ import { withStats } from '@/server/services/host-stats';
 import { getSearchableListings } from '@/server/services/listings';
 import { getViewer } from '@/server/services/session';
 import { StandingBanner } from '@/features/safety/StandingBanner';
+import { forVisitor } from '@/lib/listings';
 import { routes } from '@/lib/routes';
 
 const ways = [
@@ -36,7 +37,8 @@ const hostPerks = [
 /** Listings read at request time: a host's ban or hold must hide her rooms at once. */
 async function Listings() {
   await connection();
-  const listings = await withStats(await getSearchableListings(), new Date());
+  const [found, viewer] = await Promise.all([getSearchableListings(), getViewer()]);
+  const listings = await withStats(viewer ? found : found.map(forVisitor), new Date());
   return listings.map((listing) => <ListingCard key={listing.id} listing={listing} />);
 }
 

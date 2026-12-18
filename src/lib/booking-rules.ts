@@ -50,6 +50,14 @@ export function canRequestToBook(member: Pick<Member, 'tier'>): boolean {
   return member.tier === 'verified' || member.tier === 'trusted';
 }
 
+/** A host who takes Trusted guests only (D-17) turns every other guest away, verified or not. */
+export function meetsHostLimit(
+  member: Pick<Member, 'tier'>,
+  listing: { trustedGuestsOnly: boolean },
+): boolean {
+  return !listing.trustedGuestsOnly || member.tier === 'trusted';
+}
+
 /** When the host's time to answer runs out. */
 export function answerDeadline(sentAt: Date): Date {
   return new Date(sentAt.getTime() + HOST_ANSWER_WINDOW_HOURS * 60 * 60 * 1000);

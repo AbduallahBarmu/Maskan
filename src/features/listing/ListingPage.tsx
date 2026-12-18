@@ -14,10 +14,11 @@ import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { AreaMap } from '@/features/listings/AreaMap';
 import { AvailabilityCalendar } from '@/features/listings/AvailabilityCalendar';
 import type { Locale } from '@/i18n/locales';
-import { addMonths, formatDayMonth, listingCopy, priceParts } from '@/lib/listings';
+import { addMonths, formatDayMonth, forVisitor, listingCopy, priceParts } from '@/lib/listings';
 import { ratingText, replyTexts } from '@/lib/member-stats';
 import { withStats } from '@/server/services/host-stats';
 import { getListing, isRemoved } from '@/server/services/listings';
+import { getViewer } from '@/server/services/session';
 import { routes } from '@/lib/routes';
 import { BookingPanel } from './BookingPanel';
 import { ReviewsSection } from '@/features/reviews/ReviewsSection';
@@ -33,7 +34,10 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
   await connection();
   const found = await getListing(id);
   if (!found || (await isRemoved(id))) notFound();
-  const [listing] = await withStats([found], new Date());
+  // A visitor without an account sees the room, area, price and rules, never the host's
+  // face or who wrote the reviews (D-15).
+  const visitor = !(await getViewer());
+  const [listing] = await withStats([visitor ? forVisitor(found) : found], new Date());
   const stats = listing.stats!;
 
   const root = await getTranslations({ locale });
@@ -86,6 +90,9 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
               <div className="row" style={{ gap: 8 }}>
                 <HomeTypeTag label={tc(`homeType.${listing.homeType}`)} />
                 <span className="tag">{ratingText(stats.rating, root)}</span>
+                {listing.trustedGuestsOnly && (
+                  <span className="tag tag-gold">{t('trustedGuestsOnly')}</span>
+                )}
               </div>
             </div>
             <div className="row" style={{ gap: 4 }}>
@@ -159,21 +166,33 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
                 ))}
               </div>
               {copy.hostBio && <p className="meta">{copy.hostBio}</p>}
-              <div className="row" style={{ gap: 4 }}>
-                <Link className="btn btn-line btn-sm" href={routes.messages}>
-                  <Icon name="chat" />
-                  {t('ask', { name: hostName })}
-                </Link>
-                <Link className="link" href={routes.member(host.memberId)}>
-                  {t('viewProfile')}
-                </Link>
-                <Link
-                  className="quiet link"
-                  href={routes.report({ kind: 'member', id: host.memberId })}
-                >
-                  {t('reportHost')}
-                </Link>
-              </div>
+              {visitor ? (
+                <Note icon="lock" tone="teal">
+                  {t('visitorHost', { name: hostName })}{' '}
+                  <Link
+                    className="link"
+                    href={`${routes.signIn}?${new URLSearchParams({ next: routes.listing(listing.id) })}`}
+                  >
+                    {t('signInToSee')}
+                  </Link>
+                </Note>
+              ) : (
+                <div className="row" style={{ gap: 4 }}>
+                  <Link className="btn btn-line btn-sm" href={routes.messages}>
+                    <Icon name="chat" />
+                    {t('ask', { name: hostName })}
+                  </Link>
+                  <Link className="link" href={routes.member(host.memberId)}>
+                    {t('viewProfile')}
+                  </Link>
+                  <Link
+                    className="quiet link"
+                    href={routes.report({ kind: 'member', id: host.memberId })}
+                  >
+                    {t('reportHost')}
+                  </Link>
+                </div>
+              )}
             </section>
 
             <section className="col">
@@ -215,7 +234,7 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
 
             <section className="sec">
               <Suspense fallback={<div className="skel" style={{ height: 120 }} />}>
-                <ReviewsSection listingId={listing.id} headingLevel={2} />
+                <ReviewsSection listingId={listing.id} headingLevel={2} anonymous={visitor} />
               </Suspense>
             </section>
 

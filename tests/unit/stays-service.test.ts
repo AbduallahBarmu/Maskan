@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { BookingRequestInput } from '@/lib/booking-rules';
+import { sampleListingRecords } from '@/server/db/sample';
 import { members } from '@/server/db/sample/members';
+import { addresses } from '@/server/db/sample/stays';
+import { memoryListingStore, setListingStore } from '@/server/store/listings';
 import { answerQuestion, book, cancel, getStay, getStays, withdraw } from '@/server/services/stays';
 
 const layla = members.find((m) => m.id === 'member-layla')!;
@@ -71,6 +74,40 @@ describe('book', () => {
     expect(await book({ ...layla, tier: 'pending' }, input, now)).toEqual({
       ok: false,
       reason: 'notVerified',
+    });
+  });
+
+  describe('a host who takes Trusted guests only (D-17)', () => {
+    const trustedOnly = (only: boolean) =>
+      setListingStore(
+        memoryListingStore(
+          sampleListingRecords().map((r) =>
+            r.listing && r.host.id === input.listingId
+              ? { ...r, listing: { ...r.listing, trustedGuestsOnly: only } }
+              : r,
+          ),
+          addresses,
+        ),
+      );
+    beforeAll(() => trustedOnly(true));
+    afterAll(() => trustedOnly(false));
+
+    it('turns away a verified guest who is not Trusted, and books nothing', async () => {
+      const before = (await getStays(layla.id, now)).length;
+      expect(await book({ ...layla, tier: 'verified' }, input, now)).toEqual({
+        ok: false,
+        reason: 'trustedOnly',
+      });
+      expect((await getStays(layla.id, now)).length).toBe(before);
+    });
+
+    it('takes a Trusted guest', async () => {
+      const result = await book(
+        { ...layla, tier: 'trusted' },
+        { ...input, checkIn: '2027-07-01', checkOut: '2027-08-01' },
+        now,
+      );
+      expect(result.ok).toBe(true);
     });
   });
 

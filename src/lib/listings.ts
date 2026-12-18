@@ -23,6 +23,14 @@ export function priceParts(price: Price, t: Translator<never>): PriceParts {
 }
 
 /** The listing title in a language, for page titles. */
+/**
+ * What a visitor without an account may see of a listing (D-15): the room's photos, area,
+ * price and rules, never the host's face. Her exact address is never in a listing.
+ */
+export function forVisitor<T extends Listing>(listing: T): T {
+  return { ...listing, host: { ...listing.host, photo: undefined } };
+}
+
 export function listingTitle(listing: Listing, locale: Locale): string {
   return listing.details?.[locale]?.title ?? listing.title;
 }

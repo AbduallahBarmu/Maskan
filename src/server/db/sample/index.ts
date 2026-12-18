@@ -44,7 +44,7 @@ function draftFromListing(l: Listing): ListingDraft {
     minNights: 1,
     maxNights: l.maxNights,
     booking: l.instantBook ? 'instant' : 'request',
-    whoMayAsk: 'verified',
+    whoMayAsk: l.trustedGuestsOnly ? 'trusted' : 'verified',
     amenities: l.amenities,
     quietHours: '',
     guestHours: '',

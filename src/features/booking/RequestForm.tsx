@@ -13,6 +13,7 @@ import { VerifiedBadge } from '@/components/VerifiedBadge';
 import {
   canRequestToBook,
   hasErrors,
+  meetsHostLimit,
   validateBookingRequest,
   type BookingRequestErrors,
   type BookingRequestInput,
@@ -25,7 +26,7 @@ import { bookAction } from '@/server/actions/stays';
 import type { Listing } from '@/types/listing';
 import type { PublicProfile } from '@/types/member';
 
-type Step = 'form' | 'sending' | 'sent' | 'taken' | 'failed';
+type Step = 'form' | 'sending' | 'sent' | 'taken' | 'failed' | 'trustedOnly';
 
 interface Receipt {
   stayId: string;
@@ -103,6 +104,8 @@ export function RequestForm({
       } else if (result.reason === 'datesTaken') {
         setFreeDates(result.freeDates);
         setStep('taken');
+      } else if (result.reason === 'trustedOnly') {
+        setStep('trustedOnly');
       } else if (result.reason === 'invalid') {
         setErrors(result.errors);
         setStep('form');
@@ -146,6 +149,35 @@ export function RequestForm({
             <div className="row">
               <Link className="btn btn-teal" href={routes.verify(routes.request(listing.id))}>
                 {t('gate.start')}
+              </Link>
+              <Link className="btn btn-ghost" href={listingHref}>
+                {t('backToRoom')}
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // The host takes Trusted guests only (D-17); the server refuses the request too.
+  if (step === 'trustedOnly' || !meetsHostLimit(member, listing)) {
+    return (
+      <div className="col-l">
+        <div className="panel ivory narrow">
+          <Pattern fade />
+          <div className="col" style={{ gap: 16 }}>
+            <span style={{ color: 'var(--teal)' }}>
+              <Icon name="shield" size={44} />
+            </span>
+            <h1 className="h3">{t('trustedGate.title', { host })}</h1>
+            <p className="meta">{t('trustedGate.body', { host })}</p>
+            <div className="row">
+              <Link className="btn btn-teal" href={routes.search}>
+                {t('trustedGate.otherRooms')}
+              </Link>
+              <Link className="btn btn-ghost" href={routes.trust}>
+                {t('trustedGate.howTrust')}
               </Link>
               <Link className="btn btn-ghost" href={listingHref}>
                 {t('backToRoom')}

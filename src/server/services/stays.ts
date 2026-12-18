@@ -2,6 +2,7 @@ import 'server-only';
 import {
   answerDeadline,
   canRequestToBook,
+  meetsHostLimit,
   hasErrors,
   validateBookingRequest,
   type BookingRequestErrors,
@@ -97,6 +98,8 @@ async function takenDates(listingId: string, now: Date) {
 export type BookResult =
   | { ok: true; stayId: string; threadId: string; reference: string; expiresAt?: string }
   | { ok: false; reason: 'notVerified' | 'notFound' }
+  /** The host takes Trusted guests only (D-17). */
+  | { ok: false; reason: 'trustedOnly' }
   | { ok: false; reason: 'invalid'; errors: BookingRequestErrors }
   /** Instant book only: someone booked these dates first. Nothing was booked. */
   | { ok: false; reason: 'datesTaken'; freeDates: { checkIn: string; checkOut: string } };
@@ -123,6 +126,7 @@ export async function book(
   ) {
     return { ok: false, reason: 'notFound' };
   }
+  if (!meetsHostLimit(member, listing)) return { ok: false, reason: 'trustedOnly' };
   const errors = validateBookingRequest(input, listing);
   if (hasErrors(errors)) return { ok: false, reason: 'invalid', errors };
 
