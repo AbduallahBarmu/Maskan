@@ -1172,9 +1172,10 @@ a.chip {
 }
 .rgrid {
   display: grid;
-  /* As many compact cards as fit, each at least 250px wide. */
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
-  gap: 20px;
+  /* Three to a row, as in the design; on very wide screens they stop growing at ~440px. */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  max-width: 1368px;
 }
 .rcard {
   display: flex;
@@ -1561,6 +1562,10 @@ a.chip {
     grid-template-columns: minmax(0, 1fr) 340px;
     gap: 32px;
   }
+  .rgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 880px;
+  }
   .rmain {
     padding: 28px 32px 96px;
   }
@@ -1674,6 +1679,10 @@ a.chip {
 
   .shead {
     padding: 20px 20px 16px;
+  }
+  .rgrid {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: none;
   }
   .rmain {
     padding: 20px 20px 72px;

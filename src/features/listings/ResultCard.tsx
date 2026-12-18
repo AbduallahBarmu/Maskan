@@ -55,7 +55,7 @@ export function ResultCard({
           <Photo
             src={listing.photo.src}
             alt={listing.photo.alt || listing.title}
-            sizes="(max-width: 639px) 100vw, (max-width: 1100px) 50vw, 340px"
+            sizes="(max-width: 639px) 100vw, (max-width: 1100px) 440px, 440px"
             eager={eager}
           />
         ) : (
