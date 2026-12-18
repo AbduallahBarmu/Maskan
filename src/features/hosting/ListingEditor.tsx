@@ -8,6 +8,7 @@ import { Steps } from '@/components/Steps';
 import { TextField } from '@/components/TextField';
 import {
   LISTING_STEPS,
+  MAX_WALK_MINUTES,
   MIN_PHOTOS,
   photosMissing,
   validateStep,
@@ -15,27 +16,13 @@ import {
 } from '@/lib/hosting-rules';
 import { routes } from '@/lib/routes';
 import { saveDraftAction, submitListingAction } from '@/server/actions/hosting';
-import type { Amenity, ListingDraft } from '@/types/hosting';
+import { AMENITIES, type ListingDraft } from '@/types/hosting';
 
 export interface ListingEditorProps {
   id: string;
   initial: ListingDraft;
   step: number;
 }
-
-const amenities: Amenity[] = [
-  'prayerSpace',
-  'halalKitchen',
-  'wifi',
-  'workspace',
-  'washer',
-  'noSmoking',
-  'noAlcohol',
-  'noPets',
-  'separateBed',
-  'femaleOnlyFloor',
-  'familyFriendly',
-];
 
 /** Chips that work as a single choice. */
 function Choice<T extends string>({
@@ -447,7 +434,7 @@ export function ListingEditor({ id, initial, step: initialStep }: ListingEditorP
               {t('step5.amenities')}
             </span>
             <div className="row">
-              {amenities.map((a) => {
+              {AMENITIES.map((a) => {
                 const on = draft.amenities.includes(a);
                 return (
                   <button
@@ -504,7 +491,10 @@ export function ListingEditor({ id, initial, step: initialStep }: ListingEditorP
               id="l-masjid"
               type="number"
               min={0}
+              step={1}
+              max={MAX_WALK_MINUTES}
               label={t('step5.masjid')}
+              error={errors.masjidMinutes && t('errors.walkMinutes')}
               value={draft.masjidMinutes ?? ''}
               onChange={(e) =>
                 update({ masjidMinutes: e.target.value ? Number(e.target.value) : undefined })
@@ -514,7 +504,10 @@ export function ListingEditor({ id, initial, step: initialStep }: ListingEditorP
               id="l-transport"
               type="number"
               min={0}
+              step={1}
+              max={MAX_WALK_MINUTES}
               label={t('step5.transport')}
+              error={errors.transportMinutes && t('errors.walkMinutes')}
               value={draft.transportMinutes ?? ''}
               onChange={(e) =>
                 update({ transportMinutes: e.target.value ? Number(e.target.value) : undefined })

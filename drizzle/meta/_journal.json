@@ -71,6 +71,20 @@
       "when": 1797527823672,
       "tag": "0009_admin_records",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797588834118,
+      "tag": "0010_typed_listing_facts",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797589157396,
+      "tag": "0011_drop_listing_features",
+      "breakpoints": true
     }
   ]
 }

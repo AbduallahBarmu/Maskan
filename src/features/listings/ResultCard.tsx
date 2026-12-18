@@ -4,7 +4,7 @@ import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
 import { Pattern } from '@/components/Pattern';
 import { Photo } from '@/components/Photo';
-import { formatDayMonth, priceParts } from '@/lib/listings';
+import { formatDayMonth, NEAR_MINUTES, priceParts } from '@/lib/listings';
 import { formatAverage, replyTexts } from '@/lib/member-stats';
 import { routes } from '@/lib/routes';
 import type { Listing } from '@/types/listing';
@@ -18,7 +18,7 @@ function tagsOf(listing: Listing): Tag[] {
     ['hijabi', listing.host.wearsHijab],
     ['womenOnly', listing.homeType === 'women-only'],
     ['halal', listing.halalKitchen],
-    ['masjid', listing.masjidMinutes <= 10],
+    ['masjid', listing.masjidMinutes !== undefined && listing.masjidMinutes <= NEAR_MINUTES],
     ['prayer', listing.prayerSpace],
     ['familyFriendly', listing.amenities.includes('familyFriendly')],
     ['wifi', listing.amenities.includes('wifi')],

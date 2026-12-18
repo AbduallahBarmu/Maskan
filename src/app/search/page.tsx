@@ -2,13 +2,12 @@ import type { Metadata } from 'next';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
-import { searchDates } from '@/features/search/filters';
+import { readSearch, toStaySearch } from '@/features/search/filters';
 import { SearchResults, SearchResultsSkeleton } from '@/features/search/SearchResults';
 import { withStats } from '@/server/services/host-stats';
-import { getSearchableListings } from '@/server/services/listings';
+import { priceCeiling, searchStays } from '@/server/services/listings';
 import { getSavedIds } from '@/server/services/saved';
 import { getViewer } from '@/server/services/session';
-import { freeBetween } from '@/server/services/stays';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('metadata');
@@ -16,20 +15,32 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Read at request time: a host's ban or hold must hide her rooms at once. With dates,
- * only stays free on every night are shown.
+ * Read at request time: a host's ban or hold must hide her rooms at once. Every filter in
+ * the address (city, dates, pills, stay type, price) runs in the database.
  */
 async function Results({ searchParams }: Pick<PageProps<'/search'>, 'searchParams'>) {
   await connection();
-  const params = await searchParams;
-  const one = (value: string | string[] | undefined) =>
-    typeof value === 'string' ? value : undefined;
-  const dates = searchDates(one(params.in), one(params.out));
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(await searchParams)) {
+    if (typeof value === 'string') params.set(key, value);
+  }
+  const { filters, place } = readSearch(params);
   const now = new Date();
-  const [all, viewer] = await Promise.all([getSearchableListings(), getViewer()]);
-  const listings = await withStats(dates ? await freeBetween(all, dates, now) : all, now);
+  const [found, ceiling, viewer] = await Promise.all([
+    searchStays(toStaySearch(filters, place), now),
+    priceCeiling(place.city),
+    getViewer(),
+  ]);
+  const listings = await withStats(found, now);
   const savedIds = viewer ? await getSavedIds(viewer.id) : [];
-  return <SearchResults listings={listings} savedIds={savedIds} signedIn={!!viewer} />;
+  return (
+    <SearchResults
+      listings={listings}
+      priceCeiling={ceiling}
+      savedIds={savedIds}
+      signedIn={!!viewer}
+    />
+  );
 }
 
 export default function SearchPage({ searchParams }: PageProps<'/search'>) {

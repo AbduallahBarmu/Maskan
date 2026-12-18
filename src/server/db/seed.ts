@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { hashPassword } from 'better-auth/crypto';
 import { contactKind, normaliseContact } from '@/lib/account-rules';
+import type { Amenity } from '@/types/hosting';
 import { sampleListingRecords } from './sample';
 import { members, samplePasswords } from './sample/members';
 import { eventsHeldBefore, events as sampleEvents, rsvps as sampleRsvps } from './sample/events';
@@ -98,13 +99,16 @@ export async function seed(db: Db) {
     );
     if (checked.length > 0) await tx.insert(t.verifications).values(checked);
 
-    // ----- Listings: each with its address, one room and its price, photo and features
-    for (const { host, listing } of sampleListingRecords()) {
+    // ----- Listings: each with its address, one room and its price, photo and features.
+    // A second apart, in the sample's order, so search lists them the same way every time.
+    const sampleRecords = sampleListingRecords();
+    for (const [i, { host, listing }] of sampleRecords.entries()) {
       const d = host.draft;
       const { closedDates, ...draft } = d;
       await tx.insert(t.listings).values({
         id: host.id,
         hostId: host.hostId,
+        createdAt: new Date(Date.now() - (sampleRecords.length - i) * 1000),
         title: listing?.title ?? d.title,
         description: d.description,
         roomSummary: listing?.roomSummary ?? '',
@@ -130,6 +134,8 @@ export async function seed(db: Db) {
         stepsDone: host.stepsDone,
         publishedAt: listing ? new Date(listing.host.checkedOn) : null,
         availableFrom: listing?.availableFrom ?? null,
+        masjidMinutes: listing?.masjidMinutes ?? null,
+        transportMinutes: listing?.transportMinutes ?? null,
         presentation: listing
           ? {
               keys: listing.keys,
@@ -153,19 +159,14 @@ export async function seed(db: Db) {
           neighbourhood: listing.neighbourhood,
           city: listing.city,
         });
-        const amenities = new Set<string>(listing.amenities);
+        const amenities = new Set<Amenity>(listing.amenities);
         if (listing.prayerSpace) amenities.add('prayerSpace');
         if (listing.halalKitchen) amenities.add('halalKitchen');
-        const features = [
-          ...[...amenities].map((feature) => ({ feature, value: 'yes' })),
-          { feature: 'masjidMinutes', value: String(listing.masjidMinutes) },
-          ...(listing.transportMinutes !== undefined
-            ? [{ feature: 'transportMinutes', value: String(listing.transportMinutes) }]
-            : []),
-        ];
-        await tx
-          .insert(t.listingFeatures)
-          .values(features.map((f) => ({ listingId: host.id, ...f })));
+        if (amenities.size > 0) {
+          await tx
+            .insert(t.listingAmenities)
+            .values([...amenities].map((amenity) => ({ listingId: host.id, amenity })));
+        }
         await tx.insert(t.listingPhotos).values({
           listingId: host.id,
           storageKey: listing.photo.src,

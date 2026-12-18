@@ -7,18 +7,21 @@ export type ListingState =
 export type RoomType = 'private' | 'shared' | 'entire' | 'suite';
 export type WomenOnly = 'full' | 'scheduled';
 export type HostingReason = 'reward' | 'income' | 'both';
-export type Amenity =
-  | 'prayerSpace'
-  | 'halalKitchen'
-  | 'wifi'
-  | 'workspace'
-  | 'washer'
-  | 'noSmoking'
-  | 'noAlcohol'
-  | 'noPets'
-  | 'separateBed'
-  | 'femaleOnlyFloor'
-  | 'familyFriendly';
+/** What a host can tick, in the editor's order. The database's `amenity` list is made from it. */
+export const AMENITIES = [
+  'prayerSpace',
+  'halalKitchen',
+  'wifi',
+  'workspace',
+  'washer',
+  'noSmoking',
+  'noAlcohol',
+  'noPets',
+  'separateBed',
+  'femaleOnlyFloor',
+  'familyFriendly',
+] as const;
+export type Amenity = (typeof AMENITIES)[number];
 
 /** What a host fills in over the six steps. Everything is optional while it is a draft. */
 export interface ListingDraft {

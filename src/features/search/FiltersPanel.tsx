@@ -1,29 +1,24 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useId, useState, type CSSProperties } from 'react';
-import type { Listing } from '@/types/listing';
+import { useEffect, useId, useState, type CSSProperties } from 'react';
+import { previewStaysAction } from '@/server/actions/search';
 import {
-  applyFilters,
   emptyFilters,
-  priceBounds,
   SEARCH_CITIES,
   stayTypes,
   toggle,
+  writeSearch,
   type PriceRange,
   type SearchFilters,
+  type SearchPlace,
 } from './filters';
 
-/** Where and when she is looking. Empty dates mean any dates. */
-export interface SearchPlace {
-  city: string;
-  checkIn: string;
-  checkOut: string;
-}
-
 export interface FiltersPanelProps {
-  /** Every stay, already narrowed to the dates in `initialPlace`. */
-  listings: Listing[];
+  /** Top of the price slider for the applied city, in dollars a night. */
+  priceCeiling: number;
+  /** How many stays the applied filters found. */
+  matching: number;
   initial: SearchFilters;
   initialPlace: SearchPlace;
   onApply: (filters: SearchFilters, place: SearchPlace) => void;
@@ -36,29 +31,56 @@ const sameCity = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
  * sheet on phones. Edits a draft; nothing changes until she presses Apply filters, or
  * Clear all.
  */
-export function FiltersPanel({ listings, initial, initialPlace, onApply }: FiltersPanelProps) {
+export function FiltersPanel({
+  priceCeiling,
+  matching,
+  initial,
+  initialPlace,
+  onApply,
+}: FiltersPanelProps) {
   const t = useTranslations('search.filters');
   const tc = useTranslations('common');
   const id = useId();
   const [draft, setDraft] = useState<SearchFilters>(initial);
   const [place, setPlace] = useState<SearchPlace>(initialPlace);
-  const inCity = listings.filter((listing) => sameCity(listing.city, place.city));
-  const bounds = priceBounds(inCity);
-  const [range, setRange] = useState<PriceRange>(initial.price ?? bounds);
+  // The draft's count and price ceiling come from the server as she changes things.
+  const [preview, setPreview] = useState({ count: matching, ceiling: priceCeiling });
+  // The ceiling depends on the city only: the applied city's comes with the page.
+  const ceiling = sameCity(place.city, initialPlace.city) ? priceCeiling : preview.ceiling;
+  const bounds: PriceRange = { min: 0, max: ceiling };
+  const [range, setRange] = useState<PriceRange | null>(initial.price);
+  const shown = range ?? bounds;
   // A city from the Home search that is not on the list still shows as chosen.
   const cities = SEARCH_CITIES.some((city) => sameCity(city, initialPlace.city))
     ? SEARCH_CITIES
     : [initialPlace.city, ...SEARCH_CITIES];
 
   // The full range means any price, so stays in other currencies still show.
-  const price = range.min <= bounds.min && range.max >= bounds.max ? null : range;
+  const price = !range || (range.min <= bounds.min && range.max >= bounds.max) ? null : range;
   const next: SearchFilters = { ...draft, price };
   const halfDates = !place.checkIn !== !place.checkOut;
   const badDates = halfDates || (!!place.checkIn && place.checkOut <= place.checkIn);
-  // Which stays are free is known for the applied dates only.
-  const datesChanged =
-    place.checkIn !== initialPlace.checkIn || place.checkOut !== initialPlace.checkOut;
-  const count = applyFilters(inCity, next).length;
+  const query = writeSearch(next, place).toString();
+  const unchanged = query === writeSearch(initial, initialPlace).toString();
+
+  useEffect(() => {
+    if (badDates || unchanged) return;
+    let current = true;
+    const timer = setTimeout(() => {
+      previewStaysAction(query)
+        .then((result) => {
+          if (current) setPreview(result);
+        })
+        .catch(() => {
+          // The count stays as it was; Apply still searches.
+        });
+    }, 200);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [query, badDates, unchanged]);
+  const count = unchanged ? matching : preview.count;
 
   return (
     <div className="fpanel">
@@ -115,7 +137,7 @@ export function FiltersPanel({ listings, initial, initialPlace, onApply }: Filte
       <fieldset className="fgroup">
         <legend className="flbl">{t('price')}</legend>
         {bounds.max > 0 ? (
-          <PriceSlider bounds={bounds} value={range} onChange={setRange} idPrefix={id} />
+          <PriceSlider bounds={bounds} value={shown} onChange={setRange} idPrefix={id} />
         ) : (
           <p className="small">{t('priceNone')}</p>
         )}
@@ -138,7 +160,7 @@ export function FiltersPanel({ listings, initial, initialPlace, onApply }: Filte
 
       <div className="col-s" style={{ gap: 6 }}>
         <p className="small center" aria-live="polite">
-          {badDates ? '' : datesChanged ? t('matchesAfterDates') : t('matches', { count })}
+          {badDates ? '' : t('matches', { count })}
         </p>
         <button
           type="button"
@@ -155,7 +177,7 @@ export function FiltersPanel({ listings, initial, initialPlace, onApply }: Filte
             const cleared = { ...place, checkIn: '', checkOut: '' };
             setDraft(emptyFilters);
             setPlace(cleared);
-            setRange(bounds);
+            setRange(null);
             onApply(emptyFilters, cleared);
           }}
         >

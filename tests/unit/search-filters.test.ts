@@ -1,26 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applyFilters,
   emptyFilters,
   filterKey,
   pillOn,
   pills,
-  priceBounds,
+  readSearch,
   searchDates,
   toggle,
   togglePill,
+  toStaySearch,
+  writeSearch,
   type SearchFilters,
 } from '@/features/search/filters';
-import { nightlyUsd } from '@/lib/listings';
+import { matchesSearch, nightlyUsd } from '@/lib/listings';
+import type { Listing } from '@/types/listing';
 import { listings } from '@/server/db/sample/listings';
 
 const ids = (items: { id: string }[]) => items.map((item) => item.id);
+
+/** The plain-code twin of the database search, any city and any dates. */
+const anywhere = { city: '', checkIn: '', checkOut: '' };
+const applyFilters = (items: Listing[], filters: SearchFilters) =>
+  items.filter((listing) => matchesSearch(listing, toStaySearch(filters, anywhere)));
 
 function withQuick(...quick: SearchFilters['quick'] extends ReadonlySet<infer Q> ? Q[] : never) {
   return { ...emptyFilters, quick: new Set(quick) };
 }
 
-describe('applyFilters', () => {
+describe('the search filters', () => {
   it('shows every stay with no filters on', () => {
     expect(applyFilters(listings, emptyFilters)).toHaveLength(listings.length);
   });
@@ -96,10 +103,6 @@ describe('price per night in dollars', () => {
     expect(nightlyUsd({ amount: 900, currency: 'TRY', period: 'night' })).toBeNull();
   });
 
-  it('runs the slider from 0 to the dearest dollar stay, in tens', () => {
-    expect(priceBounds(listings)).toEqual({ min: 0, max: 50 });
-  });
-
   it('keeps only dollar and free stays inside the range', () => {
     const cheap = { ...emptyFilters, price: { min: 0, max: 20 } };
     expect(ids(applyFilters(listings, cheap))).toEqual([
@@ -165,5 +168,40 @@ describe('toggle', () => {
     expect([...added]).toEqual(['free', 'paid']);
     expect([...toggle(added, 'free')]).toEqual(['paid']);
     expect([...start]).toEqual(['free']);
+  });
+});
+
+describe('the search address', () => {
+  it('writes and reads back every filter', () => {
+    const filters: SearchFilters = {
+      quick: new Set(['masjid', 'metro']),
+      stayTypes: new Set(['private']),
+      price: { min: 10, max: 40 },
+    };
+    const place = { city: 'Istanbul', checkIn: '2027-05-01', checkOut: '2027-05-04' };
+    const query = writeSearch(filters, place);
+    expect(query.toString()).toBe(
+      'city=Istanbul&in=2027-05-01&out=2027-05-04&f=masjid%2Cmetro&type=private&min=10&max=40',
+    );
+    expect(readSearch(query)).toEqual({ filters, place });
+  });
+
+  it('drops unknown pills, stay types and a backwards price', () => {
+    const { filters, place } = readSearch(
+      new URLSearchParams('f=masjid,wifi,drop table&type=castle,shared&min=50&max=10'),
+    );
+    expect([...filters.quick]).toEqual(['masjid']);
+    expect([...filters.stayTypes]).toEqual(['shared']);
+    expect(filters.price).toBeNull();
+    expect(place).toEqual({ city: 'Istanbul', checkIn: '', checkOut: '' });
+  });
+
+  it('asks the database for the dates only when both are real', () => {
+    const search = toStaySearch(emptyFilters, {
+      city: 'Cairo',
+      checkIn: '2027-05-01',
+      checkOut: '',
+    });
+    expect(search).toEqual({ city: 'Cairo', quick: [], stayTypes: [], price: null });
   });
 });
