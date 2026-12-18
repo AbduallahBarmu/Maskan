@@ -44,8 +44,8 @@ describe('applyFilters', () => {
     expect(applyFilters(listings, withQuick('masjid'))).toHaveLength(listings.length);
   });
 
-  it('combines chips with AND, so free and instant book finds nothing', () => {
-    expect(applyFilters(listings, withQuick('free', 'instant'))).toEqual([]);
+  it('combines chips with AND, so free and paid finds nothing', () => {
+    expect(applyFilters(listings, withQuick('free', 'paid'))).toEqual([]);
   });
 
   it('finds a metro, tram or Marmaray stop within 10 minutes on foot', () => {
@@ -70,23 +70,8 @@ describe('the design filters', () => {
     ]);
   });
 
-  it('reads amenities the host ticked', () => {
+  it('reads the family-friendly amenity the host ticked', () => {
     expect(ids(applyFilters(listings, withQuick('familyFriendly')))).toEqual(['family-spare-room']);
-    expect(ids(applyFilters(listings, withQuick('femaleOnlyFloor')))).toEqual([
-      'guesthouse-sultanahmet',
-    ]);
-    expect(applyFilters(listings, withQuick('wifi'))).toHaveLength(4);
-    expect(ids(applyFilters(listings, withQuick('separateBed')))).toEqual([
-      'family-spare-room',
-      'guesthouse-sultanahmet',
-    ]);
-  });
-
-  it('maps host checks onto what Maskan has', () => {
-    expect(applyFilters(listings, withQuick('idVerified'))).toHaveLength(4);
-    expect(ids(applyFilters(listings, withQuick('hostedFive')))).toEqual([
-      'guesthouse-sultanahmet',
-    ]);
   });
 
   it('long-term means 30 nights or more', () => {

@@ -1787,10 +1787,6 @@ a.chip {
   color: var(--ink-3);
   font-weight: 500;
 }
-.hint {
-  font-size: 14px;
-  color: var(--ink-3);
-}
 .slip {
   font: 700 12px/1.4 var(--sans);
   letter-spacing: 0.14em;
@@ -2784,8 +2780,7 @@ ul.wordlist {
 .adm blockquote.note {
   font-style: italic;
 }
-.nav-i,
-.brand {
+.nav-i {
   text-decoration: none;
 }
 .atop-out {

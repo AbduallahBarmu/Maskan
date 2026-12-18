@@ -67,20 +67,11 @@ export type QuickFilter =
   | 'paid'
   | 'masjid'
   | 'metro'
-  | 'prayer'
-  | 'halal'
   | 'arabic'
   | 'noPets'
-  | 'instant'
   | 'hijabi'
   | 'familyFriendly'
-  | 'longTerm'
-  | 'wifi'
-  | 'separateBed'
-  | 'femaleOnlyFloor'
-  | 'idVerified'
-  | 'trusted'
-  | 'hostedFive';
+  | 'longTerm';
 
 /** A stay of a month or more. */
 export const LONG_TERM_NIGHTS = 30;
@@ -91,21 +82,11 @@ const quickFilterTests: Record<QuickFilter, (listing: Listing) => boolean> = {
   paid: (l) => l.price.amount !== null,
   masjid: (l) => l.masjidMinutes <= 10,
   metro: (l) => l.transportMinutes !== undefined && l.transportMinutes <= 10,
-  prayer: (l) => l.prayerSpace,
-  halal: (l) => l.halalKitchen,
   arabic: (l) => l.hostLanguages.includes('Arabic'),
   noPets: (l) => !l.pets,
-  instant: (l) => l.instantBook,
   hijabi: (l) => l.host.wearsHijab,
   familyFriendly: (l) => l.amenities.includes('familyFriendly'),
   longTerm: (l) => l.maxNights >= LONG_TERM_NIGHTS,
-  wifi: (l) => l.amenities.includes('wifi'),
-  separateBed: (l) => l.amenities.includes('separateBed'),
-  femaleOnlyFloor: (l) => l.amenities.includes('femaleOnlyFloor'),
-  // Every host passed the ID check before she could list; a pending one would not match.
-  idVerified: (l) => l.host.tier !== 'pending',
-  trusted: (l) => l.host.tier === 'trusted',
-  hostedFive: (l) => l.host.completedStays >= 5,
 };
 
 /**
