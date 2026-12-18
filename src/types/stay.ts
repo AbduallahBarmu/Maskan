@@ -46,6 +46,8 @@ export interface Stay {
   clockRestarted?: boolean;
   question?: HostQuestion;
   arrivedAt?: string;
+  /** When Maskan sent both women the day-before reminder; it is sent once. */
+  remindedAt?: string;
   /** Host side. Never shown to the guest, who sees a kind standard message. */
   declineReason?: DeclineReason;
   hostCancelReason?: HostCancelReason;

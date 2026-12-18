@@ -6,6 +6,7 @@ import { Suspense } from 'react';
 import { ReportForm } from '@/features/messages/ReportForm';
 import { getThread } from '@/server/services/messages';
 import { getCurrentMember } from '@/server/services/session';
+import { MASKAN_SENDER } from '@/lib/message-rules';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('metadata');
@@ -20,7 +21,10 @@ async function Report({ params, searchParams }: PageProps<'/messages/[id]/report
   const view = await getThread(member.id, id, new Date());
   if (!view) notFound();
   const t = await getTranslations('messages');
-  const fromOthers = view.thread.messages.filter((m) => m.senderId !== member.id);
+  // Notices from Maskan are not anyone's to report.
+  const fromOthers = view.thread.messages.filter(
+    (m) => m.senderId !== member.id && m.senderId !== MASKAN_SENDER,
+  );
   const wanted = Array.isArray(message) ? message[0] : message;
   // The message she chose, or the latest from the others.
   const target = fromOthers.find((m) => m.id === wanted) ?? fromOthers.at(-1);

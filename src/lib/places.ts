@@ -3,10 +3,10 @@
  * editor and guests choose one on the Stays page, so a new stay can always be found.
  */
 export const STAY_PLACES = [
-  { city: 'Istanbul', country: 'Türkiye' },
-  { city: 'Cairo', country: 'Egypt' },
-  { city: 'Makkah', country: 'Saudi Arabia' },
-  { city: 'London', country: 'United Kingdom' },
+  { city: 'Istanbul', country: 'Türkiye', timeZone: 'Europe/Istanbul' },
+  { city: 'Cairo', country: 'Egypt', timeZone: 'Africa/Cairo' },
+  { city: 'Makkah', country: 'Saudi Arabia', timeZone: 'Asia/Riyadh' },
+  { city: 'London', country: 'United Kingdom', timeZone: 'Europe/London' },
 ] as const;
 
 export type StayCity = (typeof STAY_PLACES)[number]['city'];
@@ -20,6 +20,11 @@ export function isStayCity(city: string | undefined): city is StayCity {
 /** The country a stay city is in. */
 export function countryOf(city: StayCity): string {
   return STAY_PLACES.find((place) => place.city === city)!.country;
+}
+
+/** The time zone of a stay city: reminders go out by the home's own clock. */
+export function timeZoneOf(city: StayCity): string {
+  return STAY_PLACES.find((place) => place.city === city)!.timeZone;
 }
 
 /**

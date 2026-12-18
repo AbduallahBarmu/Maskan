@@ -1,6 +1,8 @@
 import { bookingReference } from '@/lib/booking-rules';
+import { addDays, isoDay, isWaiting } from '@/lib/stay-rules';
 import type { Stay } from '@/types/stay';
 import { getDb } from '../db/client';
+import { withStayJobs } from '../jobs/scheduler';
 import { databaseStayStore } from './stays-db';
 
 /** Changes a service may make to a stay. A key set to `undefined` clears that field. */
@@ -13,6 +15,7 @@ export type StayPatch = Partial<
     | 'clockRestarted'
     | 'question'
     | 'arrivedAt'
+    | 'remindedAt'
     | 'declineReason'
     | 'hostCancelReason'
     | 'heldForReport'
@@ -47,6 +50,11 @@ export interface StayStore {
   insert(stay: Stay): Promise<void>;
   /** Throws NightsTaken if it becomes confirmed and its nights are taken. */
   update(id: string, patch: StayPatch): Promise<void>;
+  /**
+   * Stays a timed job may have to act on now (the jobs sweep): waiting requests whose
+   * clock ran out, and confirmed stays not yet reminded that check in within two days.
+   */
+  dueForJobs(now: Date): Promise<Stay[]>;
   /** Nights held on a listing by bookings outside Maskan's stays. */
   heldNights(listingId: string): Promise<HeldNights[]>;
   /** A booking reference no other stay has, MSK-####. */
@@ -57,7 +65,8 @@ let current: StayStore | undefined;
 
 /** The database, unless a test chose another store. */
 export function stayStore(): StayStore {
-  current ??= databaseStayStore(getDb);
+  // Every change also keeps its timed jobs in step (request clock, arrival reminder).
+  current ??= withStayJobs(databaseStayStore(getDb));
   return current;
 }
 
@@ -109,6 +118,18 @@ export function memoryStayStore(
         if (value === undefined) delete (stay as unknown as Record<string, unknown>)[key];
         else (stay as unknown as Record<string, unknown>)[key] = value;
       }
+    },
+    async dueForJobs(now) {
+      const soon = addDays(isoDay(now), 2);
+      return list.filter((s) =>
+        isWaiting(s.status)
+          ? !!s.expiresAt && !s.heldForReport && Date.parse(s.expiresAt) <= now.getTime()
+          : s.status === 'confirmed' &&
+            !s.remindedAt &&
+            !s.arrivedAt &&
+            s.checkIn >= isoDay(now) &&
+            s.checkIn <= soon,
+      );
     },
     async heldNights(listingId) {
       return held.filter((h) => h.listingId === listingId);
