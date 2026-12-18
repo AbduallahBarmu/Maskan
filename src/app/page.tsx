@@ -11,7 +11,6 @@ import { Photo } from '@/components/Photo';
 import { SiteShell } from '@/components/SiteShell';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { Covenant } from '@/features/landing/Covenant';
-import { HeroSearch } from '@/features/landing/HeroSearch';
 import { ListingCard } from '@/features/listings/ListingCard';
 import { withStats } from '@/server/services/host-stats';
 import { getSearchableListings } from '@/server/services/listings';
@@ -74,7 +73,6 @@ export default async function LandingPage() {
             <span className="eyebrow">{t('eyebrow')}</span>
             <h1 className="h1">{t.rich('title', { em: (chunks) => <em>{chunks}</em> })}</h1>
             <p className="lead">{t('lead')}</p>
-            <HeroSearch />
             <div className="trustline">
               <span>
                 <Icon name="shield" size={20} />
@@ -98,14 +96,14 @@ export default async function LandingPage() {
               sizes="(max-width: 959px) 100vw, 600px"
               eager
             />
-            <div className="float" style={{ left: 0, bottom: 0 }}>
+            <div className="float" style={{ insetInlineStart: 0, bottom: 0 }}>
               <Avatar name="Maryam" photo="/images/host-maryam.jpg" verified />
               <div className="col-s" style={{ gap: 0 }}>
                 <span className="b">{t('heroHost')}</span>
                 <span className="small">{t('heroHostMeta')}</span>
               </div>
             </div>
-            <div className="float f2" style={{ right: -16, top: 72 }}>
+            <div className="float f2" style={{ insetInlineEnd: -16, top: 72 }}>
               <span className="tag tag-teal">
                 <Icon name="shield" size={16} />
                 {tc('homeType.women-only')}
