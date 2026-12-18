@@ -57,6 +57,7 @@ export const routes = {
   /** The ID check. `next` is where to go once she is verified, e.g. back to a room. */
   verify: (next?: string) => (next ? `/verify?${new URLSearchParams({ next })}` : '/verify'),
   admin: '/admin',
+  staffCheck: '/staff-check',
   noAccess: (need: 'traveler' | 'host') => `/no-access/${need}`,
   account: '/account',
   accountProfile: '/account/profile',

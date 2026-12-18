@@ -11,6 +11,7 @@ import { HostingSection, HostingSectionSkeleton } from '@/features/account/Hosti
 import { MyTrips, MyTripsSkeleton } from '@/features/account/MyTrips';
 import { SavedStays, SavedStaysSkeleton } from '@/features/account/SavedStays';
 import { RoleModes } from '@/features/account/RoleModes';
+import { isAccountMode, type AccountMode } from '@/lib/account-rules';
 import { formatDayMonth } from '@/lib/listings';
 import { routes } from '@/lib/routes';
 import { signOutAction } from '@/server/actions/auth';
@@ -36,6 +37,25 @@ async function AccountPageContent() {
     { key: 'reviews', href: routes.accountReviews },
     { key: 'reports', href: routes.myReports },
   ] as const;
+
+  // Ordering follows only a mode she saved; until then the page is as it always was.
+  const mode = member.mode;
+  const chipMode: AccountMode =
+    mode ?? member.roles.find((r): r is AccountMode => isAccountMode(r)) ?? 'traveler';
+  const hosting = (member.roles.includes('host') || mode === 'host') && (
+    <Suspense fallback={<HostingSectionSkeleton />}>
+      <HostingSection hostId={member.id} />
+    </Suspense>
+  );
+  const trips = (
+    <Suspense fallback={<MyTripsSkeleton />}>
+      <MyTrips
+        memberId={member.id}
+        traveler={member.roles.includes('traveler')}
+        eventsFirst={mode === 'organizer'}
+      />
+    </Suspense>
+  );
 
   return (
     <SiteShell activeTab="account">
@@ -76,16 +96,18 @@ async function AccountPageContent() {
             </div>
           </section>
 
-          {/* Requests waiting on her come first. */}
-          {member.roles.includes('host') && (
-            <Suspense fallback={<HostingSectionSkeleton />}>
-              <HostingSection hostId={member.id} />
-            </Suspense>
+          {/* The side she chose leads; otherwise requests waiting on a host come first. */}
+          {mode === 'organizer' ? (
+            <>
+              {trips}
+              {hosting}
+            </>
+          ) : (
+            <>
+              {hosting}
+              {trips}
+            </>
           )}
-
-          <Suspense fallback={<MyTripsSkeleton />}>
-            <MyTrips memberId={member.id} traveler={member.roles.includes('traveler')} />
-          </Suspense>
 
           <Suspense fallback={<SavedStaysSkeleton />}>
             <SavedStays memberId={member.id} />
@@ -97,7 +119,7 @@ async function AccountPageContent() {
 
           <section className="card">
             <h2 className="h4">{t('yourRoles')}</h2>
-            <RoleModes roles={member.roles} />
+            <RoleModes mode={chipMode} />
             <div className="row">
               <Link className="btn btn-line" href={routes.createEvent}>
                 {t('createEvent')}

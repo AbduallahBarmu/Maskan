@@ -28,7 +28,7 @@ export function newCode(): string {
   return String(randomInt(0, 10 ** CODE_LENGTH)).padStart(CODE_LENGTH, '0');
 }
 
-export type CodeReason = 'signUp' | 'signIn' | 'reset';
+export type CodeReason = 'signUp' | 'signIn' | 'reset' | 'deleteAccount';
 
 export async function deliverCode(
   contact: string,

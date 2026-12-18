@@ -1,12 +1,16 @@
 import 'server-only';
 import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import { cache } from 'react';
-import { can, type Need } from '@/lib/permissions';
+import { isStaff } from '@/lib/account-rules';
+import { can, staffSessionExpired, type Need } from '@/lib/permissions';
+import { routes } from '@/lib/routes';
 import type { Member } from '@/types/member';
 import { getAuth } from '../auth';
 import { getMember } from './members';
 import { canAct } from './reports';
+import { endSession, sessionChecked } from './staff-check';
 
 /**
  * Who is looking: the signed-in account, or null for a visitor. Reads the session cookie
@@ -14,6 +18,11 @@ import { canAct } from './reports';
  * inside a Suspense boundary. Read once per request however many components ask.
  */
 export const getViewer = cache(async (): Promise<Member | null> => {
+  return (await getSignedIn())?.member ?? null;
+});
+
+/** The signed-in account with its session, or null. A staff session ends after 12 hours. */
+const getSignedIn = cache(async (): Promise<{ member: Member; sessionId: string } | null> => {
   // Wait for the real request: Better Auth reads the clock and the database, and a
   // session belongs to one visit, so none of this may run while Next prefetches or
   // prerenders (headers alone are not enough: they exist during a prefetch too).
@@ -22,8 +31,28 @@ export const getViewer = cache(async (): Promise<Member | null> => {
   const session = await getAuth().api.getSession({ headers: requestHeaders });
   const member = session ? await getMember(session.user.id) : undefined;
   // A deleted account counts as signed out.
-  return member && !member.deletedAt ? member : null;
+  if (!session || !member || member.deletedAt) return null;
+  if (staffSessionExpired(member.roles, new Date(session.session.createdAt), new Date())) {
+    await endSession(member.id, session.session.id);
+    return null;
+  }
+  return { member, sessionId: session.session.id };
 });
+
+/**
+ * Staff on the staff check page: signed in, before or after the second step. Null for
+ * anyone else.
+ */
+export async function getStaffSignedIn(): Promise<{ member: Member; checked: boolean } | null> {
+  const signedIn = await getSignedIn();
+  if (!signedIn || !isStaff(signedIn.member.roles)) return null;
+  return { member: signedIn.member, checked: await sessionChecked(signedIn.sessionId) };
+}
+
+/** The session id, for the staff check action. */
+export async function getSessionId(): Promise<string | null> {
+  return (await getSignedIn())?.sessionId ?? null;
+}
 
 /**
  * The signed-in member taking part in plans and events, or null. Staff browse these
@@ -40,9 +69,12 @@ export async function getMemberViewer(): Promise<Member | null> {
  * accounts off those pages; this also guards server actions, which can be called directly.
  */
 export async function getCurrentMember(need: Need = 'member'): Promise<Member> {
-  const member = await getViewer();
-  if (!member) throw new Error('No one is signed in.');
+  const signedIn = await getSignedIn();
+  if (!signedIn) throw new Error('No one is signed in.');
+  const { member, sessionId } = signedIn;
   if (!can(member.roles, need)) throw new Error(`This account may not do this (needs ${need}).`);
+  // Staff pages and actions wait for the second step (section 2.2).
+  if (need === 'staff' && !(await sessionChecked(sessionId))) redirect(routes.staffCheck);
   return member;
 }
 

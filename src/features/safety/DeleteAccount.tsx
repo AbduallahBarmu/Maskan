@@ -3,13 +3,16 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
+import { CodeForm } from '@/features/account/CodeForm';
+import type { CodeCheck, ContactKind } from '@/lib/account-rules';
 import { routes } from '@/lib/routes';
-import { deleteAccountAction } from '@/server/actions/privacy';
+import { deleteAccountAction, startDeleteAccountAction } from '@/server/actions/privacy';
 
-/** Delete with a confirm step; refused while stays are still to come. */
+/** Delete with a confirm step and a one-time code; refused while stays are still to come. */
 export function DeleteAccount({ hosts }: { hosts: boolean }) {
   const t = useTranslations('privacy.delete');
-  const [step, setStep] = useState<'idle' | 'confirm' | 'done'>('idle');
+  const [step, setStep] = useState<'idle' | 'confirm' | 'code' | 'done'>('idle');
+  const [sent, setSent] = useState<{ challengeId: string; sentTo: ContactKind } | null>(null);
   const [blocked, setBlocked] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -19,13 +22,16 @@ export function DeleteAccount({ hosts }: { hosts: boolean }) {
     if (step !== 'idle') heading.current?.focus();
   }, [step]);
 
+  /** Sends the code, unless stays are still to come. */
   async function confirm() {
     setBusy(true);
     setFailed(false);
     try {
-      const result = await deleteAccountAction();
-      if (result.ok) setStep('done');
-      else {
+      const result = await startDeleteAccountAction();
+      if (result.ok) {
+        setSent({ challengeId: result.challengeId, sentTo: result.sentTo });
+        setStep('code');
+      } else {
         setBlocked(result.count);
         setStep('idle');
       }
@@ -34,6 +40,45 @@ export function DeleteAccount({ hosts }: { hosts: boolean }) {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function verify(challengeId: string, code: string): Promise<CodeCheck> {
+    const result = await deleteAccountAction(challengeId, code);
+    if (result.ok) return result;
+    if (result.reason === 'code') return result.check;
+    // A stay was booked since the code was sent.
+    setBlocked(result.count);
+    setStep('idle');
+    return { ok: false, error: 'expired' };
+  }
+
+  if (step === 'code' && sent) {
+    return (
+      <section className="card" aria-labelledby="delete-title">
+        <h2
+          className="t2"
+          id="delete-title"
+          ref={heading}
+          tabIndex={-1}
+          style={{ outline: 'none' }}
+        >
+          {t('codeTitle')}
+        </h2>
+        <p>{t('codeBody')}</p>
+        <CodeForm
+          challengeId={sent.challengeId}
+          sentTo={sent.sentTo}
+          verify={(code) => verify(sent.challengeId, code)}
+          onVerified={() => setStep('done')}
+          confirmLabel={t('confirm')}
+        />
+        <div>
+          <button type="button" className="btn btn-line" onClick={() => setStep('idle')}>
+            {t('keep')}
+          </button>
+        </div>
+      </section>
+    );
   }
 
   if (step === 'done') {
@@ -94,7 +139,7 @@ export function DeleteAccount({ hosts }: { hosts: boolean }) {
               disabled={busy}
               onClick={() => void confirm()}
             >
-              {t('confirm')}
+              {t('sendCode')}
             </button>
             <button type="button" className="btn btn-line" onClick={() => setStep('idle')}>
               {t('keep')}

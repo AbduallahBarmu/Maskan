@@ -8,6 +8,7 @@ import { seed } from '@/server/db/seed';
 import {
   accountForCode,
   chooseRoles,
+  confirmOwnCode,
   endSessions,
   forgetSignIn,
   resendCode,
@@ -196,5 +197,35 @@ describe('closing sign-in', () => {
       later(120),
     );
     expect(again.ok).toBe(true);
+  });
+});
+
+describe('a code to delete her account', () => {
+  it('counts only for her own contact and that purpose, once, and never signs anyone in', async () => {
+    const noor = (await memberStore().get('member-noor'))!;
+    const sent = await sendCode(noor.contact, 'deleteAccount', now);
+    // Someone else's contact, or a sign-in code, does not confirm a delete.
+    expect(
+      await confirmOwnCode(sent.challengeId, 'maryam@maskan.com', 'deleteAccount', TEST_CODE, now),
+    ).toEqual({ ok: false, error: 'expired' });
+    const signIn = await sendCode(noor.contact, 'signIn', now);
+    expect(
+      await confirmOwnCode(signIn.challengeId, noor.contact, 'deleteAccount', TEST_CODE, now),
+    ).toEqual({ ok: false, error: 'expired' });
+
+    expect(
+      await confirmOwnCode(sent.challengeId, noor.contact, 'deleteAccount', '000000', now),
+    ).toMatchObject({ ok: false, error: 'wrong' });
+    expect(
+      await confirmOwnCode(sent.challengeId, noor.contact, 'deleteAccount', TEST_CODE, now),
+    ).toEqual({ ok: true });
+    expect(
+      await confirmOwnCode(sent.challengeId, noor.contact, 'deleteAccount', TEST_CODE, now),
+    ).toEqual({ ok: false, error: 'expired' });
+
+    // Confirmed through the sign-in form instead, it opens no session.
+    const other = await sendCode(noor.contact, 'deleteAccount', now);
+    expect(await verifyCode(other.challengeId, TEST_CODE, now)).toEqual({ ok: true });
+    expect(await accountForCode(other.challengeId, now)).toBeNull();
   });
 });

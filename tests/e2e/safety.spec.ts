@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { TEST_CODE } from './support/env';
 import { signedOut, switchToMember } from './support/session';
 
 /** Reviews, reports, Trip Share and accounts are shared by both projects: changes run once. */
@@ -187,8 +188,48 @@ test.describe('privacy and data', () => {
     await page.goto('/account/privacy');
     await page.getByRole('button', { name: 'Delete my account' }).click();
     await expect(page.getByRole('heading', { name: 'Delete your account?' })).toBeVisible();
-    await page.getByRole('button', { name: 'Delete my account' }).click();
+    await page.getByRole('button', { name: 'Send me a code' }).click();
     await expect(page.getByText(/You have \d+ stays? still to come/)).toBeVisible();
     await expect(page.getByRole('link', { name: 'My stays' })).toBeVisible();
+  });
+
+  test('a new member deletes her account with a code sent to her', async ({ browser }, info) => {
+    const context = await browser.newContext({ storageState: signedOut });
+    const page = await context.newPage();
+    const email = `leaving-${info.project.name}-${process.env.E2E_RUN_SEED}@maskan.com`;
+    await page.goto('/join');
+    await page.getByLabel('Email or phone number').fill(email);
+    await page.getByLabel('Password').fill('a-long-test-password');
+    await page.getByLabel('Name others will see').fill('Hana');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('button', { name: 'Travel' }).click();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByLabel('One-time code').fill(TEST_CODE);
+    await page.getByRole('button', { name: 'Confirm' }).click();
+    await expect(page.getByRole('heading', { name: 'Our promise to each other' })).toBeVisible();
+
+    await page.goto('/account/privacy');
+    await page.getByRole('button', { name: 'Delete my account' }).click();
+    await page.getByRole('button', { name: 'Send me a code' }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Enter the code to delete your account' }),
+    ).toBeVisible();
+    // A wrong code deletes nothing.
+    await page.getByLabel('One-time code').fill('111111');
+    await page.getByRole('button', { name: 'Delete my account' }).click();
+    await expect(page.getByText(/That code is wrong or has expired/)).toBeVisible();
+    await page.getByLabel('One-time code').fill(TEST_CODE);
+    await page.getByRole('button', { name: 'Delete my account' }).click();
+    await expect(page.getByRole('heading', { name: 'Your account is deleted' })).toBeVisible();
+
+    // She is signed out, and her password no longer opens anything.
+    await page.goto('/sign-in');
+    await page.getByLabel('Email or phone number').fill(email);
+    await page.getByLabel('Password').fill('a-long-test-password');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(
+      page.getByText('That email, phone number or password is not right.'),
+    ).toBeVisible();
+    await context.close();
   });
 });

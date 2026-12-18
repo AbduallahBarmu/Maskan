@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { totpCode, totpStep } from '../../src/lib/totp';
 import { samplePasswords } from '../../src/server/db/sample/members';
+import { E2E_ADMIN_TOTP_KEY } from './support/env';
 import { signedInAs, signedOut } from './support/session';
 
 /** Signs in through the form, as a tester would. */
@@ -52,8 +54,19 @@ test.describe('each test account signs in', () => {
     await expect(page.getByRole('heading', { name: 'My stays' })).toBeVisible();
   });
 
-  test('Admin: the admin console, not the member app', async ({ page }) => {
+  test('Admin: the admin console, not the member app', async ({ page }, info) => {
+    // Her code works once per 30 seconds, so one project signs in with it.
+    test.skip(info.project.name !== 'desktop', 'Uses the shared Admin authenticator code.');
     await signIn(page, 'admin@maskan.com');
+    // Staff type the code from their authenticator app before the console opens.
+    await expect(page).toHaveURL(/\/staff-check$/);
+    await expect(
+      page.getByRole('heading', { name: 'Enter your authenticator code' }),
+    ).toBeVisible();
+    await page
+      .getByLabel('Code from your app')
+      .fill(totpCode(E2E_ADMIN_TOTP_KEY, totpStep(new Date())));
+    await page.getByRole('button', { name: 'Open the console' }).click();
     await expect(page).toHaveURL(/\/admin$/);
     await expect(
       page.getByRole('heading', { name: /^Good (morning|afternoon|evening), Nadia$/, level: 1 }),

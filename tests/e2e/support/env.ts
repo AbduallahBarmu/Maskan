@@ -22,3 +22,9 @@ export const TEST_CODE = e2eEnv.AUTH_TEST_CODE;
 
 /** Where the global setup leaves each sample member's session cookie. */
 export const AUTH_DIR = 'tests/e2e/.auth';
+
+/**
+ * The Admin test account's authenticator key in the test database (global-setup.ts), so a
+ * test can make the code her app would show. Test-only: no server uses it.
+ */
+export const E2E_ADMIN_TOTP_KEY = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';

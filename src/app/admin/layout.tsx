@@ -30,7 +30,7 @@ async function Side() {
           <b>{staff.name}</b>
           {t('shell.onDuty', { role: t(`roles.${staff.role}`) })}
           <form action={signOutAction}>
-            <button type="submit" className="link" style={{ color: 'inherit', padding: 0 }}>
+            <button type="submit" className="link">
               {t('shell.signOut')}
             </button>
           </form>

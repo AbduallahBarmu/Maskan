@@ -12,14 +12,25 @@ export interface CodeFormProps {
   challengeId: string;
   sentTo: ContactKind;
   onVerified: () => void;
-  /** "Change my number": back to the step where she typed it. */
-  onChangeContact: () => void;
+  /** "Change my number": back to the step where she typed it. Left out: no such button. */
+  onChangeContact?: () => void;
+  /** Checks the code; signing in by default. */
+  verify?: (code: string) => Promise<CodeCheck>;
+  /** The button's words; "Confirm" by default. */
+  confirmLabel?: string;
 }
 
 type Failure = Exclude<CodeCheck, { ok: true }>;
 
 /** Six-digit code: wrong, expired and locked states, and "Send a new code". */
-export function CodeForm({ challengeId, sentTo, onVerified, onChangeContact }: CodeFormProps) {
+export function CodeForm({
+  challengeId,
+  sentTo,
+  onVerified,
+  onChangeContact,
+  verify = (code) => verifyCodeAction(challengeId, code),
+  confirmLabel,
+}: CodeFormProps) {
   const t = useTranslations('auth.code');
   const ta = useTranslations('auth');
   const tc = useTranslations('common');
@@ -34,7 +45,7 @@ export function CodeForm({ challengeId, sentTo, onVerified, onChangeContact }: C
     setBusy(true);
     setStatus('');
     try {
-      const result = await verifyCodeAction(challengeId, code);
+      const result = await verify(code);
       if (result.ok) onVerified();
       else setFailure(result);
     } catch {
@@ -101,7 +112,7 @@ export function CodeForm({ challengeId, sentTo, onVerified, onChangeContact }: C
       />
       <MockHint>{tc('mockHint', { hint: t('mock') })}</MockHint>
       <button type="submit" className="btn btn-teal btn-full" disabled={busy || locked}>
-        {t('confirm')}
+        {confirmLabel ?? t('confirm')}
       </button>
       <div className="row">
         <button
@@ -112,9 +123,11 @@ export function CodeForm({ challengeId, sentTo, onVerified, onChangeContact }: C
         >
           {t('resend')}
         </button>
-        <button type="button" className="btn btn-ghost" onClick={onChangeContact}>
-          {sentTo === 'phone' ? t('change') : t('changeEmail')}
-        </button>
+        {onChangeContact && (
+          <button type="button" className="btn btn-ghost" onClick={onChangeContact}>
+            {sentTo === 'phone' ? t('change') : t('changeEmail')}
+          </button>
+        )}
       </div>
       <p className="small" role="status">
         {status}

@@ -27,6 +27,7 @@ export function databaseMemberStore(db: () => Db): MemberStore {
       photo: profile.photoKey ?? undefined,
       contact: user.email ?? user.phone ?? '',
       roles,
+      mode: profile.mode ?? undefined,
       tier: user.tier,
       verification: user.verification,
       checkedOn: user.checkedOn ?? undefined,
@@ -91,6 +92,7 @@ export function databaseMemberStore(db: () => Db): MemberStore {
           ...(patch.languages !== undefined && { languages: patch.languages }),
           ...('prayerFoodNeeds' in patch && { prayerFoodNeeds: patch.prayerFoodNeeds ?? null }),
           ...(patch.wearsHijab !== undefined && { wearsHijab: patch.wearsHijab }),
+          ...('mode' in patch && { mode: patch.mode ?? null }),
         };
         if (Object.keys(userPatch).length > 0) {
           const done = await tx

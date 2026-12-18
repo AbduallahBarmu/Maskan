@@ -14,7 +14,16 @@ import { getStays } from '@/server/services/stays';
  * events she is going to. The Trips tab is only for finding plans to join.
  */
 /** `traveler`: only women who travel have stays; a host-only account does not. */
-export async function MyTrips({ memberId, traveler }: { memberId: string; traveler: boolean }) {
+/** `eventsFirst`: she chose Organizing, so her events lead. */
+export async function MyTrips({
+  memberId,
+  traveler,
+  eventsFirst = false,
+}: {
+  memberId: string;
+  traveler: boolean;
+  eventsFirst?: boolean;
+}) {
   await connection();
   const now = new Date();
   const t = await getTranslations('account.myTrips');
@@ -40,8 +49,41 @@ export async function MyTrips({ memberId, traveler }: { memberId: string; travel
         : t(`eventStates.${v.event.state as 'underReview' | 'rejected'}`)
       : t(`eventStates.${v.mine!.status as 'going' | 'waitlist' | 'requested'}`);
 
+  const eventsCard = (
+    <section className="card" aria-labelledby="my-events">
+      <h2 className="h4" id="my-events">
+        {t('events')}
+      </h2>
+      {events.length === 0 && <p className="muted">{t('eventsNone')}</p>}
+      {events.map((v) => (
+        <div key={v.event.id} className="li">
+          <div className="col-s" style={{ gap: 0, flex: 1, minWidth: 180 }}>
+            <span className="strong">{v.event.title}</span>
+            <span className="muted">
+              {eventDay(v.event.date)} · {v.event.startTime}
+            </span>
+          </div>
+          <span className="tag tag-teal">{eventRole(v)}</span>
+          <Link
+            className="btn btn-line btn-sm"
+            href={routes.event(v.event.id)}
+            aria-label={t('openLabel', { name: v.event.title })}
+          >
+            {t('open')}
+          </Link>
+        </div>
+      ))}
+      <div>
+        <Link className="btn btn-line" href={routes.events}>
+          {t('findEvent')}
+        </Link>
+      </div>
+    </section>
+  );
+
   return (
     <>
+      {eventsFirst && eventsCard}
       {traveler && (
         <section className="card" aria-labelledby="my-stays">
           <h2 className="h4" id="my-stays">
@@ -104,36 +146,7 @@ export async function MyTrips({ memberId, traveler }: { memberId: string; travel
           </Link>
         </div>
       </section>
-
-      <section className="card" aria-labelledby="my-events">
-        <h2 className="h4" id="my-events">
-          {t('events')}
-        </h2>
-        {events.length === 0 && <p className="muted">{t('eventsNone')}</p>}
-        {events.map((v) => (
-          <div key={v.event.id} className="li">
-            <div className="col-s" style={{ gap: 0, flex: 1, minWidth: 180 }}>
-              <span className="strong">{v.event.title}</span>
-              <span className="muted">
-                {eventDay(v.event.date)} · {v.event.startTime}
-              </span>
-            </div>
-            <span className="tag tag-teal">{eventRole(v)}</span>
-            <Link
-              className="btn btn-line btn-sm"
-              href={routes.event(v.event.id)}
-              aria-label={t('openLabel', { name: v.event.title })}
-            >
-              {t('open')}
-            </Link>
-          </div>
-        ))}
-        <div>
-          <Link className="btn btn-line" href={routes.events}>
-            {t('findEvent')}
-          </Link>
-        </div>
-      </section>
+      {!eventsFirst && eventsCard}
     </>
   );
 }

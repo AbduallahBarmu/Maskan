@@ -48,6 +48,14 @@ export function validateSignUp(input: SignUpInput): SignUpErrors {
 
 export type Role = 'traveler' | 'host' | 'organizer' | 'moderator' | 'admin';
 
+/** Which side of Maskan she is using now; her account page leads with it. */
+export const ACCOUNT_MODES = ['traveler', 'host', 'organizer'] as const;
+export type AccountMode = (typeof ACCOUNT_MODES)[number];
+
+export function isAccountMode(value: unknown): value is AccountMode {
+  return (ACCOUNT_MODES as readonly unknown[]).includes(value);
+}
+
 /** Staff work in the back office (/admin), not the member app. */
 export function isStaff(roles: readonly Role[]): boolean {
   return roles.includes('admin') || roles.includes('moderator');

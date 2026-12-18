@@ -1,10 +1,12 @@
 import { sql } from 'drizzle-orm';
 import { locales } from '../../i18n/locales';
+import { ACCOUNT_MODES } from '../../lib/account-rules';
 import { AUDIT_ACTIONS, CASE_EVENT_KINDS } from '../../types/admin';
 import { AMENITIES, type ListingDraft } from '../../types/hosting';
 import type { ListingPresentation } from '../../types/listing';
 import type { ReportTarget } from '../../types/report';
 import {
+  bigint,
   bigserial,
   boolean,
   doublePrecision,
@@ -60,6 +62,7 @@ export const standing = pgEnum('standing', ['active', 'onHold', 'banned']);
 /** Plan 6.3: contact confirmed ("pending" in the app), Verified, Trusted. */
 export const tier = pgEnum('tier', ['pending', 'verified', 'trusted']);
 export const role = pgEnum('role', ['traveler', 'host', 'organizer', 'moderator', 'admin']);
+export const accountMode = pgEnum('account_mode', ACCOUNT_MODES);
 /** Her ID check as the app shows it: the latest check's outcome, or none yet. */
 export const memberVerification = pgEnum('member_verification', [
   'none',
@@ -141,6 +144,8 @@ export const profiles = pgTable('profiles', {
   completedStays: integer('completed_stays').notNull().default(0),
   /** Her own choice, off unless she turns it on; lets guests filter for a hijabi host. */
   wearsHijab: boolean('wears_hijab').notNull().default(false),
+  /** The side she chose on her account page (traveling, hosting, organizing). */
+  mode: accountMode('mode'),
   updatedAt: updatedAt(),
 });
 
@@ -195,6 +200,32 @@ export const sessions = pgTable(
   (t) => [index('sessions_user').on(t.userId)],
 );
 
+/**
+ * Staff sign in with a second step (Phase 9): the key her authenticator app shares with
+ * us, encrypted with the server's secret. Confirmed once she types her first code.
+ */
+export const staffSecondSteps = pgTable('staff_second_steps', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  secret: text('secret').notNull(),
+  confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
+  /** The time step of the last code accepted: that code and older ones are refused. */
+  usedStep: bigint('used_step', { mode: 'number' }),
+  /** Wrong codes in a row; 5 lock the step for 15 minutes. */
+  failures: integer('failures').notNull().default(0),
+  lockedUntil: timestamp('locked_until', { withTimezone: true }),
+  createdAt: createdAt(),
+});
+
+/** Sessions whose second step is done. Gone with the session. */
+export const sessionChecks = pgTable('session_checks', {
+  sessionId: text('session_id')
+    .primaryKey()
+    .references(() => sessions.id, { onDelete: 'cascade' }),
+  at: timestamp('at', { withTimezone: true }).notNull(),
+});
+
 /** How she signs in: provider `credential` holds her password, hashed (scrypt). */
 export const accounts = pgTable(
   'accounts',
@@ -232,7 +263,7 @@ export const authVerifications = pgTable(
   (t) => [index('auth_verifications_identifier').on(t.identifier)],
 );
 
-export const codePurpose = pgEnum('code_purpose', ['signUp', 'signIn', 'reset']);
+export const codePurpose = pgEnum('code_purpose', ['signUp', 'signIn', 'reset', 'deleteAccount']);
 
 /**
  * A one-time code sent by email or SMS. Only a hash of the code is kept. A sign-up keeps

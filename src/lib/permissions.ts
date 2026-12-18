@@ -14,6 +14,7 @@ export type Need = 'member' | 'traveler' | 'host' | 'staff';
 
 const RULES: Array<[RegExp, Need]> = [
   [/^\/admin(\/|$)/, 'staff'],
+  [/^\/staff-check$/, 'staff'],
   [/^\/account\/hosting(\/|$)/, 'host'],
   [/^\/listing\/[^/]+\/request$/, 'traveler'],
   [/^\/account\/stays(\/|$)/, 'traveler'],
@@ -68,4 +69,12 @@ export function can(roles: readonly Role[] | null, need: Need): boolean {
   if (need === 'staff') return isStaff(roles);
   if (isStaff(roles)) return false;
   return need === 'member' || roles.includes(need);
+}
+
+/** Staff sessions end after a shift's length, however active (section 2.2, Phase 9). */
+export const STAFF_SESSION_HOURS = 12;
+
+/** True when this staff session is older than 12 hours. Members' sessions are not affected. */
+export function staffSessionExpired(roles: readonly Role[], startedAt: Date, now: Date): boolean {
+  return isStaff(roles) && now.getTime() - startedAt.getTime() >= STAFF_SESSION_HOURS * 3_600_000;
 }
