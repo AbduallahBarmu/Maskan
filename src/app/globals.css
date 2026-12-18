@@ -1002,16 +1002,23 @@ a.chip {
   grid-template-columns: minmax(0, 1fr);
 }
 .fside {
-  position: sticky;
-  top: 72px;
+  /* Full height, in the page: it never scrolls on its own or runs under the footer. */
+  align-self: stretch;
   display: flex;
   flex-direction: column;
   gap: 22px;
-  max-height: calc(100dvh - 72px);
-  min-height: 100%;
-  overflow-y: auto;
-  padding: 40px 28px 32px;
+  padding: 40px 28px 72px;
   border-inline-end: 1px solid var(--line);
+}
+/* The count and buttons stay in view at the bottom of the screen while she scrolls. */
+.fside .factions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-inline: -28px;
+  padding: 12px 28px 16px;
+  background: var(--ivory);
+  border-top: 1px solid var(--line);
 }
 .fpanel {
   display: flex;
@@ -1156,7 +1163,8 @@ a.chip {
 }
 .rmain {
   min-width: 0;
-  padding: 32px 46px 64px;
+  /* Room below the cards before the footer. */
+  padding: 32px 46px 112px;
 }
 .rmain[aria-busy='true'] {
   opacity: 0.6;
@@ -1164,11 +1172,10 @@ a.chip {
 }
 .rgrid {
   display: grid;
+  /* Three to a row, as in the design; on very wide screens they stop growing at ~440px. */
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
-}
-.sbody.wide .rgrid {
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  max-width: 1368px;
 }
 .rcard {
   display: flex;
@@ -1187,19 +1194,6 @@ a.chip {
 }
 .rph-empty {
   background: linear-gradient(135deg, #bfae8c, #d9e3dc);
-}
-.rbadge {
-  position: absolute;
-  top: 14px;
-  inset-inline-start: 14px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 11px;
-  border-radius: 999px;
-  background: var(--teal);
-  color: #fff;
-  font: 600 13px/1 var(--sans);
 }
 .heart {
   position: absolute;
@@ -1234,27 +1228,12 @@ a.chip {
   font-size: 13px;
   box-shadow: var(--sh-sm);
 }
-.rcap {
-  position: absolute;
-  bottom: 14px;
-  inset-inline-start: 14px;
-  padding: 4px 8px;
-  border-radius: 4px;
-  background: rgba(42, 36, 32, 0.35);
-  color: rgba(255, 255, 255, 0.92);
-  font:
-    500 12px/1.2 ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    monospace;
-  letter-spacing: 0.04em;
-}
 .rcard .body {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 14px;
-  padding: 20px 20px 18px;
+  gap: 10px;
+  padding: 16px 16px 14px;
   min-width: 0;
 }
 .rhead {
@@ -1264,14 +1243,14 @@ a.chip {
   gap: 12px;
 }
 .rname {
-  font: 500 26px/1.15 var(--serif);
+  font: 500 22px/1.15 var(--serif);
   color: var(--ink);
 }
 .rloc {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 .rloc svg {
@@ -1283,14 +1262,14 @@ a.chip {
   flex: none;
   flex-direction: column;
   align-items: flex-end;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.4;
 }
 .rrate .star {
   color: var(--gold-dark);
 }
 .rrate small {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 .rtags {
@@ -1301,12 +1280,12 @@ a.chip {
 .rtags span {
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
-  padding: 0 12px;
+  min-height: 28px;
+  padding: 0 10px;
   border-radius: 999px;
   background: var(--teal-tint);
   color: var(--teal-ink);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
 }
 .rhost {
@@ -1323,11 +1302,11 @@ a.chip {
   justify-content: space-between;
   gap: 12px;
   margin-top: auto;
-  padding-top: 16px;
+  padding-top: 12px;
   border-top: 1px solid var(--line);
 }
 .rprice {
-  font: 500 24px/1 var(--serif);
+  font: 500 20px/1 var(--serif);
   color: var(--ink);
 }
 .rprice small {
@@ -1585,9 +1564,10 @@ a.chip {
   }
   .rgrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 880px;
   }
   .rmain {
-    padding: 28px 32px 56px;
+    padding: 28px 32px 96px;
   }
   .h1 {
     font-size: 54px;
@@ -1696,15 +1676,16 @@ a.chip {
   .way .ph {
     height: 220px;
   }
-  .rgrid,
-  .sbody.wide .rgrid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+
   .shead {
     padding: 20px 20px 16px;
   }
+  .rgrid {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: none;
+  }
   .rmain {
-    padding: 20px 20px 48px;
+    padding: 20px 20px 72px;
   }
   .pills {
     flex-wrap: nowrap;
@@ -2774,4 +2755,60 @@ ul.wordlist {
   .atop-out {
     display: block;
   }
+}
+
+/* Listing editor: photo step */
+.pgrid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(130px, 40%), 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ptile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.ptile .photo {
+  position: relative;
+  overflow: hidden;
+}
+.ptile .photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ptile .photo.perr {
+  border-color: var(--danger);
+}
+.pname {
+  padding: 8px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.pcover {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-start: 8px;
+}
+.ptools {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ptools .btn {
+  min-height: 36px;
+  min-width: 36px;
+  padding-inline: 10px;
+}
+.ptile progress {
+  width: 100%;
+  accent-color: var(--teal);
+}
+[dir='rtl'] .pflip {
+  display: inline-block;
+  transform: scaleX(-1);
 }

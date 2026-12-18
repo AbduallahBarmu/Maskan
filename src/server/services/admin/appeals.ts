@@ -1,4 +1,5 @@
 import 'server-only';
+import { removeDroppedPhotos } from '../photos';
 import { staffCan } from '@/lib/admin-rules';
 import type { AccountDecision, AppealDecision, StaffMember } from '@/types/admin';
 import type { Appeal } from '@/types/report';
@@ -140,7 +141,7 @@ export async function decideAppeal(
       if (appeal.about === 'listing') {
         const listing = (await listingStore().get(appeal.subjectId ?? ''))?.host;
         if (!listing || listing.state !== 'rejected') return { ok: false, reason: 'failed' };
-        await listingStore().publish(listing.id, now);
+        await removeDroppedPhotos(await listingStore().publish(listing.id, now));
         await listingStore().update(listing.id, { rejectionReason: null });
       } else {
         const event = await eventStore().get(appeal.subjectId ?? '');

@@ -33,6 +33,8 @@ export function Photo({
         sizes={sizes}
         loading={eager ? 'eager' : undefined}
         fetchPriority={eager ? 'high' : undefined}
+        // Stored photos are already sized by the server, and pending ones need her cookie.
+        unoptimized={src.startsWith('/api/photos/')}
       />
       {children}
     </div>

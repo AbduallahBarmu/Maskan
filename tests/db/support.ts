@@ -13,6 +13,8 @@ process.env.DATABASE_URL = url;
 // Codes are printed, not sent, and fixed so the tests can type them.
 process.env.AUTH_TEST_CODE = '246810';
 export const TEST_CODE = '246810';
+// No timed jobs unless a test turns them on (tests/db/stay-jobs.test.ts).
+process.env.JOBS = 'off';
 
 /** The test database: never the one you develop with. */
 export function openTestDb() {

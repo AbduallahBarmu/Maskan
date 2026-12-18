@@ -11,6 +11,11 @@ export const e2eEnv = {
   BETTER_AUTH_URL: `http://localhost:${E2E_PORT}`,
   // Every one-time code is this in the tests (src/server/auth/deliver.ts).
   AUTH_TEST_CODE: '246810',
+  // Uploaded photos go to a folder here, never to cloud storage.
+  STORAGE_DRIVER: 'local',
+  // Jobs are scheduled as in the app, but no worker runs them: the sample stays stay put.
+  JOBS_WORKER: 'off',
+  LOCAL_STORAGE_DIR: '.storage/e2e',
 };
 
 export const TEST_CODE = e2eEnv.AUTH_TEST_CODE;

@@ -86,6 +86,8 @@ export interface Listing {
   price: Price;
   host: Host;
   photo: Photo;
+  /** Every approved photo in order, at the listing page's size; the first is the cover. */
+  gallery?: Photo[];
   /** Real numbers for cards and the listing page, added by the page that shows it. */
   stats?: ListingStats;
   /** Short facts on a search result card. */

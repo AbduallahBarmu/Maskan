@@ -1,6 +1,9 @@
 import type { Message, ReportCategory, ScanFlag, Thread } from '@/types/message';
 
 export const MESSAGE_MAX_LENGTH = 2000;
+
+/** The sender of a notice from Maskan itself (a reminder, an expired request). */
+export const MASKAN_SENDER = 'maskan';
 /** Screenshots on one report. */
 export const REPORT_MAX_PICTURES = 4;
 

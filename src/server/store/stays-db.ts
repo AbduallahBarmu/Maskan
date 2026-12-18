@@ -1,4 +1,5 @@
-import { and, asc, count, eq, inArray, isNull, type SQL } from 'drizzle-orm';
+import { and, asc, count, eq, gte, inArray, isNull, lte, or, type SQL } from 'drizzle-orm';
+import { addDays, isoDay } from '@/lib/stay-rules';
 import { bookingReference } from '@/lib/booking-rules';
 import type { Stay, StayStatus } from '@/types/stay';
 import type { Db } from '../db/connect';
@@ -95,6 +96,7 @@ export function databaseStayStore(db: () => Db): StayStore {
 
           const stay: Partial<typeof stays.$inferInsert> = {};
           if ('arrivedAt' in patch) stay.arrivedAt = date(patch.arrivedAt);
+          if ('remindedAt' in patch) stay.remindedAt = date(patch.remindedAt);
           if ('hostCancelReason' in patch) stay.hostCancelReason = patch.hostCancelReason ?? null;
           if ('termsAgreed' in patch) {
             stay.guestAgreedTermsAt = date(patch.termsAgreed?.guest);
@@ -117,6 +119,25 @@ export function databaseStayStore(db: () => Db): StayStore {
             await tx.delete(availability).where(eq(availability.requestId, id));
           }
         }),
+      );
+    },
+    async dueForJobs(now) {
+      const today = isoDay(now);
+      return read(
+        or(
+          and(
+            inArray(bookingRequests.status, ['requested', 'question']),
+            lte(bookingRequests.expiresAt, now),
+            isNull(bookingRequests.heldForReportId),
+          ),
+          and(
+            eq(bookingRequests.status, 'confirmed'),
+            isNull(stays.remindedAt),
+            isNull(stays.arrivedAt),
+            gte(bookingRequests.checkIn, today),
+            lte(bookingRequests.checkIn, addDays(today, 2)),
+          ),
+        ),
       );
     },
     async heldNights(listingId) {
@@ -214,6 +235,7 @@ function toStay(r: Request, s: StayRow | null): Stay {
     stay.heldForReport = { reportId: r.heldForReportId, leftMs: r.heldLeftMs };
   }
   if (s?.arrivedAt) stay.arrivedAt = s.arrivedAt.toISOString();
+  if (s?.remindedAt) stay.remindedAt = s.remindedAt.toISOString();
   if (s?.hostCancelReason) stay.hostCancelReason = s.hostCancelReason;
   if (s?.guestAgreedTermsAt || s?.hostAgreedTermsAt) {
     stay.termsAgreed = {};

@@ -1,5 +1,5 @@
 import 'server-only';
-import { groupThreadId, stayThreadId } from '@/lib/message-rules';
+import { groupThreadId, MASKAN_SENDER, stayThreadId } from '@/lib/message-rules';
 import type { Message } from '@/types/message';
 import type { Stay } from '@/types/stay';
 import { listingStore } from '../store/listings';
@@ -42,6 +42,20 @@ export async function postToStay(
   if (!text) return;
   const id = await openStayThread(stay);
   await messageStore().addMessage(id, newMessage(senderId, text, now));
+}
+
+/**
+ * A notice from Maskan in a stay's chat, which both women see. The id is fixed by the
+ * caller, so a job that runs twice posts it once.
+ */
+export async function postNotice(stay: Stay, id: string, body: string, at: Date): Promise<void> {
+  const threadId = await openStayThread(stay);
+  await messageStore().addMessage(threadId, {
+    id,
+    senderId: MASKAN_SENDER,
+    body,
+    sentAt: at.toISOString(),
+  });
 }
 
 /** Adds women to a plan's or event's group chat, opening it if needed. */

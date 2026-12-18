@@ -303,10 +303,8 @@
       "body": "Check your connection. Your city, dates and filters are saved."
     },
     "card": {
-      "verified": "Verified sister",
       "save": "Save {name}’s stay",
       "saveFailed": "We could not save this. Try again.",
-      "caption": "{name} · {city}",
       "view": "View",
       "noReviews": "New",
       "reviewCount": "({count})",
@@ -1110,7 +1108,28 @@
         "photo": "Photo {n}",
         "add": "Add photos",
         "remove": "Remove photo {n}",
-        "missing": "{count} of {min} photos added. Add {left} more to continue."
+        "missing": "{count} of {min} photos added. Add {left} more to continue.",
+        "listLabel": "Your photos, in order",
+        "cover": "Cover",
+        "makeCover": "Make cover",
+        "makeCoverLabel": "Make photo {n} the cover",
+        "moveEarlier": "Move photo {n} earlier",
+        "moveLater": "Move photo {n} later",
+        "uploading": "Uploading {name}",
+        "percent": "{percent}% sent",
+        "checking": "Checking the photo…",
+        "dismiss": "Dismiss",
+        "limits": "JPEG, PNG or WebP, up to {max} MB each, {most} photos at most. The first photo is the cover. We remove the location and camera details stored in photos.",
+        "errors": {
+          "type": "Only JPEG, PNG or WebP photos.",
+          "tooLarge": "This photo is over {max} MB.",
+          "empty": "This file is empty.",
+          "tooMany": "You can add {most} photos at most.",
+          "notImage": "We could not read this as a photo.",
+          "missing": "The photo did not arrive. Try again.",
+          "notAllowed": "Photos cannot change while the listing is being checked.",
+          "failed": "The upload failed. Check your connection and try again."
+        }
       },
       "step3": {
         "title": "Free or paid?",
@@ -1244,6 +1263,7 @@
     "openLabel": "Open chat with {name}",
     "newCount": "{count, plural, one {# new} other {# new}}",
     "you": "You: {text}",
+    "fromMaskan": "Maskan",
     "noMessages": "No messages yet",
     "emptyTitle": "No messages yet",
     "emptyBody": "A chat opens when you send a request, join a plan or an event.",
@@ -2155,6 +2175,7 @@
       "eyebrow": "{name} · submitted {when}",
       "photos": "Photos",
       "photo": "Photo {n} · {file}",
+      "photoAlt": "Photo {n}",
       "check": "Check",
       "watchNote": "Photo {photos} may show a door number, street sign or face.",
       "text": "The listing",
@@ -2566,7 +2587,9 @@
         "planTakenDown": "Took a plan down",
         "planPrivate": "Made a plan private",
         "planKept": "Kept a plan",
-        "rules": "Changed the rules"
+        "rules": "Changed the rules",
+        "expiredRequest": "A request expired unanswered",
+        "remindedArrival": "Sent the day-before reminder"
       }
     },
     "rules": {
@@ -3034,5 +3057,10 @@
       "doneBody": "Thank you for being part of Maskan. Stay safe.",
       "home": "Go to the home page"
     }
+  },
+  "notices": {
+    "expired": "This request for {dates} at {listing} expired: it was not answered within 24 hours. Nothing is booked.",
+    "reminder": "Reminder from Maskan: {guest}'s stay at {listing} starts tomorrow, {date}. When she arrives, she taps “I have arrived” on the stay.",
+    "dates": "{from} to {to}"
   }
 }
