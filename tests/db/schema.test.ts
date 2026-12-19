@@ -2,7 +2,9 @@ import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { resetDb } from '@/server/db/connect';
 import * as t from '@/server/db/schema';
+import { stays as sampleStays } from '@/server/db/sample/stays';
 import { seed } from '@/server/db/seed';
+import { addDays } from '@/lib/stay-rules';
 import { openTestDb } from './support';
 
 const { db, pool } = openTestDb();
@@ -51,20 +53,27 @@ describe('migrations and sample data', () => {
 
 describe('rules the database protects (plan 4.2)', () => {
   const room = 'room-near-university-room';
+  // The sample data dates its upcoming stays from today, so take the nights it holds
+  // from the confirmed stay itself instead of fixed dates.
+  const held = sampleStays.find((s) => s.id === 'stay-1042')!;
 
   it('never lets two bookings share a night in one room', async () => {
     await refused(
-      db
-        .insert(t.availability)
-        .values({ roomId: room, during: '[2027-02-01,2027-02-03)', reason: 'hostBlocked' }),
+      db.insert(t.availability).values({
+        roomId: room,
+        during: `[${addDays(held.checkIn, 10)},${addDays(held.checkIn, 12)})`,
+        reason: 'hostBlocked',
+      }),
       'availability_no_overlap',
     );
   });
 
   it('lets a stay start on the day the last one ends', async () => {
-    await db
-      .insert(t.availability)
-      .values({ roomId: room, during: '[2027-03-12,2027-03-14)', reason: 'hostBlocked' });
+    await db.insert(t.availability).values({
+      roomId: room,
+      during: `[${held.checkOut},${addDays(held.checkOut, 2)})`,
+      reason: 'hostBlocked',
+    });
   });
 
   it('refuses a check out before the check in', async () => {
