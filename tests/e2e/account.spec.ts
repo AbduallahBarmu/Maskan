@@ -249,6 +249,8 @@ test('her chosen mode is saved and her account leads with it', async ({ page }, 
   const counters = page.getByRole('list', { name: 'Your numbers' });
   const hero = page.getByRole('region', { name: /^Salam,/ });
 
+  // Layla travels and runs an event; she does not host.
+  await expect(mode('Hosting')).toHaveCount(0);
   await mode('Organizing').click();
   await expect(mode('Organizing')).toHaveAttribute('aria-pressed', 'true');
   await expect(counters.getByText('Your events')).toBeVisible();

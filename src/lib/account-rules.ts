@@ -56,6 +56,25 @@ export function isAccountMode(value: unknown): value is AccountMode {
   return (ACCOUNT_MODES as readonly unknown[]).includes(value);
 }
 
+/**
+ * The sides of Maskan she really has: travel and host from her roles, and organizing
+ * from the Organizer role or from running events (anyone verified may create one).
+ */
+export function accountSides(roles: readonly Role[], organizesEvents: boolean): AccountMode[] {
+  return ACCOUNT_MODES.filter((mode) =>
+    mode === 'organizer' ? roles.includes('organizer') || organizesEvents : roles.includes(mode),
+  );
+}
+
+/** The side her account leads with: the one she saved if she still has it, else her first. */
+export function leadSide(
+  saved: AccountMode | undefined,
+  sides: readonly AccountMode[],
+): AccountMode {
+  if (saved && sides.includes(saved)) return saved;
+  return sides[0] ?? 'traveler';
+}
+
 /** Staff work in the back office (/admin), not the member app. */
 export function isStaff(roles: readonly Role[]): boolean {
   return roles.includes('admin') || roles.includes('moderator');

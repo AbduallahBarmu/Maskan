@@ -1,7 +1,9 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import type { AccountMode } from '@/lib/account-rules';
 import { routes } from '@/lib/routes';
+import { getAccountSides } from '../services/account';
 import {
   setMode,
   updateProfile,
@@ -41,6 +43,9 @@ export async function setupProfileAction(update: ProfileUpdate): Promise<UpdateP
 /** Her account page's mode chips: saved with her account, then the page leads with it. */
 export async function setModeAction(mode: string): Promise<boolean> {
   const member = await getCurrentMember();
+  // Only a side she has: a traveler cannot lead with hosting.
+  const { sides } = await getAccountSides(member);
+  if (!sides.includes(mode as AccountMode)) return false;
   const saved = await setMode(member.id, mode);
   if (saved) revalidatePath(routes.account);
   return saved;

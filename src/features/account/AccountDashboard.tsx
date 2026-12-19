@@ -6,6 +6,7 @@ import { Avatar } from '@/components/Avatar';
 import { Icon, type IconName } from '@/components/Icon';
 import { Photo } from '@/components/Photo';
 import { eventDay } from '@/features/events/format';
+import type { AccountMode } from '@/lib/account-rules';
 import { formatDayMonth } from '@/lib/listings';
 import { routes } from '@/lib/routes';
 import { hoursLeft, isWaiting } from '@/lib/stay-rules';
@@ -33,10 +34,10 @@ function dayTile(iso: string): { weekday: string; day: number } {
  * The working part of her account: what needs her, her numbers, her requests both ways,
  * what is coming up, and the rest of her account beside it.
  */
-export async function AccountDashboard({ member }: { member: Member }) {
+export async function AccountDashboard({ member, mode }: { member: Member; mode: AccountMode }) {
   await connection();
   const now = new Date();
-  const summary = await getAccountSummary(member, now);
+  const summary = await getAccountSummary(member, mode, now);
   const todos = followUp(summary, member, now);
 
   return (

@@ -152,6 +152,13 @@ export async function getJoinedEvents(viewerId: string, now: Date): Promise<Even
   return views.filter((v): v is EventView => v !== null);
 }
 
+/** Does she run an event that is not over? Then organizing is one of her sides. */
+export async function organizesEvents(memberId: string): Promise<boolean> {
+  return (await eventStore().all()).some(
+    (e) => e.organizerId === memberId && e.state !== 'finished' && e.state !== 'cancelled',
+  );
+}
+
 export async function getEvent(viewerId: string, id: string, now: Date): Promise<EventView | null> {
   const event = await eventStore().get(id);
   if (!event) return null;
