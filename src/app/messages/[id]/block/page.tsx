@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
+import { ChatSubPage } from '@/features/messages/ChatSubPage';
 import { BlockForm } from '@/features/messages/BlockForm';
 import { activeStayWith, getThread } from '@/server/services/messages';
 import { getCurrentMember } from '@/server/services/session';
@@ -22,15 +23,21 @@ async function Block({ params }: PageProps<'/messages/[id]/block'>) {
   if (!view?.other) notFound();
   const activeStay = !!(await activeStayWith(member.id, view.other.id, now));
   return (
-    <div className="col-l">
+    <ChatSubPage threadId={id}>
       <BlockForm threadId={id} name={view.other.firstName} activeStay={activeStay} />
-    </div>
+    </ChatSubPage>
   );
 }
 
 export default function BlockPage(props: PageProps<'/messages/[id]/block'>) {
   return (
-    <Suspense fallback={<div className="narrow skel" style={{ height: 280 }} />}>
+    <Suspense
+      fallback={
+        <ChatSubPage>
+          <div className="narrow skel" style={{ height: 280 }} />
+        </ChatSubPage>
+      }
+    >
       <Block {...props} />
     </Suspense>
   );

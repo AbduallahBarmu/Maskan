@@ -35,8 +35,10 @@ test('she edits her plan and the plan shows the change', async ({ page }, info) 
   await expect(page.getByRole('heading', { name: 'Istanbul → Bursa' })).toBeVisible();
 });
 
-test('a group chat links back to its plan', async ({ page }) => {
+test('a group chat links back to its plan', async ({ page }, info) => {
   await page.goto('/messages/thread-plan-cappadocia');
+  // On phones the members and the plan link are in the sheet behind "Members".
+  if (info.project.name === 'phone') await page.getByRole('button', { name: 'Members' }).click();
   await page.getByRole('link', { name: 'Open the plan' }).click();
   await expect(page).toHaveURL(/\/plans\/cappadocia$/);
 });

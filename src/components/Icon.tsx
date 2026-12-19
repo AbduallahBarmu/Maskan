@@ -133,6 +133,15 @@ const paths = {
       <circle cx="18" cy="10" r="1.6" />
     </>
   ),
+  close: <path d="M6 6l12 12M18 6L6 18" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  more: (
+    <>
+      <circle cx="5" cy="12" r="1.2" />
+      <circle cx="12" cy="12" r="1.2" />
+      <circle cx="19" cy="12" r="1.2" />
+    </>
+  ),
   bell: (
     <>
       <path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z" />
@@ -160,7 +169,6 @@ const paths = {
     </>
   ),
   chevron: <path d="M9 6l6 6-6 6" />,
-  plus: <path d="M12 5v14M5 12h14" />,
   signout: (
     <>
       <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />

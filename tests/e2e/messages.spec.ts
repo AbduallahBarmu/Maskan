@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { uniqueDates } from './support/dates';
 import { signedInAs } from './support/session';
 
@@ -11,22 +11,100 @@ async function openFreshChat(page: Page) {
   await page.getByRole('button', { name: 'Send request' }).click();
   await page.getByRole('link', { name: 'Message Maryam' }).click();
   await expect(page).toHaveURL(/\/messages\/thread-/);
-  await expect(page.getByRole('heading', { name: 'Maryam', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Maryam', level: 2 })).toBeVisible();
 }
 
 const log = (page: Page) => page.getByRole('log', { name: 'Conversation' });
+const isPhone = (info: TestInfo) => info.project.name === 'phone';
+const list = (page: Page) => page.getByRole('region', { name: 'Conversations' });
 
-test('the inbox lists stay, plan and event chats', async ({ page }) => {
+/**
+ * The stay (or members) pane: beside the chat on desktop, in the bottom sheet on phones,
+ * opened with "View stay" or "Members".
+ */
+async function sidePane(page: Page, info: TestInfo, button = 'View stay') {
+  if (!isPhone(info)) return page.getByRole('complementary');
+  await page.getByRole('button', { name: button }).click();
+  return page.getByRole('dialog');
+}
+
+/** Report and Block are in the "…" menu in the chat header. */
+async function chatMenu(page: Page, item: string) {
+  await page.getByRole('button', { name: 'More options' }).click();
+  await page.getByRole('menuitem', { name: item, exact: true }).click();
+}
+
+test('the list shows stay, plan and event chats as whole-row links', async ({ page }, info) => {
   await page.goto('/messages');
   await expect(page.getByRole('heading', { name: 'Messages', level: 1 })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Open chat with Maryam' }).first()).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Open chat with Cappadocia plan' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Open chat with Halal food walk' })).toBeVisible();
+  await expect(
+    list(page)
+      .getByRole('link', { name: /Maryam/ })
+      .first(),
+  ).toBeVisible();
+  await expect(list(page).getByRole('link', { name: /Cappadocia plan/ })).toBeVisible();
+  await expect(list(page).getByRole('link', { name: /Halal food walk/ })).toBeVisible();
+  // Nothing is open yet: the middle pane asks her to choose (phones show only the list).
+  const choose = page.getByRole('heading', { name: 'Choose a conversation' });
+  if (isPhone(info)) await expect(choose).toBeHidden();
+  else await expect(choose).toBeVisible();
 });
 
-test('a paid stay chat shows the payment warning and the stay', async ({ page }) => {
+test('search filters by name, and a row opens its chat beside the list', async ({ page }, info) => {
+  await page.goto('/messages');
+  await page.getByRole('searchbox', { name: 'Search conversations' }).fill('cappa');
+  await expect(list(page).getByRole('link')).toHaveCount(1);
+  await page.getByRole('searchbox', { name: 'Search conversations' }).fill('nobody here');
+  await expect(page.getByText('No conversation matches “nobody here”.')).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Search conversations' }).fill('cappa');
+  await list(page)
+    .getByRole('link', { name: /Cappadocia plan/ })
+    .click();
+  await expect(page).toHaveURL(/\/messages\/thread-plan-cappadocia$/);
+  await expect(page.getByRole('heading', { name: 'Cappadocia plan', level: 2 })).toBeVisible();
+  // Group chats name who wrote each message.
+  await expect(log(page).getByText('Fatima').first()).toBeVisible();
+  if (isPhone(info)) {
+    // A chat fills the phone: no list, no top menu, and a way back.
+    await expect(list(page)).toBeHidden();
+    await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCount(0);
+    await page.getByRole('link', { name: 'All messages' }).click();
+    await expect(page).toHaveURL(/\/messages$/);
+    await expect(list(page)).toBeVisible();
+  } else {
+    // The list stays, with what she typed in search and the open chat marked.
+    await expect(page.getByRole('searchbox', { name: 'Search conversations' })).toHaveValue(
+      'cappa',
+    );
+    await expect(list(page).getByRole('link', { name: /Cappadocia plan/ })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  }
+});
+
+test('a group chat lists its members instead of a stay', async ({ page }, info) => {
+  await page.goto('/messages/thread-plan-cappadocia');
+  const pane = await sidePane(page, info, 'Members');
+  await expect(pane.getByRole('link', { name: 'Fatima' })).toBeVisible();
+  await expect(pane.getByRole('link', { name: 'Noor' })).toBeVisible();
+  await expect(pane.getByRole('link', { name: 'Open the plan' })).toBeVisible();
+});
+
+test('the payment note can be dismissed, and stays dismissed for that chat', async ({ page }) => {
   await page.goto('/messages/thread-1042');
-  await expect(page.getByRole('heading', { name: 'Maryam', level: 1 })).toBeVisible();
+  const note = page.getByText(/Maskan never takes payment/);
+  await expect(note).toBeVisible();
+  await page.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(note).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole('log', { name: 'Conversation' })).toBeVisible();
+  await expect(note).toBeHidden();
+});
+
+test('a paid stay chat shows the payment warning and the stay', async ({ page }, info) => {
+  await page.goto('/messages/thread-1042');
+  await expect(page.getByRole('heading', { name: 'Maryam', level: 2 })).toBeVisible();
   await expect(page.getByText(/Maskan never takes payment/)).toBeVisible();
   await expect(log(page).getByText('Wa alaykum salam. Yes, about 19:00.')).toBeVisible();
   await expect(
@@ -34,8 +112,9 @@ test('a paid stay chat shows the payment warning and the stay', async ({ page })
       .getByText(/, Read$/)
       .first(),
   ).toBeVisible();
-  const aside = page.getByRole('complementary');
+  const aside = await sidePane(page, info);
   await expect(aside.getByRole('heading', { name: 'Your stay' })).toBeVisible();
+  await expect(aside.getByText('Check-in')).toBeVisible();
   await expect(aside.getByRole('link', { name: 'Open stay' })).toHaveAttribute(
     'href',
     '/account/stays/stay-1042',
@@ -96,7 +175,7 @@ test('asking for money first shows the safety note', async ({ page }) => {
 
 test('reporting a message gives a reference', async ({ page }) => {
   await page.goto('/messages/thread-1042');
-  await page.getByRole('link', { name: 'Report', exact: true }).click();
+  await chatMenu(page, 'Report');
   await expect(page.getByRole('heading', { name: 'Report this message' })).toBeVisible();
   await expect(
     page
@@ -114,7 +193,7 @@ test('reporting a message gives a reference', async ({ page }) => {
 
 test('blocking someone with a confirmed stay asks to cancel it first', async ({ page }) => {
   await page.goto('/messages/thread-1042');
-  await page.getByRole('link', { name: 'Block' }).click();
+  await chatMenu(page, 'Block');
   await expect(page.getByRole('heading', { name: 'Block Maryam?' })).toBeVisible();
   await expect(page.getByText(/You have a confirmed stay together/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Cancel stay and block' })).toBeVisible();

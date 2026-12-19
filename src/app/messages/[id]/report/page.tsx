@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
+import { ChatSubPage } from '@/features/messages/ChatSubPage';
 import { ReportForm } from '@/features/messages/ReportForm';
 import { getThread } from '@/server/services/messages';
 import { getCurrentMember } from '@/server/services/session';
@@ -30,7 +31,7 @@ async function Report({ params, searchParams }: PageProps<'/messages/[id]/report
   const target = fromOthers.find((m) => m.id === wanted) ?? fromOthers.at(-1);
 
   return (
-    <div className="col-l">
+    <ChatSubPage threadId={id}>
       <div className="narrow col">
         <h1 className="d2">{t('reportTitle')}</h1>
         {target ? (
@@ -51,13 +52,19 @@ async function Report({ params, searchParams }: PageProps<'/messages/[id]/report
           <p className="card">{t('nothingToReport')}</p>
         )}
       </div>
-    </div>
+    </ChatSubPage>
   );
 }
 
 export default function ReportPage(props: PageProps<'/messages/[id]/report'>) {
   return (
-    <Suspense fallback={<div className="narrow skel" style={{ height: 360 }} />}>
+    <Suspense
+      fallback={
+        <ChatSubPage>
+          <div className="narrow skel" style={{ height: 360 }} />
+        </ChatSubPage>
+      }
+    >
       <Report {...props} />
     </Suspense>
   );
