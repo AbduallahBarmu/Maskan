@@ -104,6 +104,9 @@ test.describe('menus by account', () => {
       await expect(hostingLink(page)).toHaveCount(0);
       await page.goto('/account');
       await expect(hostingSection(page)).toBeVisible();
+      // She hosts and runs an event, but does not travel: no Traveling side.
+      await expect(page.getByRole('button', { name: 'Hosting', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Traveling', exact: true })).toHaveCount(0);
       await page
         .getByRole('region', { name: 'Hosting', exact: true })
         .getByRole('link', { name: 'Your listings' })

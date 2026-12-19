@@ -14,7 +14,14 @@ const modes = [
 ] as const;
 
 /** Which side of Maskan she is using now. Saved with her account; the page leads with it. */
-export function RoleModes({ mode: saved }: { mode: AccountMode }) {
+export function RoleModes({
+  mode: saved,
+  sides,
+}: {
+  mode: AccountMode;
+  /** Only the sides she has; the page shows this only when there are two or more. */
+  sides: readonly AccountMode[];
+}) {
   const t = useTranslations('account');
   const router = useRouter();
   const [mode, setMode] = useState<AccountMode>(saved);
@@ -43,17 +50,19 @@ export function RoleModes({ mode: saved }: { mode: AccountMode }) {
         {t('home.showFirst')}
       </span>
       <div className="acc-seg" role="group" aria-labelledby="mode-label">
-        {modes.map(({ role, key, icon }) => (
-          <button
-            key={role}
-            type="button"
-            aria-pressed={mode === role}
-            onClick={() => choose(role)}
-          >
-            <Icon name={icon} />
-            {t(`modes.${key}`)}
-          </button>
-        ))}
+        {modes
+          .filter(({ role }) => sides.includes(role))
+          .map(({ role, key, icon }) => (
+            <button
+              key={role}
+              type="button"
+              aria-pressed={mode === role}
+              onClick={() => choose(role)}
+            >
+              <Icon name={icon} />
+              {t(`modes.${key}`)}
+            </button>
+          ))}
       </div>
       {failed && (
         <p className="err" role="alert">

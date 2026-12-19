@@ -1,8 +1,8 @@
 import 'server-only';
-import { isAccountMode, type AccountMode } from '@/lib/account-rules';
+import { accountSides, leadSide, type AccountMode } from '@/lib/account-rules';
 import { groupStays, isoDay, isWaiting } from '@/lib/stay-rules';
 import type { Member } from '@/types/member';
-import { getJoinedEvents, type AttendeeView, type EventView } from './events';
+import { getJoinedEvents, organizesEvents, type AttendeeView, type EventView } from './events';
 import { getDashboard, getHostListings, type HostStayView } from './hosting';
 import { getMyPlans, type PlanMemberView, type PlanView } from './plans';
 import { getSlotsToReview, type ReviewSlot } from './reviews';
@@ -64,8 +64,18 @@ export interface AccountSummary {
   trustedContacts: number;
 }
 
-export function accountMode(member: Pick<Member, 'mode' | 'roles'>): AccountMode {
-  return member.mode ?? member.roles.find((r): r is AccountMode => isAccountMode(r)) ?? 'traveler';
+export interface AccountSides {
+  /** Only the sides she has; the switch shows when there are two or more. */
+  sides: AccountMode[];
+  /** The side the page leads with. */
+  mode: AccountMode;
+}
+
+export async function getAccountSides(
+  member: Pick<Member, 'id' | 'mode' | 'roles'>,
+): Promise<AccountSides> {
+  const sides = accountSides(member.roles, await organizesEvents(member.id));
+  return { sides, mode: leadSide(member.mode, sides) };
 }
 
 async function hostSummary(hostId: string, now: Date): Promise<HostSummary> {
@@ -80,10 +90,13 @@ async function hostSummary(hostId: string, now: Date): Promise<HostSummary> {
   };
 }
 
-export async function getAccountSummary(member: Member, now: Date): Promise<AccountSummary> {
-  const mode = accountMode(member);
+export async function getAccountSummary(
+  member: Member,
+  mode: AccountMode,
+  now: Date,
+): Promise<AccountSummary> {
   const traveler = member.roles.includes('traveler');
-  const hosts = member.roles.includes('host') || mode === 'host';
+  const hosts = member.roles.includes('host');
   const today = isoDay(now);
 
   const [host, stays, plans, events, reviews, saved, contacts] = await Promise.all([

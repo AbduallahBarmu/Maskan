@@ -14,7 +14,7 @@ import { CreateListingButton } from '@/features/hosting/CreateListingButton';
 import { StandingBanner } from '@/features/safety/StandingBanner';
 import { formatDayMonth } from '@/lib/listings';
 import { routes } from '@/lib/routes';
-import { accountMode } from '@/server/services/account';
+import { getAccountSides } from '@/server/services/account';
 import { getCurrentMember } from '@/server/services/session';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -26,11 +26,11 @@ async function AccountPageContent() {
   const t = await getTranslations('account');
   const tc = await getTranslations('common');
   const member = await getCurrentMember();
-  const mode = accountMode(member);
+  const { sides, mode } = await getAccountSides(member);
 
   // The one thing to start on this side; hosts who cannot host see her account as a traveler.
   const start =
-    mode === 'host' && member.roles.includes('host') ? (
+    mode === 'host' ? (
       <CreateListingButton className="btn btn-teal btn-sm" label={t('home.newListing')} />
     ) : mode === 'organizer' ? (
       <Link className="btn btn-teal btn-sm" href={routes.createEvent}>
@@ -87,7 +87,7 @@ async function AccountPageContent() {
             </div>
           </div>
           <div className="acc-ctl">
-            <RoleModes mode={mode} />
+            {sides.length > 1 && <RoleModes mode={mode} sides={sides} />}
             <div className="row acc-row">
               <Link className="btn btn-line btn-sm" href={routes.member(member.id)}>
                 <Icon name="user" />
@@ -98,7 +98,7 @@ async function AccountPageContent() {
           </div>
         </section>
         <Suspense fallback={<AccountDashboardSkeleton />}>
-          <AccountDashboard member={member} />
+          <AccountDashboard member={member} mode={mode} />
         </Suspense>
       </main>
     </SiteShell>
