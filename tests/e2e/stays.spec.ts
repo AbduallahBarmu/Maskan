@@ -28,8 +28,10 @@ test('a confirmed stay shows the address, payment and cancellation terms', async
 
   await page.getByRole('button', { name: 'Cancel stay' }).click();
   const sheet = page.getByRole('dialog', { name: 'Cancel this stay?' });
+  // stay-1042 checks in 25 days after the sample data was loaded; moderate is free until 5 days before.
+  const freeUntil = dayMonth(sampleDay(25 - 5), 'long');
   await expect(
-    sheet.getByText('Moderate policy: free until 7 January. You are inside the free window.'),
+    sheet.getByText(`Moderate policy: free until ${freeUntil}. You are inside the free window.`),
   ).toBeVisible();
   await sheet.getByRole('button', { name: 'Keep stay' }).click();
   await expect(sheet).toBeHidden();

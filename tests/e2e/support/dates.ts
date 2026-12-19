@@ -39,11 +39,11 @@ export function sampleDay(days: number): string {
   return new Date(Date.now() + days * DAY).toISOString().slice(0, 10);
 }
 
-/** "4 Apr", as the pages write a day. */
-export function dayMonth(iso: string): string {
+/** "4 Apr" (or "4 April" with a long month), as the pages write a day. */
+export function dayMonth(iso: string, month: 'short' | 'long' = 'short'): string {
   return new Intl.DateTimeFormat('en-GB', {
     day: 'numeric',
-    month: 'short',
+    month,
     timeZone: 'UTC',
   }).format(new Date(`${iso}T00:00:00Z`));
 }
