@@ -14,6 +14,8 @@ async function signIn(page: Page, contact: string) {
 
 const hostingLink = (page: Page) =>
   page.locator('header').getByRole('link', { name: 'Hosting', exact: true });
+const myStays = (page: Page) =>
+  page.getByRole('region', { name: 'Coming up' }).getByRole('link', { name: 'My stays' });
 const hostingSection = (page: Page) => page.getByRole('heading', { name: 'Hosting', level: 2 });
 
 test.describe('each test account signs in', () => {
@@ -24,7 +26,7 @@ test.describe('each test account signs in', () => {
     await expect(page).toHaveURL(/\/$/);
     await page.goto('/account');
     await expect(page.getByText(/^Traveler/)).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'My stays' })).toBeVisible();
+    await expect(myStays(page)).toBeVisible();
     await page.goto('/account/hosting');
     await expect(page).toHaveURL(/\/no-access\/host$/);
     await expect(page.getByRole('heading', { name: 'Hosting is for hosts' })).toBeVisible();
@@ -36,7 +38,7 @@ test.describe('each test account signs in', () => {
     await page.goto('/account/hosting');
     await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
     await page.goto('/account');
-    await expect(page.getByRole('heading', { name: 'My stays' })).toHaveCount(0);
+    await expect(myStays(page)).toHaveCount(0);
     await page.goto('/listing/bright-room-by-the-sea/request');
     await expect(page).toHaveURL(/\/no-access\/traveler$/);
     await expect(
@@ -51,7 +53,7 @@ test.describe('each test account signs in', () => {
     await expect(page.getByText('Bright room by the sea')).toBeVisible();
     await page.goto('/account');
     await expect(page.getByText(/Host · Traveler|Traveler · Host/)).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'My stays' })).toBeVisible();
+    await expect(myStays(page)).toBeVisible();
   });
 
   test('Admin: the admin console, not the member app', async ({ page }, info) => {
@@ -83,7 +85,7 @@ test.describe('each test account signs in', () => {
 test.describe('menus by account', () => {
   test('a guest has no Hosting link or section', async ({ page }) => {
     await page.goto('/account');
-    await expect(page.getByRole('heading', { name: 'My stays' })).toBeVisible();
+    await expect(myStays(page)).toBeVisible();
     await expect(hostingSection(page)).toHaveCount(0);
     await page.goto('/');
     await expect(
@@ -102,7 +104,10 @@ test.describe('menus by account', () => {
       await expect(hostingLink(page)).toHaveCount(0);
       await page.goto('/account');
       await expect(hostingSection(page)).toBeVisible();
-      await page.getByRole('link', { name: 'Open: Your listings' }).click();
+      await page
+        .getByRole('region', { name: 'Hosting', exact: true })
+        .getByRole('link', { name: 'Your listings' })
+        .click();
       await expect(page).toHaveURL(/\/account\/hosting\/listings$/);
       await page.getByRole('link', { name: 'Your account' }).click();
       await expect(page).toHaveURL(/\/account$/);

@@ -1,48 +1,53 @@
 import Link from 'next/link';
-import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
+import { Icon, type IconName } from '@/components/Icon';
 import { routes } from '@/lib/routes';
-import { getDashboard } from '@/server/services/hosting';
 
-const links = [
-  { key: 'today', href: routes.hosting },
-  { key: 'listings', href: routes.hostingListings },
-  { key: 'calendar', href: routes.hostingCalendar },
-  { key: 'reviews', href: routes.hostingReviews },
-] as const;
+const links: {
+  key: 'today' | 'listings' | 'calendar' | 'reviews';
+  href: string;
+  icon: IconName;
+}[] = [
+  { key: 'today', href: routes.hosting, icon: 'bell' },
+  { key: 'listings', href: routes.hostingListings, icon: 'home' },
+  { key: 'calendar', href: routes.hostingCalendar, icon: 'calendar' },
+  { key: 'reviews', href: routes.hostingReviews, icon: 'star' },
+];
 
-/** Her hosting, inside her account: what waits on her and the way into each part. */
-export async function HostingSection({ hostId }: { hostId: string }) {
-  await connection();
+/** Her hosting, inside her account: the way into each part, and how many requests wait. */
+export async function HostingLinks({
+  waiting,
+  hasListings,
+}: {
+  waiting: number;
+  hasListings: boolean;
+}) {
   const t = await getTranslations('account.hostingSection');
-  const tc = await getTranslations('common');
-  const dash = await getDashboard(hostId, new Date());
-  const waiting = dash.needsAnswer.length;
   return (
-    <section className="card" aria-labelledby="hosting-section">
-      <div className="between">
-        <h2 className="h4" id="hosting-section">
-          {t('title')}
-        </h2>
-        {waiting > 0 && <span className="badge badge-on">{t('waiting', { count: waiting })}</span>}
-      </div>
-      {!dash.hasListings && <p className="muted">{t('noListings')}</p>}
-      {links.map((link) => (
-        <div key={link.key} className="li">
-          <span>{t(`links.${link.key}`)}</span>
-          <Link
-            className="btn btn-line btn-sm"
-            href={link.href}
-            aria-label={`${tc('open')}: ${t(`links.${link.key}`)}`}
-          >
-            {tc('open')}
-          </Link>
-        </div>
-      ))}
+    <section className="card acc-card" aria-labelledby="hosting-section">
+      <h2 className="h4" id="hosting-section">
+        {t('title')}
+      </h2>
+      {!hasListings && <p className="muted">{t('noListings')}</p>}
+      <ul className="acc-links">
+        {links.map((link) => (
+          <li key={link.key}>
+            <Link href={link.href}>
+              <Icon name={link.icon} size={20} />
+              {t(`links.${link.key}`)}
+              {link.key === 'today' && waiting > 0 && (
+                <span className="acc-n gold">
+                  <span aria-hidden="true">{waiting}</span>
+                  <span className="sr-only">{t('waiting', { count: waiting })}</span>
+                </span>
+              )}
+              <span className="acc-go">
+                <Icon name="chevron" />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
-}
-
-export function HostingSectionSkeleton() {
-  return <div className="card skel" style={{ minHeight: 240 }} />;
 }

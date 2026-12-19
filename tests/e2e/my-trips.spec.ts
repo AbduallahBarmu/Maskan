@@ -29,18 +29,16 @@ test('the Trips tab shows her own plans first, marked as hers', async ({ page })
 
 test('her account shows her stays, plans and events', async ({ page }) => {
   await page.goto('/account');
-  const stays = page.getByRole('region', { name: 'My stays' });
-  await expect(stays.getByText(/^Next: /)).toBeVisible();
-  await stays.getByRole('link', { name: 'Open my stays' }).click();
+  const coming = page.getByRole('region', { name: 'Coming up' });
+  await expect(coming.getByRole('heading', { name: 'Your next stay' })).toBeVisible();
+  await coming.getByRole('link', { name: 'My stays' }).click();
   await expect(page).toHaveURL(/\/account\/stays$/);
   await expect(page.getByRole('heading', { name: 'My stays', level: 1 })).toBeVisible();
 
   await page.goto('/account');
-  const plans = page.getByRole('region', { name: 'My travel plans' });
-  await expect(plans.getByText('Istanbul → Cappadocia → Bursa')).toBeVisible();
-  await expect(plans.getByText('You are in').first()).toBeVisible();
-  const events = page.getByRole('region', { name: 'My events' });
-  await expect(events.getByText('Halal food walk')).toBeVisible();
-  await events.getByRole('link', { name: 'Open: Halal food walk' }).click();
+  await expect(coming.getByText('Istanbul → Cappadocia → Bursa')).toBeVisible();
+  await expect(coming.getByText(/You are in/).first()).toBeVisible();
+  await expect(coming.getByText('Halal food walk')).toBeVisible();
+  await coming.getByRole('link', { name: 'Open: Halal food walk' }).click();
   await expect(page).toHaveURL(/\/events\/food-walk$/);
 });

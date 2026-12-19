@@ -684,9 +684,6 @@
       "moderator": "Moderator",
       "admin": "Admin"
     },
-    "yourRoles": "Your roles",
-    "mode": "Mode",
-    "modeHint": "Your account page shows this side first.",
     "modeFailed": "Your choice was not saved. Try again.",
     "modes": {
       "traveling": "Traveling",
@@ -704,7 +701,6 @@
         "reviews": "Reviews from guests"
       }
     },
-    "createEvent": "Create an event",
     "links": {
       "public": "See my profile as others do",
       "edit": "Edit profile",
@@ -738,20 +734,10 @@
       "progressDetail": "Stays completed"
     },
     "myTrips": {
-      "stays": "My stays",
-      "staysNext": "Next: {title} · {dates}",
-      "staysNone": "No stays coming up.",
-      "openStays": "Open my stays",
-      "plans": "My travel plans",
-      "plansNone": "You have not posted or joined a plan yet.",
       "findPlan": "Find a travel plan",
       "postPlan": "Post a travel plan",
-      "events": "My events",
-      "eventsNone": "You are not going to any events yet.",
       "findEvent": "See events",
-      "open": "Open",
       "openLabel": "Open: {name}",
-      "loading": "Loading your trips…",
       "eventStates": {
         "going": "Going",
         "waitlist": "Waitlist",
@@ -777,6 +763,123 @@
       "nothingYet": "Nothing new yet. Asked on {date}.",
       "see": "See them",
       "stop": "Stop"
+    },
+    "home": {
+      "eyebrow": "Your account",
+      "greeting": "Salam, {name}",
+      "showFirst": "Show me first",
+      "viewProfile": "View my profile",
+      "newListing": "New listing",
+      "findStay": "Find a stay",
+      "createEvent": "Create an event",
+      "needs": {
+        "title": "Needs you now",
+        "count": "{count, plural, one {# thing to do} other {# things to do}}",
+        "clear": "Nothing needs you right now."
+      },
+      "todo": {
+        "answerStay": {
+          "title": "{name} asked to stay {dates}",
+          "sub": "{listing}",
+          "due": "answer within {hours} h",
+          "action": "Review request"
+        },
+        "answerQuestion": {
+          "title": "{host} asked you a question",
+          "sub": "{listing} · she decides once you answer",
+          "action": "Answer"
+        },
+        "eventRequests": {
+          "title": "{count, plural, one {# woman asked} other {# women asked}} to join {title}",
+          "action": "Review requests"
+        },
+        "planRequests": {
+          "title": "{count, plural, one {# woman asked} other {# women asked}} to join {route}",
+          "action": "Review requests"
+        },
+        "arrival": {
+          "title": "{name} arrives on {day}",
+          "sub": "{listing}",
+          "action": "Open stay"
+        },
+        "review": {
+          "title": "Write a review for {name}",
+          "sub": "{title} · {days, plural, one {# day left} other {# days left}}",
+          "action": "Write review"
+        },
+        "verify": {
+          "title": "Verify your ID",
+          "sub": "You need it to book, host, message and join.",
+          "action": "Start"
+        },
+        "photo": {
+          "title": "Add a photo",
+          "sub": "Only verified women see your photo.",
+          "action": "Edit profile"
+        },
+        "contacts": {
+          "title": "Add a trusted contact",
+          "sub": "She can follow your trip when you share it.",
+          "action": "Add contact"
+        }
+      },
+      "counters": {
+        "label": "Your numbers",
+        "liveListings": "Active listings",
+        "paused": "{count} paused",
+        "requestsWaiting": "Requests waiting",
+        "oldest": "The first is due in {hours} h",
+        "arriving": "Arriving this week",
+        "arrivingNext": "{name} on {day}",
+        "hosted": "Stays hosted",
+        "upcoming": "Upcoming stays",
+        "nextStay": "{city}, from {day}",
+        "sent": "Waiting for an answer",
+        "plansEvents": "Plans and events",
+        "saved": "Saved stays",
+        "events": "Your events",
+        "underReview": "{count} under review",
+        "joinRequests": "Join requests",
+        "going": "Going",
+        "goingAcross": "Across your events",
+        "plans": "Travel plans"
+      },
+      "requests": {
+        "title": "Requests",
+        "tabIn": "Waiting for you",
+        "tabOut": "You sent",
+        "emptyIn": "Nothing waits for your answer. New requests show here first.",
+        "emptyOut": "You have not asked for anything yet. Every request you send shows here with its answer.",
+        "stayIn": "{name} · {dates} · {guests, plural, one {# guest} other {# guests}}",
+        "dueIn": "Answer within {hours} h",
+        "review": "Review",
+        "wantsToJoin": "{name} wants to join",
+        "answer": "Answer",
+        "hostedBy": "Hosted by {name}",
+        "postedBy": "Posted by {name}",
+        "waitingFor": "Waiting for {name} · {hours} h left",
+        "question": "{name} asked you a question",
+        "confirmed": "Confirmed",
+        "declined": "Not available",
+        "expired": "No answer in time",
+        "waitingPlan": "Waiting for {name}",
+        "waitingEvent": "Waiting for the organizer",
+        "open": "Open",
+        "label": "{action}: {name}"
+      },
+      "comingUp": {
+        "title": "Coming up",
+        "guests": "Guests at your home",
+        "arrives": "{name} arrives",
+        "nextStay": "Your next stay",
+        "hostedBy": "{place} · hosted by {name}",
+        "datesPlain": "{from} → {to} · {guests, plural, one {# guest} other {# guests}}",
+        "openStay": "Open stay",
+        "plansEvents": "Plans and events",
+        "empty": "Your stays, guests arriving at your home, and the plans and events you join show here by date.",
+        "myStays": "My stays"
+      },
+      "settings": "Account and safety"
     }
   },
   "profile": {

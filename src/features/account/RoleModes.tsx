@@ -3,13 +3,14 @@
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { Icon } from '@/components/Icon';
 import type { AccountMode } from '@/lib/account-rules';
 import { setModeAction } from '@/server/actions/profile';
 
 const modes = [
-  { role: 'traveler', key: 'traveling' },
-  { role: 'host', key: 'hosting' },
-  { role: 'organizer', key: 'organizing' },
+  { role: 'traveler', key: 'traveling', icon: 'map' },
+  { role: 'host', key: 'hosting', icon: 'home' },
+  { role: 'organizer', key: 'organizing', icon: 'users' },
 ] as const;
 
 /** Which side of Maskan she is using now. Saved with her account; the page leads with it. */
@@ -37,24 +38,23 @@ export function RoleModes({ mode: saved }: { mode: AccountMode }) {
   }
 
   return (
-    <div className="col-s" role="group" aria-labelledby="mode-label" aria-busy={pending}>
-      <span className="lbl" id="mode-label">
-        {t('mode')}
+    <div className="acc-mode" aria-busy={pending}>
+      <span className="acc-lbl" id="mode-label">
+        {t('home.showFirst')}
       </span>
-      <div className="row">
-        {modes.map(({ role, key }) => (
+      <div className="acc-seg" role="group" aria-labelledby="mode-label">
+        {modes.map(({ role, key, icon }) => (
           <button
             key={role}
             type="button"
-            className={mode === role ? 'chip on' : 'chip'}
             aria-pressed={mode === role}
             onClick={() => choose(role)}
           >
+            <Icon name={icon} />
             {t(`modes.${key}`)}
           </button>
         ))}
       </div>
-      <p className="hint">{t('modeHint')}</p>
       {failed && (
         <p className="err" role="alert">
           {t('modeFailed')}
