@@ -33,6 +33,11 @@ export interface SiteShellProps {
    * a listing replaces it with its booking bar.
    */
   bottomBar?: ReactNode;
+  /**
+   * The page fills the screen under the header and scrolls inside itself, with no
+   * footer (Messages).
+   */
+  fill?: boolean;
   children: ReactNode;
 }
 
@@ -160,11 +165,12 @@ export async function SiteShell({
   variant = 'session',
   activeTab,
   bottomBar,
+  fill = false,
   children,
 }: SiteShellProps) {
   const t = await getTranslations('shell');
   return (
-    <div className="mh">
+    <div className={fill ? 'mh fill' : 'mh'}>
       <header className="hdr">
         <div className="wrap">
           <Brand label={t('homeLabel')} />
@@ -176,37 +182,39 @@ export async function SiteShell({
 
       {children}
 
-      <footer className="foot">
-        <Pattern tone="gold" />
-        <div className="wrap">
-          <div className="col">
-            <Brand label={t('homeLabel')} />
-            <p style={{ maxWidth: '22em' }}>{t('footer.tagline')}</p>
+      {!fill && (
+        <footer className="foot">
+          <Pattern tone="gold" />
+          <div className="wrap">
+            <div className="col">
+              <Brand label={t('homeLabel')} />
+              <p style={{ maxWidth: '22em' }}>{t('footer.tagline')}</p>
+            </div>
+            <div className="col-s">
+              <h4>{t('footer.explore')}</h4>
+              <Link href={routes.search}>{t('footer.findStay')}</Link>
+              <Link href={routes.plans}>{t('footer.travelPlans')}</Link>
+              <Link href={routes.events}>{t('footer.events')}</Link>
+            </div>
+            <div className="col-s">
+              <h4>{t('footer.hosting')}</h4>
+              <Link href={routes.hosting}>{t('footer.openHome')}</Link>
+              <Link href={routes.trust}>{t('footer.howTrust')}</Link>
+              <Link href={routes.report()}>{t('footer.report')}</Link>
+            </div>
+            <div className="col-s">
+              <h4>{t('footer.maskan')}</h4>
+              <Link href={routes.guidelines}>{t('footer.guidelines')}</Link>
+              <Link href={routes.help}>{t('footer.help')}</Link>
+              <Link href={routes.accountPrivacy}>{t('footer.privacy')}</Link>
+            </div>
+            <div className="legal">
+              <span>{t('footer.payment')}</span>
+              <span>{t('footer.danger')}</span>
+            </div>
           </div>
-          <div className="col-s">
-            <h4>{t('footer.explore')}</h4>
-            <Link href={routes.search}>{t('footer.findStay')}</Link>
-            <Link href={routes.plans}>{t('footer.travelPlans')}</Link>
-            <Link href={routes.events}>{t('footer.events')}</Link>
-          </div>
-          <div className="col-s">
-            <h4>{t('footer.hosting')}</h4>
-            <Link href={routes.hosting}>{t('footer.openHome')}</Link>
-            <Link href={routes.trust}>{t('footer.howTrust')}</Link>
-            <Link href={routes.report()}>{t('footer.report')}</Link>
-          </div>
-          <div className="col-s">
-            <h4>{t('footer.maskan')}</h4>
-            <Link href={routes.guidelines}>{t('footer.guidelines')}</Link>
-            <Link href={routes.help}>{t('footer.help')}</Link>
-            <Link href={routes.accountPrivacy}>{t('footer.privacy')}</Link>
-          </div>
-          <div className="legal">
-            <span>{t('footer.payment')}</span>
-            <span>{t('footer.danger')}</span>
-          </div>
-        </div>
-      </footer>
+        </footer>
+      )}
 
       {bottomBar ?? (
         <Suspense fallback={null}>

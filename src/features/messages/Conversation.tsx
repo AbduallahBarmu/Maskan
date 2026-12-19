@@ -1,8 +1,9 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Icon } from '@/components/Icon';
+import { Pattern } from '@/components/Pattern';
 import { MESSAGE_MAX_LENGTH, validateMessage } from '@/lib/message-rules';
 import { markReadAction, sendMessageAction } from '@/server/actions/messages';
 import { chatTime } from './time';
@@ -14,8 +15,12 @@ export interface ShownMessage {
   body: string;
   /** "14:02" or "14:10, Read". */
   meta: string;
-  /** Sender's name on group chats. */
+  /** Sender's name on group chats, or "Maskan". */
   sender?: string;
+  /** From Maskan itself: shown as a card in the middle, not a bubble. */
+  system?: boolean;
+  /** The date chip it falls under: "Today", "Yesterday", "Mon 12 Jan". */
+  day: string;
 }
 
 interface Pending {
@@ -34,11 +39,14 @@ export function Conversation({
   messages,
   placeholder,
   canSend,
+  today,
 }: {
   threadId: string;
   messages: ShownMessage[];
   placeholder: string;
   canSend: boolean;
+  /** The chip for messages she sends now. */
+  today: string;
 }) {
   const t = useTranslations('messages');
   const [text, setText] = useState('');
@@ -52,8 +60,8 @@ export function Conversation({
     void markReadAction(threadId);
   }, [threadId, messages.length]);
 
-  // Keep the newest message in view as messages arrive, but not on first load,
-  // so the page opens at the top with the back link and safety notes.
+  // The log opens at the newest message (it is laid out bottom up); keep the newest in
+  // view as messages arrive.
   const seen = useRef(messages.length + pending.length);
   useEffect(() => {
     const count = messages.length + pending.length;
@@ -146,104 +154,141 @@ export function Conversation({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [threadId]);
 
+  // Date chips go between days; Maskan's own messages are cards, not bubbles.
+  const items: ReactNode[] = [];
+  let lastDay = '';
+  for (const m of messages) {
+    if (m.day !== lastDay) {
+      items.push(
+        <div key={`day-${m.id}`} className="datechip">
+          {m.day}
+        </div>,
+      );
+      lastDay = m.day;
+    }
+    items.push(
+      m.system ? (
+        <div key={m.id} className="sysmsg">
+          <span className="lab">
+            <Icon name="shield" size={14} />
+            {m.sender}
+          </span>
+          <p>{m.body}</p>
+          <span className="meta">{m.meta}</span>
+        </div>
+      ) : (
+        <div key={m.id} className={m.mine ? 'bub me' : 'bub'}>
+          {m.sender && <span className="from">{m.sender}</span>}
+          <p>{m.body}</p>
+          <span className="meta">{m.meta}</span>
+        </div>
+      ),
+    );
+  }
+  if (pending.length > 0 && lastDay !== today) {
+    items.push(
+      <div key="day-pending" className="datechip">
+        {today}
+      </div>,
+    );
+  }
+
   return (
     <>
-      <div className="col" role="log" aria-label={t('conversation')}>
-        {messages.map((m) => (
-          <div key={m.id} className={m.mine ? 'msg me' : 'msg them'}>
-            {m.sender && <span className="strong">{m.sender}</span>}
-            <p>{m.body}</p>
-            <span>{m.meta}</span>
-          </div>
-        ))}
-        {pending.map((p) => (
-          <div
-            key={p.key}
-            className="msg me"
-            style={p.state === 'sending' ? { opacity: 0.7 } : undefined}
-          >
-            <p>{p.body}</p>
-            <span>
-              {p.state === 'sending'
-                ? t('sending')
-                : t('notSent', { time: chatTime(p.sentAt, now) })}
-            </span>
-          </div>
-        ))}
-        <div ref={end} />
-      </div>
-      {failed.length > 0 && (
-        <div className="row" role="status">
-          <div className="toast">
-            <i>
-              <Icon name="flag" size={14} />
-            </i>
-            <span>{offline ? t('offlineToast') : t('notSentToast')}</span>
-            <button
-              type="button"
-              className="btn btn-gold btn-sm"
-              onClick={() => failed.forEach((p) => void deliver(p))}
-            >
-              {t('tryAgain')}
-            </button>
+      <div className="mx-bg">
+        <Pattern />
+        <div className="mx-body" role="log" aria-label={t('conversation')}>
+          <div className="mx-stack">
+            {items}
+            {pending.map((p) => (
+              <div key={p.key} className={p.state === 'sending' ? 'bub me sending' : 'bub me'}>
+                <p>{p.body}</p>
+                <span className="meta">
+                  {p.state === 'sending'
+                    ? t('sending')
+                    : t('notSent', { time: chatTime(p.sentAt, now) })}
+                </span>
+              </div>
+            ))}
+            <div ref={end} />
           </div>
         </div>
-      )}
-      {canSend && (
-        <>
-          <div className="row" role="group" aria-label={t('quickLabel')}>
-            <button
-              type="button"
-              className="btn btn-line"
-              onClick={() => quick(t('quick.arriveText'), false)}
-            >
-              {t('quick.arrive')}
-            </button>
-            <button
-              type="button"
-              className="btn btn-line"
-              onClick={() => quick(t('quick.masjid'), true)}
-            >
-              {t('quick.masjid')}
-            </button>
-            <button
-              type="button"
-              className="btn btn-line"
-              onClick={() => quick(t('quick.thanks'), true)}
-            >
-              {t('quick.thanks')}
-            </button>
-          </div>
-          <form className="col-s" onSubmit={submit} noValidate>
-            <div className="row" style={{ flexWrap: 'nowrap', alignItems: 'flex-end' }}>
-              <div style={{ flex: 1 }}>
-                <div className="fld">
-                  <label htmlFor="chat-message">{t('message')}</label>
+      </div>
+      {(canSend || failed.length > 0) && (
+        <div className="mx-compose">
+          {failed.length > 0 && (
+            <div className="row" role="status">
+              <div className="toast">
+                <i>
+                  <Icon name="flag" size={14} />
+                </i>
+                <span>{offline ? t('offlineToast') : t('notSentToast')}</span>
+                <button
+                  type="button"
+                  className="btn btn-gold btn-sm"
+                  onClick={() => failed.forEach((p) => void deliver(p))}
+                >
+                  {t('tryAgain')}
+                </button>
+              </div>
+            </div>
+          )}
+          {canSend && (
+            <>
+              <div className="qr" role="group" aria-label={t('quickLabel')}>
+                <button
+                  type="button"
+                  className="chip"
+                  onClick={() => quick(t('quick.arriveText'), false)}
+                >
+                  {t('quick.arrive')}
+                </button>
+                <button
+                  type="button"
+                  className="chip"
+                  onClick={() => quick(t('quick.masjid'), true)}
+                >
+                  {t('quick.masjid')}
+                </button>
+                <button
+                  type="button"
+                  className="chip"
+                  onClick={() => quick(t('quick.thanks'), true)}
+                >
+                  {t('quick.thanks')}
+                </button>
+              </div>
+              <form className="col-s" onSubmit={submit} noValidate>
+                <div className="cbox">
+                  {/* Photos and files in chat come later; the button is shown but off. */}
+                  <button type="button" className="icobtn" disabled aria-label={t('attach')}>
+                    <Icon name="plus" size={20} />
+                  </button>
                   <input
                     ref={input}
-                    id="chat-message"
                     type="text"
                     autoComplete="off"
                     maxLength={MESSAGE_MAX_LENGTH}
+                    aria-label={t('message')}
                     placeholder={placeholder}
                     value={text}
                     aria-invalid={error ? true : undefined}
                     aria-describedby={error ? 'chat-error' : undefined}
                     onChange={(e) => setText(e.target.value)}
                   />
+                  <button type="submit" className="btn btn-teal">
+                    {t('send')}
+                  </button>
                 </div>
-              </div>
-              <button type="submit" className="btn btn-teal">
-                {t('send')}
-              </button>
-            </div>
-            {error && (
-              <div className="err" id="chat-error" role="alert">
-                {error}
-              </div>
-            )}
-          </form>
-        </>
+                {error && (
+                  <div className="err" id="chat-error" role="alert">
+                    {error}
+                  </div>
+                )}
+              </form>
+            </>
+          )}
+        </div>
       )}
     </>
   );

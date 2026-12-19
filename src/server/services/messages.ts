@@ -1,5 +1,6 @@
 import 'server-only';
 import {
+  MASKAN_SENDER,
   scanMessage,
   sortThreads,
   stayThreadId,
@@ -40,6 +41,10 @@ export interface ThreadSummary {
   photo?: string;
   last?: Message;
   unread: number;
+  /** Group chats: the first two other members, for the stacked avatars. */
+  faces?: Array<{ name: string; photo?: string }>;
+  /** Group chats: the first name of another member who wrote the last message. */
+  lastFrom?: string;
 }
 
 export interface ThreadView extends ThreadSummary {
@@ -71,14 +76,26 @@ export function isBlocked(blockerId: string, blockedId: string): Promise<boolean
 async function summary(thread: Thread, memberId: string, now: Date): Promise<ThreadSummary> {
   const otherId = otherMember(thread, memberId);
   const other = (otherId && (await getPublicProfile(otherId, now))) || undefined;
-  return {
+  const last = thread.messages.at(-1);
+  const base: ThreadSummary = {
     thread,
     other,
     name: thread.title ?? other?.firstName ?? '',
     photo: other?.photo,
-    last: thread.messages.at(-1),
+    last,
     unread: unreadCount(thread, memberId),
   };
+  if (thread.kind === 'stay') return base;
+  const faces: NonNullable<ThreadSummary['faces']> = [];
+  for (const id of thread.memberIds.filter((id) => id !== memberId).slice(0, 2)) {
+    const profile = await getPublicProfile(id, now);
+    if (profile) faces.push({ name: profile.firstName, photo: profile.photo });
+  }
+  const lastFrom =
+    !last || last.senderId === memberId || last.senderId === MASKAN_SENDER
+      ? undefined
+      : (await getPublicProfile(last.senderId, now))?.firstName;
+  return { ...base, faces, lastFrom };
 }
 
 /** Her inbox, newest first. Chats with someone she blocked are hidden. */
