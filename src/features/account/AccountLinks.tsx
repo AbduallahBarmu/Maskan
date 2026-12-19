@@ -5,14 +5,13 @@ import { routes } from '@/lib/routes';
 import { signOutAction } from '@/server/actions/auth';
 
 /** Her profile, privacy and safety settings, and sign out. */
-export async function AccountLinks({ memberId }: { memberId: string }) {
+export async function AccountLinks() {
   const t = await getTranslations('account');
   const links: {
-    key: 'public' | 'edit' | 'tiers' | 'privacy' | 'contacts' | 'reviews' | 'reports';
+    key: 'edit' | 'tiers' | 'privacy' | 'contacts' | 'reviews' | 'reports';
     href: string;
     icon: IconName;
   }[] = [
-    { key: 'public', href: routes.member(memberId), icon: 'user' },
     { key: 'edit', href: routes.accountProfile, icon: 'edit' },
     { key: 'tiers', href: routes.accountVerification, icon: 'idcard' },
     { key: 'privacy', href: routes.accountPrivacy, icon: 'lock' },

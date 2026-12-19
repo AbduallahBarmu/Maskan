@@ -61,7 +61,7 @@ export async function AccountDashboard({ member }: { member: Member }) {
           <Suspense fallback={null}>
             <Alerts memberId={member.id} />
           </Suspense>
-          <AccountLinks memberId={member.id} />
+          <AccountLinks />
         </div>
       </div>
     </>
