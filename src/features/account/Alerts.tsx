@@ -15,15 +15,15 @@ export async function Alerts({ memberId }: { memberId: string }) {
   const t = await getTranslations('account.alerts');
 
   return (
-    <section className="card" aria-labelledby="alerts-title">
+    <section className="card acc-card" aria-labelledby="alerts-title">
       <h2 className="h4" id="alerts-title">
         {t('title')}
       </h2>
       {alerts.map((alert) => {
         const what = alert.kind === 'stay' ? t('stayIn', { city: alert.city }) : t('anyEvent');
         return (
-          <div key={`${alert.kind}-${alert.city}`} className="li">
-            <span className="col-s" style={{ gap: 0 }}>
+          <div key={`${alert.kind}-${alert.city}`} className="acc-alert">
+            <span className="acc-txt">
               <span className="b">{what}</span>
               <span className="small">
                 {alert.added > 0
@@ -31,7 +31,7 @@ export async function Alerts({ memberId }: { memberId: string }) {
                   : t('nothingYet', { date: formatDayMonth(alert.createdAt.slice(0, 10)) })}
               </span>
             </span>
-            <span className="row" style={{ gap: 8 }}>
+            <span className="row acc-row">
               {alert.added > 0 && (
                 <form action={seeAlertAction.bind(null, alert.kind, alert.city)}>
                   <button type="submit" className="btn btn-teal btn-sm">

@@ -191,7 +191,10 @@ test.describe('sign in', () => {
 test('editing the profile shows on the public profile', async ({ page }, testInfo) => {
   const bio = `Bio from the ${testInfo.project.name} test.`;
   await page.goto('/account');
-  await page.getByRole('link', { name: 'Open: Edit profile' }).click();
+  await page
+    .getByRole('region', { name: 'Account and safety' })
+    .getByRole('link', { name: 'Edit profile' })
+    .click();
   await expect(page.getByRole('heading', { name: 'Edit profile' })).toBeVisible();
 
   await page.getByLabel('Name others see').fill('');
@@ -242,26 +245,39 @@ test('a host profile lists her room', async ({ page }) => {
 test('her chosen mode is saved and her account leads with it', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'Changes a shared account: one project only.');
   await page.goto('/account');
-  const headings = () => page.getByRole('heading', { level: 2 }).allTextContents();
-  const order = async () => {
-    const all = await headings();
-    return { events: all.indexOf('My events'), plans: all.indexOf('My travel plans') };
-  };
-  await page.getByRole('button', { name: 'Organizing' }).click();
-  await expect(page.getByRole('button', { name: 'Organizing' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await expect.poll(async () => (await order()).events < (await order()).plans).toBe(true);
+  const mode = (name: string) => page.getByRole('button', { name, exact: true });
+  const counters = page.getByRole('list', { name: 'Your numbers' });
+  const hero = page.getByRole('region', { name: /^Salam,/ });
+
+  await mode('Organizing').click();
+  await expect(mode('Organizing')).toHaveAttribute('aria-pressed', 'true');
+  await expect(counters.getByText('Your events')).toBeVisible();
+  await expect(hero.getByRole('link', { name: 'Create an event' })).toBeVisible();
 
   // Saved with her account: still chosen after a reload.
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Organizing' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  expect((await order()).events).toBeLessThan((await order()).plans);
+  await expect(mode('Organizing')).toHaveAttribute('aria-pressed', 'true');
+  await expect(counters.getByText('Your events')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Traveling' }).click();
-  await expect.poll(async () => (await order()).events > (await order()).plans).toBe(true);
+  await mode('Traveling').click();
+  await expect(counters.getByText('Upcoming stays')).toBeVisible();
+  await expect(hero.getByRole('link', { name: 'Find a stay' })).toBeVisible();
+});
+
+test('her account shows what needs her and the requests both ways', async ({ page }) => {
+  await page.goto('/account');
+  const needs = page.getByRole('region', { name: 'Needs you now' });
+  await expect(needs.getByRole('listitem').first()).toBeVisible();
+
+  const requests = page.getByRole('region', { name: 'Requests', exact: true });
+  const sent = requests.getByRole('tab', { name: /^You sent/ });
+  await sent.click();
+  await expect(sent).toHaveAttribute('aria-selected', 'true');
+  const panel = requests.getByRole('tabpanel');
+  await expect(panel.getByText(/^Room near the university · /).first()).toBeVisible();
+  await expect(panel.getByText('Confirmed').first()).toBeVisible();
+
+  // Arrow keys move between the two tabs.
+  await sent.press('ArrowLeft');
+  await expect(requests.getByRole('tab', { name: /^Waiting for you/ })).toBeFocused();
 });

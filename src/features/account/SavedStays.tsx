@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
-import { Avatar } from '@/components/Avatar';
+import { Photo } from '@/components/Photo';
 import { priceParts } from '@/lib/listings';
 import { routes } from '@/lib/routes';
 import { getSavedListings } from '@/server/services/saved';
@@ -14,43 +14,39 @@ export async function SavedStays({ memberId }: { memberId: string }) {
   const listings = await getSavedListings(memberId);
 
   return (
-    <section className="card" aria-labelledby="saved-stays">
+    <section className="card acc-card" aria-labelledby="saved-stays">
       <h2 className="h4" id="saved-stays">
         {t('title')}
       </h2>
       {listings.length === 0 ? (
-        <>
-          <p className="muted">{t('empty')}</p>
-          <div>
-            <Link className="btn btn-line" href={routes.search}>
-              {t('find')}
-            </Link>
-          </div>
-        </>
+        <div className="acc-empty">
+          <p>{t('empty')}</p>
+          <Link className="btn btn-line btn-sm" href={routes.search}>
+            {t('find')}
+          </Link>
+        </div>
       ) : (
-        listings.map((listing) => {
-          const price = priceParts(listing.price, tAll);
-          return (
-            <div key={listing.id} className="li">
-              <span className="row" style={{ gap: 12, flexWrap: 'nowrap', minWidth: 0 }}>
-                <Avatar name={listing.host.firstName} photo={listing.host.photo} size="sm" />
-                <span className="col-s" style={{ gap: 0, minWidth: 0 }}>
-                  <span className="b">{listing.title}</span>
+        <ul className="acc-saved">
+          {listings.map((listing) => {
+            const price = priceParts(listing.price, tAll);
+            return (
+              <li key={listing.id}>
+                <Link href={routes.listing(listing.id)}>
+                  <Photo
+                    src={listing.photo.src}
+                    alt={listing.photo.alt}
+                    className="ratio-43"
+                    sizes="(max-width: 700px) 50vw, 240px"
+                  />
+                  <b>{listing.title}</b>
                   <span className="small">
-                    {listing.neighbourhood}, {listing.city} · {price.amount} {price.unit}
+                    {listing.neighbourhood} · {price.amount} {price.unit}
                   </span>
-                </span>
-              </span>
-              <Link
-                className="btn btn-line btn-sm"
-                href={routes.listing(listing.id)}
-                aria-label={`${t('open')}: ${listing.title}`}
-              >
-                {t('open')}
-              </Link>
-            </div>
-          );
-        })
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </section>
   );
