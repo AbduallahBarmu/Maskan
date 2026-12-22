@@ -9,6 +9,7 @@ import { ReplyForm } from '@/features/reviews/ReplyForm';
 import { ReviewCard } from '@/features/reviews/ReviewCard';
 import { formatDayMonth } from '@/lib/listings';
 import { routes } from '@/lib/routes';
+import { getDecisionAppeal } from '@/server/services/reports';
 import { getReviewsAbout, getSlotsToReview, getWrittenReviews } from '@/server/services/reviews';
 import { getCurrentMember } from '@/server/services/session';
 
@@ -28,6 +29,12 @@ async function Reviews() {
     getWrittenReviews(member.id, now),
     getReviewsAbout(member.id, now),
   ]);
+  const appealed = new Set<string>();
+  for (const { review } of written) {
+    if (review.removed && (await getDecisionAppeal(member.id, 'review', review.id))) {
+      appealed.add(review.id);
+    }
+  }
   return (
     <SiteShell activeTab="account">
       <main className="wrap main tight">
@@ -80,7 +87,23 @@ async function Reviews() {
                         : t('waiting', { name: view.aboutName })}
                   </p>
                   {view.review.removed ? (
-                    view.removedReason && <p>{t('removedWhy', { reason: view.removedReason })}</p>
+                    <>
+                      {view.removedReason && (
+                        <p>{t('removedWhy', { reason: view.removedReason })}</p>
+                      )}
+                      <div>
+                        <Link
+                          className="btn btn-line btn-sm"
+                          href={routes.reviewAppeal(view.review.id)}
+                          aria-label={t(
+                            appealed.has(view.review.id) ? 'yourAppealLabel' : 'appealLabel',
+                            { name: view.aboutName },
+                          )}
+                        >
+                          {t(appealed.has(view.review.id) ? 'yourAppeal' : 'appeal')}
+                        </Link>
+                      </div>
+                    </>
                   ) : view.editHoursLeft > 0 ? (
                     <div>
                       <Link

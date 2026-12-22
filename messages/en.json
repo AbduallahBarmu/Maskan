@@ -910,6 +910,10 @@
         "linkOnly": "Only women with the link see {title} now",
         "reviewRemoved": "We removed your review of {title}",
         "reviewRestored": "Your review of {title} is back"
+      },
+      "reviewAppeal": {
+        "appealKept": "Someone else read your appeal about your review of {title}. The decision stands",
+        "appealUpheld": "Your appeal was upheld. Your review of {title} is back"
       }
     }
   },
@@ -2708,9 +2712,13 @@
       "what": {
         "listing": "Listing",
         "event": "Event",
-        "plan": "Travel plan"
+        "plan": "Travel plan",
+        "review": "Review"
       },
-      "originalTakenDown": "{what} taken down for \"{reason}\", by {name}"
+      "originalTakenDown": "{what} taken down for \"{reason}\", by {name}",
+      "putBack": "Put it back",
+      "keepRemoved": "Keep it removed",
+      "originalRemoved": "{what} removed for \"{reason}\", by {name}"
     },
     "audit": {
       "title": "Audit log",
@@ -3103,7 +3111,7 @@
       "restore": "Restore it",
       "restoreReason": "Why you restore it (staff only)",
       "done": {
-        "remove": "Removed. The writer sees why in her account.",
+        "remove": "Removed. The writer sees why in her account, and can appeal.",
         "restore": "Restored. Everyone sees it again.",
         "keep": "Kept. The reports about it are closed."
       },
@@ -3348,7 +3356,13 @@
     "removed": "Removed by our team. Nobody else sees it.",
     "removedWhy": "Why: {reason}",
     "removedTitle": "This review was removed",
-    "removedBody": "Our team removed it, so it cannot be changed. The reason is with your reviews."
+    "removedBody": "Our team removed it, so it cannot be changed. You can read why, and appeal.",
+    "removedOpen": "See why, or appeal",
+    "removedYours": "Your review of {name}",
+    "appeal": "Appeal",
+    "appealLabel": "Appeal: your review of {name}",
+    "yourAppeal": "See your appeal",
+    "yourAppealLabel": "See your appeal: your review of {name}"
   },
   "safety": {
     "contacts": {

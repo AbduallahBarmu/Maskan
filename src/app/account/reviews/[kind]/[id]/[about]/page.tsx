@@ -80,9 +80,14 @@ async function WriteReview({ params }: PageProps<'/account/reviews/[kind]/[id]/[
         <section className="card">
           <h1 className="t2">{t('removedTitle')}</h1>
           <p>{t('removedBody')}</p>
-          <Link className="btn btn-line" href={routes.accountReviews}>
-            {t('back')}
-          </Link>
+          <div className="row">
+            <Link className="btn btn-line" href={routes.reviewAppeal(mine.id)}>
+              {t('removedOpen')}
+            </Link>
+            <Link className="btn btn-ghost" href={routes.accountReviews}>
+              {t('back')}
+            </Link>
+          </div>
         </section>
       );
     } else if (mine && hoursLeft === 0) {

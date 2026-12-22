@@ -372,7 +372,9 @@ test('a review is removed with a reason its writer reads, then restored', async 
   await expect(page.getByText('Choose or write a reason.')).toBeVisible();
   await page.getByLabel('Why, in words the writer will read').fill('It tells where she lives.');
   await page.getByRole('button', { name: 'Remove it' }).click();
-  await expect(page.getByText('Removed. The writer sees why in her account.')).toBeVisible();
+  await expect(
+    page.getByText('Removed. The writer sees why in her account, and can appeal.'),
+  ).toBeVisible();
   const address = page.url();
 
   await switchToMember(page.context(), 'member-hatice');
@@ -387,6 +389,52 @@ test('a review is removed with a reason its writer reads, then restored', async 
   await page.getByLabel('Why you restore it (staff only)').fill('It names only the city');
   await page.getByRole('button', { name: 'Restore it' }).click();
   await expect(page.getByText('Restored. Everyone sees it again.')).toBeVisible();
+});
+
+test('the writer of a removed review appeals, and someone else puts it back', async ({
+  page,
+}, info) => {
+  desktopOnly(info.project.name);
+  await page.goto('/admin/users/member-maryam');
+  await page.getByRole('link', { name: 'Open the review about Aisha' }).click();
+  await expect(page.getByRole('heading', { name: 'About Aisha', level: 1 })).toBeVisible();
+  const address = page.url().split('?')[0];
+  await page.getByLabel('Why, in words the writer will read').fill('It names a street.');
+  await page.getByRole('button', { name: 'Remove it' }).click();
+  await expect(page.getByText('and can appeal.')).toBeVisible();
+
+  await switchToMember(page.context(), 'member-maryam');
+  await page.goto('/account/reviews');
+  await page.getByRole('link', { name: 'Appeal: your review of Aisha' }).click();
+  await expect(page.getByRole('heading', { name: 'This review was removed' })).toBeVisible();
+  // The list she came from stays in the page, hidden.
+  await expect(page.getByText('Why: It names a street.').filter({ visible: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Send appeal' }).click();
+  await expect(page.getByText('Write what we should know.')).toBeVisible();
+  await page.getByLabel('What should we know?').fill('It names only the city.');
+  await page.getByRole('button', { name: 'Send appeal' }).click();
+  await expect(page.getByText(/^Appeal received/)).toBeVisible();
+
+  await switchTo(page.context(), 'moderator');
+  await page.goto(address);
+  await expect(page.getByText('She appealed this. The appeal decides it.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Restore it' })).toHaveCount(0);
+  const appeal = page
+    .getByRole('region', { name: 'Appeal from Maryam' })
+    .filter({ hasText: 'It names only the city.' });
+  await page.goto('/admin/reports?show=appeals');
+  await expect(appeal.getByText(/^You made the original decision/)).toBeVisible();
+
+  await switchTo(page.context(), 'admin');
+  await page.goto('/admin/reports?show=appeals');
+  await appeal.getByRole('button', { name: 'Put it back' }).click();
+  await expect(appeal.getByText('Upheld')).toBeVisible();
+
+  await switchToMember(page.context(), 'member-maryam');
+  await page.goto('/account/notices');
+  await expect(
+    page.getByText('Your appeal was upheld. Your review of Aisha is back'),
+  ).toBeVisible();
 });
 
 test('an admin plans a shift and removes it', async ({ page }, info) => {

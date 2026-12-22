@@ -35,6 +35,8 @@ function hrefOf(n: NoticeView): string | null {
       return routes.hostingListing(n.subject.id);
     case 'report':
       return routes.myReport(n.subject.id);
+    case 'review':
+      return routes.reviewAppeal(n.subject.id);
     default:
       if (n.kind === 'reviewRemoved' || n.kind === 'reviewRestored') return routes.accountReviews;
       return n.kind === 'hold' || n.kind === 'appealKept' ? routes.accountStanding : null;
@@ -53,7 +55,11 @@ export async function NoticeList({ notices }: { notices: NoticeView[] }) {
     <ul className="acc-todos">
       {notices.map((n) => {
         const href = hrefOf(n);
-        const title = t(`kind.${n.kind}`, { title: n.title ?? '' });
+        const words = { title: n.title ?? '' };
+        const title =
+          n.subject?.kind === 'review' && (n.kind === 'appealKept' || n.kind === 'appealUpheld')
+            ? t(`reviewAppeal.${n.kind}`, words)
+            : t(`kind.${n.kind}`, words);
         return (
           <li key={n.id} className="acc-todo acc-notice">
             <span className={n.readAt ? 'acc-ic teal' : 'acc-ic'}>

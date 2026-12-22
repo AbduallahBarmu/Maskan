@@ -18,14 +18,18 @@ import { eventStore } from '../../store/events';
 import { planStore } from '../../store/plans';
 import { reportStore } from '../../store/reports';
 import { listingStore } from '../../store/listings';
+import { reviewStore } from '../../store/reviews';
 import { getAllHostListings } from '../listings';
 import { notify } from '../notices';
+import { getReviewViews, type ReviewView } from '../reviews';
 import { liftHold, reverseBan } from './accounts';
 import { audit, memberName, memberNames } from './core';
 import { postHref } from './posts';
+import { putBackReview, reviewLabel } from './reviews';
 
 /**
- * Appeals against a hold, a ban, or a rejected listing, event or plan, answered within 7 days.
+ * Appeals against a hold, a ban, a rejected listing, event or plan, or a removed review,
+ * answered within 7 days.
  * A different person from the one who decided must answer; reversing a ban, or a hold
  * an admin made, needs an admin.
  */
@@ -35,7 +39,7 @@ export interface AppealView {
   name: string;
   /** Who made the decision she appeals, and why. */
   original?: { by: string; reason: string };
-  /** The rejected listing, event or plan, for those appeals. */
+  /** The rejected listing, event or plan, or the removed review, for those appeals. */
   subject?: { title: string; href: string };
   evidence: number;
   /** Why this staff member may not decide it, if so. */
@@ -44,11 +48,14 @@ export interface AppealView {
   takenDown: boolean;
 }
 
-/** The listings and events appeals are about, read once per request. */
+/** What appeals are about, read once per request. */
 interface Subjects {
   hostListings: HostListing[];
   events: MaskanEvent[];
   plans: TravelPlan[];
+  /** Reviews members appealed about, and who removed each and why, by review id. */
+  reviews: Map<string, ReviewView>;
+  removals: Map<string, Takedown>;
   reports: Report[];
   holds: Map<string, AccountDecision>;
   bans: Map<string, AccountDecision>;
@@ -58,7 +65,12 @@ interface Subjects {
   admins: Set<string>;
 }
 
-async function loadSubjects(): Promise<Subjects> {
+async function loadSubjects(appeals: Appeal[], now: Date): Promise<Subjects> {
+  const reviewIds = new Set(appeals.filter((a) => a.about === 'review').map((a) => a.subjectId));
+  const [views, stored] =
+    reviewIds.size > 0
+      ? await Promise.all([getReviewViews((r) => reviewIds.has(r.id), now), reviewStore().all()])
+      : [[], []];
   const [hostListings, events, plans, reports, holds, bans, staff, plan, event] = await Promise.all(
     [
       getAllHostListings(),
@@ -77,6 +89,8 @@ async function loadSubjects(): Promise<Subjects> {
     hostListings,
     events,
     plans,
+    reviews: new Map(views.map((v) => [v.review.id, v])),
+    removals: new Map(stored.flatMap((r) => (r.removal ? [[r.id, r.removal] as const] : []))),
     reports,
     holds,
     bans,
@@ -87,7 +101,7 @@ async function loadSubjects(): Promise<Subjects> {
 
 function originalOf(
   appeal: Appeal,
-  { hostListings, events, plans, holds, bans }: Subjects,
+  { hostListings, events, plans, holds, bans, removals }: Subjects,
 ): AppealView['original'] {
   switch (appeal.about) {
     case 'banned':
@@ -107,12 +121,16 @@ function originalOf(
       const p = plans.find((x) => x.id === appeal.subjectId);
       return p?.rejectedBy ? { by: p.rejectedBy, reason: p.rejectionReason ?? '' } : undefined;
     }
+    case 'review': {
+      const r = removals.get(appeal.subjectId ?? '');
+      return r && { by: r.by, reason: r.reason };
+    }
   }
 }
 
 function subjectOf(
   appeal: Appeal,
-  { hostListings, events, plans }: Subjects,
+  { hostListings, events, plans, reviews }: Subjects,
 ): AppealView['subject'] {
   if (appeal.about === 'listing') {
     const l = hostListings.find((x) => x.id === appeal.subjectId);
@@ -125,6 +143,10 @@ function subjectOf(
   if (appeal.about === 'plan') {
     const p = plans.find((x) => x.id === appeal.subjectId);
     return p && { title: p.route.join(' → '), href: postHref('plan', p.id) };
+  }
+  if (appeal.about === 'review') {
+    const v = reviews.get(appeal.subjectId ?? '');
+    return v && { title: reviewLabel(v), href: `/admin/reviews/${v.review.id}` };
   }
   return undefined;
 }
@@ -145,7 +167,7 @@ function view(by: StaffMember, appeal: Appeal, name: string, subjects: Subjects)
   )
     blocked = 'adminHold';
   else if (
-    takenDown &&
+    (takenDown || appeal.about === 'review') &&
     original &&
     subjects.admins.has(original.by) &&
     !staffCan(by.role, 'undoAdminTakedown')
@@ -162,10 +184,10 @@ function view(by: StaffMember, appeal: Appeal, name: string, subjects: Subjects)
   };
 }
 
-export async function getAppeals(by: StaffMember): Promise<AppealView[]> {
+export async function getAppeals(by: StaffMember, now: Date): Promise<AppealView[]> {
   const appeals = await reportStore().appeals();
   const nameOf = await memberNames(appeals.map((a) => a.memberId));
-  const subjects = await loadSubjects();
+  const subjects = await loadSubjects(appeals, now);
   return appeals
     .map((a) => view(by, a, nameOf(a.memberId), subjects))
     .sort(
@@ -191,7 +213,8 @@ export type AppealResult =
     };
 
 /**
- * Upholding ("lift") lifts the hold, reverses the ban, or puts the listing, event or plan live.
+ * Upholding ("lift") lifts the hold, reverses the ban, or puts the listing, event, plan or
+ * review live.
  * A warning only applies to a ban.
  */
 export async function decideAppeal(
@@ -204,10 +227,13 @@ export async function decideAppeal(
   if (!appeal) return { ok: false, reason: 'notFound' };
   if (appeal.decision) return { ok: false, reason: 'decided' };
   if (decision === 'warning' && appeal.about !== 'banned') return { ok: false, reason: 'invalid' };
-  const v = view(by, appeal, await memberName(appeal.memberId), await loadSubjects());
+  const subjects = await loadSubjects([appeal], now);
+  const v = view(by, appeal, await memberName(appeal.memberId), subjects);
   if (v.blocked) return { ok: false, reason: v.blocked };
   if (decision !== 'keep') {
-    if (appeal.about === 'listing' || appeal.about === 'event' || appeal.about === 'plan') {
+    if (appeal.about === 'review') {
+      if (!(await putBackReview(appeal.subjectId ?? ''))) return { ok: false, reason: 'failed' };
+    } else if (appeal.about === 'listing' || appeal.about === 'event' || appeal.about === 'plan') {
       if (appeal.about === 'listing') {
         const listing = (await listingStore().get(appeal.subjectId ?? ''))?.host;
         if (!listing || listing.state !== 'rejected') return { ok: false, reason: 'failed' };
@@ -241,16 +267,18 @@ export async function decideAppeal(
   appeal.decidedAt = now.toISOString();
   await reportStore().saveAppeal(appeal);
   const { about, subjectId } = appeal;
-  const aboutPost = about === 'listing' || about === 'event' || about === 'plan';
+  const aboutHers = about !== 'banned' && about !== 'onHold';
   // A hold or ban that ended already told her that her account is open again.
-  if (decision === 'keep' || aboutPost) {
+  if (decision === 'keep' || aboutHers) {
     await notify(
       appeal.memberId,
       {
         kind: decision === 'keep' ? 'appealKept' : 'appealUpheld',
         by: by.id,
-        title: v.subject?.title,
-        ...(aboutPost && subjectId && { subject: { kind: about, id: subjectId } }),
+        // Of a review she wrote, she reads who it is about.
+        title:
+          about === 'review' ? subjects.reviews.get(subjectId ?? '')?.aboutName : v.subject?.title,
+        ...(aboutHers && subjectId && { subject: { kind: about, id: subjectId } }),
       },
       now,
     );

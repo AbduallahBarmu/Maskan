@@ -85,7 +85,7 @@ async function allWork(by: StaffMember, now: Date): Promise<WorkItem[]> {
       getIdChecks('waiting', now),
       getListingQueue('waiting', now),
       getPosts('waiting', now),
-      getAppeals(by),
+      getAppeals(by, now),
       adminStore().disputes(),
       admin ? getRequests() : [],
       staffCan(by.role, 'readChat') ? openFlaggedMessages() : [],

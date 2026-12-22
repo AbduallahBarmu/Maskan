@@ -5,9 +5,11 @@ import type { Report } from '@/types/report';
 import { reportStore } from '../../store/reports';
 import { reviewStore } from '../../store/reviews';
 import { notify } from '../notices';
+import { getDecisionAppeal } from '../reports';
 import { getReviewViews, type ReviewView } from '../reviews';
 import { audit, madeByAdmin, namesReporter } from './core';
 import { isLive, workedByOther } from './ownership';
+import type { RestoreBlock } from './posts';
 import { closeCase } from './reports';
 
 /**
@@ -22,8 +24,8 @@ export interface StaffReview extends ReviewView {
   /** Open reports about it. */
   reports: Report[];
   removal?: Takedown;
-  /** An admin removed it, and this staff member is not one. */
-  restoreBlocked?: 'adminTakedown';
+  /** An admin removed it and this staff member is not one, or its writer appealed. */
+  restoreBlocked?: RestoreBlock;
 }
 
 const aboutReview = (r: Report, id: string) =>
@@ -52,12 +54,13 @@ async function staffViews(
       removal &&
       !staffCan(by.role, 'undoAdminTakedown') &&
       (await madeByAdmin(removal.by));
+    const appealed = removed && (await getDecisionAppeal(view.review.authorId, 'review', id));
     found.push({
       ...view,
       status: removed ? 'removed' : view.published ? 'published' : 'waiting',
       reports: reports.filter((r) => isLive(r) && aboutReview(r, id)),
       removal,
-      restoreBlocked: locked ? 'adminTakedown' : undefined,
+      restoreBlocked: locked ? 'adminTakedown' : appealed ? 'appealed' : undefined,
     });
   }
   return found;
@@ -80,7 +83,7 @@ export type StaffReviewResult =
   | { ok: true }
   | {
       ok: false;
-      reason: 'notFound' | 'invalid' | 'namesReporter' | 'owned' | 'noReports' | 'adminTakedown';
+      reason: 'notFound' | 'invalid' | 'namesReporter' | 'owned' | 'noReports' | RestoreBlock;
     };
 
 async function closeReports(
@@ -92,7 +95,8 @@ async function closeReports(
   for (const r of view.reports) await closeCase(by, r.id, outcome, now);
 }
 
-const label = (view: StaffReview) => `Review by ${view.authorName} about ${view.aboutName}`;
+export const reviewLabel = (view: ReviewView) =>
+  `Review by ${view.authorName} about ${view.aboutName}`;
 
 /** Hides a review from everyone, with a reason its writer reads, and answers its reports. */
 export async function removeReview(
@@ -124,15 +128,29 @@ export async function removeReview(
   });
   await notify(
     authorId,
-    { kind: 'reviewRemoved', by: by.id, text: why, title: view.aboutName },
+    {
+      kind: 'reviewRemoved',
+      by: by.id,
+      text: why,
+      title: view.aboutName,
+      subject: { kind: 'review', id },
+    },
     now,
   );
-  await audit(by.id, 'reviewRemoved', label(view), why, now);
+  await audit(by.id, 'reviewRemoved', reviewLabel(view), why, now);
   await closeReports(by, view, 'actionTaken', now);
   return { ok: true };
 }
 
-/** Puts a removed review back as it was. The reason is for the audit log. */
+/** Puts a removed review back as it was: in ./appeals.ts too, when its writer wins. */
+export async function putBackReview(id: string): Promise<boolean> {
+  const review = await reviewStore().get(id);
+  if (!review?.removed || review.deleted) return false;
+  await reviewStore().save({ ...review, removed: undefined, removal: undefined });
+  return true;
+}
+
+/** Restores a removed review. The reason is for the audit log. */
 export async function restoreReview(
   by: StaffMember,
   id: string,
@@ -143,11 +161,13 @@ export async function restoreReview(
   if (!view || view.status !== 'removed') return { ok: false, reason: 'notFound' };
   if (view.restoreBlocked) return { ok: false, reason: view.restoreBlocked };
   if (!reason.trim()) return { ok: false, reason: 'invalid' };
-  const review = await reviewStore().get(id);
-  if (!review) return { ok: false, reason: 'notFound' };
-  await reviewStore().save({ ...review, removed: undefined, removal: undefined });
-  await notify(review.authorId, { kind: 'reviewRestored', by: by.id, title: view.aboutName }, now);
-  await audit(by.id, 'reviewRestored', label(view), reason, now);
+  if (!(await putBackReview(id))) return { ok: false, reason: 'notFound' };
+  await notify(
+    view.review.authorId,
+    { kind: 'reviewRestored', by: by.id, title: view.aboutName },
+    now,
+  );
+  await audit(by.id, 'reviewRestored', reviewLabel(view), reason, now);
   return { ok: true };
 }
 
@@ -168,7 +188,7 @@ export async function keepReview(
   ) {
     return { ok: false, reason: 'owned' };
   }
-  await audit(by.id, 'reviewKept', label(view), 'No rule broken', now);
+  await audit(by.id, 'reviewKept', reviewLabel(view), 'No rule broken', now);
   await closeReports(by, view, 'noRuleBroken', now);
   return { ok: true };
 }

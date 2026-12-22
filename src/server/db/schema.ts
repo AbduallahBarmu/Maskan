@@ -1012,10 +1012,17 @@ export const reports = pgTable(
   ],
 );
 
-export const appealAbout = pgEnum('appeal_about', ['onHold', 'banned', 'listing', 'event', 'plan']);
+export const appealAbout = pgEnum('appeal_about', [
+  'onHold',
+  'banned',
+  'listing',
+  'event',
+  'plan',
+  'review',
+]);
 export const appealDecision = pgEnum('appeal_decision', ['lift', 'warning', 'keep']);
 
-/** She appeals her hold or ban, or a rejected listing, event or plan. */
+/** She appeals her hold or ban, a rejected listing, event or plan, or a removed review. */
 export const appeals = pgTable(
   'appeals',
   {
@@ -1024,7 +1031,7 @@ export const appeals = pgTable(
       .notNull()
       .references(() => users.id),
     about: appealAbout('about').notNull(),
-    /** The listing, event or plan, for those appeals. */
+    /** The listing, event, plan or review, for those appeals. */
     subjectId: text('subject_id'),
     text: text('text').notNull(),
     at: timestamp('at', { withTimezone: true }).notNull(),
