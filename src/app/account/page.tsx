@@ -9,6 +9,7 @@ import { Pattern } from '@/components/Pattern';
 import { SiteShell } from '@/components/SiteShell';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { AccountDashboard, AccountDashboardSkeleton } from '@/features/account/AccountDashboard';
+import { UnreadNotices } from '@/features/account/Notices';
 import { RoleModes } from '@/features/account/RoleModes';
 import { CreateListingButton } from '@/features/hosting/CreateListingButton';
 import { StandingBanner } from '@/features/safety/StandingBanner';
@@ -97,6 +98,9 @@ async function AccountPageContent() {
             </div>
           </div>
         </section>
+        <Suspense fallback={null}>
+          <UnreadNotices memberId={member.id} />
+        </Suspense>
         <Suspense fallback={<AccountDashboardSkeleton />}>
           <AccountDashboard member={member} mode={mode} />
         </Suspense>

@@ -19,6 +19,7 @@ import { planStore } from '../../store/plans';
 import { reportStore } from '../../store/reports';
 import { listingStore } from '../../store/listings';
 import { getAllHostListings } from '../listings';
+import { notify } from '../notices';
 import { liftHold, reverseBan } from './accounts';
 import { audit, memberName, memberNames } from './core';
 import { postHref } from './posts';
@@ -239,6 +240,21 @@ export async function decideAppeal(
   appeal.decidedBy = by.id;
   appeal.decidedAt = now.toISOString();
   await reportStore().saveAppeal(appeal);
+  const { about, subjectId } = appeal;
+  const aboutPost = about === 'listing' || about === 'event' || about === 'plan';
+  // A hold or ban that ended already told her that her account is open again.
+  if (decision === 'keep' || aboutPost) {
+    await notify(
+      appeal.memberId,
+      {
+        kind: decision === 'keep' ? 'appealKept' : 'appealUpheld',
+        by: by.id,
+        title: v.subject?.title,
+        ...(aboutPost && subjectId && { subject: { kind: about, id: subjectId } }),
+      },
+      now,
+    );
+  }
   await audit(by.id, 'decidedAppeal', v.subject?.title ?? v.name, decision, now);
   return { ok: true };
 }

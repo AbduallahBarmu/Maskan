@@ -8,7 +8,7 @@ import { signOutAction } from '@/server/actions/auth';
 export async function AccountLinks() {
   const t = await getTranslations('account');
   const links: {
-    key: 'edit' | 'tiers' | 'privacy' | 'contacts' | 'reviews' | 'reports';
+    key: 'edit' | 'tiers' | 'privacy' | 'contacts' | 'reviews' | 'reports' | 'notices';
     href: string;
     icon: IconName;
   }[] = [
@@ -18,6 +18,7 @@ export async function AccountLinks() {
     { key: 'contacts', href: routes.accountContacts, icon: 'shield' },
     { key: 'reviews', href: routes.accountReviews, icon: 'star' },
     { key: 'reports', href: routes.myReports, icon: 'flag' },
+    { key: 'notices', href: routes.accountNotices, icon: 'bell' },
   ];
   return (
     <section className="card acc-card" aria-labelledby="settings-title">

@@ -7,6 +7,8 @@ import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { Avatar } from '@/components/Avatar';
 import { DecidePanel, ReadChatButton } from '@/features/admin/CaseForms';
+import { LetterForm } from '@/features/admin/LetterForms';
+import { LetterList } from '@/features/admin/LetterList';
 import { AskAdminForm } from '@/features/admin/RequestForms';
 import { RequestList } from '@/features/admin/RequestList';
 import { AdminHead, DoneNote, PriorityTag, Sla } from '@/features/admin/ui';
@@ -14,6 +16,7 @@ import { staffCan } from '@/lib/admin-rules';
 import { postHref } from '@/server/services/admin/posts';
 import { getStaffList, getStaffNames, getStaffViewer } from '@/server/services/admin/core';
 import { findReport, getCase } from '@/server/services/admin/reports';
+import { getCaseLetters } from '@/server/services/admin/letters';
 import { getRequests } from '@/server/services/admin/requests';
 
 export async function generateMetadata({
@@ -48,7 +51,10 @@ async function AdminCaseContent({ params, searchParams }: PageProps<'/admin/repo
   const { staff } = await getStaffViewer();
   const [staffList, staffName] = await Promise.all([getStaffList(), getStaffNames()]);
   const { report, subject } = view;
-  const requests = await getRequests({ reportId: report.id });
+  const [requests, letters] = await Promise.all([
+    getRequests({ reportId: report.id }),
+    getCaseLetters(report.id),
+  ]);
   const canAnswer = staffCan(staff.role, 'answerRequests');
   const closed = report.status === 'resolved' || report.status === 'dismissed';
   const doneKey = typeof done === 'string' && t.has(`case.done.${done}` as never) ? done : null;
@@ -259,6 +265,21 @@ async function AdminCaseContent({ params, searchParams }: PageProps<'/admin/repo
               }
               canBan={staffCan(staff.role, 'ban')}
               closed={closed}
+            />
+          </section>
+          <section className="card" aria-labelledby="letter-title">
+            <h2 className="t2" id="letter-title">
+              {t('letters.title')}
+            </h2>
+            {letters.length > 0 && <LetterList letters={letters} staffName={staffName} />}
+            <LetterForm
+              caseId={report.id}
+              to={[
+                { value: 'reporter', name: view.reporterName },
+                ...(subject && !subject.member.deletedAt
+                  ? [{ value: 'account' as const, name: subject.member.firstName }]
+                  : []),
+              ]}
             />
           </section>
           {(requests.length > 0 || (!canAnswer && !closed)) && (

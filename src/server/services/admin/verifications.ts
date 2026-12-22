@@ -96,7 +96,7 @@ export type IdDecision =
 export type IdResult =
   { ok: true } | { ok: false; reason: 'notFound' | 'decided' | 'message' | 'sameReviewer' };
 
-/** She is told by email and text (Phase 6). A second rejection lets her appeal to a person. */
+/** She reads it on her verification page. A second rejection lets her appeal to a person. */
 export async function decideIdCheck(
   by: StaffMember,
   id: string,

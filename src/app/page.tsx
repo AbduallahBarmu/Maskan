@@ -15,6 +15,7 @@ import { ListingCard } from '@/features/listings/ListingCard';
 import { withStats } from '@/server/services/host-stats';
 import { getSearchableListings } from '@/server/services/listings';
 import { getViewer } from '@/server/services/session';
+import { NoticesBanner } from '@/features/account/Notices';
 import { StandingBanner } from '@/features/safety/StandingBanner';
 import { forVisitor } from '@/lib/listings';
 import { routes } from '@/lib/routes';
@@ -48,10 +49,15 @@ function ListingsSkeleton() {
   ));
 }
 
-/** A member on hold sees why first, as on every page she starts from. */
+/** A member on hold sees it first, and anyone with something unread from Maskan. */
 async function MemberStanding() {
   const me = await getViewer();
-  return me ? <StandingBanner member={me} /> : null;
+  return me ? (
+    <>
+      <StandingBanner member={me} />
+      <NoticesBanner memberId={me.id} />
+    </>
+  ) : null;
 }
 
 /** The invitation to join, for visitors only: members have joined already. */

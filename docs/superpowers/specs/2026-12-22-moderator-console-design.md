@@ -12,6 +12,7 @@ Moderators and admins (called supervisors until now) shared one console: the sam
 | ------------------------------------------------------------------------- | --------------- | ----- |
 | Reports, appeals, ID checks, listings, trips, events, members, bookings   | Yes             | Yes   |
 | Notes, warnings, sign out everywhere, hold until review or for 7 days     | Yes             | Yes   |
+| Write to a member, from her record or a case                              | Yes             | Yes   |
 | Hold for 30 days, ban                                                     | Asks            | Yes   |
 | Take down and restore a live trip or event                                | Yes             | Yes   |
 | Lift a hold an admin set, reverse a ban, change a tier, delete an account | No              | Yes   |
@@ -45,6 +46,16 @@ The list is `staffCan` in `src/lib/admin-rules.ts`. The services check it before
 - **Reports** about a post close with the decision: taken down or shown only by link is "we acted", kept is "no rule broken".
 - **Filters** follow the table's columns, in order. Users: name, tier, roles, city, joined, status. Bookings: dates (stays with a day in the period), city, status; dispute, incident and cancelled are status choices, and the status column shows them.
 - **Appeals** are a tab in Reports. **Flagged messages** (`/admin/flagged`) are a list for admins. The old addresses lead to the new pages.
+
+## Phase 3
+
+- **Messages from Maskan** (`notices`, `/account/notices`, `src/server/services/notices.ts`). She reads there: holds with the words written for her and the end date, a hold or ban that ended, warnings, answers to appeals, reports she sent that closed, what staff did to her trip or event, and what staff wrote to her. Unread ones show first on her account and as a line on Home, until she says she read them. An account on hold or closed can read them too.
+- **What stays with staff:** who wrote it and the case behind it are stored, and never sent to her page or her data copy. The member's record shows what she was told and whether she read it.
+- **Writing to a member** goes one way. From a case it goes to the reporter or to the reported account, and shows in the case's chain.
+- **Never who reported.** A message, warning, hold message or takedown reason is refused if it has the first name of a woman who reported that account. It catches a name, not a description, so the form says it too.
+- **One appeal per decision.** An answered appeal no longer blocks an appeal against a later hold.
+- **Honest wording.** Pages no longer promise an email or a text, except sign-in codes.
+- **Deleting an account** deletes its notices.
 
 ## Approaches
 

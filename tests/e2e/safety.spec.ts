@@ -98,10 +98,12 @@ test.describe('reports', () => {
 
     await switchToMember(context, 'member-sara');
     await page.goto('/');
-    await expect(
-      page.getByText('Your account is on hold while we look at a report.'),
-    ).toBeVisible();
+    await expect(page.getByText('Your account is on hold.', { exact: true })).toBeVisible();
+    await expect(page.getByText('1 new message from Maskan')).toBeVisible();
     await page.getByRole('link', { name: 'What this means' }).click();
+    // Why, in the words written for her. Never who reported.
+    await expect(page.getByText('Your account is on hold while we review a report.')).toBeVisible();
+    await expect(page.getByText('Layla')).toHaveCount(0);
     await page.getByLabel('What should we know?').fill('I only asked which area it is in.');
     await page.getByRole('button', { name: 'Send appeal' }).click();
     await expect(page.getByText('Appeal received.', { exact: false })).toBeVisible();
