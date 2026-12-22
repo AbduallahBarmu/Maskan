@@ -59,14 +59,14 @@ test('an admin writes news; an organizer sees it on Home and under the bell; it 
 
   await switchToMember(page.context(), 'member-fatima');
   await page.goto('/');
-  const bell = page.getByRole('banner').getByRole('link', { name: /^Messages from Maskan/ });
-  await expect(bell).toHaveAccessibleName('Messages from Maskan, 2 unread');
+  const bell = page.getByRole('banner').getByRole('link', { name: /^Notifications/ });
+  await expect(bell).toHaveAccessibleName('Notifications, 2 unread');
   const banner = page.getByRole('region', { name: 'News from Maskan' });
   await expect(banner.getByText('A first online evening for organizers.')).toBeVisible();
   await expect(page.getByText('Mariam')).toHaveCount(0);
   await banner.getByRole('button', { name: /^Close/ }).click();
   await expect(banner).toHaveCount(0);
-  await expect(bell).toHaveAccessibleName('Messages from Maskan, 1 unread');
+  await expect(bell).toHaveAccessibleName('Notifications, 1 unread');
   await page.reload();
   await expect(bell).toBeVisible();
   await expect(banner).toHaveCount(0);
@@ -74,9 +74,9 @@ test('an admin writes news; an organizer sees it on Home and under the bell; it 
   await bell.click();
   await expect(page.getByText('A small change for organizers')).toBeVisible();
   await expect(page.getByText('Meet other organizers')).toBeVisible();
-  await expect(bell).toHaveAccessibleName('Messages from Maskan');
+  await expect(bell).toHaveAccessibleName('Notifications');
   await page.reload();
-  await expect(bell).toHaveAccessibleName('Messages from Maskan');
+  await expect(bell).toHaveAccessibleName('Notifications');
 
   await switchTo(page.context(), 'admin');
   await page.goto(address);

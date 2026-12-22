@@ -81,8 +81,8 @@
     },
     "admin": "My dashboard",
     "unread": "{count, plural, one {# unread message} other {# unread messages}}",
-    "bell": "Messages from Maskan",
-    "bellUnread": "{count, plural, one {Messages from Maskan, # unread} other {Messages from Maskan, # unread}}"
+    "bell": "Notifications",
+    "bellUnread": "Notifications, {count} unread"
   },
   "common": {
     "homeType": {
