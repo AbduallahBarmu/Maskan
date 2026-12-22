@@ -79,7 +79,7 @@
       "signIn": "Sign in",
       "join": "Join Maskan"
     },
-    "admin": "Admin console",
+    "admin": "My dashboard",
     "unread": "{count, plural, one {# unread message} other {# unread messages}}"
   },
   "common": {

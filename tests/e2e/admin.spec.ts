@@ -21,6 +21,18 @@ test('my work shows what waits for a person, urgent first', async ({ page }) => 
   await expect(page.getByRole('heading', { name: 'With a colleague' })).toBeVisible();
 });
 
+test('staff open Maskan, and "My dashboard" brings them back', async ({ page }) => {
+  for (const account of ['moderator', 'admin'] as const) {
+    await switchTo(page.context(), account);
+    await page.goto('/admin');
+    await page.getByRole('link', { name: 'Open Maskan' }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('link', { name: 'Admin console' })).toHaveCount(0);
+    await page.getByRole('link', { name: 'My dashboard' }).click();
+    await expect(page).toHaveURL(/\/admin$/);
+  }
+});
+
 test('a moderator and an admin have separate consoles', async ({ page }) => {
   const menu = page.getByRole('navigation', { name: 'Admin' });
   const adminOnly = ['Requests', 'Flagged messages', 'Audit log', 'Moderation rules', 'Staff'];
