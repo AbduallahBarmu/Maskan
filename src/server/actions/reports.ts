@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { routes } from '@/lib/routes';
-import type { ReportCategory, ReportTarget } from '@/types/report';
+import type { AppealSubject, ReportCategory, ReportTarget } from '@/types/report';
 import {
   appeal,
   appealDecision,
@@ -50,9 +50,9 @@ export async function appealAction(text: string): Promise<AppealResult> {
   return result;
 }
 
-/** Her appeal against a rejected listing (host listing id), event or plan. */
+/** Her appeal against a rejected listing (host listing id), event or plan, or a removed review. */
 export async function appealDecisionAction(
-  about: 'listing' | 'event' | 'plan',
+  about: AppealSubject,
   subjectId: string,
   text: string,
 ): Promise<AppealResult> {
@@ -63,7 +63,9 @@ export async function appealDecisionAction(
         ? routes.hostingListing(subjectId)
         : about === 'event'
           ? routes.event(subjectId)
-          : routes.plan(subjectId),
+          : about === 'plan'
+            ? routes.plan(subjectId)
+            : routes.reviewAppeal(subjectId),
     );
   }
   return result;

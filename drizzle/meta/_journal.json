@@ -169,6 +169,13 @@
       "when": 1797961616418,
       "tag": "0023_staff_shifts_and_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797964067033,
+      "tag": "0024_review_appeals",
+      "breakpoints": true
     }
   ]
 }

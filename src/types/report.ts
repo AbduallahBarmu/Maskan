@@ -43,8 +43,11 @@ export interface Report {
  */
 export type Standing = 'active' | 'onHold' | 'banned';
 
-/** What she appeals: her hold or ban, or a rejected listing or event. */
-export type AppealAbout = Exclude<Standing, 'active'> | 'listing' | 'event' | 'plan';
+/** Something of hers that staff refused or removed, which she can appeal. */
+export type AppealSubject = 'listing' | 'event' | 'plan' | 'review';
+
+/** What she appeals: her hold or ban, a rejected listing, event or plan, or a removed review. */
+export type AppealAbout = Exclude<Standing, 'active'> | AppealSubject;
 
 export interface Appeal {
   id: string;
@@ -52,7 +55,7 @@ export interface Appeal {
   text: string;
   at: string;
   about: AppealAbout;
-  /** The listing (host listing id) or event, for those appeals. */
+  /** The listing (host listing id), event, plan or review, for those appeals. */
   subjectId?: string;
   /** Set by a staff member other than the one who decided the hold or ban. */
   decision?: 'lift' | 'warning' | 'keep';

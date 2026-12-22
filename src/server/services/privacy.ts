@@ -86,7 +86,10 @@ export async function exportData(member: Member, now: Date) {
         status,
         outcome,
       })),
-    appeals: (await reportStore().appeals()).filter((a) => a.memberId === member.id),
+    appeals: (await reportStore().appeals())
+      .filter((a) => a.memberId === member.id)
+      // The answer is hers; who on the staff gave it is not.
+      .map((a) => ({ ...a, decidedBy: undefined })),
     trustedContacts: await safetyStore().contacts(member.id),
     tripShares: await safetyStore().shares(member.id),
     savedStays: await savedStore().ids(member.id),

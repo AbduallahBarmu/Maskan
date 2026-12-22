@@ -1,15 +1,15 @@
 import { getTranslations } from 'next-intl/server';
-import type { Appeal } from '@/types/report';
+import type { Appeal, AppealSubject } from '@/types/report';
 import { AppealForm } from './AppealForm';
 
-/** Under a rejected listing, event or plan: her one appeal, or where it stands. */
+/** Under a rejected listing, event or plan, or a removed review: her one appeal, or where it stands. */
 export async function DecisionAppeal({
   appeal,
   kind,
   id,
 }: {
   appeal: Appeal | null;
-  kind: 'listing' | 'event' | 'plan';
+  kind: AppealSubject;
   id: string;
 }) {
   const t = await getTranslations('report.standing');

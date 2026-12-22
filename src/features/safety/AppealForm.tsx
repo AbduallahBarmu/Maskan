@@ -4,18 +4,16 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { TextField } from '@/components/TextField';
 import { appealAction, appealDecisionAction } from '@/server/actions/reports';
+import type { AppealSubject } from '@/types/report';
 
 const MAX = 2000;
 
 /**
  * One appeal per decision; a different moderator answers. Without `about` it appeals her
- * hold or ban; with it, a rejected listing (host listing id), event or plan.
+ * hold or ban; with it, a rejected listing (host listing id), event or plan, or a removed
+ * review.
  */
-export function AppealForm({
-  about,
-}: {
-  about?: { kind: 'listing' | 'event' | 'plan'; id: string };
-}) {
+export function AppealForm({ about }: { about?: { kind: AppealSubject; id: string } }) {
   const t = useTranslations('report.standing');
   const tr = useTranslations('report');
   const [text, setText] = useState('');

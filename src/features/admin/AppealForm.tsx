@@ -14,6 +14,7 @@ export function AppealForm({ appealId, about }: { appealId: string; about: Appea
     listing: 'approve',
     event: 'approve',
     plan: 'approve',
+    review: 'putBack',
   } as const;
   const keep = {
     banned: 'keepBan',
@@ -21,6 +22,7 @@ export function AppealForm({ appealId, about }: { appealId: string; about: Appea
     listing: 'keepRejection',
     event: 'keepRejection',
     plan: 'keepRejection',
+    review: 'keepRemoved',
   } as const;
   return (
     <ActionForm action={appealAction} hidden={{ appealId }} label={t('decide')}>

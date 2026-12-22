@@ -77,6 +77,16 @@ function refresh() {
   revalidatePath('/admin', 'layout');
 }
 
+/**
+ * Only pages that show reviews. Refreshing the whole site ('/', 'layout') also rebuilds the
+ * fixed pages while the app runs, and /no-access then fails to render.
+ */
+function refreshReviews() {
+  revalidatePath('/members/[id]', 'page');
+  revalidatePath('/listing/[id]', 'page');
+  revalidatePath('/account', 'layout');
+}
+
 async function who() {
   return (await getStaffViewer()).staff;
 }
@@ -559,11 +569,7 @@ export async function reviewAction(_: FormState, fd: FormData): Promise<FormStat
   else return { error: 'invalid' };
   if (!result.ok) return { error: result.reason === 'invalid' ? 'reasonRequired' : result.reason };
   refresh();
-  // Only pages that show reviews. Refreshing the whole site ('/', 'layout') also rebuilds
-  // the fixed pages while the app runs, and /no-access then fails to render.
-  revalidatePath('/members/[id]', 'page');
-  revalidatePath('/listing/[id]', 'page');
-  revalidatePath('/account', 'layout');
+  refreshReviews();
   redirect(`/admin/reviews/${id}?done=${decision}`);
 }
 
@@ -605,6 +611,7 @@ export async function appealAction(_: FormState, fd: FormData): Promise<FormStat
   const result = await decideAppeal(by, text(fd, 'appealId'), decision, new Date());
   if (!result.ok) return { error: result.reason };
   refresh();
+  refreshReviews();
   return { done: `appeal_${decision}` };
 }
 

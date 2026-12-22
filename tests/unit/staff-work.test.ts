@@ -3,6 +3,7 @@ import { sampleAdminRecords } from '@/server/db/sample/admin';
 import { events, eventsHeldBefore, noShows, rsvps } from '@/server/db/sample/events';
 import { reports as sampleReports } from '@/server/db/sample/reports';
 import { reviews as sampleReviews } from '@/server/db/sample/reviews';
+import { decideAppeal, getAppeals } from '@/server/services/admin/appeals';
 import { writeAboutCase } from '@/server/services/admin/letters';
 import { assign, claimCase, mayReassign } from '@/server/services/admin/ownership';
 import { keepPost, takeDownPost } from '@/server/services/admin/posts';
@@ -18,6 +19,7 @@ import { addShifts, getDuty, getTeam, removeShift } from '@/server/services/admi
 import { getWork } from '@/server/services/admin/work';
 import { exportData } from '@/server/services/privacy';
 import { getNotices } from '@/server/services/notices';
+import { appealDecision, getDecisionAppeal } from '@/server/services/reports';
 import {
   deleteReview,
   editReview,
@@ -322,6 +324,104 @@ describe('reviews', () => {
     const [mine] = await getWrittenReviews('member-sara', now);
     expect(view === null).toBe(!mine.published);
     expect((await getReviewsBy(elif, 'member-sara', now)).length).toBe(mine.published ? 1 : 0);
+  });
+});
+
+describe('appealing a removed review', () => {
+  const member = async (id: string) => (await memberStore().get(id))!;
+  const appealed = async (by: StaffMember) => {
+    await removeReview(by, 'review-1', 'It names a home address.', now);
+    const aisha = await member('member-aisha');
+    expect(await appealDecision(aisha, 'review', 'review-1', 'It names a street.', now)).toEqual({
+      ok: true,
+    });
+    return (await getDecisionAppeal(aisha.id, 'review', 'review-1'))!;
+  };
+  const shown = async () =>
+    (await getReviewsAbout('member-maryam', now)).some((v) => v.review.id === 'review-1');
+
+  it('only its writer, only once it is removed, once, and with words', async () => {
+    const aisha = await member('member-aisha');
+    const send = (who: typeof aisha, text = 'Why') =>
+      appealDecision(who, 'review', 'review-1', text, now);
+    expect(await send(aisha)).toEqual({ ok: false, reason: 'notNeeded' });
+    await removeReview(elif, 'review-1', 'Why', now);
+    expect(await send(await member('member-maryam'))).toEqual({ ok: false, reason: 'notNeeded' });
+    expect(await send(aisha, ' ')).toEqual({ ok: false, reason: 'empty' });
+    expect(await send(aisha)).toEqual({ ok: true });
+    expect(await send(aisha)).toEqual({ ok: false, reason: 'already' });
+  });
+
+  it('someone else decides it, and nobody restores it another way', async () => {
+    const appeal = await appealed(elif);
+    expect(await decideAppeal(elif, appeal.id, 'lift', now)).toEqual({
+      ok: false,
+      reason: 'sameStaff',
+    });
+    for (const by of [elif, zehra, admin]) {
+      expect(await restoreReview(by, 'review-1', 'Fine', now)).toEqual({
+        ok: false,
+        reason: 'appealed',
+      });
+    }
+    expect(await decideAppeal(zehra, appeal.id, 'warning', now)).toEqual({
+      ok: false,
+      reason: 'invalid',
+    });
+    const view = (await getAppeals(zehra, now)).find((v) => v.appeal.id === appeal.id)!;
+    expect(view).toMatchObject({
+      original: { by: elif.id, reason: 'It names a home address.' },
+      subject: { title: 'Review by Aisha about Maryam', href: '/admin/reviews/review-1' },
+      blocked: undefined,
+    });
+    const todo = async (by: StaffMember) =>
+      (await getWork(by, now)).tabs.todo.some((i) => i.id === appeal.id);
+    expect(await todo(zehra)).toBe(true);
+    expect(await todo(elif)).toBe(false);
+  });
+
+  it('upheld: the review and its rating are back, and she is told', async () => {
+    const before = (await getRatings(now)).about('member-maryam', 'host').count;
+    const appeal = await appealed(elif);
+    expect(await decideAppeal(zehra, appeal.id, 'lift', now)).toEqual({ ok: true });
+    expect(await shown()).toBe(true);
+    expect((await getRatings(now)).about('member-maryam', 'host').count).toBe(before);
+    expect((await getStaffReview(elif, 'review-1', now))?.removal).toBeUndefined();
+    const notices = await getNotices('member-aisha');
+    expect(notices.find((n) => n.kind === 'appealUpheld')).toMatchObject({
+      title: 'Maryam',
+      subject: { kind: 'review', id: 'review-1' },
+    });
+    // Removed again is a new decision, which she can appeal again.
+    await removeReview(zehra, 'review-1', 'Something else', now);
+    expect(await getDecisionAppeal('member-aisha', 'review', 'review-1')).toBeNull();
+  });
+
+  it('kept: it stays hidden for good, and she is told without a staff name', async () => {
+    const appeal = await appealed(elif);
+    expect(await decideAppeal(zehra, appeal.id, 'keep', now)).toEqual({ ok: true });
+    expect(await shown()).toBe(false);
+    expect((await restoreReview(admin, 'review-1', 'Fine', now)).ok).toBe(false);
+    const notices = await getNotices('member-aisha');
+    expect(notices.some((n) => n.kind === 'appealKept')).toBe(true);
+    const copy = await exportData(await member('member-aisha'), now);
+    expect(copy.appeals).toHaveLength(1);
+    const words = JSON.stringify([notices, copy.appeals, copy.reviewsWritten]);
+    for (const by of [elif, zehra]) expect(words).not.toContain(by.id);
+  });
+
+  it('only an admin answers for a review an admin removed', async () => {
+    const appeal = await appealed(admin);
+    expect(await decideAppeal(zehra, appeal.id, 'lift', now)).toEqual({
+      ok: false,
+      reason: 'adminTakedown',
+    });
+    expect(await decideAppeal(admin, appeal.id, 'lift', now)).toEqual({
+      ok: false,
+      reason: 'sameStaff',
+    });
+    const other = staff('staff-mariam', 'supervisor');
+    expect(await decideAppeal(other, appeal.id, 'lift', now)).toEqual({ ok: true });
   });
 });
 

@@ -8,7 +8,14 @@ import {
 } from '@/lib/message-rules';
 import { currentStatus, isWaiting } from '@/lib/stay-rules';
 import type { Member } from '@/types/member';
-import type { Appeal, Report, ReportCategory, ReportTarget, Standing } from '@/types/report';
+import type {
+  Appeal,
+  AppealSubject,
+  Report,
+  ReportCategory,
+  ReportTarget,
+  Standing,
+} from '@/types/report';
 import { eventStore } from '../store/events';
 import { listingStore } from '../store/listings';
 import { messageStore } from '../store/messages';
@@ -332,10 +339,13 @@ export async function appeal(member: Member, text: string, now: Date): Promise<A
   return { ok: true };
 }
 
-/** Her appeal against a rejected listing (host listing id), event or plan, if she sent one. */
+/**
+ * Her appeal against a rejected listing (host listing id), event or plan, or a removed
+ * review, if she sent one.
+ */
 export async function getDecisionAppeal(
   memberId: string,
-  about: 'listing' | 'event' | 'plan',
+  about: AppealSubject,
   subjectId: string,
 ): Promise<Appeal | null> {
   const all = await reportStore().appeals();
@@ -345,19 +355,19 @@ export async function getDecisionAppeal(
         a.memberId === memberId &&
         a.about === about &&
         a.subjectId === subjectId &&
-        // One she won is over: if it is refused again after an edit, that is a new decision.
+        // One she won is over: refused after an edit, or removed again, is a new decision.
         a.decision !== 'lift',
     ) ?? null
   );
 }
 
 /**
- * One appeal against a rejected listing, event or plan, from the woman who made it. A different
- * moderator from the one who rejected it answers; upheld, it goes live.
+ * One appeal against a rejected listing, event or plan, or a removed review, from the woman who
+ * made it. A different moderator from the one who decided answers; upheld, it goes live.
  */
 export async function appealDecision(
   member: Member,
-  about: 'listing' | 'event' | 'plan',
+  about: AppealSubject,
   subjectId: string,
   text: string,
   now: Date,
@@ -371,9 +381,14 @@ export async function appealDecision(
         ? await eventStore()
             .get(subjectId)
             .then((e) => e?.organizerId === member.id && e.state === 'rejected')
-        : await planStore()
-            .get(subjectId)
-            .then((p) => p?.posterId === member.id && p.state === 'rejected');
+        : about === 'plan'
+          ? await planStore()
+              .get(subjectId)
+              .then((p) => p?.posterId === member.id && p.state === 'rejected')
+          : about === 'review' &&
+            (await reviewStore()
+              .get(subjectId)
+              .then((r) => r?.authorId === member.id && !!r.removed && !r.deleted));
   if (!rejected) return { ok: false, reason: 'notNeeded' };
   if (await getDecisionAppeal(member.id, about, subjectId)) return { ok: false, reason: 'already' };
   const trimmed = text.trim();

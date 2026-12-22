@@ -13,7 +13,7 @@ export const NOTICE_KINDS = [
   'reopened',
   /** Her appeal was read by someone else, and the decision stands. */
   'appealKept',
-  /** Her appeal about a listing, trip or event was upheld: it is live. */
+  /** Her appeal about a listing, trip, event or review was upheld: it is live again. */
   'appealUpheld',
   /** A report she sent was closed: we acted, or no rule was broken. */
   'reportActed',
@@ -29,7 +29,7 @@ export const NOTICE_KINDS = [
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
 /** What a notice is about, when she can open it. */
-export const NOTICE_SUBJECTS = ['plan', 'event', 'listing', 'report'] as const;
+export const NOTICE_SUBJECTS = ['plan', 'event', 'listing', 'report', 'review'] as const;
 export type NoticeSubject = (typeof NOTICE_SUBJECTS)[number];
 
 export interface Notice {
@@ -41,7 +41,7 @@ export interface Notice {
   by: string;
   /** Words written for her: the message, the warning, or why it was taken down. */
   text?: string;
-  /** Her trip, event or listing, or the number of the report she sent. */
+  /** Her trip, event or listing, who her review is about, or the number of her report. */
   title?: string;
   subject?: { kind: NoticeSubject; id: string };
   /** Holds: when it ends by itself. */

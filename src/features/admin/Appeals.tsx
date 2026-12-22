@@ -10,7 +10,7 @@ import { getStaffNames } from '@/server/services/admin/core';
 /** Appeals, answered within 7 days by someone other than the person who decided. */
 export async function Appeals({ staff }: { staff: StaffMember }) {
   const t = await getTranslations('admin');
-  const rows = await getAppeals(staff);
+  const rows = await getAppeals(staff, new Date());
   const staffName = await getStaffNames();
   const day = (iso: string) =>
     new Intl.DateTimeFormat('en-GB', {
@@ -24,9 +24,15 @@ export async function Appeals({ staff }: { staff: StaffMember }) {
     original: AppealView['original'],
     takenDown: boolean,
   ) => {
-    if (about === 'listing' || about === 'event' || about === 'plan') {
+    if (about !== 'banned' && about !== 'onHold') {
+      const key =
+        about === 'review'
+          ? 'originalRemoved'
+          : takenDown
+            ? 'originalTakenDown'
+            : 'originalRejected';
       return original
-        ? t(takenDown ? 'appeals.originalTakenDown' : 'appeals.originalRejected', {
+        ? t(`appeals.${key}`, {
             what: t(`appeals.what.${about}`),
             reason: original.reason,
             name: staffName(original.by),
