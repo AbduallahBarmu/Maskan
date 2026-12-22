@@ -62,8 +62,14 @@ test('a report carries her screenshots to the moderator', async ({ page, context
   // A visitor or the reporter cannot open it; the moderator sees it on the case.
   expect((await page.request.get('/api/reports/report-1/pictures/0')).status()).toBe(404);
   await switchTo(context, 'moderator');
-  await page.goto('/admin/reports');
-  await page.getByRole('link', { name: new RegExp(reference) }).click();
+  // The oldest come first, so hers can be on a later page of the table.
+  const hers = page.getByRole('link', { name: new RegExp(reference) });
+  for (let n = 1; n <= 9; n++) {
+    await page.goto(`/admin/reports?page=${n}`);
+    await expect(page.getByText(/^\d+–\d+ of \d+ rows$/)).toBeVisible();
+    if ((await hers.count()) > 0) break;
+  }
+  await hers.click();
   await expect(page.getByText('1 screenshot attached')).toBeVisible();
   const picture = page.getByRole('img', { name: 'Screenshot 1, open full size' });
   await expect

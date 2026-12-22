@@ -132,9 +132,11 @@ export async function getReportRows(
   const subjects = await loadSubjects();
   const rows = kept.map((r) => row(r, now, nameOf, subjects, assignments));
   const closed = filter === 'resolved' || filter === 'dismissed';
-  return closed
-    ? rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    : rows.sort(byPriority);
+  const order = closed
+    ? (a: ReportRow, b: ReportRow) => b.createdAt.localeCompare(a.createdAt)
+    : byPriority<ReportRow>;
+  // Then by id: the table's pages never repeat or skip a row.
+  return rows.sort((a, b) => order(a, b) || a.report.id.localeCompare(b.report.id));
 }
 
 export async function getReportCounts(staffId: string) {

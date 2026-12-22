@@ -3,7 +3,8 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
-import { AdminHead } from '@/features/admin/ui';
+import { AdminHead, TablePager } from '@/features/admin/ui';
+import { pageHref, pageOf } from '@/lib/paging';
 import {
   getAuditLog,
   getStaffList,
@@ -38,15 +39,24 @@ async function AuditLogContent({ searchParams }: PageProps<'/admin/audit'>) {
   const [staffList, staffName] = await Promise.all([getStaffList(), getStaffNames()]);
   const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
   const days = Number(p.days) || undefined;
-  const entries = await getAuditLog(
-    {
-      staffId: str(p.staff),
-      action: actions.includes(p.action as AuditAction) ? (p.action as AuditAction) : undefined,
-      days: days && [1, 7, 30].includes(days) ? days : undefined,
-      about: str(p.about),
-    },
-    new Date(),
-  );
+  const filter = {
+    staffId: str(p.staff),
+    action: actions.includes(p.action as AuditAction) ? (p.action as AuditAction) : undefined,
+    days: days && [1, 7, 30].includes(days) ? days : undefined,
+    about: str(p.about),
+  };
+  const page = pageOf(await getAuditLog(filter, new Date()), p.page);
+  const href = (n: number) =>
+    pageHref(
+      '/admin/audit',
+      {
+        staff: filter.staffId,
+        action: filter.action,
+        days: filter.days?.toString(),
+        about: filter.about,
+      },
+      n,
+    );
   const when = (iso: string) =>
     new Intl.DateTimeFormat('en-GB', {
       day: 'numeric',
@@ -105,7 +115,7 @@ async function AuditLogContent({ searchParams }: PageProps<'/admin/audit'>) {
         </button>
       </form>
       <section className="card" aria-label={t('title')}>
-        {entries.length === 0 ? (
+        {page.total === 0 ? (
           <p className="muted">{t('empty')}</p>
         ) : (
           <table className="tbl">
@@ -119,7 +129,7 @@ async function AuditLogContent({ searchParams }: PageProps<'/admin/audit'>) {
               </tr>
             </thead>
             <tbody>
-              {entries.map((e) => (
+              {page.rows.map((e) => (
                 <tr key={e.id}>
                   <td data-l={t('col.time')}>{when(e.at)}</td>
                   <td data-l={t('col.staff')}>{staffName(e.staffId)}</td>
@@ -131,6 +141,7 @@ async function AuditLogContent({ searchParams }: PageProps<'/admin/audit'>) {
             </tbody>
           </table>
         )}
+        {page.total > 0 && <TablePager name={t('title')} page={page} href={href} />}
         <p className="hint">{t('locked')}</p>
       </section>
     </>

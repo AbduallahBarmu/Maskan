@@ -181,7 +181,8 @@ async function allWork(by: StaffMember, now: Date): Promise<WorkItem[]> {
       href: '/admin/flagged',
     });
   }
-  return items.sort(byDeadline);
+  // Then by id: the table's pages never repeat or skip a row.
+  return items.sort((a, b) => byDeadline(a, b) || a.id.localeCompare(b.id));
 }
 
 /**

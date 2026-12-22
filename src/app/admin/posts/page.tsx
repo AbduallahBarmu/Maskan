@@ -4,10 +4,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
-import { AdminHead, DoneNote, FilterTabs } from '@/features/admin/ui';
+import { AdminHead, DoneNote, FilterTabs, TablePager } from '@/features/admin/ui';
 import { PostStatusTag } from '@/features/admin/PostStatusTag';
+import { pageOf, type Page } from '@/lib/paging';
 import { getQueueCounts, getStaffNames, getStaffViewer } from '@/server/services/admin/core';
-import { getPosts, postHref, type PostTab } from '@/server/services/admin/posts';
+import { getPosts, postHref, type PostRow, type PostTab } from '@/server/services/admin/posts';
+import type { PostKind } from '@/types/admin';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('admin.posts');
@@ -16,22 +18,129 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const tabs: PostTab[] = ['waiting', 'live', 'refused'];
 
+const kinds: PostKind[] = ['plan', 'event'];
+
+const day = (iso: string) =>
+  new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(new Date(iso));
+
+/** One kind's rows under its own heading: trips and events are never mixed. */
+async function PostTable({
+  kind,
+  tab,
+  page,
+  href,
+}: {
+  kind: PostKind;
+  tab: PostTab;
+  page: Page<PostRow>;
+  /** The address of another page of this table. */
+  href: (page: number) => string;
+}) {
+  const t = await getTranslations('admin.posts');
+  const ta = await getTranslations('admin');
+  const staffName = await getStaffNames();
+  return (
+    <section className="card" aria-labelledby={`posts-${kind}`}>
+      <h2 className="t2" id={`posts-${kind}`}>
+        {t('tabCount', { label: t(`kinds.${kind}`), count: page.total })}
+      </h2>
+      {page.total === 0 ? (
+        <p className="muted">{t(`empty.${kind}.${tab}`)}</p>
+      ) : (
+        <table className="tbl" aria-labelledby={`posts-${kind}`}>
+          <thead>
+            <tr>
+              <th scope="col">{t(`kind.${kind}`)}</th>
+              <th scope="col">{t('col.by')}</th>
+              <th scope="col">{t('col.when')}</th>
+              {tab === 'refused' ? (
+                <>
+                  <th scope="col">{t('col.status')}</th>
+                  <th scope="col">{t('col.decision')}</th>
+                </>
+              ) : (
+                <th scope="col">{t('col.reports')}</th>
+              )}
+              <th scope="col">
+                <span className="sr-only">{ta('open')}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {page.rows.map((row) => (
+              <tr key={row.id}>
+                <td data-l={t(`kind.${kind}`)}>
+                  <b>{row.title}</b>
+                </td>
+                <td data-l={t('col.by')}>{row.ownerName}</td>
+                <td data-l={t('col.when')}>
+                  {row.from === row.to ? day(row.from) : `${day(row.from)} – ${day(row.to)}`}
+                </td>
+                {tab === 'refused' ? (
+                  <>
+                    <td data-l={t('col.status')}>
+                      <PostStatusTag status={row.status} />
+                    </td>
+                    <td data-l={t('col.decision')}>
+                      <div>
+                        {row.decision && (
+                          <>
+                            <b>{staffName(row.decision.by)}</b>
+                            {row.decision.at && ` · ${day(row.decision.at)}`}
+                            {row.decision.reason && (
+                              <div className="muted">{row.decision.reason}</div>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </>
+                ) : (
+                  <td data-l={t('col.reports')}>
+                    {row.reports.length > 0 ? (
+                      <span className="tag tag-red">{row.reports.length}</span>
+                    ) : (
+                      0
+                    )}
+                  </td>
+                )}
+                <td className="act">
+                  <Link
+                    className={
+                      tab === 'waiting' || row.reports.length > 0
+                        ? 'btn btn-sm btn-teal'
+                        : 'btn btn-sm btn-line'
+                    }
+                    href={postHref(row.kind, row.id)}
+                    aria-label={t('openTitle', { title: row.title })}
+                  >
+                    {ta('open')}
+                  </Link>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {page.total > 0 && <TablePager name={t(`kinds.${kind}`)} page={page} href={href} />}
+    </section>
+  );
+}
+
 /** Trips and events: new ones to approve, live ones, and what was refused or taken down. */
 async function PostsContent({ searchParams }: PageProps<'/admin/posts'>) {
   await connection();
   await getStaffViewer();
   const t = await getTranslations('admin.posts');
-  const ta = await getTranslations('admin');
-  const { show, done } = await searchParams;
+  const { show, done, trips, events } = await searchParams;
   const tab = tabs.find((v) => v === show) ?? 'waiting';
-  const [rows, counts, staffName] = await Promise.all([
-    getPosts(tab, new Date()),
-    getQueueCounts(),
-    getStaffNames(),
-  ]);
+  const [rows, counts] = await Promise.all([getPosts(tab, new Date()), getQueueCounts()]);
+  const ofKind = (kind: PostKind) => rows.filter((r) => r.kind === kind);
+  const pages = { plan: pageOf(ofKind('plan'), trips), event: pageOf(ofKind('event'), events) };
+  // Turning one table's pages leaves the other where it is.
+  const address = (at: Record<PostKind, { page: number }>) =>
+    `/admin/posts?show=${tab}&trips=${at.plan.page}&events=${at.event.page}`;
   const doneKey = typeof done === 'string' && t.has(`done.${done}` as never) ? done : null;
-  const day = (iso: string) =>
-    new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(new Date(iso));
 
   return (
     <>
@@ -48,90 +157,15 @@ async function PostsContent({ searchParams }: PageProps<'/admin/posts'>) {
           on: v === tab,
         }))}
       />
-      <section className="card" aria-label={t(`tab.${tab}`)}>
-        {rows.length === 0 ? (
-          <p className="muted">{t(`empty.${tab}`)}</p>
-        ) : (
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th scope="col">{t('col.type')}</th>
-                <th scope="col">{t('col.title')}</th>
-                <th scope="col">{t('col.by')}</th>
-                <th scope="col">{t('col.when')}</th>
-                {tab === 'refused' ? (
-                  <>
-                    <th scope="col">{t('col.status')}</th>
-                    <th scope="col">{t('col.decision')}</th>
-                  </>
-                ) : (
-                  <th scope="col">{t('col.reports')}</th>
-                )}
-                <th scope="col">
-                  <span className="sr-only">{ta('open')}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={`${row.kind}-${row.id}`}>
-                  <td data-l={t('col.type')}>
-                    <span className="tag tag-grey">{t(`kind.${row.kind}`)}</span>
-                  </td>
-                  <td data-l={t('col.title')}>
-                    <b>{row.title}</b>
-                  </td>
-                  <td data-l={t('col.by')}>{row.ownerName}</td>
-                  <td data-l={t('col.when')}>
-                    {row.from === row.to ? day(row.from) : `${day(row.from)} – ${day(row.to)}`}
-                  </td>
-                  {tab === 'refused' ? (
-                    <>
-                      <td data-l={t('col.status')}>
-                        <PostStatusTag status={row.status} />
-                      </td>
-                      <td data-l={t('col.decision')}>
-                        <div>
-                          {row.decision && (
-                            <>
-                              <b>{staffName(row.decision.by)}</b>
-                              {row.decision.at && ` · ${day(row.decision.at)}`}
-                              {row.decision.reason && (
-                                <div className="muted">{row.decision.reason}</div>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    </>
-                  ) : (
-                    <td data-l={t('col.reports')}>
-                      {row.reports.length > 0 ? (
-                        <span className="tag tag-red">{row.reports.length}</span>
-                      ) : (
-                        0
-                      )}
-                    </td>
-                  )}
-                  <td className="act">
-                    <Link
-                      className={
-                        tab === 'waiting' || row.reports.length > 0
-                          ? 'btn btn-sm btn-teal'
-                          : 'btn btn-sm btn-line'
-                      }
-                      href={postHref(row.kind, row.id)}
-                      aria-label={t('openTitle', { title: row.title })}
-                    >
-                      {ta('open')}
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
+      {kinds.map((kind) => (
+        <PostTable
+          key={kind}
+          kind={kind}
+          tab={tab}
+          page={pages[kind]}
+          href={(n) => address({ ...pages, [kind]: { page: n } })}
+        />
+      ))}
     </>
   );
 }

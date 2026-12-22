@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
-import { AdminHead, FilterTabs, PriorityTag, Sla, Who } from '@/features/admin/ui';
+import { AdminHead, FilterTabs, PriorityTag, Sla, TablePager, Who } from '@/features/admin/ui';
 import {
   formatLeft,
   greetingFor,
@@ -12,6 +12,7 @@ import {
   LISTING_HOURS,
   staffCan,
 } from '@/lib/admin-rules';
+import { pageHref, pageOf } from '@/lib/paging';
 import {
   getOldest,
   getQueueCounts,
@@ -38,9 +39,6 @@ const categories: ReportCategory[] = [
   'other',
 ];
 
-/** Rows of the work list; the rest are in their own pages. */
-const SHOWN = 50;
-
 /** My work: everything that waits for her, closest deadline first, and how the week looks. */
 async function AdminOverviewContent({ searchParams }: PageProps<'/admin'>) {
   await connection();
@@ -48,7 +46,7 @@ async function AdminOverviewContent({ searchParams }: PageProps<'/admin'>) {
   const t = await getTranslations('admin');
   const tc = await getTranslations('messages.categories');
   const { staff } = await getStaffViewer();
-  const { show } = await searchParams;
+  const { show, page: asked } = await searchParams;
   const tab = WORK_TABS.find((key) => key === show) ?? 'todo';
   const staffName = await getStaffNames();
   const [counts, oldest, { tabs, onDuty }, week, numbers] = await Promise.all([
@@ -58,7 +56,7 @@ async function AdminOverviewContent({ searchParams }: PageProps<'/admin'>) {
     reportsThisWeek(now),
     staffCan(staff.role, 'platformNumbers') ? getPlatformNumbers(now) : null,
   ]);
-  const work = tabs[tab];
+  const page = pageOf(tabs[tab], asked);
   const max = Math.max(1, ...Object.values(week));
   const date = new Intl.DateTimeFormat('en-GB', {
     weekday: 'long',
@@ -149,7 +147,7 @@ async function AdminOverviewContent({ searchParams }: PageProps<'/admin'>) {
         <h2 className="t2" id="work-title">
           {t(`work.title.${tab}`)}
         </h2>
-        {work.length === 0 ? (
+        {page.total === 0 ? (
           <p className="muted">{t(`work.empty.${tab}`)}</p>
         ) : (
           <>
@@ -167,7 +165,7 @@ async function AdminOverviewContent({ searchParams }: PageProps<'/admin'>) {
                 </tr>
               </thead>
               <tbody>
-                {work.slice(0, SHOWN).map((item) => {
+                {page.rows.map((item) => {
                   const kind = t(`work.kind.${item.kind}`);
                   const about = item.count
                     ? t('work.flagged', { count: item.count })
@@ -227,9 +225,11 @@ async function AdminOverviewContent({ searchParams }: PageProps<'/admin'>) {
                 })}
               </tbody>
             </table>
-            {work.length > SHOWN && (
-              <p className="hint">{t('work.more', { count: work.length - SHOWN })}</p>
-            )}
+            <TablePager
+              name={t(`work.title.${tab}`)}
+              page={page}
+              href={(n) => pageHref('/admin', { show: tab }, n)}
+            />
           </>
         )}
       </section>

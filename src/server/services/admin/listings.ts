@@ -64,7 +64,11 @@ export async function getListingQueue(filter: ListingFilter, now: Date): Promise
   const kept = hostListings
     // Changes to a live listing wait with the new listings.
     .filter((l) => (filter === 'waiting' ? awaitingReview(l) : l.state === state))
-    .sort((a, b) => (a.submittedAt ?? '').localeCompare(b.submittedAt ?? ''));
+    .sort(
+      // Then by id: the table's pages never repeat or skip a row.
+      (a, b) =>
+        (a.submittedAt ?? '').localeCompare(b.submittedAt ?? '') || a.id.localeCompare(b.id),
+    );
   const hosts = await memberStore().getMany(kept.map((l) => l.hostId));
   return kept
     .map((l) => view(l, hosts.get(l.hostId), now, hostListings))
@@ -198,6 +202,10 @@ export async function getHostPerformance(now: Date): Promise<HostPerformance[]> 
     })
     .filter((v): v is HostPerformance => !!v)
     .sort(
-      (a, b) => b.complaints - a.complaints || (a.answeredInTime ?? 0) - (b.answeredInTime ?? 0),
+      // Then by id: the table's pages never repeat or skip a row.
+      (a, b) =>
+        b.complaints - a.complaints ||
+        (a.answeredInTime ?? 0) - (b.answeredInTime ?? 0) ||
+        a.host.id.localeCompare(b.host.id),
     );
 }

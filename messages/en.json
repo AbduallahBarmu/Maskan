@@ -2885,17 +2885,22 @@
       },
       "tabCount": "{label} ({count})",
       "empty": {
-        "waiting": "Nothing is waiting. New trips and events appear here.",
-        "live": "Nothing is live.",
-        "refused": "Nothing was rejected or taken down."
+        "plan": {
+          "waiting": "No trip is waiting. New ones appear here.",
+          "live": "No trip is live.",
+          "refused": "No trip was rejected or taken down."
+        },
+        "event": {
+          "waiting": "No event is waiting. New ones appear here.",
+          "live": "No event is live.",
+          "refused": "No event was rejected or taken down."
+        }
       },
       "kind": {
         "plan": "Trip",
         "event": "Event"
       },
       "col": {
-        "type": "Type",
-        "title": "Trip or event",
         "by": "Posted by",
         "when": "When",
         "reports": "Reports",
@@ -2957,6 +2962,10 @@
         "takeDownReason": "Why you take it down, in words she will read",
         "restore": "Restore it",
         "restoreReason": "Why you restore it (staff only)"
+      },
+      "kinds": {
+        "plan": "Trips",
+        "event": "Events"
       }
     },
     "flagged": {
@@ -3054,8 +3063,7 @@
       "offDuty": "{name}, off duty",
       "you": "You",
       "nobody": "Nobody yet",
-      "open": "Open {what}: {about}",
-      "more": "{count, plural, one {# more is} other {# more are}} in the pages on the left."
+      "open": "Open {what}: {about}"
     },
     "staff": {
       "title": "Staff",
@@ -3118,6 +3126,13 @@
       "by": "Reviews she wrote",
       "none": "She has no published or reported reviews.",
       "open": "Open the review about {name}"
+    },
+    "pager": {
+      "rows": "{from}–{to} of {total, plural, one {# row} other {# rows}}",
+      "label": "Pages of {name}",
+      "previous": "Previous page of {name}",
+      "next": "Next page of {name}",
+      "page": "{page} / {pages}"
     }
   },
   "report": {

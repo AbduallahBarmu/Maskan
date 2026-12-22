@@ -4,8 +4,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
+import { pageHref, pageOf } from '@/lib/paging';
 import { getStaffViewer } from '@/server/services/admin/core';
-import { AdminHead, FilterBar, FilterSelect } from '@/features/admin/ui';
+import { AdminHead, FilterBar, FilterSelect, TablePager } from '@/features/admin/ui';
 import {
   BOOKING_STATUSES,
   getBookings,
@@ -34,6 +35,7 @@ async function AdminBookingsContent({ searchParams }: PageProps<'/admin/bookings
     status: BOOKING_STATUSES.find((s) => s === params.status),
   };
   const { rows, cities } = await getBookings(filter);
+  const page = pageOf(rows, params.page);
   const shortDay = (iso: string) =>
     new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(new Date(iso));
 
@@ -67,7 +69,7 @@ async function AdminBookingsContent({ searchParams }: PageProps<'/admin/bookings
         />
       </FilterBar>
       <section className="card" aria-label={t('title')}>
-        {rows.length === 0 ? (
+        {page.total === 0 ? (
           <p className="muted">{t('empty')}</p>
         ) : (
           <table className="tbl">
@@ -85,7 +87,7 @@ async function AdminBookingsContent({ searchParams }: PageProps<'/admin/bookings
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ stay, listing, guestName, hostName, dispute }) => (
+              {page.rows.map(({ stay, listing, guestName, hostName, dispute }) => (
                 <tr key={stay.id}>
                   <td data-l={t('col.booking')}>
                     <b>{stay.reference}</b>
@@ -122,6 +124,13 @@ async function AdminBookingsContent({ searchParams }: PageProps<'/admin/bookings
               ))}
             </tbody>
           </table>
+        )}
+        {page.total > 0 && (
+          <TablePager
+            name={t('title')}
+            page={page}
+            href={(n) => pageHref('/admin/bookings', { ...filter }, n)}
+          />
         )}
         <p className="hint">{t('noPayment')}</p>
       </section>

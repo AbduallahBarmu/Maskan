@@ -5,8 +5,9 @@ import Link from 'next/link';
 import { editsWaiting } from '@/lib/hosting-rules';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
+import { pageHref, pageOf } from '@/lib/paging';
 import { getStaffViewer } from '@/server/services/admin/core';
-import { AdminHead, DoneNote, FilterTabs, Sla, Who } from '@/features/admin/ui';
+import { AdminHead, DoneNote, FilterTabs, Sla, TablePager, Who } from '@/features/admin/ui';
 import { getListingQueue, type ListingFilter } from '@/server/services/admin/listings';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,11 +23,11 @@ async function AdminListingsContent({ searchParams }: PageProps<'/admin/listings
   await getStaffViewer();
   const now = new Date();
   const t = await getTranslations('admin');
-  const { show, done } = await searchParams;
+  const { show, done, page: asked } = await searchParams;
   const filter: ListingFilter = filters.includes(show as ListingFilter)
     ? (show as ListingFilter)
     : 'waiting';
-  const rows = await getListingQueue(filter, now);
+  const page = pageOf(await getListingQueue(filter, now), asked);
   const doneKey = typeof done === 'string' && t.has(`listings.done.${done}` as never) ? done : null;
 
   return (
@@ -46,7 +47,7 @@ async function AdminListingsContent({ searchParams }: PageProps<'/admin/listings
         }))}
       />
       <section className="card" aria-label={t(`listings.filter.${filter}`)}>
-        {rows.length === 0 ? (
+        {page.total === 0 ? (
           <p className="muted">{t('listings.empty')}</p>
         ) : (
           <table className="tbl">
@@ -64,7 +65,7 @@ async function AdminListingsContent({ searchParams }: PageProps<'/admin/listings
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ listing, host, left, watchPhotos }) => (
+              {page.rows.map(({ listing, host, left, watchPhotos }) => (
                 <tr key={listing.id}>
                   <td data-l={t('listings.col.listing')}>
                     <div className="who">
@@ -116,6 +117,13 @@ async function AdminListingsContent({ searchParams }: PageProps<'/admin/listings
               ))}
             </tbody>
           </table>
+        )}
+        {page.total > 0 && (
+          <TablePager
+            name={t('listings.title')}
+            page={page}
+            href={(n) => pageHref('/admin/listings', { show: filter }, n)}
+          />
         )}
       </section>
     </>

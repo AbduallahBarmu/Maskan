@@ -101,7 +101,9 @@ export async function getBookings(
     .sort(
       (a, b) =>
         Number(b.dispute?.status === 'open') - Number(a.dispute?.status === 'open') ||
-        b.stay.checkIn.localeCompare(a.stay.checkIn),
+        b.stay.checkIn.localeCompare(a.stay.checkIn) ||
+        // Then by id: the table's pages never repeat or skip a row.
+        a.stay.id.localeCompare(b.stay.id),
     );
   const cities = [...new Set(all.map((r) => r.listing.city))].sort((a, b) => a.localeCompare(b));
   return { rows, cities };

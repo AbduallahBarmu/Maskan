@@ -4,8 +4,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
+import { pageHref, pageOf } from '@/lib/paging';
 import { getStaffViewer } from '@/server/services/admin/core';
-import { AdminHead, Who } from '@/features/admin/ui';
+import { AdminHead, TablePager, Who } from '@/features/admin/ui';
 import { getHostPerformance } from '@/server/services/admin/listings';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,12 +15,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** How hosts answer and how guests rate them, over 90 days. Complaints first. */
-async function HostPerformancePageContent() {
+async function HostPerformancePageContent({ searchParams }: PageProps<'/admin/listings/hosts'>) {
   await connection();
   await getStaffViewer();
   const t = await getTranslations('admin.hosts');
   const ta = await getTranslations('admin');
-  const rows = await getHostPerformance(new Date());
+  const { page: asked } = await searchParams;
+  const page = pageOf(await getHostPerformance(new Date()), asked);
   return (
     <>
       <Link className="link" href="/admin/listings">
@@ -42,7 +44,7 @@ async function HostPerformancePageContent() {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            {page.rows.map((r) => (
               <tr key={r.host.id}>
                 <td data-l={t('col.host')}>
                   <Who name={r.host.firstName} sub={r.host.city ?? ''} />
@@ -69,15 +71,22 @@ async function HostPerformancePageContent() {
             ))}
           </tbody>
         </table>
+        {page.total > 0 && (
+          <TablePager
+            name={t('title')}
+            page={page}
+            href={(n) => pageHref('/admin/listings/hosts', {}, n)}
+          />
+        )}
       </section>
     </>
   );
 }
 
-export default function HostPerformancePage() {
+export default function HostPerformancePage(props: PageProps<'/admin/listings/hosts'>) {
   return (
     <Suspense fallback={<AdminSkeleton />}>
-      <HostPerformancePageContent />
+      <HostPerformancePageContent {...props} />
     </Suspense>
   );
 }

@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { totpCode, totpStep } from '../../src/lib/totp';
+import { openDb } from '../../src/server/db/connect';
+import * as schema from '../../src/server/db/schema';
+import { e2eEnv } from './support/env';
 import { signedInAs, signedOut, switchTo, switchToMember } from './support/session';
 
 // The admin console (Stage 1.8). Signed in as Elif, the Moderator test account, unless a
@@ -472,4 +475,149 @@ test('an admin plans a shift and removes it', async ({ page }, info) => {
   const added = mariam.getByRole('button', { name: /4 Mar, 08:00 – 12:00/ });
   await added.click();
   await expect(added).toHaveCount(0);
+});
+
+test('trips and events have their own tables', async ({ page }) => {
+  await page.goto('/admin/posts?show=live');
+  const trips = page.getByRole('region', { name: /^Trips \(\d+\)$/ });
+  const events = page.getByRole('region', { name: /^Events \(\d+\)$/ });
+  const open = { trip: 'a[href^="/admin/posts/plan/"]', event: 'a[href^="/admin/posts/event/"]' };
+  await expect(trips.locator(open.trip).first()).toBeVisible();
+  await expect(trips.locator(open.event)).toHaveCount(0);
+  await expect(events.locator(open.event).first()).toBeVisible();
+  await expect(events.locator(open.trip)).toHaveCount(0);
+});
+
+test('a table shows seven rows, and arrows lead to the others', async ({ page }, info) => {
+  desktopOnly(info.project.name);
+  // Refused long ago, so other tests' events stay on the first page.
+  const { db, pool } = openDb(e2eEnv.DATABASE_URL, 1);
+  try {
+    const [like] = await db.select().from(schema.events).limit(1);
+    await db.insert(schema.events).values(
+      Array.from({ length: 9 }, (_, i) => ({
+        ...like,
+        id: `event-paging-${i + 1}`,
+        title: `Paging ${i + 1}`,
+        organizerId: 'member-aisha',
+        state: 'rejected' as const,
+        rejectionReason: 'Test',
+        rejectedBy: 'staff-moderator',
+        createdAt: new Date(Date.UTC(2020, 0, 20 - i)),
+      })),
+    );
+  } finally {
+    await pool.end();
+  }
+  await page.goto('/admin/posts?show=refused');
+  const events = page.getByRole('region', { name: /^Events \(\d+\)$/ });
+  const rows = events.locator('tbody tr');
+  await expect(rows).toHaveCount(7);
+  await expect(events.getByText(/^1–7 of \d+ rows$/)).toBeVisible();
+  await expect(events.getByRole('link', { name: 'Previous page of Events' })).toHaveCount(0);
+  await events.getByRole('link', { name: 'Next page of Events' }).click();
+  await expect(events.getByText(/^8–\d+ of \d+ rows$/)).toBeVisible();
+  await expect(rows.last()).toContainText('Paging 9');
+  await expect(events.getByRole('link', { name: 'Next page of Events' })).toHaveCount(0);
+  await events.getByRole('link', { name: 'Previous page of Events' }).click();
+  await expect(events.getByText(/^1–7 of \d+ rows$/)).toBeVisible();
+});
+
+/** Old closed reports of its own: other tests close and send reports while this one runs. */
+async function addDismissedReports() {
+  const { db, pool } = openDb(e2eEnv.DATABASE_URL, 1);
+  try {
+    const [like] = await db.select().from(schema.reports).limit(1);
+    await db
+      .insert(schema.reports)
+      .values(
+        Array.from({ length: 9 }, (_, i) => ({
+          ...like,
+          id: `report-paging-${i + 1}`,
+          reference: `RPT-PAGING-${i + 1}`,
+          pictures: null,
+          urgent: false,
+          status: 'dismissed' as const,
+          outcome: null,
+          assignedTo: null,
+          createdAt: new Date(Date.UTC(2020, 0, 20 - i)),
+        })),
+      )
+      .onConflictDoNothing();
+  } finally {
+    await pool.end();
+  }
+}
+
+for (const { path, name, kept } of [
+  { path: '/admin/users?status=active', name: 'Users', kept: /status=active/ },
+  { path: '/admin/bookings', name: 'Bookings', kept: /page=2/ },
+  { path: '/admin/reports?show=dismissed', name: 'Reports and appeals', kept: /show=dismissed/ },
+]) {
+  test(`${name}: seven rows at a time, and the filter stays on`, async ({ page }) => {
+    if (path.startsWith('/admin/reports')) await addDismissedReports();
+    await page.goto(path);
+    const links = page.locator('main table tbody tr a');
+    await expect(links).toHaveCount(7);
+    const hrefs = () => links.evaluateAll((all) => all.map((a) => a.getAttribute('href')));
+    const first = await hrefs();
+    await page.getByRole('link', { name: `Next page of ${name}` }).click();
+    await expect(page).toHaveURL(/page=2/);
+    await expect(page).toHaveURL(kept);
+    await expect(page.getByText(/^8–\d+ of \d+ rows$/)).toBeVisible();
+    const second = await hrefs();
+    expect(second.length).toBeGreaterThan(0);
+    expect(second.filter((href) => first.includes(href))).toEqual([]);
+  });
+}
+
+test('every other staff table says which rows it shows, seven at most', async ({ page }) => {
+  await switchTo(page.context(), 'admin');
+  for (const path of [
+    '/admin',
+    '/admin/listings?show=live',
+    '/admin/listings/hosts',
+    '/admin/verifications',
+    '/admin/flagged',
+    '/admin/audit',
+  ]) {
+    await page.goto(path);
+    const counter = page.getByText(/^1–\d+ of \d+ rows?$/);
+    await expect(counter, path).toBeVisible();
+    const shown = Number((await counter.textContent())!.match(/–(\d+)/)![1]);
+    expect(shown, path).toBeLessThanOrEqual(7);
+    await expect(page.locator('main table.tbl tbody tr'), path).toHaveCount(shown);
+  }
+});
+
+test('the audit log keeps its filters from page to page', async ({ page }) => {
+  const { db, pool } = openDb(e2eEnv.DATABASE_URL, 1);
+  try {
+    await db
+      .insert(schema.auditLog)
+      .values(
+        // All at the same time: the order must still hold.
+        Array.from({ length: 9 }, (_, i) => ({
+          id: `audit-paging-${i + 1}`,
+          at: new Date(Date.UTC(2020, 0, 1)),
+          staffId: 'staff-admin',
+          action: 'rules' as const,
+          about: `Paging row ${i + 1}`,
+        })),
+      )
+      .onConflictDoNothing();
+  } finally {
+    await pool.end();
+  }
+  await switchTo(page.context(), 'admin');
+  await page.goto('/admin/audit?action=rules&about=Paging+row');
+  const rows = page.locator('main table tbody tr');
+  await expect(page.getByText('1–7 of 9 rows')).toBeVisible();
+  await expect(rows.first()).toContainText('Paging row 1');
+  await page.getByRole('link', { name: 'Next page of Audit log' }).click();
+  await expect(page).toHaveURL(/action=rules&about=Paging\+row&page=2/);
+  await expect(page.getByText('8–9 of 9 rows')).toBeVisible();
+  await expect(rows).toHaveCount(2);
+  await expect(rows.last()).toContainText('Paging row 9');
+  await expect(page.getByLabel('Case or user')).toHaveValue('Paging row');
 });

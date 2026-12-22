@@ -66,7 +66,12 @@ export async function getUsers(filter: UserFilter, now: Date): Promise<UserRow[]
         (!filter.city || member.city === filter.city) &&
         member.memberSince >= since,
     )
-    .sort((a, b) => b.member.memberSince.localeCompare(a.member.memberSince));
+    .sort(
+      // Then by id: the table's pages never repeat or skip a row.
+      (a, b) =>
+        b.member.memberSince.localeCompare(a.member.memberSince) ||
+        a.member.id.localeCompare(b.member.id),
+    );
 }
 
 export interface ActivityItem {
