@@ -1,7 +1,7 @@
 import 'server-only';
 import type { Dispute, DisputeOutcome, StaffMember } from '@/types/admin';
 import type { Listing } from '@/types/listing';
-import type { Stay } from '@/types/stay';
+import type { Stay, StayStatus } from '@/types/stay';
 import { adminStore } from '../../store/admin';
 import { listingStore } from '../../store/listings';
 import { stayStore } from '../../store/stays';
@@ -13,7 +13,30 @@ import { audit, memberName, memberNames } from './core';
  * desk records the outcome of a dispute and can flag the listing for a re-check.
  */
 
-export type BookingFilter = 'all' | 'disputes' | 'incidents' | 'cancelled';
+/** What the status column shows, plus "cancelled" by either side. */
+export const BOOKING_STATUSES = [
+  'dispute',
+  'incident',
+  'requested',
+  'question',
+  'confirmed',
+  'completed',
+  'cancelled',
+  'cancelledByGuest',
+  'cancelledByHost',
+  'declined',
+  'expired',
+  'withdrawn',
+] as const satisfies readonly (StayStatus | 'dispute' | 'incident' | 'cancelled')[];
+export type BookingStatus = (typeof BOOKING_STATUSES)[number];
+
+export interface BookingFilter {
+  /** Stays with at least one day in this period; either end may be open. */
+  from?: string;
+  to?: string;
+  city?: string;
+  status?: BookingStatus;
+}
 
 export interface BookingRow {
   stay: Stay;
@@ -40,27 +63,47 @@ function row(
   };
 }
 
-export async function getBookings(filter: BookingFilter): Promise<BookingRow[]> {
-  const keep: Record<BookingFilter, (r: BookingRow) => boolean> = {
-    all: () => true,
-    disputes: (r) => r.dispute?.status === 'open',
-    incidents: (r) => !!r.dispute?.incident,
-    cancelled: (r) => r.stay.status === 'cancelledByGuest' || r.stay.status === 'cancelledByHost',
-  };
+function hasStatus({ stay, dispute }: BookingRow, status: BookingStatus): boolean {
+  switch (status) {
+    case 'dispute':
+      return dispute?.status === 'open';
+    case 'incident':
+      return !!dispute?.incident;
+    case 'cancelled':
+      return stay.status === 'cancelledByGuest' || stay.status === 'cancelledByHost';
+    default:
+      return stay.status === status;
+  }
+}
+
+/** The bookings that match, and every city there is a booking in, for the filter. */
+export async function getBookings(
+  filter: BookingFilter,
+): Promise<{ rows: BookingRow[]; cities: string[] }> {
   const [stays, listings, disputes] = await Promise.all([
     stayStore().all(),
     getAllListings(),
     adminStore().disputes(),
   ]);
   const nameOf = await memberNames(stays.map((s) => s.guestId));
-  return stays
+  const all = stays
     .map((s) => row(s, nameOf(s.guestId), listings, disputes))
-    .filter((r): r is BookingRow => !!r && keep[filter](r))
+    .filter((r): r is BookingRow => !!r);
+  const rows = all
+    .filter(
+      (r) =>
+        (!filter.from || r.stay.checkOut >= filter.from) &&
+        (!filter.to || r.stay.checkIn <= filter.to) &&
+        (!filter.city || r.listing.city === filter.city) &&
+        (!filter.status || hasStatus(r, filter.status)),
+    )
     .sort(
       (a, b) =>
         Number(b.dispute?.status === 'open') - Number(a.dispute?.status === 'open') ||
         b.stay.checkIn.localeCompare(a.stay.checkIn),
     );
+  const cities = [...new Set(all.map((r) => r.listing.city))].sort((a, b) => a.localeCompare(b));
+  return { rows, cities };
 }
 
 export async function getBooking(stayId: string): Promise<BookingRow | null> {

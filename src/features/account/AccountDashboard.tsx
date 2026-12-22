@@ -498,11 +498,13 @@ async function ComingUp({ summary }: { summary: AccountSummary }) {
     v.isOrganizer || v.event.state === 'rejected'
       ? v.event.state === 'live'
         ? tm('eventStates.organizing')
-        : tm(`eventStates.${v.event.state as 'underReview' | 'rejected'}`)
+        : tm(
+            `eventStates.${v.takenDown ? 'takenDown' : (v.event.state as 'underReview' | 'rejected')}`,
+          )
       : tm(`eventStates.${v.mine!.status as 'going' | 'waitlist' | 'requested'}`);
   const planRole = (v: PlanView) =>
     v.plan.state === 'rejected' || (v.state === 'own' && v.plan.state === 'underReview')
-      ? tm(`eventStates.${v.plan.state}`)
+      ? tm(`eventStates.${v.takenDown ? 'takenDown' : v.plan.state}`)
       : v.state === 'own'
         ? tp('roleOwn')
         : tp('roleIn');

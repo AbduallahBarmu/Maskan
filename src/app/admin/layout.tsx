@@ -18,15 +18,13 @@ async function Side() {
       <AdminNav
         admin={staff.role === 'supervisor'}
         counts={{
-          reports: { n: c.urgentReports, urgent: true },
+          reports: { n: c.openReports + c.appeals, urgent: c.urgentReports > 0 },
           verifications: { n: c.idChecks },
           listings: { n: c.listings },
           bookings: { n: c.disputes },
-          content: {
-            n: c.events + c.plans + (staffCan(staff.role, 'readChat') ? c.flagged : 0),
-          },
+          posts: { n: c.events + c.plans },
+          flagged: { n: c.flagged },
           requests: { n: c.requests },
-          appeals: { n: c.appeals },
         }}
       />
       <div className="side-me">

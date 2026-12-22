@@ -55,6 +55,10 @@ export const AUDIT_ACTIONS = [
   'planTakenDown',
   'planPrivate',
   'planKept',
+  'planRestored',
+  'eventTakenDown',
+  'eventKept',
+  'eventRestored',
   'rules',
   // Written by timed jobs, not by a person (staffId SYSTEM_ACTOR).
   'expiredRequest',
@@ -62,6 +66,16 @@ export const AUDIT_ACTIONS = [
   'missedArrival',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
+
+/** What members post and staff approve, take down and restore. */
+export type PostKind = 'plan' | 'event';
+
+/** Who took a live trip or event down, when, and why in words its owner reads. */
+export interface Takedown {
+  by: string;
+  at: string;
+  reason: string;
+}
 
 export interface AuditEntry {
   id: string;

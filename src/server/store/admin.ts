@@ -6,8 +6,10 @@ import type {
   Dispute,
   IdCheck,
   ModerationRules,
+  PostKind,
   StaffMember,
   StaffRequest,
+  Takedown,
 } from '@/types/admin';
 import { accountRoleOf } from '@/lib/admin-rules';
 import type { Standing } from '@/types/report';
@@ -82,8 +84,11 @@ export interface AdminStore {
 
   clearedFlags(): Promise<Set<string>>;
   clearFlag(messageId: string, by: string): Promise<void>;
-  takenDownPlans(): Promise<Set<string>>;
-  takeDownPlan(planId: string, by: string): Promise<void>;
+  /** The trips or events staff took down, by id. */
+  takenDown(kind: PostKind): Promise<Map<string, Takedown>>;
+  takeDown(kind: PostKind, id: string, takedown: Takedown): Promise<void>;
+  /** Restored: the takedown is over. */
+  endTakedown(kind: PostKind, id: string): Promise<void>;
 
   /** Every entry, oldest first. */
   auditLog(): Promise<AuditEntry[]>;
@@ -121,7 +126,6 @@ export interface AdminRecords {
   rules: ModerationRules;
   notes: AdminNote[];
   clearedFlags: string[];
-  takenDownPlans: string[];
   auditLog: AuditEntry[];
 }
 
@@ -131,6 +135,7 @@ export function memoryAdminStore(records: AdminRecords): AdminStore {
   const looks = new Map<string, Date>();
   const requests: StaffRequest[] = [];
   const reads = new Map<string, Date>();
+  const takedowns: Record<PostKind, Map<string, Takedown>> = { plan: new Map(), event: new Map() };
   const pick = (kind: DecisionKind) => (kind === 'hold' ? r.holds : r.bans);
   return {
     async staff() {
@@ -241,11 +246,14 @@ export function memoryAdminStore(records: AdminRecords): AdminStore {
     async clearFlag(messageId) {
       if (!r.clearedFlags.includes(messageId)) r.clearedFlags.push(messageId);
     },
-    async takenDownPlans() {
-      return new Set(r.takenDownPlans);
+    async takenDown(kind) {
+      return new Map(takedowns[kind]);
     },
-    async takeDownPlan(planId) {
-      if (!r.takenDownPlans.includes(planId)) r.takenDownPlans.push(planId);
+    async takeDown(kind, id, takedown) {
+      takedowns[kind].set(id, takedown);
+    },
+    async endTakedown(kind, id) {
+      takedowns[kind].delete(id);
     },
     async auditLog() {
       return [...r.auditLog];

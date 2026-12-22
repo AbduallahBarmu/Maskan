@@ -28,6 +28,7 @@ const MODERATOR_ACTIONS = ['review', 'hold'] as const;
 export const ADMIN_ACTIONS = [
   'longHold',
   'liftAdminHold',
+  'undoAdminTakedown',
   'ban',
   'reverseBan',
   'answerRequests',

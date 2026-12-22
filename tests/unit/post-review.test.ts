@@ -1,15 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { eventReviewText, planReviewText } from '@/lib/post-review';
+import { eventReviewText } from '@/lib/post-review';
 import { addDays, isoDay } from '@/lib/stay-rules';
 import { members, SIGNED_IN_MEMBER_ID } from '@/server/db/sample/members';
 import { getAccountSummary } from '@/server/services/account';
 import { decideAppeal } from '@/server/services/admin/appeals';
-import {
-  decideEvent,
-  getFlagged,
-  getPlanInReview,
-  reviewPlan,
-} from '@/server/services/admin/content';
+import { decideEvent, getPost, getPosts, reviewPlan } from '@/server/services/admin/posts';
 import { getQueueCounts } from '@/server/services/admin/core';
 import {
   answerRsvp,
@@ -98,9 +93,9 @@ describe('a travel plan', () => {
     expect(await inFeed()).toBe(false);
     expect(await askToJoin(aisha, id, 'Salam', now)).toEqual({ ok: false, reason: 'notFound' });
     expect(await startShare(layla.id, 'plan', id, now)).toEqual({ ok: false, reason: 'notFound' });
-    expect((await getFlagged('plan', 'moderator')).find((i) => i.id === id)).toMatchObject({
-      why: ['newPost'],
-      href: `/admin/content/plan/${id}`,
+    expect((await getPosts('waiting', now)).find((p) => p.id === id)).toMatchObject({
+      kind: 'plan',
+      status: 'waiting',
     });
 
     const waiting = (await getQueueCounts()).plans;
@@ -166,7 +161,7 @@ describe('a travel plan', () => {
   });
 
   it('cannot be approved after she changed what the moderator read', async () => {
-    const seen = planReviewText((await getPlanInReview(id))!);
+    const seen = (await getPost(moderator, 'plan', id, now))!.seen;
     await editPlan(layla.id, id, { ...planInput, description: 'Changed meanwhile.' }, now);
     expect(await reviewPlan(moderator, id, true, '', now, seen)).toEqual({
       ok: false,

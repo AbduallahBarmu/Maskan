@@ -26,6 +26,7 @@ import {
   staff,
   staffNotes,
   staffRequests,
+  takenDownEvents,
   takenDownPlans,
   userRoles,
   users,
@@ -403,12 +404,47 @@ export function databaseAdminStore(db: () => Db): AdminStore {
     async clearFlag(messageId, by) {
       await db().insert(clearedFlags).values({ messageId, by }).onConflictDoNothing();
     },
-    async takenDownPlans() {
-      const rows = await db().select({ id: takenDownPlans.planId }).from(takenDownPlans);
-      return new Set(rows.map((r) => r.id));
+    async takenDown(kind) {
+      const rows =
+        kind === 'plan'
+          ? await db()
+              .select({
+                id: takenDownPlans.planId,
+                by: takenDownPlans.by,
+                at: takenDownPlans.at,
+                reason: takenDownPlans.reason,
+              })
+              .from(takenDownPlans)
+          : await db()
+              .select({
+                id: takenDownEvents.eventId,
+                by: takenDownEvents.by,
+                at: takenDownEvents.at,
+                reason: takenDownEvents.reason,
+              })
+              .from(takenDownEvents);
+      return new Map(rows.map(({ id, at, ...rest }) => [id, { ...rest, at: iso(at) }]));
     },
-    async takeDownPlan(planId, by) {
-      await db().insert(takenDownPlans).values({ planId, by }).onConflictDoNothing();
+    async takeDown(kind, id, takedown) {
+      const set = { ...takedown, at: new Date(takedown.at) };
+      if (kind === 'plan') {
+        await db()
+          .insert(takenDownPlans)
+          .values({ planId: id, ...set })
+          .onConflictDoUpdate({ target: takenDownPlans.planId, set });
+      } else {
+        await db()
+          .insert(takenDownEvents)
+          .values({ eventId: id, ...set })
+          .onConflictDoUpdate({ target: takenDownEvents.eventId, set });
+      }
+    },
+    async endTakedown(kind, id) {
+      if (kind === 'plan') {
+        await db().delete(takenDownPlans).where(eq(takenDownPlans.planId, id));
+      } else {
+        await db().delete(takenDownEvents).where(eq(takenDownEvents.eventId, id));
+      }
     },
 
     async auditLog() {

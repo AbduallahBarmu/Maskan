@@ -485,6 +485,14 @@ body {
   font-size: 14px;
 }
 
+/* A table's filters in the console: as many beside each other as fit. */
+.fbar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
 /* fields */
 .fld {
   display: flex;

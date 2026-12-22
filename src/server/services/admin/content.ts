@@ -1,37 +1,26 @@
 import 'server-only';
 import { checkTriggerWord, flagScore, LOOK_MINUTES, staffCan } from '@/lib/admin-rules';
-import { eventReviewText, planReviewText } from '@/lib/post-review';
 import type { ModerationRules, StaffMember, StaffRole } from '@/types/admin';
-import type { MaskanEvent } from '@/types/event';
 import type { Message, Thread } from '@/types/message';
-import type { TravelPlan } from '@/types/plan';
 import { adminStore } from '../../store/admin';
-import { eventStore } from '../../store/events';
 import { messageStore } from '../../store/messages';
-import { planStore } from '../../store/plans';
 import { reportStore } from '../../store/reports';
-import { reviewStore } from '../../store/reviews';
 import { audit, memberName, memberNames, openFlaggedMessages } from './core';
-import { closeCase } from './reports';
 
 /**
- * Flagged content, travel plans, new trips and events and the moderation rules (Stage 1.8).
+ * Flagged messages and the moderation rules (Stage 1.8); trips and events are in posts.ts.
  * Admins read a chat only when it was flagged or reported, and each read is logged.
  */
 
-export type ContentKind = 'message' | 'plan' | 'event' | 'review';
-
-export interface FlaggedItem {
-  kind: ContentKind;
+export interface FlaggedMessage {
   id: string;
-  /** Where: "Chat: Layla and Selin", a plan's route, an event or review. */
-  where: string;
-  /** Why: the matched words, the scan flag, or the report category. */
+  threadId: string;
+  /** The two women: "Layla and Selin". */
+  chat: string;
+  /** The matched words, or the scan's flags. */
   why: string[];
   score: number;
   at: string;
-  /** Where "Open" goes. */
-  href: string;
 }
 
 async function chatName(thread: Thread): Promise<string> {
@@ -39,83 +28,22 @@ async function chatName(thread: Thread): Promise<string> {
   return thread.memberIds.map(nameOf).join(' and ');
 }
 
-/** What waits, for this role: flagged messages are for admins, who may read chats. */
-export async function getFlagged(
-  kind: ContentKind | 'all',
-  role: StaffRole,
-): Promise<FlaggedItem[]> {
-  const items: FlaggedItem[] = [];
+/** Messages waiting for a look, riskiest first. For admins only: a moderator reads no chats. */
+export async function getFlagged(role: StaffRole): Promise<FlaggedMessage[]> {
+  if (!staffCan(role, 'readChat')) return [];
   const rules = await adminStore().rules();
-  const messages = staffCan(role, 'readChat') ? await openFlaggedMessages() : [];
-  for (const { thread, message } of messages) {
+  const items: FlaggedMessage[] = [];
+  for (const { thread, message } of await openFlaggedMessages()) {
     items.push({
-      kind: 'message',
       id: message.id,
-      where: await chatName(thread),
+      threadId: thread.id,
+      chat: await chatName(thread),
       why: matchedWords(message, rules),
       score: flagScore(message.flags ?? []),
       at: message.sentAt,
-      href: `/admin/content/chat/${thread.id}?message=${message.id}`,
     });
   }
-  const reports = await reportStore().all();
-  for (const r of reports.filter((r) => r.status === 'open' || r.status === 'investigating')) {
-    if (r.target.kind === 'review') {
-      const t = r.target;
-      const review = await reviewStore().get(t.reviewId);
-      if (review && !review.removed) {
-        items.push({
-          kind: 'review',
-          id: r.id,
-          where: `Review of ${await memberName(review.aboutId)}`,
-          why: [r.category],
-          score: 0.7,
-          at: r.createdAt,
-          href: `/admin/reports/${r.id}`,
-        });
-      }
-    }
-  }
-  for (const e of (await eventStore().all()).filter((e) => e.state === 'underReview')) {
-    items.push({
-      kind: 'event',
-      id: e.id,
-      where: e.title,
-      why: ['newPost'],
-      score: 0.5,
-      at: e.createdAt,
-      href: `/admin/content/event/${e.id}`,
-    });
-  }
-  for (const p of (await planStore().all()).filter((p) => !p.cancelled)) {
-    const count = reports.filter(
-      (r) => r.target.kind === 'plan' && r.target.planId === p.id && r.status !== 'dismissed',
-    ).length;
-    if (p.state === 'underReview') {
-      items.push({
-        kind: 'plan',
-        id: p.id,
-        where: p.route.join(' → '),
-        why: count > 0 ? ['newPost', 'reported'] : ['newPost'],
-        score: count > 0 ? 0.72 : 0.5,
-        at: p.createdAt,
-        href: `/admin/content/plan/${p.id}`,
-      });
-    } else if (count > 0) {
-      items.push({
-        kind: 'plan',
-        id: p.id,
-        where: p.route.join(' → '),
-        why: ['reported'],
-        score: 0.72,
-        at: p.createdAt,
-        href: `/admin/plans?open=${p.id}`,
-      });
-    }
-  }
-  return items
-    .filter((i) => kind === 'all' || i.kind === kind)
-    .sort((a, b) => b.score - a.score || b.at.localeCompare(a.at));
+  return items.sort((a, b) => b.score - a.score || b.at.localeCompare(a.at));
 }
 
 /** The trigger words a message matched, or its scan flags. */
@@ -271,141 +199,6 @@ export async function clearFlag(
     if (added.length > 0) await adminStore().saveRules(rules);
     for (const word of added) await audit(by.id, 'neverFlag', word, undefined, now);
   }
-  return { ok: true };
-}
-
-export interface PlanRow {
-  plan: TravelPlan;
-  posterName: string;
-  posterVerified: boolean;
-  reports: number;
-  reasons: string[];
-  takenDown: boolean;
-}
-
-export async function getPlanRows(): Promise<PlanRow[]> {
-  const [plans, reports] = await Promise.all([planStore().all(), reportStore().all()]);
-  const nameOf = await memberNames(plans.map((p) => p.posterId));
-  const takenDown = await adminStore().takenDownPlans();
-  return plans
-    .map((plan) => {
-      const about = reports.filter(
-        (r) => r.target.kind === 'plan' && r.target.planId === plan.id && r.status !== 'dismissed',
-      );
-      return {
-        plan,
-        posterName: nameOf(plan.posterId),
-        posterVerified: true,
-        reports: about.length,
-        reasons: about.map((r) => r.details),
-        takenDown: takenDown.has(plan.id),
-      };
-    })
-    .sort((a, b) => b.reports - a.reports || a.plan.startDate.localeCompare(b.plan.startDate));
-}
-
-export async function decidePlan(
-  by: StaffMember,
-  id: string,
-  decision: 'takeDown' | 'private' | 'keep',
-  now: Date,
-): Promise<ContentResult> {
-  const plan = await planStore().get(id);
-  if (!plan) return { ok: false, reason: 'notFound' };
-  const label = plan.route.join(' → ');
-  const open = (await reportStore().all()).filter(
-    (r) =>
-      r.target.kind === 'plan' &&
-      r.target.planId === id &&
-      (r.status === 'open' || r.status === 'investigating'),
-  );
-  if (decision === 'takeDown') {
-    plan.cancelled = true;
-    await adminStore().takeDownPlan(id, by.id);
-    await audit(by.id, 'planTakenDown', label, undefined, now);
-  } else if (decision === 'private') {
-    plan.visibility = 'link';
-    await audit(by.id, 'planPrivate', label, undefined, now);
-  } else {
-    await audit(by.id, 'planKept', label, 'No rule broken', now);
-  }
-  if (decision !== 'keep') await planStore().save(plan);
-  for (const r of open) {
-    await closeCase(by, r.id, decision === 'keep' ? 'noRuleBroken' : 'actionTaken', now);
-  }
-  return { ok: true };
-}
-
-export async function getEventInReview(id: string): Promise<MaskanEvent | null> {
-  const event = await eventStore().get(id);
-  return event?.state === 'underReview' ? event : null;
-}
-
-/**
- * Every event waits for a person (D-18). `seen` is what she read (`eventReviewText`): if the
- * organizer changed it since, she reads it again before deciding.
- */
-export async function decideEvent(
-  by: StaffMember,
-  id: string,
-  approve: boolean,
-  reason: string,
-  now: Date,
-  seen?: string,
-): Promise<ContentResult> {
-  const event = await getEventInReview(id);
-  if (!event) return { ok: false, reason: 'notFound' };
-  if (seen !== undefined && seen !== eventReviewText(event)) {
-    return { ok: false, reason: 'changed' };
-  }
-  if (!approve && !reason.trim()) return { ok: false, reason: 'invalid' };
-  event.state = approve ? 'live' : 'rejected';
-  if (!approve) {
-    event.rejectionReason = reason.trim();
-    event.rejectedBy = by.id;
-  }
-  await eventStore().save(event);
-  await audit(
-    by.id,
-    approve ? 'approvedEvent' : 'rejectedEvent',
-    event.title,
-    approve ? undefined : reason,
-    now,
-  );
-  return { ok: true };
-}
-
-export async function getPlanInReview(id: string): Promise<TravelPlan | null> {
-  const plan = await planStore().get(id);
-  return plan && plan.state === 'underReview' && !plan.cancelled ? plan : null;
-}
-
-/** Every plan waits for a person too; `seen` as in `decideEvent`. */
-export async function reviewPlan(
-  by: StaffMember,
-  id: string,
-  approve: boolean,
-  reason: string,
-  now: Date,
-  seen?: string,
-): Promise<ContentResult> {
-  const plan = await getPlanInReview(id);
-  if (!plan) return { ok: false, reason: 'notFound' };
-  if (seen !== undefined && seen !== planReviewText(plan)) return { ok: false, reason: 'changed' };
-  if (!approve && !reason.trim()) return { ok: false, reason: 'invalid' };
-  plan.state = approve ? 'live' : 'rejected';
-  if (!approve) {
-    plan.rejectionReason = reason.trim();
-    plan.rejectedBy = by.id;
-  }
-  await planStore().save(plan);
-  await audit(
-    by.id,
-    approve ? 'approvedPlan' : 'rejectedPlan',
-    plan.route.join(' → '),
-    approve ? undefined : reason,
-    now,
-  );
   return { ok: true };
 }
 

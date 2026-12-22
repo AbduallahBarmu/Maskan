@@ -178,9 +178,6 @@ export const notes: AdminNote[] = [
 /** Flagged messages a moderator looked at and found fine, by message id. */
 export const clearedFlags: string[] = [];
 
-/** Plans a moderator took down. */
-export const takenDownPlans: string[] = [];
-
 /** Every staff action, oldest first. */
 export const auditLog: AuditEntry[] = [
   {
@@ -230,7 +227,6 @@ export function sampleAdminRecords(): AdminRecords {
     rules,
     notes,
     clearedFlags,
-    takenDownPlans,
     auditLog,
   };
 }

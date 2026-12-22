@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decideEvent } from '@/server/services/admin/content';
+import { decideEvent } from '@/server/services/admin/posts';
 import { addDays, isoDay } from '@/lib/stay-rules';
 import { noShows } from '@/server/db/sample/events';
 import { members, SIGNED_IN_MEMBER_ID } from '@/server/db/sample/members';

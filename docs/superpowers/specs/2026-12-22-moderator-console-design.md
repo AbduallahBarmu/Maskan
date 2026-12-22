@@ -1,6 +1,6 @@
 # Moderator console: safety and separate roles
 
-Approved 22 December 2026. Four phases, each its own pull request; this file covers all four and details Phase 1.
+Approved 22 December 2026. Four phases, each its own pull request; this file covers all four and details Phases 1 and 2.
 
 ## Why
 
@@ -13,7 +13,9 @@ Moderators and admins (called supervisors until now) shared one console: the sam
 | Reports, appeals, ID checks, listings, trips, events, members, bookings   | Yes             | Yes   |
 | Notes, warnings, sign out everywhere, hold until review or for 7 days     | Yes             | Yes   |
 | Hold for 30 days, ban                                                     | Asks            | Yes   |
+| Take down and restore a live trip or event                                | Yes             | Yes   |
 | Lift a hold an admin set, reverse a ban, change a tier, delete an account | No              | Yes   |
+| Restore a trip or event an admin took down, or decide its appeal          | No              | Yes   |
 | Read a reported or flagged chat (logged)                                  | No, one message | Yes   |
 | Requests, audit log, moderation rules, search bar, platform numbers       | No              | Yes   |
 | Act on a staff account from the member pages                              | No              | No    |
@@ -34,6 +36,15 @@ The list is `staffCan` in `src/lib/admin-rules.ts`. The services check it before
 - **Private pictures.** Report screenshots, ID photos and pending listing photos need the second step, not only a staff session. An ID look closes after 30 minutes for both roles.
 - **Blocked contacts.** A banned account keeps its email and phone, so they cannot sign up again. If the account is deleted, `blocked_contacts` keeps a keyed hash of them. Sign up answers "taken", the same as for a contact in use.
 - **Honest wording.** "Write to them", "Alert her trusted contacts" and "Send her a copy of her data" sent nothing, so they are gone until they work; the other messages say only what happens.
+
+## Phase 2
+
+- **Trips and events** (`/admin/posts`, `src/server/services/admin/posts.ts`) replaces Travel plans and the trips and events in Flagged content. Waiting: oldest first, approve or reject with a reason. Live: reported first, take down with a reason. Rejected and taken down: who decided and why, and restore. Staff never change a member's words.
+- **A takedown is stored as a rejection plus a record** (`taken_down_plans`, `taken_down_events`: by, at, reason). The owner sees why and can appeal to someone else, and women going see that it is not going ahead, with no new state to handle everywhere. The other way, a new "taken down" state, would touch every place that reads a state.
+- **Restoring** needs a reason, kept only in the audit log. It is closed while an appeal exists, because someone else decides that, and a moderator cannot undo an admin's takedown.
+- **Reports** about a post close with the decision: taken down or shown only by link is "we acted", kept is "no rule broken".
+- **Filters** follow the table's columns, in order. Users: name, tier, roles, city, joined, status. Bookings: dates (stays with a day in the period), city, status; dispute, incident and cancelled are status choices, and the status column shows them.
+- **Appeals** are a tab in Reports. **Flagged messages** (`/admin/flagged`) are a list for admins. The old addresses lead to the new pages.
 
 ## Approaches
 

@@ -108,7 +108,7 @@ async function AdminOverviewContent() {
             <span className="muted">
               {t('overview.flaggedToday', { count: oldest.flaggedToday })}
             </span>
-            <Link className="btn btn-sm btn-ghost" href="/admin/content">
+            <Link className="btn btn-sm btn-ghost" href="/admin/flagged">
               {t('open')}
             </Link>
           </div>
@@ -117,7 +117,7 @@ async function AdminOverviewContent() {
             <span className="lbl">{t('overview.posts')}</span>
             <b>{counts.events + counts.plans}</b>
             <span className="muted">{t('overview.postsHint')}</span>
-            <Link className="btn btn-sm btn-ghost" href="/admin/content">
+            <Link className="btn btn-sm btn-ghost" href="/admin/posts">
               {t('open')}
             </Link>
           </div>

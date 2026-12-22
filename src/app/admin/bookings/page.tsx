@@ -5,15 +5,20 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { getStaffViewer } from '@/server/services/admin/core';
-import { AdminHead, FilterTabs } from '@/features/admin/ui';
-import { getBookings, type BookingFilter } from '@/server/services/admin/bookings';
+import { AdminHead, FilterBar, FilterSelect } from '@/features/admin/ui';
+import {
+  BOOKING_STATUSES,
+  getBookings,
+  type BookingFilter,
+} from '@/server/services/admin/bookings';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('admin.bookings');
   return { title: t('title') };
 }
 
-const filters: BookingFilter[] = ['all', 'disputes', 'incidents', 'cancelled'];
+const day = (value: unknown) =>
+  typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : undefined;
 
 /** Every stay. Open disputes first. Payment is never on Maskan. */
 async function AdminBookingsContent({ searchParams }: PageProps<'/admin/bookings'>) {
@@ -21,26 +26,47 @@ async function AdminBookingsContent({ searchParams }: PageProps<'/admin/bookings
   await getStaffViewer();
   const t = await getTranslations('admin.bookings');
   const ta = await getTranslations('admin');
-  const { show } = await searchParams;
-  const filter: BookingFilter = filters.includes(show as BookingFilter)
-    ? (show as BookingFilter)
-    : 'all';
-  const rows = await getBookings(filter);
-  const day = (iso: string) =>
+  const params = await searchParams;
+  const filter: BookingFilter = {
+    from: day(params.from),
+    to: day(params.to),
+    city: typeof params.city === 'string' && params.city ? params.city : undefined,
+    status: BOOKING_STATUSES.find((s) => s === params.status),
+  };
+  const { rows, cities } = await getBookings(filter);
+  const shortDay = (iso: string) =>
     new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(new Date(iso));
 
   return (
     <>
       <AdminHead eyebrow={t('eyebrow')} title={t('title')} />
-      <FilterTabs
+      <FilterBar
         label={t('filterLabel')}
-        tabs={filters.map((f) => ({
-          href: f === 'all' ? '/admin/bookings' : `/admin/bookings?show=${f}`,
-          label: t(`filter.${f}`),
-          on: f === filter,
-        }))}
-      />
-      <section className="card" aria-label={t(`filter.${filter}`)}>
+        action="/admin/bookings"
+        active={Object.values(filter).some(Boolean)}
+      >
+        <div className="fld">
+          <label htmlFor="filter-from">{t('from')}</label>
+          <input id="filter-from" name="from" type="date" defaultValue={filter.from} />
+        </div>
+        <div className="fld">
+          <label htmlFor="filter-to">{t('to')}</label>
+          <input id="filter-to" name="to" type="date" defaultValue={filter.to} />
+        </div>
+        <FilterSelect
+          name="city"
+          label={t('col.city')}
+          value={filter.city}
+          options={cities.map((v) => ({ value: v, label: v }))}
+        />
+        <FilterSelect
+          name="status"
+          label={t('col.status')}
+          value={filter.status}
+          options={BOOKING_STATUSES.map((v) => ({ value: v, label: t(`status.${v}`) }))}
+        />
+      </FilterBar>
+      <section className="card" aria-label={t('title')}>
         {rows.length === 0 ? (
           <p className="muted">{t('empty')}</p>
         ) : (
@@ -67,15 +93,19 @@ async function AdminBookingsContent({ searchParams }: PageProps<'/admin/bookings
                   <td data-l={t('col.guest')}>{guestName}</td>
                   <td data-l={t('col.host')}>{hostName}</td>
                   <td data-l={t('col.dates')}>
-                    {t('dates', { from: day(stay.checkIn), to: day(stay.checkOut) })}
+                    {t('dates', { from: shortDay(stay.checkIn), to: shortDay(stay.checkOut) })}
                   </td>
                   <td data-l={t('col.city')}>{listing.city}</td>
                   <td data-l={t('col.status')}>
-                    {dispute?.status === 'open' ? (
-                      <span className="tag tag-red">{t('disputeOpen')}</span>
-                    ) : (
+                    <span className="row" style={{ gap: 6 }}>
+                      {dispute?.status === 'open' && (
+                        <span className="tag tag-red">{t('status.dispute')}</span>
+                      )}
+                      {dispute?.incident && (
+                        <span className="tag tag-amber">{t('status.incident')}</span>
+                      )}
                       <span className="tag tag-grey">{t(`status.${stay.status}`)}</span>
-                    )}
+                    </span>
                   </td>
                   <td className="act">
                     <Link

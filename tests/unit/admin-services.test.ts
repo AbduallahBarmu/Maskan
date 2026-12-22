@@ -7,17 +7,11 @@ import { appeals, reports } from '@/server/db/sample/reports';
 import { ban, liftEndedHolds, putOnHold, reverseBan } from '@/server/services/admin/accounts';
 import { decideAppeal } from '@/server/services/admin/appeals';
 import { decideDispute } from '@/server/services/admin/bookings';
-import {
-  addTriggerWord,
-  chatOpenFor,
-  chatView,
-  clearFlag,
-  decideEvent,
-  decidePlan,
-} from '@/server/services/admin/content';
+import { addTriggerWord, chatOpenFor, chatView, clearFlag } from '@/server/services/admin/content';
 import { getQueueCounts } from '@/server/services/admin/core';
 import { decideListing, LISTING_CHECKS } from '@/server/services/admin/listings';
 import { closeCase, getCase, getReportRows } from '@/server/services/admin/reports';
+import { decideEvent, takeDownPost } from '@/server/services/admin/posts';
 import { changeTier, deleteForMember, getUsers } from '@/server/services/admin/users';
 import { decideIdCheck } from '@/server/services/admin/verifications';
 import { getEvents } from '@/server/services/events';
@@ -206,10 +200,12 @@ describe('listings in review', () => {
 
 describe('members', () => {
   it('lists members only, with contact masked', async () => {
-    const rows = await getUsers({});
+    const rows = await getUsers({}, now);
     expect(rows.some((r) => r.member.roles.includes('admin'))).toBe(false);
     expect(rows.every((r) => r.contact.includes('•'))).toBe(true);
-    expect((await getUsers({ status: 'banned' })).every((r) => r.status === 'banned')).toBe(true);
+    expect((await getUsers({ status: 'banned' }, now)).every((r) => r.status === 'banned')).toBe(
+      true,
+    );
   });
 
   it('Trusted needs a passed ID check and a reason', async () => {
@@ -264,7 +260,9 @@ describe('flagged content and rules', () => {
   });
 
   it('a plan taken down leaves the plan list, and its reports close', async () => {
-    expect((await decidePlan(moderator, 'konya-ankara', 'takeDown', now)).ok).toBe(true);
+    expect((await takeDownPost(moderator, 'plan', 'konya-ankara', 'Not a real trip', now)).ok).toBe(
+      true,
+    );
     expect(
       (await getPlans('member-aisha', {}, now)).some((p) => p.plan.id === 'konya-ankara'),
     ).toBe(false);

@@ -85,6 +85,68 @@ export function FilterTabs({
   );
 }
 
+/**
+ * A table's filters, in the order of its columns, so what is chosen is what the rows show.
+ * A plain form: the address keeps the choices.
+ */
+export async function FilterBar({
+  label,
+  action,
+  active,
+  children,
+}: {
+  label: string;
+  action: string;
+  /** Something is chosen: offer to clear it. */
+  active: boolean;
+  children: ReactNode;
+}) {
+  const t = await getTranslations('admin.filters');
+  return (
+    <form className="fbar" role="search" aria-label={label} action={action}>
+      {children}
+      <div className="row" style={{ gap: 8 }}>
+        <button type="submit" className="btn btn-teal">
+          {t('apply')}
+        </button>
+        {active && (
+          <Link className="btn btn-ghost" href={action}>
+            {t('clear')}
+          </Link>
+        )}
+      </div>
+    </form>
+  );
+}
+
+/** One of a filter's choices, or "Any". */
+export async function FilterSelect({
+  name,
+  label,
+  value,
+  options,
+}: {
+  name: string;
+  label: string;
+  value: string | undefined;
+  options: Array<{ value: string; label: string }>;
+}) {
+  const t = await getTranslations('admin.filters');
+  return (
+    <div className="fld">
+      <label htmlFor={`filter-${name}`}>{label}</label>
+      <select id={`filter-${name}`} name={name} defaultValue={value ?? ''}>
+        <option value="">{t('any')}</option>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 /** A status line after a redirect: "Layla is verified." */
 export function DoneNote({ children }: { children: ReactNode }) {
   return (

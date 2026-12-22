@@ -21,9 +21,6 @@ import {
   addNeverFlag,
   addTriggerWord,
   clearFlag,
-  decideEvent,
-  decidePlan,
-  reviewPlan,
   findMessage,
   openChatFor,
   readChat,
@@ -33,6 +30,15 @@ import {
   setThresholds,
 } from '../services/admin/content';
 import { getStaffViewer } from '../services/admin/core';
+import {
+  decideEvent,
+  keepPost,
+  makePlanPrivate,
+  postHref,
+  restorePost,
+  reviewPlan,
+  takeDownPost,
+} from '../services/admin/posts';
 import { decideListing, LISTING_CHECKS, type ListingCheck } from '../services/admin/listings';
 import {
   assign,
@@ -338,7 +344,7 @@ export async function decideEventAction(_: FormState, fd: FormData): Promise<For
   if (!result.ok) return { error: result.reason === 'invalid' ? 'reasonRequired' : result.reason };
   refresh();
   revalidatePath('/events', 'layout');
-  redirect(`/admin/content?done=${approve ? 'eventApproved' : 'eventRejected'}`);
+  redirect(`/admin/posts?done=${approve ? 'eventApproved' : 'eventRejected'}`);
 }
 
 export async function reviewPlanAction(_: FormState, fd: FormData): Promise<FormState> {
@@ -355,7 +361,7 @@ export async function reviewPlanAction(_: FormState, fd: FormData): Promise<Form
   if (!result.ok) return { error: result.reason === 'invalid' ? 'reasonRequired' : result.reason };
   refresh();
   revalidatePath('/plans', 'layout');
-  redirect(`/admin/content?done=${approve ? 'planApproved' : 'planRejected'}`);
+  redirect(`/admin/posts?done=${approve ? 'planApproved' : 'planRejected'}`);
 }
 
 // ----- Users
@@ -444,7 +450,7 @@ export async function readChatAction(_: FormState, fd: FormData): Promise<FormSt
   await openChatFor(by.id, threadId, now);
   if (reportId) await openCaseChat(by, reportId, now);
   refresh();
-  redirect(`/admin/content/chat/${threadId}${reportId ? `?case=${reportId}` : ''}`);
+  redirect(`/admin/flagged/chat/${threadId}${reportId ? `?case=${reportId}` : ''}`);
 }
 
 export async function messageModerationAction(_: FormState, fd: FormData): Promise<FormState> {
@@ -468,17 +474,25 @@ export async function messageModerationAction(_: FormState, fd: FormData): Promi
   return { done: act === 'remove' ? 'removed' : act === 'warn' ? 'warned' : 'cleared' };
 }
 
-export async function planAction(_: FormState, fd: FormData): Promise<FormState> {
+/** Takes a trip or event down, restores it, or answers the reports about it. */
+export async function postAction(_: FormState, fd: FormData): Promise<FormState> {
   const by = await who();
+  const kind = text(fd, 'kind');
+  if (kind !== 'plan' && kind !== 'event') return { error: 'invalid' };
+  const id = text(fd, 'id');
   const decision = text(fd, 'decision');
-  if (decision !== 'takeDown' && decision !== 'private' && decision !== 'keep') {
-    return { error: 'invalid' };
-  }
-  const result = await decidePlan(by, text(fd, 'id'), decision, new Date());
-  if (!result.ok) return { error: result.reason };
+  const now = new Date();
+  let result;
+  if (decision === 'takeDown') result = await takeDownPost(by, kind, id, text(fd, 'reason'), now);
+  else if (decision === 'restore')
+    result = await restorePost(by, kind, id, text(fd, 'reason'), now);
+  else if (decision === 'keep') result = await keepPost(by, kind, id, now);
+  else if (decision === 'private' && kind === 'plan') result = await makePlanPrivate(by, id, now);
+  else return { error: 'invalid' };
+  if (!result.ok) return { error: result.reason === 'invalid' ? 'reasonRequired' : result.reason };
   refresh();
-  revalidatePath('/plans', 'layout');
-  return { done: `plan_${decision}` };
+  revalidatePath(kind === 'plan' ? '/plans' : '/events', 'layout');
+  redirect(`${postHref(kind, id)}?done=${decision}`);
 }
 
 // ----- Appeals

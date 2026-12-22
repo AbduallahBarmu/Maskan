@@ -5,10 +5,11 @@ import { useTranslations } from 'next-intl';
 import {
   decideEventAction,
   messageModerationAction,
-  planAction,
+  postAction,
   readChatAction,
   reviewPlanAction,
 } from '@/server/actions/admin';
+import type { PostKind } from '@/types/admin';
 import { ActionForm } from './ActionForm';
 
 /** The notice before a chat opens: the read is logged with your name. */
@@ -21,7 +22,7 @@ export function OpenChat({ threadId, caseId }: { threadId: string; caseId?: stri
         <button type="submit" className="btn btn-teal">
           {t('open')}
         </button>
-        <Link className="btn btn-ghost" href="/admin/content">
+        <Link className="btn btn-ghost" href="/admin/flagged">
           {t('back')}
         </Link>
       </div>
@@ -64,44 +65,17 @@ export function MessageActions({
   );
 }
 
-export function PlanDecide({ id }: { id: string }) {
-  const t = useTranslations('admin.plans');
-  return (
-    <ActionForm action={planAction} hidden={{ id }} label={t('decide')}>
-      <div className="row">
-        <button type="submit" name="decision" value="takeDown" className="btn btn-danger btn-sm">
-          {t('takeDown')}
-        </button>
-        <button type="submit" name="decision" value="private" className="btn btn-line btn-sm">
-          {t('private')}
-        </button>
-        <button type="submit" name="decision" value="keep" className="btn btn-ghost btn-sm">
-          {t('keep')}
-        </button>
-      </div>
-    </ActionForm>
-  );
-}
-
 /**
  * Approve or refuse a new trip or event. `seen` is the text on the page: if the owner
  * changed it since, the decision is refused and the moderator reads it again.
  */
-export function PostDecide({
-  kind,
-  id,
-  seen,
-}: {
-  kind: 'event' | 'plan';
-  id: string;
-  seen: string;
-}) {
-  const t = useTranslations(kind === 'event' ? 'admin.event' : 'admin.planReview');
+export function PostDecide({ kind, id, seen }: { kind: PostKind; id: string; seen: string }) {
+  const t = useTranslations('admin.posts.decide');
   return (
     <ActionForm
       action={kind === 'event' ? decideEventAction : reviewPlanAction}
       hidden={{ id, seen }}
-      label={t('decide')}
+      label={t('title')}
     >
       <button type="submit" name="kind" value="approve" className="btn btn-teal btn-full">
         {t('approve')}
@@ -113,9 +87,71 @@ export function PostDecide({
           <textarea id="post-reason" name="reason" maxLength={500} />
         </div>
         <button type="submit" name="kind" value="reject" className="btn btn-danger">
-          {t('rejectSubmit')}
+          {t(`rejectSubmit.${kind}`)}
         </button>
       </details>
+    </ActionForm>
+  );
+}
+
+/** For a live trip or event: take it down, or answer the reports about it. */
+export function PostLive({
+  kind,
+  id,
+  reported,
+  canHide,
+}: {
+  kind: PostKind;
+  id: string;
+  reported: boolean;
+  /** A trip that is not already only for women with its link. */
+  canHide: boolean;
+}) {
+  const t = useTranslations('admin.posts.decide');
+  return (
+    <>
+      {(reported || canHide) && (
+        <ActionForm action={postAction} hidden={{ kind, id }} label={t('title')}>
+          {reported && (
+            <button type="submit" name="decision" value="keep" className="btn btn-line btn-full">
+              {t('keep')}
+            </button>
+          )}
+          {canHide && (
+            <button type="submit" name="decision" value="private" className="btn btn-line btn-full">
+              {t('private')}
+            </button>
+          )}
+        </ActionForm>
+      )}
+      <ActionForm
+        action={postAction}
+        hidden={{ kind, id, decision: 'takeDown' }}
+        label={t('takeDown')}
+      >
+        <div className="fld">
+          <label htmlFor="take-down-reason">{t('takeDownReason')}</label>
+          <textarea id="take-down-reason" name="reason" maxLength={500} />
+        </div>
+        <button type="submit" className="btn btn-danger btn-full">
+          {t('takeDown')}
+        </button>
+      </ActionForm>
+    </>
+  );
+}
+
+export function PostRestore({ kind, id }: { kind: PostKind; id: string }) {
+  const t = useTranslations('admin.posts.decide');
+  return (
+    <ActionForm action={postAction} hidden={{ kind, id, decision: 'restore' }} label={t('restore')}>
+      <div className="fld">
+        <label htmlFor="restore-reason">{t('restoreReason')}</label>
+        <textarea id="restore-reason" name="reason" maxLength={500} />
+      </div>
+      <button type="submit" className="btn btn-teal btn-full">
+        {t('restore')}
+      </button>
     </ActionForm>
   );
 }

@@ -11,6 +11,7 @@ import { AskAdminForm } from '@/features/admin/RequestForms';
 import { RequestList } from '@/features/admin/RequestList';
 import { AdminHead, DoneNote, PriorityTag, Sla } from '@/features/admin/ui';
 import { staffCan } from '@/lib/admin-rules';
+import { postHref } from '@/server/services/admin/posts';
 import { getStaffList, getStaffNames, getStaffViewer } from '@/server/services/admin/core';
 import { findReport, getCase } from '@/server/services/admin/reports';
 import { getRequests } from '@/server/services/admin/requests';
@@ -51,6 +52,14 @@ async function AdminCaseContent({ params, searchParams }: PageProps<'/admin/repo
   const canAnswer = staffCan(staff.role, 'answerRequests');
   const closed = report.status === 'resolved' || report.status === 'dismissed';
   const doneKey = typeof done === 'string' && t.has(`case.done.${done}` as never) ? done : null;
+
+  const target = report.target;
+  const postLink =
+    target.kind === 'plan'
+      ? postHref('plan', target.planId)
+      : target.kind === 'event'
+        ? postHref('event', target.eventId)
+        : null;
 
   return (
     <>
@@ -98,6 +107,14 @@ async function AdminCaseContent({ params, searchParams }: PageProps<'/admin/repo
                 {t(`reports.kind.${view.about.kind}`)}
                 {view.about.label ? ` · ${view.about.label}` : ''}
                 {view.about.detail ? ` · ${view.about.detail}` : ''}
+                {postLink && (
+                  <>
+                    {' · '}
+                    <Link className="link" href={postLink}>
+                      {t('case.openPost')}
+                    </Link>
+                  </>
+                )}
               </dd>
             </dl>
             {view.quote && (

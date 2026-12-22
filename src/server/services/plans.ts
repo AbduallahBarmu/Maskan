@@ -20,6 +20,7 @@ import { isoDay } from '@/lib/stay-rules';
 import type { Member, PublicProfile } from '@/types/member';
 import type { PlanInput, PlanMember, TravelPlan } from '@/types/plan';
 import { joinGroupThread, leaveGroupThread, postToGroup } from './chats';
+import { adminStore } from '../store/admin';
 import { planStore } from '../store/plans';
 import { getPublicProfile } from './members';
 import { hiddenAmong } from './admin/visibility';
@@ -55,6 +56,8 @@ export interface PlanView {
   members: PlanMemberView[];
   /** Set once she is in the group. */
   threadId?: string;
+  /** For the poster only: it was live and staff took it down. */
+  takenDown: boolean;
   /** The poster's rating from companions and the plans she has finished. */
   posterStats: { rating: Rating; pastPlans: number };
 }
@@ -105,6 +108,10 @@ async function view(
     canManage: manage,
     members,
     threadId,
+    takenDown:
+      plan.posterId === viewerId &&
+      plan.state === 'rejected' &&
+      (await adminStore().takenDown('plan')).has(plan.id),
     posterStats: {
       rating: stats.ratings.about(plan.posterId, 'companion'),
       pastPlans: stats.plans.filter(

@@ -79,12 +79,13 @@ describe('who may open which page', () => {
       '/admin/rules',
       '/admin/requests',
       '/admin/search',
-      '/admin/content/chat/thread-selin',
+      '/admin/flagged',
+      '/admin/flagged/chat/thread-selin',
     ]) {
       expect(decide(path, admin)).toEqual({ kind: 'allow' });
       expect(decide(path, ['moderator'])).toEqual({ kind: 'notFound' });
     }
-    for (const path of ['/admin', '/admin/reports', '/admin/content', '/admin/users/x/ban']) {
+    for (const path of ['/admin', '/admin/reports', '/admin/posts', '/admin/users/x/ban']) {
       expect(decide(path, ['moderator'])).toEqual({ kind: 'allow' });
     }
     expect(decide('/account', admin)).toEqual({ kind: 'redirect', to: '/admin' });

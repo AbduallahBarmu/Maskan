@@ -33,16 +33,15 @@ const icons = {
       <path d="M4 10h16M9 3v4M15 3v4" />
     </>
   ),
-  content: (
+  flagged: (
     <path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H10l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />
   ),
-  plans: (
+  posts: (
     <>
       <path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" />
       <path d="M9 4v14M15 6v14" />
     </>
   ),
-  appeals: <path d="M19 12H5M11 6l-6 6 6 6" />,
   requests: <path d="M4 5h16v11H9l-5 4zM12 8v3M12 13.2v.1" />,
   audit: (
     <>
@@ -67,7 +66,7 @@ export function AdminNav({
   admin,
   counts,
 }: {
-  /** Admins also see requests, the audit log and the rules. */
+  /** Admins also see requests, flagged messages, the audit log and the rules. */
   admin: boolean;
   counts: Partial<Record<Key, { n: number; urgent?: boolean }>>;
 }) {
@@ -79,28 +78,31 @@ export function AdminNav({
     count: counts[key]?.n,
     urgent: counts[key]?.urgent,
   });
-  const groups: Array<{ label?: 'records' | 'settings'; items: Item[] }> = [
+  const groups: Array<{ label?: 'adminOnly'; items: Item[] }> = [
     {
       items: [
         item('overview', '/admin'),
         item('reports', '/admin/reports'),
         item('verifications', '/admin/verifications'),
         item('listings', '/admin/listings'),
+        item('posts', '/admin/posts'),
         item('users', '/admin/users'),
         item('bookings', '/admin/bookings'),
-        item('content', '/admin/content'),
-        ...(admin ? [item('requests', '/admin/requests')] : []),
       ],
     },
-    {
-      label: 'records',
-      items: [
-        item('plans', '/admin/plans'),
-        item('appeals', '/admin/appeals'),
-        ...(admin ? [item('audit', '/admin/audit')] : []),
-      ],
-    },
-    ...(admin ? [{ label: 'settings' as const, items: [item('rules', '/admin/rules')] }] : []),
+    ...(admin
+      ? [
+          {
+            label: 'adminOnly' as const,
+            items: [
+              item('requests', '/admin/requests'),
+              item('flagged', '/admin/flagged'),
+              item('audit', '/admin/audit'),
+              item('rules', '/admin/rules'),
+            ],
+          },
+        ]
+      : []),
   ];
   const isOn = (href: string) => (href === '/admin' ? path === href : path.startsWith(href));
   return (
