@@ -28,7 +28,7 @@ The list is `staffCan` in `src/lib/admin-rules.ts`. The services check it before
 ## Phases
 
 1. **Safety and separate roles** (below).
-2. **Pages:** Trips and events with waiting, live, rejected and taken down; filters on Users and Bookings that match their columns; Appeals inside Reports; Flagged content and Travel plans go, flagged messages move to an admin list.
+2. **Pages:** Trips and events, in a table each, with waiting, live, rejected and taken down; filters on Users and Bookings that match their columns; Appeals inside Reports; Flagged content and Travel plans go, flagged messages move to an admin list.
 3. **Reaching members:** warnings, case messages and hold reasons in her account.
 4. **Daily work and oversight:** My work by deadline, one owner per case, reviews removed and restored, a Staff page with shifts.
 

@@ -473,3 +473,14 @@ test('an admin plans a shift and removes it', async ({ page }, info) => {
   await added.click();
   await expect(added).toHaveCount(0);
 });
+
+test('trips and events have their own tables', async ({ page }) => {
+  await page.goto('/admin/posts?show=live');
+  const trips = page.getByRole('region', { name: /^Trips \(\d+\)$/ });
+  const events = page.getByRole('region', { name: /^Events \(\d+\)$/ });
+  const open = { trip: 'a[href^="/admin/posts/plan/"]', event: 'a[href^="/admin/posts/event/"]' };
+  await expect(trips.locator(open.trip).first()).toBeVisible();
+  await expect(trips.locator(open.event)).toHaveCount(0);
+  await expect(events.locator(open.event).first()).toBeVisible();
+  await expect(events.locator(open.trip)).toHaveCount(0);
+});
