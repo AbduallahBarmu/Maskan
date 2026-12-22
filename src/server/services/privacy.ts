@@ -30,6 +30,12 @@ async function listingIdsOf(hostId: string): Promise<string[]> {
   return (await listingStore().all()).filter((r) => r.host.hostId === hostId).map((r) => r.host.id);
 }
 
+/** Why a trip or event was refused is hers to know; who on the staff did it is not. */
+const withoutStaff = <T extends { rejectedBy?: string }>(post: T) => ({
+  ...post,
+  rejectedBy: undefined,
+});
+
 /** Everything Maskan holds about her, as she would see it. Others' private data stays out. */
 export async function exportData(member: Member, now: Date) {
   const hostListingIds = await listingIdsOf(member.id);
@@ -58,9 +64,11 @@ export async function exportData(member: Member, now: Date) {
         guests,
         status,
       })),
-    plans: await planStore().forMember(member.id),
+    plans: (await planStore().forMember(member.id)).map(withoutStaff),
     events: {
-      organised: (await eventStore().all()).filter((e) => e.organizerId === member.id),
+      organised: (await eventStore().all())
+        .filter((e) => e.organizerId === member.id)
+        .map(withoutStaff),
       rsvps: await eventStore().rsvpsOf(member.id),
     },
     // Her own messages only, in every chat she was in: the other women's words are theirs.
