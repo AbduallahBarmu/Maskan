@@ -24,6 +24,7 @@ import { adminStore } from '../store/admin';
 import { eventStore } from '../store/events';
 import { getPublicProfile } from './members';
 import { hiddenAmong } from './admin/visibility';
+import { memberMay } from './member-permissions';
 
 /**
  * Events service: events and RSVPs, through the event store. In Phase 6 reminders and
@@ -186,7 +187,7 @@ export async function getEvent(viewerId: string, id: string, now: Date): Promise
 
 export type RsvpResult =
   | { ok: true; status: 'going' | 'requested' | 'waitlist' }
-  | { ok: false; reason: 'notFound' | 'notVerified' | 'notAllowed' | 'limited' };
+  | { ok: false; reason: 'notFound' | 'notVerified' | 'notAllowed' | 'limited' | 'turnedOff' };
 
 /** "I am coming": going, a request to the organizer, or the waitlist when full. */
 export async function rsvp(member: Member, id: string, now: Date): Promise<RsvpResult> {
@@ -194,6 +195,7 @@ export async function rsvp(member: Member, id: string, now: Date): Promise<RsvpR
   if (!event || event.state !== 'live' || event.date < isoDay(now))
     return { ok: false, reason: 'notFound' };
   if (!canRequestToBook(member)) return { ok: false, reason: 'notVerified' };
+  if (!(await memberMay(member, 'joinEvents'))) return { ok: false, reason: 'turnedOff' };
   if (event.organizerId === member.id) return { ok: false, reason: 'notAllowed' };
   if (!canRsvp(await eventStore().noShows(member.id))) return { ok: false, reason: 'limited' };
   const list = await eventRsvps(id);
@@ -265,7 +267,7 @@ export async function answerRsvp(
 
 export type CreateResult =
   | { ok: true; id: string; state: 'underReview' }
-  | { ok: false; reason: 'notVerified' }
+  | { ok: false; reason: 'notVerified' | 'turnedOff' }
   | { ok: false; reason: 'invalid'; errors: EventErrors };
 
 /** Keeps ids unique when two are made in the same millisecond. */
@@ -278,6 +280,7 @@ export async function createEvent(
   now: Date,
 ): Promise<CreateResult> {
   if (!canRequestToBook(member)) return { ok: false, reason: 'notVerified' };
+  if (!(await memberMay(member, 'createEvents'))) return { ok: false, reason: 'turnedOff' };
   const errors = validateEvent(input, isoDay(now));
   if (Object.keys(errors).length > 0) return { ok: false, reason: 'invalid', errors };
   const id = `event-${now.getTime().toString(36)}-${++created}`;

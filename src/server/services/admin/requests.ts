@@ -1,6 +1,6 @@
 import 'server-only';
-import { staffCan } from '@/lib/admin-rules';
 import type {
+  AuditLink,
   BanReason,
   HoldReason,
   StaffMember,
@@ -9,7 +9,7 @@ import type {
 } from '@/types/admin';
 import { adminStore } from '../../store/admin';
 import { reportStore } from '../../store/reports';
-import { audit, findMember, logCase } from './core';
+import { audit, findMember, logCase, may } from './core';
 
 /**
  * What a moderator may not decide alone she asks an admin for: a 30-day hold, a ban, or a
@@ -31,11 +31,20 @@ export type RequestResult =
   | { ok: true }
   | { ok: false; reason: 'notFound' | 'notAllowed' | 'empty' | 'asked' | 'already' | 'decided' };
 
+const aboutOf = (q: Pick<StaffRequest, 'reportId' | 'memberId'>): AuditLink | undefined =>
+  q.reportId
+    ? { kind: 'report', id: q.reportId }
+    : q.memberId
+      ? { kind: 'member', id: q.memberId }
+      : undefined;
+
 export async function askAdmin(
   by: StaffMember,
   input: RequestInput,
   now: Date,
 ): Promise<RequestResult> {
+  if (!((await may(by, 'reports')) || (await may(by, 'members'))))
+    return { ok: false, reason: 'notAllowed' };
   const note = input.note.trim().slice(0, REQUEST_NOTE_MAX);
   if (!note) return { ok: false, reason: 'empty' };
   const report = input.reportId ? await reportStore().get(input.reportId) : undefined;
@@ -68,7 +77,14 @@ export async function askAdmin(
     status: 'waiting',
   });
   if (report) await logCase(report.id, 'toSupervisor', by.id, now, input.kind);
-  await audit(by.id, 'toSupervisor', about, note, now);
+  await audit(
+    by.id,
+    'toSupervisor',
+    about,
+    note,
+    now,
+    aboutOf({ reportId: input.reportId, memberId }),
+  );
   return { ok: true };
 }
 
@@ -97,7 +113,7 @@ export async function answerRequest(
   text: string,
   now: Date,
 ): Promise<RequestResult> {
-  if (!staffCan(by.role, 'answerRequests')) return { ok: false, reason: 'notAllowed' };
+  if (!(await may(by, 'answerRequests'))) return { ok: false, reason: 'notAllowed' };
   const request = (await adminStore().requests()).find((q) => q.id === id);
   if (!request) return { ok: false, reason: 'notFound' };
   if (request.status !== 'waiting') return { ok: false, reason: 'decided' };
@@ -111,6 +127,7 @@ export async function answerRequest(
     (request.memberId && (await findMember(request.memberId))?.firstName) || request.id,
     text,
     now,
+    aboutOf(request),
   );
   return { ok: true };
 }
@@ -121,9 +138,11 @@ export async function settleRequests(
   about: { memberId?: string; reportId?: string; kinds: StaffRequestKind[] },
   now: Date,
 ): Promise<void> {
-  if (!staffCan(by.role, 'answerRequests')) return;
+  // Only an admin answers for a case; a ban or a long hold is answered by doing it.
+  const answers = await may(by, 'answerRequests');
   for (const q of await adminStore().requests()) {
     if (q.status !== 'waiting' || !about.kinds.includes(q.kind)) continue;
+    if (q.kind === 'case' && !answers) continue;
     if (about.memberId ? q.memberId !== about.memberId : q.reportId !== about.reportId) continue;
     await answer(by, q, 'approved', '', now);
   }

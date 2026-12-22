@@ -21,6 +21,17 @@ export async function StandingBanner({ member }: { member: Member }) {
   );
 }
 
+/** In place of a form an owner turned off for her role. What she has goes on. */
+export async function TurnedOffNotice() {
+  const t = await getTranslations('report.standing');
+  return (
+    <section className="card" role="status">
+      <p className="strong">{t('turnedOff')}</p>
+      <p>{t('turnedOffBody')}</p>
+    </section>
+  );
+}
+
 /** In place of a form she cannot use while held: book, host, message, post, join. */
 export async function HeldNotice() {
   const t = await getTranslations('report.standing');

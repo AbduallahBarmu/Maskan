@@ -25,6 +25,7 @@ import { reviewStore } from '../store/reviews';
 import { memberStore } from '../store/members';
 import { stayStore } from '../store/stays';
 import { getAllListings } from './listings';
+import { memberMay } from './member-permissions';
 
 export const FORMER_MEMBER = 'Former member';
 
@@ -334,7 +335,7 @@ export async function getReviewForAuthor(
 
 export type WriteResult =
   | { ok: true; id: string }
-  | { ok: false; reason: 'notFound' | 'tooEarly' | 'closed' | 'already' | 'locked' }
+  | { ok: false; reason: 'notFound' | 'tooEarly' | 'closed' | 'already' | 'locked' | 'turnedOff' }
   | { ok: false; reason: 'invalid'; errors: ReviewErrors };
 
 export async function submitReview(
@@ -350,6 +351,7 @@ export async function submitReview(
   if (slot.window !== 'open') return { ok: false, reason: slot.window };
   // A deleted review still counts: she cannot write another for this meeting.
   if (slot.mine) return { ok: false, reason: 'already' };
+  if (!(await memberMay(author, 'writeReviews'))) return { ok: false, reason: 'turnedOff' };
   const errors = validateReview(input, kind === 'stay');
   if (Object.keys(errors).length > 0) return { ok: false, reason: 'invalid', errors };
   const id = crypto.randomUUID();

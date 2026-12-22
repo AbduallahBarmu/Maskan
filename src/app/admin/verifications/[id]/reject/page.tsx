@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
-import { getStaffViewer } from '@/server/services/admin/core';
+import { requireStaff } from '@/server/services/admin/core';
 import { IdReject } from '@/features/admin/IdForms';
 import { AdminHead } from '@/features/admin/ui';
 import { getIdCheck } from '@/server/services/admin/verifications';
@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 async function RejectIdContent({ params }: PageProps<'/admin/verifications/[id]/reject'>) {
   await connection();
-  await getStaffViewer();
+  await requireStaff('idChecks');
   const { id } = await params;
   const view = await getIdCheck(id, new Date());
   if (!view || view.check.status !== 'waiting') notFound();

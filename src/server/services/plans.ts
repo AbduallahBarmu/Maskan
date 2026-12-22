@@ -24,6 +24,7 @@ import { adminStore } from '../store/admin';
 import { planStore } from '../store/plans';
 import { getPublicProfile } from './members';
 import { hiddenAmong } from './admin/visibility';
+import { memberMay } from './member-permissions';
 
 /** Travel plans service: plans and their members, through the plan store. */
 
@@ -164,7 +165,7 @@ export async function getPlan(viewerId: string, id: string, now: Date): Promise<
 
 export type PostResult =
   | { ok: true; id: string }
-  | { ok: false; reason: 'notVerified' }
+  | { ok: false; reason: 'notVerified' | 'turnedOff' }
   | { ok: false; reason: 'invalid'; errors: PlanErrors };
 
 /** Keeps ids unique when two are made in the same millisecond. */
@@ -173,6 +174,7 @@ let created = 0;
 /** Every plan waits for a moderator before other women see it. */
 export async function postPlan(member: Member, input: PlanInput, now: Date): Promise<PostResult> {
   if (!canRequestToBook(member)) return { ok: false, reason: 'notVerified' };
+  if (!(await memberMay(member, 'postTrips'))) return { ok: false, reason: 'turnedOff' };
   const route = input.route.map((c) => c.trim()).filter(Boolean);
   const clean = { ...input, route, description: input.description.trim() };
   const errors = validatePlan(clean, isoDay(now));
@@ -199,7 +201,7 @@ export async function postPlan(member: Member, input: PlanInput, now: Date): Pro
 }
 
 export type PlanChange =
-  { ok: true } | { ok: false; reason: 'notFound' | 'notAllowed' | 'notVerified' };
+  { ok: true } | { ok: false; reason: 'notFound' | 'notAllowed' | 'notVerified' | 'turnedOff' };
 
 export async function askToJoin(
   member: Member,
@@ -210,6 +212,7 @@ export async function askToJoin(
   const plan = await planStore().get(id);
   if (!plan || plan.state !== 'live') return { ok: false, reason: 'notFound' };
   if (!canRequestToBook(member)) return { ok: false, reason: 'notVerified' };
+  if (!(await memberMay(member, 'joinTrips'))) return { ok: false, reason: 'turnedOff' };
   const state = joinState(plan, member.id, now);
   // A request that closed after 7 days can be sent again.
   if (state !== 'open' && state !== 'expired') return { ok: false, reason: 'notAllowed' };

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { pageHref, pageOf } from '@/lib/paging';
-import { getStaffViewer } from '@/server/services/admin/core';
+import { requireStaff } from '@/server/services/admin/core';
 import { AdminHead, FilterBar, FilterSelect, TablePager } from '@/features/admin/ui';
 import {
   BOOKING_STATUSES,
@@ -24,7 +24,7 @@ const day = (value: unknown) =>
 /** Every stay. Open disputes first. Payment is never on Maskan. */
 async function AdminBookingsContent({ searchParams }: PageProps<'/admin/bookings'>) {
   await connection();
-  await getStaffViewer();
+  await requireStaff('bookings');
   const t = await getTranslations('admin.bookings');
   const ta = await getTranslations('admin');
   const params = await searchParams;

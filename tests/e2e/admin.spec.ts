@@ -6,7 +6,7 @@ import { e2eEnv } from './support/env';
 import { signedInAs, signedOut, switchTo, switchToMember } from './support/session';
 
 // The admin console (Stage 1.8). Signed in as Elif, the Moderator test account, unless a
-// test switches to Nadia, the Admin (supervisor) test account.
+// test switches to Mariam, the Admin test account, or Nadia, the Owner.
 test.use({ storageState: signedInAs('moderator') });
 
 const desktopOnly = (name: string) =>
@@ -238,7 +238,7 @@ test('an appeal is decided by someone other than who banned', async ({ page }, i
   await page.goto('/admin/reports?show=appeals');
   const appeal = page.getByRole('region', { name: 'Appeal from Rania' });
   await expect(appeal.getByText('Only an admin can reverse a ban.')).toBeVisible();
-  await switchTo(page.context(), 'admin');
+  await switchTo(page.context(), 'owner');
   await page.reload();
   await appeal.getByRole('button', { name: 'Change to a warning' }).click();
   await expect(appeal.getByText('Changed to a warning').first()).toBeVisible();
@@ -365,7 +365,7 @@ test('one owner per case: taken, then handed over', async ({ page }, info) => {
   await expect(page.getByRole('region', { name: 'Decide' })).toHaveCount(0);
   await expect(page.getByText('Assigned to Nadia K.')).toBeVisible();
 
-  await switchTo(page.context(), 'admin');
+  await switchTo(page.context(), 'owner');
   await page.reload();
   await owner.getByRole('button', { name: 'Give it back' }).click();
   await expect(owner.getByText(/^Nobody has it yet/)).toBeVisible();

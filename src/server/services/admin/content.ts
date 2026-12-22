@@ -1,11 +1,11 @@
 import 'server-only';
-import { checkTriggerWord, flagScore, LOOK_MINUTES, staffCan } from '@/lib/admin-rules';
-import type { ModerationRules, StaffMember, StaffRole } from '@/types/admin';
+import { checkTriggerWord, flagScore, LOOK_MINUTES } from '@/lib/admin-rules';
+import type { ModerationRules, StaffMember } from '@/types/admin';
 import type { Message, Thread } from '@/types/message';
 import { adminStore } from '../../store/admin';
 import { messageStore } from '../../store/messages';
 import { reportStore } from '../../store/reports';
-import { audit, memberName, memberNames, openFlaggedMessages } from './core';
+import { audit, memberName, memberNames, openFlaggedMessages, may } from './core';
 
 /**
  * Flagged messages and the moderation rules (Stage 1.8); trips and events are in posts.ts.
@@ -29,8 +29,8 @@ async function chatName(thread: Thread): Promise<string> {
 }
 
 /** Messages waiting for a look, riskiest first. For admins only: a moderator reads no chats. */
-export async function getFlagged(role: StaffRole): Promise<FlaggedMessage[]> {
-  if (!staffCan(role, 'readChat')) return [];
+export async function getFlagged(by: Pick<StaffMember, 'role'>): Promise<FlaggedMessage[]> {
+  if (!(await may(by, 'readChat'))) return [];
   const rules = await adminStore().rules();
   const items: FlaggedMessage[] = [];
   for (const { thread, message } of await openFlaggedMessages()) {
@@ -119,7 +119,7 @@ export async function readChat(
   threadId: string,
   now: Date,
 ): Promise<ChatView | null> {
-  if (!staffCan(by.role, 'readChat')) return null;
+  if (!(await may(by, 'readChat'))) return null;
   const thread = await messageStore().get(threadId);
   if (!thread) return null;
   const reports = await reportStore().all();
@@ -135,6 +135,7 @@ export async function readChat(
     await chatName(thread),
     reported ? 'Reported' : disputed ? 'Dispute' : 'Flagged',
     now,
+    { kind: 'chat', id: threadId },
   );
   const cleared = await adminStore().clearedFlags();
   return {
@@ -158,6 +159,8 @@ export async function removeMessage(
   messageId: string,
   now: Date,
 ): Promise<ContentResult> {
+  if (!((await may(by, 'reports')) || (await may(by, 'readChat'))))
+    return { ok: false, reason: 'notAllowed' };
   const { thread, message } = await findMessage(threadId, messageId);
   if (!thread || !message) return { ok: false, reason: 'notFound' };
   if (!message.removedAt) {
@@ -169,6 +172,7 @@ export async function removeMessage(
     await memberName(message.senderId),
     await chatName(thread),
     now,
+    { kind: 'member', id: message.senderId },
   );
   return { ok: true };
 }
@@ -184,12 +188,15 @@ export async function clearFlag(
   never: boolean,
   now: Date,
 ): Promise<ContentResult> {
-  if (!staffCan(by.role, 'readChat')) return { ok: false, reason: 'notAllowed' };
+  if (!(await may(by, 'readChat'))) return { ok: false, reason: 'notAllowed' };
   const { thread, message } = await findMessage(threadId, messageId);
   if (!thread || !message) return { ok: false, reason: 'notFound' };
-  if (never && !staffCan(by.role, 'rules')) return { ok: false, reason: 'notAllowed' };
+  if (never && !(await may(by, 'rules'))) return { ok: false, reason: 'notAllowed' };
   await adminStore().clearFlag(message.id, by.id);
-  await audit(by.id, 'clearedFlag', await chatName(thread), undefined, now);
+  await audit(by.id, 'clearedFlag', await chatName(thread), undefined, now, {
+    kind: 'chat',
+    id: threadId,
+  });
   if (never) {
     const rules = await adminStore().rules();
     const added: string[] = [];
@@ -219,7 +226,7 @@ export async function addTriggerWord(
   word: string,
   now: Date,
 ): Promise<RulesResult> {
-  if (!staffCan(by.role, 'rules')) return { ok: false, reason: 'notAllowed' };
+  if (!(await may(by, 'rules'))) return { ok: false, reason: 'notAllowed' };
   const rules = await adminStore().rules();
   const check = checkTriggerWord(word, rules.triggerWords);
   if (check !== 'ok') return { ok: false, reason: check };
@@ -234,7 +241,7 @@ export async function removeTriggerWord(
   word: string,
   now: Date,
 ): Promise<RulesResult> {
-  if (!staffCan(by.role, 'rules')) return { ok: false, reason: 'notAllowed' };
+  if (!(await may(by, 'rules'))) return { ok: false, reason: 'notAllowed' };
   const rules = await adminStore().rules();
   if (!rules.triggerWords.includes(word)) return { ok: false, reason: 'notFound' };
   rules.triggerWords = rules.triggerWords.filter((w) => w !== word);
@@ -248,7 +255,7 @@ export async function removeNeverFlag(
   phrase: string,
   now: Date,
 ): Promise<RulesResult> {
-  if (!staffCan(by.role, 'rules')) return { ok: false, reason: 'notAllowed' };
+  if (!(await may(by, 'rules'))) return { ok: false, reason: 'notAllowed' };
   const rules = await adminStore().rules();
   const before = rules.neverFlag.length;
   rules.neverFlag = rules.neverFlag.filter((n) => n.phrase !== phrase);
@@ -263,7 +270,7 @@ export async function addNeverFlag(
   phrase: string,
   now: Date,
 ): Promise<RulesResult> {
-  if (!staffCan(by.role, 'rules')) return { ok: false, reason: 'notAllowed' };
+  if (!(await may(by, 'rules'))) return { ok: false, reason: 'notAllowed' };
   const rules = await adminStore().rules();
   const check = checkTriggerWord(
     phrase,
@@ -282,7 +289,7 @@ export async function setThresholds(
   pauseAbove: ModerationRules['pauseAbove'],
   now: Date,
 ): Promise<RulesResult> {
-  if (!staffCan(by.role, 'rules')) return { ok: false, reason: 'notAllowed' };
+  if (!(await may(by, 'rules'))) return { ok: false, reason: 'notAllowed' };
   const rules = await adminStore().rules();
   await adminStore().saveRules({ ...rules, reviewAbove, pauseAbove });
   await audit(

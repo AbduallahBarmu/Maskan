@@ -6,6 +6,8 @@ import { ListingEditor } from '@/features/hosting/ListingEditor';
 import { storedPhotoIds } from '@/server/services/photos';
 import { editsWaiting, isPublished, LISTING_STEPS } from '@/lib/hosting-rules';
 import { routes } from '@/lib/routes';
+import { TurnedOffNotice } from '@/features/safety/StandingBanner';
+import { memberMay } from '@/server/services/member-permissions';
 import { getHostListing } from '@/server/services/hosting';
 import { getHostingMember } from '@/server/services/session';
 
@@ -24,6 +26,10 @@ async function Editor({ params, searchParams }: PageProps<'/account/hosting/list
   // its status instead.
   if (listing.state === 'underReview' || editsWaiting(listing)) {
     redirect(routes.hostingListing(id));
+  }
+  // Changes to a listing she already sent go on; only a new one waits.
+  if (listing.state === 'draft' && !(await memberMay(host, 'publishListings'))) {
+    return <TurnedOffNotice />;
   }
   const wanted = Number(Array.isArray(step) ? step[0] : step) || 1;
   // She can open any step she has reached, but not skip ahead of unfinished ones.

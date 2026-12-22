@@ -2,7 +2,6 @@ import 'server-only';
 import {
   APPEAL_DAYS,
   REPORT_HOURS,
-  staffCan,
   timeLeft,
   URGENT_HOURS,
   type TimeLeft,
@@ -13,7 +12,7 @@ import type { ReportCategory } from '@/types/report';
 import { adminStore } from '../../store/admin';
 import { stayStore } from '../../store/stays';
 import { getAppeals } from './appeals';
-import { memberNames, openFlaggedMessages } from './core';
+import { memberNames, openFlaggedMessages, powersOf } from './core';
 import { getListingQueue } from './listings';
 import { getOnDuty, getOwners } from './ownership';
 import { getPosts, postHref } from './posts';
@@ -77,18 +76,19 @@ export function byDeadline(a: WorkItem, b: WorkItem): number {
 }
 
 async function allWork(by: StaffMember, now: Date): Promise<WorkItem[]> {
-  const admin = staffCan(by.role, 'answerRequests');
+  const can = await powersOf(by);
+  const admin = can('answerRequests');
   const [reports, owners, checks, listings, posts, appeals, disputes, requests, flagged] =
     await Promise.all([
-      getReportRows('open', by.id, now),
+      can('reports') ? getReportRows('open', by.id, now) : [],
       getOwners(),
-      getIdChecks('waiting', now),
-      getListingQueue('waiting', now),
-      getPosts('waiting', now),
+      can('idChecks') ? getIdChecks('waiting', now) : [],
+      can('listings') ? getListingQueue('waiting', now) : [],
+      can('posts') ? getPosts('waiting', now) : [],
       getAppeals(by, now),
-      adminStore().disputes(),
+      can('bookings') ? adminStore().disputes() : [],
       admin ? getRequests() : [],
-      staffCan(by.role, 'readChat') ? openFlaggedMessages() : [],
+      can('readChat') ? openFlaggedMessages() : [],
     ]);
   const waiting = requests.filter((q) => q.status === 'waiting');
   const nameOf = await memberNames(waiting.map((q) => q.memberId));

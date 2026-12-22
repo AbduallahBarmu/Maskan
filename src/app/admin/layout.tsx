@@ -3,24 +3,48 @@ import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 import { Avatar } from '@/components/Avatar';
 import { Pattern } from '@/components/Pattern';
-import { AdminNav } from '@/features/admin/AdminNav';
+import { AdminNav, type NavKey } from '@/features/admin/AdminNav';
 import { shiftTime } from '@/features/admin/shift-time';
-import { staffCan } from '@/lib/admin-rules';
+import type { StaffAction } from '@/lib/role-permissions';
 import { signOutAction } from '@/server/actions/auth';
-import { getQueueCounts, getStaffViewer } from '@/server/services/admin/core';
+import { getQueueCounts, getStaffViewer, may, powersOf } from '@/server/services/admin/core';
 import { getDuty } from '@/server/services/admin/staff';
+
+/** The permissions that open each part; any one is enough. My work is for everyone. */
+const OPENS: Record<Exclude<NavKey, 'overview'>, StaffAction[]> = {
+  reports: ['reports', 'appeals'],
+  verifications: ['idChecks'],
+  listings: ['listings'],
+  posts: ['posts'],
+  users: ['members'],
+  bookings: ['bookings'],
+  requests: ['answerRequests'],
+  flagged: ['readChat'],
+  audit: ['auditLog'],
+  rules: ['rules'],
+  staff: ['staff'],
+  roles: ['permissions'],
+};
 
 /** Sidebar with live queue counts, and who is on duty. Reads the session. */
 async function Side() {
   const t = await getTranslations('admin');
   const { staff } = await getStaffViewer();
-  const [c, duty] = await Promise.all([getQueueCounts(), getDuty(staff.id, new Date())]);
+  const [c, duty, can] = await Promise.all([
+    getQueueCounts(),
+    getDuty(staff.id, new Date()),
+    powersOf(staff),
+  ]);
+  const open = (Object.keys(OPENS) as Array<keyof typeof OPENS>).filter((k) => OPENS[k].some(can));
   return (
     <>
       <AdminNav
-        admin={staff.role === 'supervisor'}
+        open={['overview', ...open]}
         counts={{
-          reports: { n: c.openReports + c.appeals, urgent: c.urgentReports > 0 },
+          reports: {
+            n: (can('reports') ? c.openReports : 0) + (can('appeals') ? c.appeals : 0),
+            urgent: can('reports') && c.urgentReports > 0,
+          },
           verifications: { n: c.idChecks },
           listings: { n: c.listings },
           bookings: { n: c.disputes },
@@ -55,7 +79,7 @@ async function Role() {
 /** Admins only: a moderator works from her queues. */
 async function Search() {
   const { staff } = await getStaffViewer();
-  if (!staffCan(staff.role, 'search')) return <span />;
+  if (!(await may(staff, 'search'))) return <span />;
   const t = await getTranslations('admin.shell');
   return (
     <form className="fld" action="/admin/search" role="search">

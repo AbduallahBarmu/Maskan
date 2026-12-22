@@ -25,7 +25,7 @@ import { sampleAdminRecords } from './sample/admin';
  * events, chats, trusted contacts, Trip Share links, reviews, reports, appeals and the
  * admin console's records. The same ids as
  * the unit tests' in-memory data (src/server/db/sample), so both see the same women and rooms.
- * The five test accounts (TEST_ACCOUNTS) get their sample passwords, hashed as real ones.
+ * The test accounts (TEST_ACCOUNTS) get their sample passwords, hashed as real ones.
  */
 export async function seed(db: Db) {
   // Hashing is slow on purpose, so do it before the transaction.
@@ -394,7 +394,9 @@ export async function seed(db: Db) {
     // The admin console: staff, case histories, holds and bans, ID checks, disputes,
     // moderation rules, notes and the audit log.
     const admin = sampleAdminRecords();
-    await tx.insert(t.staff).values(admin.staff);
+    await tx
+      .insert(t.staff)
+      .values(admin.staff.map((s) => ({ ...s, leftAt: s.leftAt ? new Date(s.leftAt) : null })));
     await tx.insert(t.staffShifts).values(admin.shifts.map(shiftRow));
     const history = Object.entries(admin.caseHistory).flatMap(([id, events]) =>
       caseEventRows(id, events),

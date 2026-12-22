@@ -11,7 +11,7 @@ import { reportStore } from '../../store/reports';
 import { reviewStore } from '../../store/reviews';
 import { stayStore } from '../../store/stays';
 import { getAllHostListings, getAllListings } from '../listings';
-import { audit } from './core';
+import { audit, may } from './core';
 
 /** New listings go live only after a person checks them (Stage 1.8, D-12). */
 
@@ -98,7 +98,8 @@ export type ListingDecision =
   | { kind: 'reject'; reason: string };
 
 export type ListingResult =
-  { ok: true } | { ok: false; reason: 'notFound' | 'decided' | 'checks' | 'fixes' | 'reason' };
+  | { ok: true }
+  | { ok: false; reason: 'notFound' | 'notAllowed' | 'decided' | 'checks' | 'fixes' | 'reason' };
 
 /**
  * Approve (every check ticked), ask for changes (her 48-hour clock stops until she sends
@@ -110,6 +111,7 @@ export async function decideListing(
   decision: ListingDecision,
   now: Date,
 ): Promise<ListingResult> {
+  if (!(await may(by, 'listings'))) return { ok: false, reason: 'notAllowed' };
   const record = await listingStore().get(id);
   const listing = record && !record.removed ? record.host : undefined;
   if (!listing) return { ok: false, reason: 'notFound' };
@@ -124,7 +126,10 @@ export async function decideListing(
       return { ok: false, reason: 'checks' };
     await removeDroppedPhotos(await listingStore().publish(id, now));
     if (edits) await listingStore().update(id, { state: stateBefore, submittedAt: null });
-    await audit(by.id, 'approvedListing', title, edits ? 'Changes' : undefined, now);
+    await audit(by.id, 'approvedListing', title, edits ? 'Changes' : undefined, now, {
+      kind: 'listing',
+      id,
+    });
   } else if (decision.kind === 'changes') {
     const fixes = decision.fixes.map((f) => f.trim()).filter(Boolean);
     if (fixes.length === 0) return { ok: false, reason: 'fixes' };
@@ -132,7 +137,7 @@ export async function decideListing(
       id,
       edits ? { fixes, submittedAt: null } : { state: 'changesNeeded', fixes },
     );
-    await audit(by.id, 'askedChanges', title, fixes.join('; '), now);
+    await audit(by.id, 'askedChanges', title, fixes.join('; '), now, { kind: 'listing', id });
   } else {
     if (!decision.reason.trim()) return { ok: false, reason: 'reason' };
     await listingStore().update(id, {
@@ -140,7 +145,7 @@ export async function decideListing(
       rejectionReason: decision.reason.trim(),
       rejectedBy: by.id,
     });
-    await audit(by.id, 'rejectedListing', title, decision.reason, now);
+    await audit(by.id, 'rejectedListing', title, decision.reason, now, { kind: 'listing', id });
   }
   return { ok: true };
 }

@@ -1,12 +1,12 @@
 /**
- * `npm run staff:add -- --email <her sign-in email or phone> --role moderator|supervisor
- *   --name "Elif S." --until 22:00`
+ * `npm run staff:add -- --email <her sign-in email or phone> --role moderator|admin|owner
+ *   --name "Elif S." [--until 22:00]`
  *
- * Puts a member on the staff list, or changes her role, and puts her on duty from now until
- * that time (an admin plans the other shifts on the Staff page). The staff list owns who is
- * staff: this also gives her account the matching role (supervisors are admins), in one
- * transaction. She must have signed up first. Uses DATABASE_URL, so it works on any
- * environment the shell points at.
+ * Puts a member on the staff list, or changes her role. This is how the first owner is made;
+ * after that, owners and admins do it on the Staff page. With --until she is also on duty from
+ * now until that time. The staff list owns who is staff: this also gives her account the
+ * matching role, in one transaction, and writes it to the audit log. She must have signed up
+ * first. Uses DATABASE_URL, so it works on any environment the shell points at.
  */
 import { loadEnvConfig } from '@next/env';
 import { randomUUID } from 'node:crypto';
@@ -19,7 +19,18 @@ import type { StaffRole } from '../src/types/admin';
 
 loadEnvConfig(process.cwd());
 
-const ROLES: StaffRole[] = ['moderator', 'supervisor'];
+/** As the console names them; "supervisor" is the stored name of an admin. */
+const ROLES: Record<string, StaffRole> = {
+  moderator: 'moderator',
+  admin: 'supervisor',
+  supervisor: 'supervisor',
+  owner: 'owner',
+};
+const NAMES: Record<StaffRole, string> = {
+  moderator: 'Moderator',
+  supervisor: 'Admin',
+  owner: 'Owner',
+};
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 async function main() {
@@ -32,13 +43,13 @@ async function main() {
     },
   });
   const contact = values.email?.trim();
-  const role = values.role as StaffRole;
+  const role = ROLES[values.role ?? ''];
   const name = values.name?.trim();
   const until = values.until?.trim();
-  if (!contact || !ROLES.includes(role) || !name || !until || !TIME.test(until)) {
+  if (!contact || !role || !name || (until && !TIME.test(until))) {
     throw new Error(
-      'Usage: npm run staff:add -- --email <email or phone> --role moderator|supervisor ' +
-        '--name "Elif S." --until 22:00',
+      'Usage: npm run staff:add -- --email <email or phone> --role moderator|admin|owner ' +
+        '--name "Elif S." [--until 22:00]',
     );
   }
 
@@ -50,9 +61,25 @@ async function main() {
     if (!member || member.deletedAt) {
       throw new Error(`No account signs in with ${contact}. She signs up first.`);
     }
-    await databaseAdminStore(() => db).saveStaff({ id: member.id, name, role, dutyUntil: until });
     const now = new Date();
     const store = databaseAdminStore(() => db);
+    const before = (await store.staff()).find((s) => s.id === member.id);
+    const dutyUntil = until ?? before?.dutyUntil ?? '17:00';
+    if (!(await store.saveStaff({ id: member.id, name, role, dutyUntil }))) {
+      throw new Error(`${name} is the only owner. Make someone else an owner first.`);
+    }
+    if (before?.role !== role) {
+      await store.appendAudit({
+        id: `aud-${randomUUID()}`,
+        at: now.toISOString(),
+        staffId: 'system',
+        action: before ? 'staffChanged' : 'staffAdded',
+        about: name,
+        reason: `${before ? `${NAMES[before.role]} → ` : ''}${NAMES[role]}, with npm run staff:add`,
+      });
+    }
+    console.log(`${name} is on the staff list: ${NAMES[role]}.`);
+    if (!until) return;
     const { end } = shiftTimes(istanbulDay(now), istanbulTime(now), until);
     const long = Date.parse(end) - now.getTime() > SHIFT_MAX_HOURS * 3_600_000;
     const added =
@@ -66,7 +93,6 @@ async function main() {
           addedBy: 'system',
         },
       ]));
-    console.log(`${name} is on the staff list as a ${role}.`);
     console.log(
       added
         ? `On duty until ${until}, Istanbul time.`

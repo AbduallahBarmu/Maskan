@@ -1,11 +1,10 @@
 import 'server-only';
-import { staffCan } from '@/lib/admin-rules';
 import { dutyOf } from '@/lib/shift-rules';
 import type { StaffMember } from '@/types/admin';
 import type { Report } from '@/types/report';
 import { adminStore } from '../../store/admin';
 import { reportStore } from '../../store/reports';
-import { audit, getStaffNames, logCase } from './core';
+import { audit, getStaffNames, logCase, may } from './core';
 
 /**
  * One owner per case. Whoever acts on a report first becomes its owner, and other
@@ -14,7 +13,8 @@ import { audit, getStaffNames, logCase } from './core';
  */
 
 export type OwnerResult =
-  { ok: true } | { ok: false; reason: 'notFound' | 'closed' | 'owned' | 'justTaken' };
+  | { ok: true }
+  | { ok: false; reason: 'notFound' | 'notAllowed' | 'closed' | 'owned' | 'justTaken' };
 
 export const isLive = (r: Report) => r.status === 'open' || r.status === 'investigating';
 
@@ -42,7 +42,7 @@ export async function getOnDuty(now: Date): Promise<Set<string>> {
 
 /** Whether a colleague works on one of these reports, so `by` may not act on it. */
 export async function workedByOther(by: StaffMember, reportIds: string[]): Promise<boolean> {
-  if (staffCan(by.role, 'stepIn')) return false;
+  if (await may(by, 'stepIn')) return false;
   const owners = await getOwners();
   return reportIds.some((id) => owners.has(id) && owners.get(id) !== by.id);
 }
@@ -73,7 +73,7 @@ async function give(
   }
   await logCase(report.id, staffId ? 'assigned' : 'released', by.id, now, staffId ?? undefined);
   const name = staffId ? (await getStaffNames())(staffId) : 'Nobody';
-  await audit(by.id, 'assigned', report.reference, name, now);
+  await audit(by.id, 'assigned', report.reference, name, now, { kind: 'report', id: report.id });
   return { ok: true };
 }
 
@@ -90,11 +90,12 @@ export async function assign(
   staffId: string | null,
   now: Date,
 ): Promise<OwnerResult> {
+  if (!(await may(by, 'reports'))) return { ok: false, reason: 'notAllowed' };
   const report = await reportStore().get(id);
   if (!report) return { ok: false, reason: 'notFound' };
-  if (staffId && !(await adminStore().staff()).some((s) => s.id === staffId)) {
-    return { ok: false, reason: 'notFound' };
-  }
+  const to = staffId && (await adminStore().staff()).find((s) => s.id === staffId);
+  // Only to someone who can open it.
+  if (staffId && (!to || !(await may(to, 'reports')))) return { ok: false, reason: 'notFound' };
   if (!isLive(report)) return { ok: false, reason: 'closed' };
   if (!(await mayReassign(by, id, now))) return { ok: false, reason: 'owned' };
   return give(by, report, staffId, now);

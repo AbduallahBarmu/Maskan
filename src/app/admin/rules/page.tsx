@@ -1,38 +1,32 @@
 import { AdminSkeleton } from '@/features/admin/AdminSkeleton';
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { AddWord, RemoveNever, Thresholds, WordChip } from '@/features/admin/RulesForms';
 import { AdminHead } from '@/features/admin/ui';
-import { staffCan } from '@/lib/admin-rules';
+import { STAFF_PERMISSIONS } from '@/lib/role-permissions';
 import { getRules } from '@/server/services/admin/content';
-import { getStaffNames, requireStaff } from '@/server/services/admin/core';
+import { getStaffNames, powersOf, requireStaff } from '@/server/services/admin/core';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('admin.rules');
   return { title: t('title') };
 }
 
-/** Read from the same list the services check. */
-const PERMS = [
-  'review',
-  'hold',
-  'longHold',
-  'ban',
-  'readChat',
-  'auditLog',
-  'tier',
-  'rules',
-  'deleteAccount',
-] as const;
-
 /** Admins only. Trigger words, the safety-check lines, the never-flag list, and who can do what. */
 async function ModerationRulesContent() {
   await connection();
-  await requireStaff('rules');
+  const { can } = await requireStaff('rules');
   const t = await getTranslations('admin.rules');
-  const [rules, staffName] = await Promise.all([getRules(), getStaffNames()]);
+  const tp = await getTranslations('admin.perms');
+  const [rules, staffName, moderator, admin] = await Promise.all([
+    getRules(),
+    getStaffNames(),
+    powersOf({ role: 'moderator' }),
+    powersOf({ role: 'supervisor' }),
+  ]);
 
   return (
     <>
@@ -85,17 +79,23 @@ async function ModerationRulesContent() {
               </tr>
             </thead>
             <tbody>
-              {PERMS.map((key) => (
+              {STAFF_PERMISSIONS.map((key) => (
                 <tr key={key}>
-                  <td data-l={t('can')}>{t(`perm.${key}`)}</td>
-                  <td data-l={t('moderator')}>{staffCan('moderator', key) ? t('yes') : t('no')}</td>
-                  <td data-l={t('supervisor')}>
-                    {staffCan('supervisor', key) ? t('yes') : t('no')}
-                  </td>
+                  <td data-l={t('can')}>{tp(key)}</td>
+                  <td data-l={t('moderator')}>{moderator(key) ? t('yes') : t('no')}</td>
+                  <td data-l={t('supervisor')}>{admin(key) ? t('yes') : t('no')}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          <p className="hint">{t('whoHint')}</p>
+          {can('permissions') && (
+            <div>
+              <Link className="btn btn-line btn-sm" href="/admin/roles">
+                {t('whoChange')}
+              </Link>
+            </div>
+          )}
         </section>
       </div>
     </>

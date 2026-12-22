@@ -6,7 +6,8 @@ import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { RemoveShift, ShiftForm } from '@/features/admin/ShiftForms';
 import { shiftSpan, shiftTime } from '@/features/admin/shift-time';
-import { AdminHead, Who } from '@/features/admin/ui';
+import { AddStaffForm, ChangeStaffForm, RemoveStaffForm } from '@/features/admin/StaffForms';
+import { AdminHead, DoneNote, Who } from '@/features/admin/ui';
 import { istanbulDay } from '@/lib/shift-rules';
 import { requireStaff } from '@/server/services/admin/core';
 import { getTeam } from '@/server/services/admin/staff';
@@ -35,17 +36,21 @@ async function ShiftList({ person, shifts }: { person: string; shifts: Shift[] }
 }
 
 /** Who works the safety desk, who is on duty and when they work next. Admins only. */
-async function StaffContent() {
+async function StaffContent({ searchParams }: PageProps<'/admin/staff'>) {
   await connection();
   const now = new Date();
-  const { staff } = await requireStaff('staff');
+  const { staff, can } = await requireStaff('staff');
+  const { done } = await searchParams;
   const team = await getTeam(staff, now);
   if (!team) notFound();
   const t = await getTranslations('admin.staff');
   const tr = await getTranslations('admin.roles');
+  // Only an owner decides who is an admin or an owner.
+  const owner = can('manageAdmins');
   return (
     <>
       <AdminHead eyebrow={t('eyebrow')} title={t('title')} />
+      {done === 'removed' && <DoneNote>{t('left')}</DoneNote>}
       {!team.some((p) => p.duty.until) && (
         <p className="note" role="status">
           {t('nobody')}
@@ -77,6 +82,19 @@ async function StaffContent() {
                   <ShiftList person={person.name} shifts={shifts.slice(SHOWN)} />
                 </details>
               )}
+              {person.id !== staff.id && (owner || person.role === 'moderator') && (
+                <details>
+                  <summary className="btn btn-line btn-sm">
+                    {t('manage', { name: person.name })}
+                  </summary>
+                  <div className="col" style={{ paddingTop: 12 }}>
+                    {owner && (
+                      <ChangeStaffForm id={person.id} name={person.name} role={person.role} />
+                    )}
+                    <RemoveStaffForm id={person.id} name={person.name} />
+                  </div>
+                </details>
+              )}
             </section>
           ))}
         </div>
@@ -90,17 +108,22 @@ async function StaffContent() {
               today={istanbulDay(now)}
             />
           </section>
-          <p className="hint">{t('joinHow')}</p>
+          <section className="card" aria-labelledby="join-title">
+            <h2 className="t2" id="join-title">
+              {t('join')}
+            </h2>
+            <AddStaffForm roles={owner ? ['moderator', 'supervisor', 'owner'] : ['moderator']} />
+          </section>
         </aside>
       </div>
     </>
   );
 }
 
-export default function StaffPage() {
+export default function StaffPage(props: PageProps<'/admin/staff'>) {
   return (
     <Suspense fallback={<AdminSkeleton />}>
-      <StaffContent />
+      <StaffContent {...props} />
     </Suspense>
   );
 }

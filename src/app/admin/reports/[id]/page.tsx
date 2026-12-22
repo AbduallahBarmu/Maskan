@@ -12,9 +12,8 @@ import { LetterList } from '@/features/admin/LetterList';
 import { AskAdminForm } from '@/features/admin/RequestForms';
 import { RequestList } from '@/features/admin/RequestList';
 import { AdminHead, DoneNote, PriorityTag, Sla } from '@/features/admin/ui';
-import { staffCan } from '@/lib/admin-rules';
 import { postHref } from '@/server/services/admin/posts';
-import { getStaffList, getStaffNames, getStaffViewer } from '@/server/services/admin/core';
+import { getStaffList, getStaffNames, requireStaff } from '@/server/services/admin/core';
 import { getOnDuty } from '@/server/services/admin/ownership';
 import { findReport, getCase } from '@/server/services/admin/reports';
 import { getCaseLetters } from '@/server/services/admin/letters';
@@ -45,7 +44,7 @@ async function AdminCaseContent({ params, searchParams }: PageProps<'/admin/repo
   const now = new Date();
   const { id } = await params;
   const { done } = await searchParams;
-  const { staff } = await getStaffViewer();
+  const { staff, can } = await requireStaff('reports');
   const view = await getCase(id, now, staff);
   if (!view) notFound();
   const t = await getTranslations('admin');
@@ -60,7 +59,7 @@ async function AdminCaseContent({ params, searchParams }: PageProps<'/admin/repo
     getRequests({ reportId: report.id }),
     getCaseLetters(report.id),
   ]);
-  const canAnswer = staffCan(staff.role, 'answerRequests');
+  const canAnswer = can('answerRequests');
   const closed = report.status === 'resolved' || report.status === 'dismissed';
   const doneKey = typeof done === 'string' && t.has(`case.done.${done}` as never) ? done : null;
 
@@ -120,7 +119,7 @@ async function AdminCaseContent({ params, searchParams }: PageProps<'/admin/repo
                 {t(`reports.kind.${view.about.kind}`)}
                 {view.about.label ? ` · ${view.about.label}` : ''}
                 {view.about.detail ? ` · ${view.about.detail}` : ''}
-                {postLink && (
+                {postLink && can(target.kind === 'review' ? 'reviews' : 'posts') && (
                   <>
                     {' · '}
                     <Link className="link" href={postLink}>
@@ -167,7 +166,7 @@ async function AdminCaseContent({ params, searchParams }: PageProps<'/admin/repo
                 </div>
               </div>
             )}
-            {view.threadId && staffCan(staff.role, 'readChat') && (
+            {view.threadId && can('readChat') && (
               <div className="row">
                 <ReadChatButton threadId={view.threadId} caseId={report.id} />
               </div>
@@ -221,11 +220,13 @@ async function AdminCaseContent({ params, searchParams }: PageProps<'/admin/repo
                   {subject.stays}
                 </li>
               </ul>
-              <div className="row">
-                <Link className="btn btn-line" href={`/admin/users/${subject.member.id}`}>
-                  {t('case.openUser')}
-                </Link>
-              </div>
+              {can('members') && (
+                <div className="row">
+                  <Link className="btn btn-line" href={`/admin/users/${subject.member.id}`}>
+                    {t('case.openUser')}
+                  </Link>
+                </div>
+              )}
             </section>
           )}
 
@@ -267,7 +268,7 @@ async function AdminCaseContent({ params, searchParams }: PageProps<'/admin/repo
                 : undefined
             }
             meId={staff.id}
-            admin={staffCan(staff.role, 'stepIn')}
+            admin={can('stepIn')}
             canReassign={view.canReassign}
             closed={closed}
             colleagues={staffList
@@ -287,18 +288,20 @@ async function AdminCaseContent({ params, searchParams }: PageProps<'/admin/repo
                 hasAccount={
                   !!subject && subject.member.standing !== 'banned' && !subject.member.deletedAt
                 }
-                canBan={staffCan(staff.role, 'ban')}
+                canHold={can('hold')}
+                canWarn={can('contact')}
+                canBan={can('ban')}
                 closed={closed}
               />
             </section>
           )}
-          {(!view.locked || letters.length > 0) && (
+          {((!view.locked && can('contact')) || letters.length > 0) && (
             <section className="card" aria-labelledby="letter-title">
               <h2 className="t2" id="letter-title">
                 {t('letters.title')}
               </h2>
               {letters.length > 0 && <LetterList letters={letters} staffName={staffName} />}
-              {!view.locked && (
+              {!view.locked && can('contact') && (
                 <LetterForm
                   caseId={report.id}
                   to={[

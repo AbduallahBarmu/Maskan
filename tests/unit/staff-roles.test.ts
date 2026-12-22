@@ -122,8 +122,8 @@ describe('every action, for each role', () => {
   }
 
   it('flagged messages are listed for admins only', async () => {
-    expect((await getFlagged('supervisor')).length).toBeGreaterThan(0);
-    expect(await getFlagged('moderator')).toEqual([]);
+    expect((await getFlagged(admin)).length).toBeGreaterThan(0);
+    expect(await getFlagged(moderator)).toEqual([]);
   });
 
   it("an admin's takedown is undone by an admin only", async () => {

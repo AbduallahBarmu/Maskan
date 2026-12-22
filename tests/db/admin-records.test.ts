@@ -172,7 +172,7 @@ describe('the admin console’s records in the database', () => {
   });
 
   it('the audit log only grows: the database refuses any change or deletion', async () => {
-    const log = await getAuditLog({}, now);
+    const log = await getAuditLog({});
     expect(log.some((e) => e.action === 'ban' && e.about === 'Zeynep')).toBe(true);
     await expect(db.execute(sql`update audit_log set reason = 'edited'`)).rejects.toThrow();
     await expect(db.execute(sql`delete from audit_log`)).rejects.toThrow();

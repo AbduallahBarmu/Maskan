@@ -7,7 +7,7 @@ import { listingStore } from '../../store/listings';
 import { stayStore } from '../../store/stays';
 import { getAllListings } from '../listings';
 import { notify } from '../notices';
-import { audit, memberName, memberNames } from './core';
+import { audit, memberName, memberNames, may } from './core';
 
 /**
  * Bookings (Stage 1.8). Payment is never on Maskan, so there is nothing to refund: the
@@ -128,7 +128,7 @@ export interface DisputeDecision {
 }
 
 export type DisputeResult =
-  { ok: true } | { ok: false; reason: 'notFound' | 'decided' | 'message' };
+  { ok: true } | { ok: false; reason: 'notFound' | 'notAllowed' | 'decided' | 'message' };
 
 export async function decideDispute(
   by: StaffMember,
@@ -136,6 +136,7 @@ export async function decideDispute(
   decision: DisputeDecision,
   now: Date,
 ): Promise<DisputeResult> {
+  if (!(await may(by, 'bookings'))) return { ok: false, reason: 'notAllowed' };
   const dispute = (await adminStore().disputes()).find((d) => d.id === id);
   if (!dispute) return { ok: false, reason: 'notFound' };
   if (dispute.status !== 'open') return { ok: false, reason: 'decided' };
@@ -170,6 +171,9 @@ export async function decideDispute(
       });
     }
   }
-  await audit(by.id, 'decidedDispute', stay?.reference ?? id, decision.outcome, now);
+  await audit(by.id, 'decidedDispute', stay?.reference ?? id, decision.outcome, now, {
+    kind: 'stay',
+    id: dispute.stayId,
+  });
   return { ok: true };
 }

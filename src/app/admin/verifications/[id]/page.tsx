@@ -7,7 +7,7 @@ import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { IdDecide, IdPicture } from '@/features/admin/IdForms';
 import { AdminHead, Sla } from '@/features/admin/ui';
-import { getStaffNames, getStaffViewer } from '@/server/services/admin/core';
+import { getStaffNames, requireStaff } from '@/server/services/admin/core';
 import { getIdCheck, hasLooked } from '@/server/services/admin/verifications';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -51,7 +51,7 @@ async function IdCheckPageContent({ params }: PageProps<'/admin/verifications/[i
   const view = await getIdCheck(id, now);
   if (!view) notFound();
   const t = await getTranslations('admin.idCheck');
-  const { staff } = await getStaffViewer();
+  const { staff } = await requireStaff('idChecks');
   const staffName = await getStaffNames();
   const { check, member } = view;
   const [seenId, seenSelfie] = await Promise.all([

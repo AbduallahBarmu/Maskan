@@ -5,19 +5,14 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { AdminHead, FilterTabs, PriorityTag, Sla, TablePager, Who } from '@/features/admin/ui';
-import {
-  formatLeft,
-  greetingFor,
-  ID_CHECK_HOURS,
-  LISTING_HOURS,
-  staffCan,
-} from '@/lib/admin-rules';
+import { formatLeft, greetingFor, ID_CHECK_HOURS, LISTING_HOURS } from '@/lib/admin-rules';
 import { pageHref, pageOf } from '@/lib/paging';
 import {
   getOldest,
   getQueueCounts,
   getStaffNames,
   getStaffViewer,
+  powersOf,
 } from '@/server/services/admin/core';
 import { getPlatformNumbers } from '@/server/services/admin/overview';
 import { reportsThisWeek } from '@/server/services/admin/reports';
@@ -46,6 +41,7 @@ async function AdminOverviewContent({ searchParams }: PageProps<'/admin'>) {
   const t = await getTranslations('admin');
   const tc = await getTranslations('messages.categories');
   const { staff } = await getStaffViewer();
+  const can = await powersOf(staff);
   const { show, page: asked } = await searchParams;
   const tab = WORK_TABS.find((key) => key === show) ?? 'todo';
   const staffName = await getStaffNames();
@@ -54,7 +50,7 @@ async function AdminOverviewContent({ searchParams }: PageProps<'/admin'>) {
     getOldest(now),
     getWork(staff, now),
     reportsThisWeek(now),
-    staffCan(staff.role, 'platformNumbers') ? getPlatformNumbers(now) : null,
+    can('platformNumbers') ? getPlatformNumbers(now) : null,
   ]);
   const page = pageOf(tabs[tab], asked);
   const max = Math.max(1, ...Object.values(week));
@@ -74,45 +70,51 @@ async function AdminOverviewContent({ searchParams }: PageProps<'/admin'>) {
         title={t(`overview.greeting.${greetingFor(now)}`, { name: firstName })}
       />
       <div className="kpis">
-        <div className="kpi urg">
-          <span className="lbl">{t('overview.urgent')}</span>
-          <b>{counts.urgentReports}</b>
-          <span className="muted">
-            {oldest.urgent
-              ? left
-                ? t('overview.urgentOldest', { h: left.h, m: left.m })
-                : t('overview.urgentOverdue')
-              : t('overview.none')}
-          </span>
-          <Link className="btn btn-sm btn-ghost" href="/admin/reports?show=urgent">
-            {t('open')}
-          </Link>
-        </div>
-        <div className="kpi">
-          <span className="lbl">{t('overview.idChecks')}</span>
-          <b>{counts.idChecks}</b>
-          <span className="muted">
-            {oldest.idCheck !== null
-              ? t('overview.oldest', { h: oldest.idCheck, of: ID_CHECK_HOURS })
-              : t('overview.none')}
-          </span>
-          <Link className="btn btn-sm btn-ghost" href="/admin/verifications">
-            {t('open')}
-          </Link>
-        </div>
-        <div className="kpi">
-          <span className="lbl">{t('overview.listings')}</span>
-          <b>{counts.listings}</b>
-          <span className="muted">
-            {oldest.listing !== null
-              ? t('overview.oldest', { h: oldest.listing, of: LISTING_HOURS })
-              : t('overview.none')}
-          </span>
-          <Link className="btn btn-sm btn-ghost" href="/admin/listings">
-            {t('open')}
-          </Link>
-        </div>
-        {staffCan(staff.role, 'readChat') ? (
+        {can('reports') && (
+          <div className="kpi urg">
+            <span className="lbl">{t('overview.urgent')}</span>
+            <b>{counts.urgentReports}</b>
+            <span className="muted">
+              {oldest.urgent
+                ? left
+                  ? t('overview.urgentOldest', { h: left.h, m: left.m })
+                  : t('overview.urgentOverdue')
+                : t('overview.none')}
+            </span>
+            <Link className="btn btn-sm btn-ghost" href="/admin/reports?show=urgent">
+              {t('open')}
+            </Link>
+          </div>
+        )}
+        {can('idChecks') && (
+          <div className="kpi">
+            <span className="lbl">{t('overview.idChecks')}</span>
+            <b>{counts.idChecks}</b>
+            <span className="muted">
+              {oldest.idCheck !== null
+                ? t('overview.oldest', { h: oldest.idCheck, of: ID_CHECK_HOURS })
+                : t('overview.none')}
+            </span>
+            <Link className="btn btn-sm btn-ghost" href="/admin/verifications">
+              {t('open')}
+            </Link>
+          </div>
+        )}
+        {can('listings') && (
+          <div className="kpi">
+            <span className="lbl">{t('overview.listings')}</span>
+            <b>{counts.listings}</b>
+            <span className="muted">
+              {oldest.listing !== null
+                ? t('overview.oldest', { h: oldest.listing, of: LISTING_HOURS })
+                : t('overview.none')}
+            </span>
+            <Link className="btn btn-sm btn-ghost" href="/admin/listings">
+              {t('open')}
+            </Link>
+          </div>
+        )}
+        {can('readChat') ? (
           <div className="kpi">
             <span className="lbl">{t('overview.flagged')}</span>
             <b>{counts.flagged}</b>
@@ -123,7 +125,7 @@ async function AdminOverviewContent({ searchParams }: PageProps<'/admin'>) {
               {t('open')}
             </Link>
           </div>
-        ) : (
+        ) : can('posts') ? (
           <div className="kpi">
             <span className="lbl">{t('overview.posts')}</span>
             <b>{counts.events + counts.plans}</b>
@@ -132,7 +134,7 @@ async function AdminOverviewContent({ searchParams }: PageProps<'/admin'>) {
               {t('open')}
             </Link>
           </div>
-        )}
+        ) : null}
       </div>
 
       <FilterTabs
@@ -235,25 +237,27 @@ async function AdminOverviewContent({ searchParams }: PageProps<'/admin'>) {
       </section>
 
       <div className="g2" style={{ gap: 24, alignItems: 'start' }}>
-        <section className="card" aria-labelledby="week-title">
-          <h2 className="t2" id="week-title">
-            {t('overview.week')}
-          </h2>
-          <ul className="bars">
-            {categories.map((c) => (
-              <li key={c} className="bar">
-                <span>{tc(c)}</span>
-                <i
-                  className={c === 'safety' || c === 'suspectedMan' ? 'r' : undefined}
-                  style={{ width: `${(week[c] / max) * 100}%`, minWidth: week[c] ? 12 : 0 }}
-                  aria-hidden="true"
-                />
-                <span>{week[c]}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="hint">{t('overview.weekHint')}</p>
-        </section>
+        {can('reports') && (
+          <section className="card" aria-labelledby="week-title">
+            <h2 className="t2" id="week-title">
+              {t('overview.week')}
+            </h2>
+            <ul className="bars">
+              {categories.map((c) => (
+                <li key={c} className="bar">
+                  <span>{tc(c)}</span>
+                  <i
+                    className={c === 'safety' || c === 'suspectedMan' ? 'r' : undefined}
+                    style={{ width: `${(week[c] / max) * 100}%`, minWidth: week[c] ? 12 : 0 }}
+                    aria-hidden="true"
+                  />
+                  <span>{week[c]}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="hint">{t('overview.weekHint')}</p>
+          </section>
+        )}
         {numbers && (
           <section className="card" aria-labelledby="platform-title">
             <h2 className="t2" id="platform-title">

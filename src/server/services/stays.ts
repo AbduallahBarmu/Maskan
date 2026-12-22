@@ -32,6 +32,7 @@ import {
   isPaused,
   isRemoved,
 } from './listings';
+import { memberMay } from './member-permissions';
 
 /**
  * Stays and booking requests, kept in the database (src/server/store/stays.ts). The
@@ -98,6 +99,8 @@ async function takenDates(listingId: string, now: Date) {
 export type BookResult =
   | { ok: true; stayId: string; threadId: string; reference: string; expiresAt?: string }
   | { ok: false; reason: 'notVerified' | 'notFound' }
+  /** An owner turned it off for her role (the Roles page). */
+  | { ok: false; reason: 'turnedOff' }
   /** The host takes Trusted guests only (D-17). */
   | { ok: false; reason: 'trustedOnly' }
   | { ok: false; reason: 'invalid'; errors: BookingRequestErrors }
@@ -114,6 +117,7 @@ export async function book(
   now: Date,
 ): Promise<BookResult> {
   if (!canRequestToBook(member)) return { ok: false, reason: 'notVerified' };
+  if (!(await memberMay(member, 'requestStays'))) return { ok: false, reason: 'turnedOff' };
   const listing = await getListing(input.listingId);
   if (!listing || (await isPaused(listing.id)) || (await isRemoved(listing.id))) {
     return { ok: false, reason: 'notFound' };

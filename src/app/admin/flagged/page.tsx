@@ -21,7 +21,7 @@ async function FlaggedContent({ searchParams }: PageProps<'/admin/flagged'>) {
   const t = await getTranslations('admin.flagged');
   const ta = await getTranslations('admin');
   const { page: asked } = await searchParams;
-  const page = pageOf(await getFlagged(staff.role), asked);
+  const page = pageOf(await getFlagged(staff), asked);
   const when = (iso: string) =>
     new Intl.DateTimeFormat('en-GB', {
       day: 'numeric',

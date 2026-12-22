@@ -7,7 +7,7 @@ import { getTranslations } from 'next-intl/server';
 import { AdminHead, DoneNote, FilterTabs, TablePager } from '@/features/admin/ui';
 import { PostStatusTag } from '@/features/admin/PostStatusTag';
 import { pageOf, type Page } from '@/lib/paging';
-import { getQueueCounts, getStaffNames, getStaffViewer } from '@/server/services/admin/core';
+import { getQueueCounts, getStaffNames, requireStaff } from '@/server/services/admin/core';
 import { getPosts, postHref, type PostRow, type PostTab } from '@/server/services/admin/posts';
 import type { PostKind } from '@/types/admin';
 
@@ -130,7 +130,7 @@ async function PostTable({
 /** Trips and events: new ones to approve, live ones, and what was refused or taken down. */
 async function PostsContent({ searchParams }: PageProps<'/admin/posts'>) {
   await connection();
-  await getStaffViewer();
+  await requireStaff('posts');
   const t = await getTranslations('admin.posts');
   const { show, done, trips, events } = await searchParams;
   const tab = tabs.find((v) => v === show) ?? 'waiting';

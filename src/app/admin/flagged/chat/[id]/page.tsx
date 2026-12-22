@@ -7,7 +7,7 @@ import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { MessageActions, OpenChat } from '@/features/admin/ContentForms';
 import { AdminHead } from '@/features/admin/ui';
-import { flagScore, staffCan } from '@/lib/admin-rules';
+import { flagScore } from '@/lib/admin-rules';
 import { chatOpenFor, chatView } from '@/server/services/admin/content';
 import { requireStaff } from '@/server/services/admin/core';
 
@@ -22,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 async function FlaggedChatContent({ params, searchParams }: PageProps<'/admin/flagged/chat/[id]'>) {
   await connection();
-  const { staff } = await requireStaff('readChat');
+  const { staff, can } = await requireStaff('readChat');
   const { id } = await params;
   const { message: focus, case: caseId } = await searchParams;
   const view = await chatView(id);
@@ -99,11 +99,7 @@ async function FlaggedChatContent({ params, searchParams }: PageProps<'/admin/fl
                 <blockquote className="note" style={{ margin: 0 }}>
                   <span>“{selected.body}”</span>
                 </blockquote>
-                <MessageActions
-                  threadId={id}
-                  messageId={selected.id}
-                  canNever={staffCan(staff.role, 'rules')}
-                />
+                <MessageActions threadId={id} messageId={selected.id} canNever={can('rules')} />
               </>
             ) : (
               <p className="muted">{t('nothing')}</p>

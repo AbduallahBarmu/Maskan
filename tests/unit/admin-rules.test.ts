@@ -7,8 +7,6 @@ import {
   formatLeft,
   maskContact,
   priorityOf,
-  staffCan,
-  ADMIN_ACTIONS,
   accountRoleOf,
   timeLeft,
 } from '@/lib/admin-rules';
@@ -17,21 +15,10 @@ const now = new Date('2026-12-16T10:00:00Z');
 const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
 
 describe('staff roles', () => {
-  it('supervisors have admin accounts; moderators have moderator accounts', () => {
+  it('owners and supervisors have admin accounts; moderators have moderator accounts', () => {
+    expect(accountRoleOf('owner')).toBe('admin');
     expect(accountRoleOf('supervisor')).toBe('admin');
     expect(accountRoleOf('moderator')).toBe('moderator');
-  });
-
-  it('only an admin bans, reads chats, sees the audit log and does the rest of the list', () => {
-    expect(ADMIN_ACTIONS).toEqual(
-      expect.arrayContaining(['ban', 'longHold', 'readChat', 'auditLog', 'tier', 'rules']),
-    );
-    for (const action of ADMIN_ACTIONS) {
-      expect(staffCan('moderator', action)).toBe(false);
-      expect(staffCan('supervisor', action)).toBe(true);
-    }
-    expect(staffCan('moderator', 'hold')).toBe(true);
-    expect(staffCan('moderator', 'review')).toBe(true);
   });
 });
 

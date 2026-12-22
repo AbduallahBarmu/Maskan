@@ -34,7 +34,8 @@ export function RsvpButton({ eventId, label }: { eventId: string; label: string 
               try {
                 const result = await rsvpAction(eventId);
                 if (!result.ok) {
-                  setError(result.reason === 'notVerified' ? t('notVerified') : t('failed'));
+                  const known = result.reason === 'notVerified' || result.reason === 'turnedOff';
+                  setError(t(known ? (result.reason as 'notVerified') : 'failed'));
                 }
               } catch {
                 setError(t('failed'));

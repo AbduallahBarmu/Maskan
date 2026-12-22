@@ -15,38 +15,9 @@ export const BAN_CONFIRM_WORD = 'BAN';
 
 const HOUR = 3_600_000;
 
-/** The account role that goes with a place on the staff list: supervisors are admins. */
+/** The account role that goes with a place on the staff list: owners are admins too. */
 export function accountRoleOf(role: StaffRole): Extract<Role, 'admin' | 'moderator'> {
-  return role === 'supervisor' ? 'admin' : 'moderator';
-}
-
-/**
- * What each staff role may do. Moderators work the daily queues; admins (role `supervisor`)
- * also do what is permanent, private or about the whole platform. The services check this
- * list before they change or show anything, whatever the screen offers.
- */
-const MODERATOR_ACTIONS = ['review', 'hold'] as const;
-export const ADMIN_ACTIONS = [
-  'longHold',
-  'liftAdminHold',
-  'undoAdminTakedown',
-  'ban',
-  'reverseBan',
-  'answerRequests',
-  'readChat',
-  'auditLog',
-  'search',
-  'platformNumbers',
-  'tier',
-  'rules',
-  'deleteAccount',
-  'staff',
-  'stepIn',
-] as const;
-export type StaffAction = (typeof MODERATOR_ACTIONS)[number] | (typeof ADMIN_ACTIONS)[number];
-
-export function staffCan(role: StaffRole, action: StaffAction): boolean {
-  return role === 'supervisor' || (MODERATOR_ACTIONS as readonly string[]).includes(action);
+  return role === 'moderator' ? 'moderator' : 'admin';
 }
 
 /** An ID photo or a chat a staff member chose to open closes again after this long. */

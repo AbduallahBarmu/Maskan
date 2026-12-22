@@ -5,7 +5,7 @@ import type { Member } from '@/types/member';
 import { adminStore } from '../../store/admin';
 import { memberStore } from '../../store/members';
 import { reportStore } from '../../store/reports';
-import { audit } from './core';
+import { audit, may } from './core';
 
 /**
  * ID checks a person decides (Stage 1.8). Until there is an ID vendor (D-6) that is every
@@ -70,10 +70,14 @@ export async function getIdCheck(id: string, now: Date): Promise<IdCheckView | n
 
 /** Looking at the ID or the selfie is logged with her name. */
 export async function lookAtId(by: StaffMember, id: string, what: 'id' | 'selfie', now: Date) {
+  if (!(await may(by, 'idChecks'))) return { ok: false as const };
   const v = (await adminStore().idChecks()).find((c) => c.id === id);
   if (!v) return { ok: false as const };
   const name = (await memberStore().get(v.memberId))?.firstName ?? '';
-  await audit(by.id, 'lookedAtId', name, what === 'id' ? 'ID photo' : 'Live selfie', now);
+  await audit(by.id, 'lookedAtId', name, what === 'id' ? 'ID photo' : 'Live selfie', now, {
+    kind: 'member',
+    id: v.memberId,
+  });
   await adminStore().look(by.id, id, what, now);
   return { ok: true as const };
 }
@@ -95,7 +99,8 @@ export type IdDecision =
   | { kind: 'reject'; reason: IdRejectReason; message: string; note?: string };
 
 export type IdResult =
-  { ok: true } | { ok: false; reason: 'notFound' | 'decided' | 'message' | 'sameReviewer' };
+  | { ok: true }
+  | { ok: false; reason: 'notFound' | 'notAllowed' | 'decided' | 'message' | 'sameReviewer' };
 
 /** She reads it on her verification page. A second rejection lets her appeal to a person. */
 export async function decideIdCheck(
@@ -104,6 +109,7 @@ export async function decideIdCheck(
   decision: IdDecision,
   now: Date,
 ): Promise<IdResult> {
+  if (!(await may(by, 'idChecks'))) return { ok: false, reason: 'notAllowed' };
   const check = (await adminStore().idChecks()).find((c) => c.id === id);
   const member = check && (await memberStore().get(check.memberId));
   if (!check || !member) return { ok: false, reason: 'notFound' };
@@ -123,11 +129,17 @@ export async function decideIdCheck(
       checkedOn: now.toISOString().slice(0, 10),
       ...(member.tier === 'pending' && { tier: 'verified' as const }),
     });
-    await audit(by.id, 'approvedId', member.firstName, check.note, now);
+    await audit(by.id, 'approvedId', member.firstName, check.note, now, {
+      kind: 'member',
+      id: member.id,
+    });
   } else if (decision.kind === 'newSelfie') {
     check.status = 'newSelfie';
     check.message = decision.message.trim();
-    await audit(by.id, 'askedSelfie', member.firstName, check.note, now);
+    await audit(by.id, 'askedSelfie', member.firstName, check.note, now, {
+      kind: 'member',
+      id: member.id,
+    });
   } else {
     check.status = 'rejected';
     check.rejections += 1;
@@ -137,7 +149,10 @@ export async function decideIdCheck(
   }
   await adminStore().saveIdCheck(check);
   if (decision.kind === 'reject') {
-    await audit(by.id, 'rejectedId', member.firstName, decision.reason, now);
+    await audit(by.id, 'rejectedId', member.firstName, decision.reason, now, {
+      kind: 'member',
+      id: member.id,
+    });
   }
   return { ok: true };
 }

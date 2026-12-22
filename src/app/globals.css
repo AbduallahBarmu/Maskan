@@ -562,6 +562,60 @@ body {
   flex: none;
 }
 
+/* A setting that is on or off (the Roles page). */
+.swt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 52px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.swt:last-child {
+  border-bottom: 0;
+}
+.swt small {
+  display: block;
+  font-size: 13px;
+}
+.swt input {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 46px;
+  height: 26px;
+  margin: 0;
+  border: 2px solid var(--ink-3);
+  border-radius: 13px;
+  background: var(--paper);
+  cursor: pointer;
+}
+.swt input::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ink-3);
+}
+.swt input:checked {
+  border-color: var(--teal);
+  background: var(--teal);
+}
+.swt input:checked::after {
+  left: 23px;
+  background: var(--paper);
+}
+@media (forced-colors: active) {
+  .swt input {
+    appearance: auto;
+  }
+}
+
 /* chips, tags, badges */
 a.chip {
   text-decoration: none;

@@ -57,9 +57,17 @@ const icons = {
       <path d="M8 17c.6-2 2-3 4-3s3.4 1 4 3M9 3v4M15 3v4" />
     </>
   ),
+  roles: (
+    <>
+      <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+      <circle cx="15" cy="7" r="2" />
+      <circle cx="9" cy="17" r="2" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
-type Key = keyof typeof icons;
+export type NavKey = keyof typeof icons;
+type Key = NavKey;
 
 interface Item {
   key: Key;
@@ -70,11 +78,11 @@ interface Item {
 
 /** The console's sidebar; on a phone it scrolls sideways (design's admin board). */
 export function AdminNav({
-  admin,
+  open,
   counts,
 }: {
-  /** Admins also see requests, flagged messages, the audit log, the rules and staff. */
-  admin: boolean;
+  /** The parts she may open, by her role's permissions. */
+  open: Key[];
   counts: Partial<Record<Key, { n: number; urgent?: boolean }>>;
 }) {
   const t = useTranslations('admin.nav');
@@ -85,32 +93,27 @@ export function AdminNav({
     count: counts[key]?.n,
     urgent: counts[key]?.urgent,
   });
+  const shown = (items: Item[]) => items.filter((i) => open.includes(i.key));
+  const daily = shown([
+    item('overview', '/admin'),
+    item('reports', '/admin/reports'),
+    item('verifications', '/admin/verifications'),
+    item('listings', '/admin/listings'),
+    item('posts', '/admin/posts'),
+    item('users', '/admin/users'),
+    item('bookings', '/admin/bookings'),
+  ]);
+  const adminOnly = shown([
+    item('requests', '/admin/requests'),
+    item('flagged', '/admin/flagged'),
+    item('audit', '/admin/audit'),
+    item('rules', '/admin/rules'),
+    item('staff', '/admin/staff'),
+    item('roles', '/admin/roles'),
+  ]);
   const groups: Array<{ label?: 'adminOnly'; items: Item[] }> = [
-    {
-      items: [
-        item('overview', '/admin'),
-        item('reports', '/admin/reports'),
-        item('verifications', '/admin/verifications'),
-        item('listings', '/admin/listings'),
-        item('posts', '/admin/posts'),
-        item('users', '/admin/users'),
-        item('bookings', '/admin/bookings'),
-      ],
-    },
-    ...(admin
-      ? [
-          {
-            label: 'adminOnly' as const,
-            items: [
-              item('requests', '/admin/requests'),
-              item('flagged', '/admin/flagged'),
-              item('audit', '/admin/audit'),
-              item('rules', '/admin/rules'),
-              item('staff', '/admin/staff'),
-            ],
-          },
-        ]
-      : []),
+    { items: daily },
+    ...(adminOnly.length > 0 ? [{ label: 'adminOnly' as const, items: adminOnly }] : []),
   ];
   const isOn = (href: string) => (href === '/admin' ? path === href : path.startsWith(href));
   return (

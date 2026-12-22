@@ -7,7 +7,7 @@ import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { ReviewDecide, ReviewRestore } from '@/features/admin/ReviewForms';
 import { AdminHead, DoneNote } from '@/features/admin/ui';
-import { getStaffNames, getStaffViewer } from '@/server/services/admin/core';
+import { getStaffNames, requireStaff } from '@/server/services/admin/core';
 import { getStaffReview } from '@/server/services/admin/reviews';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -26,7 +26,7 @@ const day = (iso: string) =>
 /** One review: her words, the reports about it, and whether it stays. */
 async function ReviewContent({ params, searchParams }: PageProps<'/admin/reviews/[id]'>) {
   await connection();
-  const { staff } = await getStaffViewer();
+  const { staff } = await requireStaff('reviews');
   const { id } = await params;
   const view = await getStaffReview(staff, id, new Date());
   if (!view) notFound();

@@ -8,7 +8,8 @@ import { canRequestToBook } from '@/lib/booking-rules';
 import { routes } from '@/lib/routes';
 import { isoDay } from '@/lib/stay-rules';
 import { getCurrentMember } from '@/server/services/session';
-import { HeldNotice } from '@/features/safety/StandingBanner';
+import { HeldNotice, TurnedOffNotice } from '@/features/safety/StandingBanner';
+import { memberMay } from '@/server/services/member-permissions';
 import { canAct } from '@/server/services/reports';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -34,6 +35,7 @@ async function PostPlan() {
     );
   }
   if (!canAct(member)) return <HeldNotice />;
+  if (!(await memberMay(member, 'postTrips'))) return <TurnedOffNotice />;
   return <PostPlanForm today={isoDay(new Date())} />;
 }
 

@@ -58,6 +58,7 @@ async function audit(
     staffId: SYSTEM_ACTOR,
     action,
     about: stay.reference,
+    link: { kind: 'stay', id: stay.id },
   });
 }
 

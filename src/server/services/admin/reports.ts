@@ -25,8 +25,8 @@ import { safetyStore } from '../../store/safety';
 import { stayStore } from '../../store/stays';
 import { getAllListings } from '../listings';
 import { notify } from '../notices';
-import { liftHold } from './accounts';
-import { audit, logCase, memberNames } from './core';
+import { endHold } from './accounts';
+import { audit, logCase, memberNames, may } from './core';
 import { claimCase, getOwners, mayReassign, workedByOther, type OwnerResult } from './ownership';
 import { settleRequests } from './requests';
 
@@ -269,6 +269,7 @@ export async function setStatus(
   status: Extract<ReportStatus, 'open' | 'investigating'>,
   now: Date,
 ): Promise<CaseResult> {
+  if (!(await may(by, 'reports'))) return { ok: false, reason: 'notAllowed' };
   const report = await findReport(id);
   if (!report) return { ok: false, reason: 'notFound' };
   if (report.status === 'resolved' || report.status === 'dismissed')
@@ -279,11 +280,12 @@ export async function setStatus(
   report.status = status;
   await reportStore().save(report);
   await logCase(id, 'status', by.id, now, status);
-  await audit(by.id, 'status', report.reference, status, now);
+  await audit(by.id, 'status', report.reference, status, now, { kind: 'report', id });
   return { ok: true };
 }
 
 export async function markIncident(by: StaffMember, id: string, now: Date): Promise<CaseResult> {
+  if (!(await may(by, 'reports'))) return { ok: false, reason: 'notAllowed' };
   const report = await findReport(id);
   if (!report) return { ok: false, reason: 'notFound' };
   if ((await adminStore().incidents()).has(id)) return { ok: true };
@@ -291,7 +293,7 @@ export async function markIncident(by: StaffMember, id: string, now: Date): Prom
   if (!claimed.ok) return claimed;
   await adminStore().markIncident(id);
   await logCase(id, 'incident', by.id, now);
-  await audit(by.id, 'incident', report.reference, undefined, now);
+  await audit(by.id, 'incident', report.reference, undefined, now, { kind: 'report', id });
   return { ok: true };
 }
 
@@ -316,7 +318,7 @@ async function liftReportHold(by: StaffMember, report: Report, now: Date) {
     await adminStore().setDecision('hold', memberId, { ...hold, caseRef: other.reference });
     return;
   }
-  const lifted = await liftHold(by, memberId, `${report.reference} dismissed`, now);
+  const lifted = await endHold(by, memberId, `${report.reference} dismissed`, now);
   if (lifted.ok) await logCase(report.id, 'liftedHold', by.id, now);
 }
 
@@ -325,6 +327,17 @@ async function liftReportHold(by: StaffMember, report: Report, now: Date) {
  * found nothing. Neither says who reported, or what happened to the other account.
  */
 export async function closeCase(
+  by: StaffMember,
+  id: string,
+  outcome: 'actionTaken' | 'noRuleBroken',
+  now: Date,
+): Promise<CaseResult> {
+  if (!(await may(by, 'reports'))) return { ok: false, reason: 'notAllowed' };
+  return endCase(by, id, outcome, now);
+}
+
+/** Closes a case as part of a decision already checked: a trip taken down, a review kept. */
+export async function endCase(
   by: StaffMember,
   id: string,
   outcome: 'actionTaken' | 'noRuleBroken',
@@ -360,6 +373,7 @@ export async function closeCase(
     report.reference,
     undefined,
     now,
+    { kind: 'report', id },
   );
   return { ok: true };
 }

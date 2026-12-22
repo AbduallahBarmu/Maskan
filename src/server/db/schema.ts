@@ -1,7 +1,13 @@
 import { sql } from 'drizzle-orm';
 import { locales } from '../../i18n/locales';
 import { ACCOUNT_MODES } from '../../lib/account-rules';
-import { AUDIT_ACTIONS, CASE_EVENT_KINDS, STAFF_REQUEST_KINDS } from '../../types/admin';
+import type { PermissionChange } from '../../lib/role-permissions';
+import {
+  AUDIT_ACTIONS,
+  CASE_EVENT_KINDS,
+  STAFF_REQUEST_KINDS,
+  type AuditLink,
+} from '../../types/admin';
 import { AMENITIES, type ListingDraft } from '../../types/hosting';
 import type { ListingPresentation } from '../../types/listing';
 import { NOTICE_KINDS, NOTICE_SUBJECTS } from '../../types/notice';
@@ -1045,7 +1051,7 @@ export const appeals = pgTable(
 
 // ----- Admin console (Stage 1.8): its own records -------------------------------------
 
-export const staffRole = pgEnum('staff_role', ['moderator', 'supervisor']);
+export const staffRole = pgEnum('staff_role', ['moderator', 'supervisor', 'owner']);
 
 /**
  * Who works the safety desk. The id is her account when she has one; a rota entry
@@ -1058,7 +1064,23 @@ export const staff = pgTable('staff', {
   role: staffRole('role').notNull(),
   /** Her usual end of day, "HH:MM". Who is on duty comes from `staff_shifts`. */
   dutyUntil: text('duty_until').notNull(),
+  /** When she left the staff. The row stays, so old decisions still show her name. */
+  leftAt: timestamp('left_at', { withTimezone: true }),
 });
+
+/**
+ * What an owner changed on the Roles page. Only what differs from the recommended setting
+ * (src/lib/role-permissions.ts) has a row, so a new permission needs no data.
+ */
+export const rolePermissions = pgTable(
+  'role_permissions',
+  {
+    role: text('role').$type<PermissionChange['role']>().notNull(),
+    permission: text('permission').$type<PermissionChange['permission']>().notNull(),
+    allowed: boolean('allowed').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.role, t.permission] })],
+);
 
 /** Hours each staff member is on duty, planned by an admin. One person's never overlap. */
 export const staffShifts = pgTable(
@@ -1383,6 +1405,9 @@ export const auditLog = pgTable(
     /** Who or what it was about, as written at the time. */
     about: text('about').notNull(),
     reason: text('reason'),
+    /** What it was about, to open it. None for older entries: nothing here is rewritten. */
+    linkKind: text('link_kind').$type<AuditLink['kind']>(),
+    linkId: text('link_id'),
   },
   (t) => [index('audit_log_at').on(t.at)],
 );

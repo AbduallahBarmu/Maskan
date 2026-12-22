@@ -1,16 +1,18 @@
 import 'server-only';
 import { notFound } from 'next/navigation';
-import {
-  staffCan,
-  timeLeft,
-  ID_CHECK_HOURS,
-  LISTING_HOURS,
-  URGENT_HOURS,
-  type StaffAction,
-} from '@/lib/admin-rules';
+import { timeLeft, ID_CHECK_HOURS, LISTING_HOURS, URGENT_HOURS } from '@/lib/admin-rules';
 import { awaitingReview } from '@/lib/hosting-rules';
+import { istanbulDay } from '@/lib/shift-rules';
 import { isStaff } from '@/lib/account-rules';
-import type { AuditAction, AuditEntry, CaseEvent, CaseEventKind, StaffMember } from '@/types/admin';
+import { staffAllowed, type StaffAction } from '@/lib/role-permissions';
+import type {
+  AuditAction,
+  AuditEntry,
+  AuditLink,
+  CaseEvent,
+  CaseEventKind,
+  StaffMember,
+} from '@/types/admin';
 import type { Member } from '@/types/member';
 import { adminStore } from '../../store/admin';
 import { eventStore } from '../../store/events';
@@ -20,7 +22,7 @@ import { reportStore } from '../../store/reports';
 import { memberStore } from '../../store/members';
 import { stayStore } from '../../store/stays';
 import { getAllHostListings } from '../listings';
-import { getCurrentMember } from '../session';
+import { getCheckedStaff, getCurrentMember } from '../session';
 
 /**
  * The admin console's shared pieces (Stage 1.8): who is working, the audit log and the
@@ -44,11 +46,39 @@ export async function getStaffViewer(): Promise<StaffViewer> {
   return { member, staff: found };
 }
 
-/** As getStaffViewer, for a page or part only some roles may see: others get "not found". */
-export async function requireStaff(action: StaffAction): Promise<StaffViewer> {
+export type Powers = (action: StaffAction) => boolean;
+
+/**
+ * What she may do now, by her role and the owner's settings. Read each time, never kept:
+ * a change on the Roles page applies from her next click.
+ */
+export async function powersOf(by: Pick<StaffMember, 'role'>): Promise<Powers> {
+  const changes = await adminStore().permissionChanges();
+  return (action) => staffAllowed(by.role, action, changes);
+}
+
+export async function may(by: Pick<StaffMember, 'role'>, action: StaffAction): Promise<boolean> {
+  return (await powersOf(by))(action);
+}
+
+/**
+ * As getStaffViewer, for a page or part only some may see: any one of `actions` is enough,
+ * and others get "not found".
+ */
+export async function requireStaff(
+  ...actions: StaffAction[]
+): Promise<StaffViewer & { can: Powers }> {
   const viewer = await getStaffViewer();
-  if (!staffCan(viewer.staff.role, action)) notFound();
-  return viewer;
+  const can = await powersOf(viewer.staff);
+  if (!actions.some(can)) notFound();
+  return { ...viewer, can };
+}
+
+/** For the routes that send private files: checked staff who may do it, or null. */
+export async function checkedStaffWho(action: StaffAction): Promise<StaffMember | null> {
+  const member = await getCheckedStaff();
+  const staff = member && (await adminStore().staff()).find((s) => s.id === member.id);
+  return staff && (await may(staff, action)) ? staff : null;
 }
 
 /**
@@ -65,14 +95,15 @@ export function getMemberNames(ids: string[]) {
   return memberNames(ids);
 }
 
-/** Whether an admin made a decision (not a moderator, and not Maskan by itself). */
+/** Whether an admin or owner made a decision, on the staff still or not. */
 export async function madeByAdmin(staffId: string): Promise<boolean> {
-  return (await adminStore().staff()).find((s) => s.id === staffId)?.role === 'supervisor';
+  const role = (await adminStore().everyStaff()).find((s) => s.id === staffId)?.role;
+  return !!role && role !== 'moderator';
 }
 
 /** Staff names for a page, read once: `staffName(id)` then looks each one up. */
 export async function getStaffNames(): Promise<(id: string | undefined) => string> {
-  const staff = await adminStore().staff();
+  const staff = await adminStore().everyStaff();
   return (id) => {
     if (!id || id === 'system') return 'Maskan';
     return staff.find((s) => s.id === id)?.name ?? id;
@@ -81,6 +112,11 @@ export async function getStaffNames(): Promise<(id: string | undefined) => strin
 
 export function getStaffList(): Promise<StaffMember[]> {
   return adminStore().staff();
+}
+
+/** Also who left: the audit log still filters by her. */
+export function getEveryStaff(): Promise<StaffMember[]> {
+  return adminStore().everyStaff();
 }
 
 export async function memberName(id: string | undefined): Promise<string> {
@@ -126,6 +162,7 @@ export async function audit(
   about: string,
   reason: string | undefined,
   now: Date,
+  link?: AuditLink,
 ): Promise<void> {
   await adminStore().appendAudit({
     id: `aud-${crypto.randomUUID()}`,
@@ -134,6 +171,7 @@ export async function audit(
     action,
     about,
     reason: reason?.trim() || undefined,
+    link,
   });
 }
 
@@ -157,13 +195,13 @@ export async function logCase(
 export interface AuditFilter {
   staffId?: string;
   action?: AuditAction;
-  /** Days back; none for all. */
-  days?: number;
+  /** First and last day, Istanbul time, "YYYY-MM-DD". */
+  from?: string;
+  to?: string;
   about?: string;
 }
 
-export async function getAuditLog(filter: AuditFilter, now: Date): Promise<AuditEntry[]> {
-  const since = filter.days ? now.getTime() - filter.days * 86_400_000 : 0;
+export async function getAuditLog(filter: AuditFilter): Promise<AuditEntry[]> {
   const about = filter.about?.trim().toLowerCase();
   return (
     (await adminStore().auditLog())
@@ -171,7 +209,8 @@ export async function getAuditLog(filter: AuditFilter, now: Date): Promise<Audit
         (e) =>
           (!filter.staffId || e.staffId === filter.staffId) &&
           (!filter.action || e.action === filter.action) &&
-          Date.parse(e.at) >= since &&
+          (!filter.from || istanbulDay(new Date(e.at)) >= filter.from) &&
+          (!filter.to || istanbulDay(new Date(e.at)) <= filter.to) &&
           (!about ||
             e.about.toLowerCase().includes(about) ||
             (e.reason ?? '').toLowerCase().includes(about)),

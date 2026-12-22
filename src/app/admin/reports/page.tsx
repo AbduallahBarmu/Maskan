@@ -7,7 +7,7 @@ import { getTranslations } from 'next-intl/server';
 import { AdminHead, FilterTabs, PriorityTag, Sla, TablePager, Who } from '@/features/admin/ui';
 import { Appeals } from '@/features/admin/Appeals';
 import { pageHref, pageOf } from '@/lib/paging';
-import { getQueueCounts, getStaffNames, getStaffViewer } from '@/server/services/admin/core';
+import { getQueueCounts, getStaffNames, requireStaff } from '@/server/services/admin/core';
 import { getReportCounts, getReportRows, type ReportFilter } from '@/server/services/admin/reports';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -34,9 +34,10 @@ async function AdminReportsContent({ searchParams }: PageProps<'/admin/reports'>
   const filter: ReportFilter = filters.includes(show as ReportFilter)
     ? (show as ReportFilter)
     : 'open';
-  const { staff } = await getStaffViewer();
+  const { staff, can } = await requireStaff('reports', 'appeals');
   const staffName = await getStaffNames();
-  const appeals = show === 'appeals';
+  // Without one of the two, she always sees the other.
+  const appeals = can('appeals') && (show === 'appeals' || !can('reports'));
   const [rows, counts, queues] = await Promise.all([
     appeals ? [] : getReportRows(filter, staff.id, now),
     getReportCounts(staff.id),
@@ -56,7 +57,7 @@ async function AdminReportsContent({ searchParams }: PageProps<'/admin/reports'>
       <FilterTabs
         label={t('reports.filterLabel')}
         tabs={[
-          ...filters.map((f) => ({
+          ...(can('reports') ? filters : []).map((f) => ({
             href: f === 'open' ? '/admin/reports' : `/admin/reports?show=${f}`,
             label:
               count(f) === undefined
@@ -64,11 +65,18 @@ async function AdminReportsContent({ searchParams }: PageProps<'/admin/reports'>
                 : t('reports.filterCount', { label: t(`reports.filter.${f}`), count: count(f)! }),
             on: f === filter && !appeals,
           })),
-          {
-            href: '/admin/reports?show=appeals',
-            label: t('reports.filterCount', { label: t('appeals.title'), count: queues.appeals }),
-            on: appeals,
-          },
+          ...(can('appeals')
+            ? [
+                {
+                  href: '/admin/reports?show=appeals',
+                  label: t('reports.filterCount', {
+                    label: t('appeals.title'),
+                    count: queues.appeals,
+                  }),
+                  on: appeals,
+                },
+              ]
+            : []),
         ]}
       />
       {appeals && <Appeals staff={staff} />}

@@ -8,7 +8,7 @@ import { getTranslations } from 'next-intl/server';
 import { PostDecide, PostLive, PostRestore } from '@/features/admin/ContentForms';
 import { PostStatusTag } from '@/features/admin/PostStatusTag';
 import { AdminHead, DoneNote } from '@/features/admin/ui';
-import { getStaffNames, getStaffViewer } from '@/server/services/admin/core';
+import { getStaffNames, requireStaff } from '@/server/services/admin/core';
 import { getPost, type PostView } from '@/server/services/admin/posts';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -72,7 +72,7 @@ async function Facts({ post }: { post: PostView }) {
 /** One trip or event: what she wrote, the reports about it, and what may be decided now. */
 async function PostContent({ params, searchParams }: PageProps<'/admin/posts/[kind]/[id]'>) {
   await connection();
-  const { staff } = await getStaffViewer();
+  const { staff } = await requireStaff('posts');
   const { kind, id } = await params;
   if (kind !== 'plan' && kind !== 'event') notFound();
   const post = await getPost(staff, kind, id, new Date());

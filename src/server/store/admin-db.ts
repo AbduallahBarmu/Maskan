@@ -8,6 +8,7 @@ import type {
   IdCheck,
   ModerationRules,
   Shift,
+  StaffMember,
   StaffRequest,
 } from '@/types/admin';
 import { accountRoleOf } from '@/lib/admin-rules';
@@ -25,9 +26,12 @@ import {
   moderationRules,
   neverFlag,
   reports,
+  rolePermissions,
+  sessions,
   staff,
   staffNotes,
   staffRequests,
+  staffSecondSteps,
   staffShifts,
   takenDownEvents,
   takenDownPlans,
@@ -45,6 +49,11 @@ type ShiftRow = typeof staffShifts.$inferSelect;
 type DecisionRow = typeof accountDecisions.$inferSelect;
 type IdCheckRow = typeof idChecks.$inferSelect;
 type DisputeRow = typeof disputes.$inferSelect;
+
+const toStaff = ({ leftAt, ...r }: typeof staff.$inferSelect): StaffMember => ({
+  ...r,
+  ...(leftAt && { leftAt: iso(leftAt) }),
+});
 
 function toShift(r: ShiftRow): Shift {
   return {
@@ -184,6 +193,22 @@ export function caseEventRows(reportId: string, events: CaseEvent[]) {
   }));
 }
 
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+
+/**
+ * Whether she is the only owner. Holds the owners' rows until the change is done, so two
+ * owners who remove each other at once take turns, and one stays.
+ */
+async function lastOwner(tx: Tx, id: string): Promise<boolean> {
+  const owners = await tx
+    .select({ id: staff.id })
+    .from(staff)
+    .where(and(eq(staff.role, 'owner'), isNull(staff.leftAt)))
+    .orderBy(asc(staff.id))
+    .for('update');
+  return owners.length === 1 && owners[0].id === id;
+}
+
 /** The admin console's records in PostgreSQL. The audit log only ever grows. */
 export function databaseAdminStore(db: () => Db): AdminStore {
   const decisionWhere = (kind: DecisionKind, memberId: string) =>
@@ -191,23 +216,76 @@ export function databaseAdminStore(db: () => Db): AdminStore {
 
   return {
     async staff() {
-      return db().select().from(staff).orderBy(asc(staff.id));
+      const rows = await db()
+        .select()
+        .from(staff)
+        .where(isNull(staff.leftAt))
+        .orderBy(asc(staff.id));
+      return rows.map(toStaff);
+    },
+    async everyStaff() {
+      return (await db().select().from(staff).orderBy(asc(staff.id))).map(toStaff);
     },
     async saveStaff(member) {
       const role = accountRoleOf(member.role);
-      await db().transaction(async (tx) => {
+      return db().transaction(async (tx) => {
         const [found] = await tx
           .select({ id: users.id })
           .from(users)
           .where(eq(users.id, member.id));
         if (!found) throw new Error(`No account ${member.id}`);
+        if (member.role !== 'owner' && (await lastOwner(tx, member.id))) return false;
         await tx
           .delete(userRoles)
           .where(
             and(eq(userRoles.userId, member.id), inArray(userRoles.role, ['admin', 'moderator'])),
           );
         await tx.insert(userRoles).values({ userId: member.id, role });
-        await tx.insert(staff).values(member).onConflictDoUpdate({ target: staff.id, set: member });
+        const row = { ...member, leftAt: null };
+        await tx.insert(staff).values(row).onConflictDoUpdate({ target: staff.id, set: row });
+        return true;
+      });
+    },
+    async removeStaff(id, now) {
+      return db().transaction(async (tx) => {
+        if (await lastOwner(tx, id)) return { ok: false, reason: 'lastOwner' };
+        const left = await tx
+          .update(staff)
+          .set({ leftAt: now })
+          .where(and(eq(staff.id, id), isNull(staff.leftAt)))
+          .returning({ id: staff.id });
+        if (left.length === 0) return { ok: false, reason: 'notFound' };
+        await tx
+          .delete(userRoles)
+          .where(and(eq(userRoles.userId, id), inArray(userRoles.role, ['admin', 'moderator'])));
+        await tx.delete(sessions).where(eq(sessions.userId, id));
+        await tx.delete(staffSecondSteps).where(eq(staffSecondSteps.userId, id));
+        await tx
+          .delete(staffShifts)
+          .where(and(eq(staffShifts.staffId, id), gt(staffShifts.endsAt, now)));
+        const cases = await tx
+          .update(reports)
+          .set({ assignedTo: null })
+          .where(
+            and(eq(reports.assignedTo, id), inArray(reports.status, ['open', 'investigating'])),
+          )
+          .returning({ id: reports.id });
+        return { ok: true, cases: cases.map((r) => r.id) };
+      });
+    },
+    async permissionChanges() {
+      return db().select().from(rolePermissions);
+    },
+    async savePermissions(role, settings) {
+      await db().transaction(async (tx) => {
+        for (const { permission, allowed } of settings) {
+          await tx
+            .delete(rolePermissions)
+            .where(and(eq(rolePermissions.role, role), eq(rolePermissions.permission, permission)));
+          if (allowed !== null) {
+            await tx.insert(rolePermissions).values({ role, permission, allowed });
+          }
+        }
       });
     },
     async shifts(since) {
@@ -513,12 +591,19 @@ export function databaseAdminStore(db: () => Db): AdminStore {
         action: r.action as AuditAction,
         about: r.about,
         reason: orNone(r.reason),
+        ...(r.linkKind && r.linkId && { link: { kind: r.linkKind, id: r.linkId } }),
       }));
     },
-    async appendAudit(entry) {
+    async appendAudit({ link, ...entry }) {
       await db()
         .insert(auditLog)
-        .values({ ...entry, at: new Date(entry.at), reason: entry.reason ?? null })
+        .values({
+          ...entry,
+          at: new Date(entry.at),
+          reason: entry.reason ?? null,
+          linkKind: link?.kind ?? null,
+          linkId: link?.id ?? null,
+        })
         // A timed job retried writes its entry once (same id).
         .onConflictDoNothing({ target: auditLog.id });
     },

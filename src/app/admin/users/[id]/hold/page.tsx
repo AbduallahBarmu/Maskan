@@ -7,8 +7,7 @@ import { getTranslations } from 'next-intl/server';
 import { HoldForm } from '@/features/admin/AccountForms';
 import { AskAdminForm } from '@/features/admin/RequestForms';
 import { AdminHead } from '@/features/admin/ui';
-import { staffCan } from '@/lib/admin-rules';
-import { findMember, getStaffViewer } from '@/server/services/admin/core';
+import { findMember, requireStaff } from '@/server/services/admin/core';
 import { findReport } from '@/server/services/admin/reports';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -29,8 +28,9 @@ async function HoldPageContent({ params, searchParams }: PageProps<'/admin/users
   const member = await findMember(id);
   if (!member) notFound();
   const t = await getTranslations('admin.hold');
-  const { staff } = await getStaffViewer();
-  const canLong = staffCan(staff.role, 'longHold');
+  const { can } = await requireStaff('hold');
+  const canLong = can('longHold');
+  const canReplace = can('liftAdminHold');
   const report = typeof caseParam === 'string' ? await findReport(caseParam) : undefined;
   const back = report ? `/admin/reports/${report.id}` : `/admin/users/${id}`;
   return (
@@ -39,14 +39,14 @@ async function HoldPageContent({ params, searchParams }: PageProps<'/admin/users
       <section className="card" style={{ maxWidth: 640 }}>
         {member.standing === 'onHold' && (
           <div className="note">
-            <span>{t(canLong ? 'replaces' : 'already', { name: member.firstName })}</span>
+            <span>{t(canReplace ? 'replaces' : 'already', { name: member.firstName })}</span>
           </div>
         )}
         {member.standing === 'banned' ? (
           <div className="note">
             <span>{t('alreadyBanned', { name: member.firstName })}</span>
           </div>
-        ) : member.standing === 'onHold' && !canLong ? (
+        ) : member.standing === 'onHold' && !canReplace ? (
           <AskAdminForm kind="longHold" memberId={id} caseId={report?.id} />
         ) : (
           <HoldForm

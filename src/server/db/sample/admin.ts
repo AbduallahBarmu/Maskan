@@ -23,9 +23,9 @@ const minutesAgo = (n: number) => new Date(start - n * 60_000).toISOString();
 const hoursAgo = (n: number) => minutesAgo(n * 60);
 const daysAgo = (n: number) => hoursAgo(n * 24);
 
-/** Who works the safety desk. The first two sign in (test accounts); Mariam is on the rota. */
+/** Who works the safety desk: an owner, a moderator and an admin (test accounts). */
 export const staff: StaffMember[] = [
-  { id: 'staff-admin', name: 'Nadia K.', role: 'supervisor', dutyUntil: '17:00' },
+  { id: 'staff-admin', name: 'Nadia K.', role: 'owner', dutyUntil: '17:00' },
   { id: 'staff-moderator', name: 'Elif S.', role: 'moderator', dutyUntil: '22:00' },
   { id: 'staff-mariam', name: 'Mariam A.', role: 'supervisor', dutyUntil: '09:00' },
 ];
