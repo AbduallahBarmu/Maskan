@@ -73,9 +73,15 @@ async function Reviews() {
               actions={
                 <>
                   <p className="meta">
-                    {view.published ? t('published') : t('waiting', { name: view.aboutName })}
+                    {view.review.removed
+                      ? t('removed')
+                      : view.published
+                        ? t('published')
+                        : t('waiting', { name: view.aboutName })}
                   </p>
-                  {view.editHoursLeft > 0 ? (
+                  {view.review.removed ? (
+                    view.removedReason && <p>{t('removedWhy', { reason: view.removedReason })}</p>
+                  ) : view.editHoursLeft > 0 ? (
                     <div>
                       <Link
                         className="btn btn-line btn-sm"

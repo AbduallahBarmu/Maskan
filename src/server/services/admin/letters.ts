@@ -4,6 +4,7 @@ import type { Notice } from '@/types/notice';
 import { noticeStore } from '../../store/notices';
 import { reportStore } from '../../store/reports';
 import { NOTICE_MAX_LENGTH, notify } from '../notices';
+import { claimCase, workedByOther, type OwnerResult } from './ownership';
 import { audit, findMember, logCase, memberNames, namesReporter } from './core';
 
 /**
@@ -14,7 +15,7 @@ import { audit, findMember, logCase, memberNames, namesReporter } from './core';
 export type LetterTo = 'reporter' | 'account';
 
 export type LetterResult =
-  { ok: true } | { ok: false; reason: 'notFound' | 'empty' | 'tooLong' | 'namesReporter' };
+  OwnerResult | { ok: false; reason: 'empty' | 'tooLong' | 'namesReporter' };
 
 export async function writeToMember(
   by: StaffMember,
@@ -44,8 +45,12 @@ export async function writeAboutCase(
   const report = await reportStore().get(reportId);
   const memberId = to === 'reporter' ? report?.reporterId : report?.subjectId;
   if (!report || !memberId) return { ok: false, reason: 'notFound' };
+  if (await workedByOther(by, [reportId])) return { ok: false, reason: 'owned' };
   const sent = await writeToMember(by, memberId, text, now, report);
-  if (sent.ok) await logCase(report.id, 'messaged', by.id, now, to);
+  if (sent.ok) {
+    await claimCase(by, reportId, now);
+    await logCase(report.id, 'messaged', by.id, now, to);
+  }
   return sent;
 }
 

@@ -217,8 +217,8 @@ function answerTo(review: Review, ctx: Context): Review | undefined {
       r.aboutId === review.authorId &&
       r.subject.kind === review.subject.kind &&
       r.subject.id === review.subject.id &&
-      !r.deleted &&
-      !r.removed,
+      // One that staff removed was still written: the answer to it stays as it is.
+      !r.deleted,
   );
 }
 
@@ -238,6 +238,8 @@ export interface ReviewView {
   editHoursLeft: number;
   /** For stays: was the writer the guest or the host. */
   authorRole?: 'guest' | 'host';
+  /** Staff removed it: why, for its writer. */
+  removedReason?: string;
 }
 
 function titleOf(review: Review, ctx: Context): string {
@@ -250,9 +252,12 @@ function titleOf(review: Review, ctx: Context): string {
   return ctx.events.find((e) => e.id === id)?.title ?? '';
 }
 
-function view(review: Review, now: Date, nameOf: (id: string) => string, ctx: Context): ReviewView {
+function view(stored: Review, now: Date, nameOf: (id: string) => string, ctx: Context): ReviewView {
+  // Members never learn who on the staff removed it.
+  const { removal, ...review } = stored;
   return {
     review,
+    removedReason: removal?.reason,
     authorName: nameOf(review.authorId),
     aboutName: nameOf(review.aboutId),
     title: titleOf(review, ctx),
@@ -271,6 +276,15 @@ async function views(list: Review[], now: Date, ctx?: Context): Promise<ReviewVi
   const nameOf = await namer(list.flatMap((r) => [r.authorId, r.aboutId]));
   const loaded = ctx ?? (await context());
   return list.map((r) => view(r, now, nameOf, loaded));
+}
+
+/** Any reviews, newest first, for the console (./admin/reviews.ts). */
+export async function getReviewViews(
+  keep: (review: Review) => boolean,
+  now: Date,
+): Promise<ReviewView[]> {
+  const ctx = await context();
+  return views(ctx.reviews.filter(keep).sort(newestFirst), now, ctx);
 }
 
 const newestFirst = (a: Review, b: Review) => b.createdAt.localeCompare(a.createdAt);

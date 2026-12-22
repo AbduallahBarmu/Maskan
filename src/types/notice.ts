@@ -22,6 +22,9 @@ export const NOTICE_KINDS = [
   'takenDown',
   'restored',
   'linkOnly',
+  /** What staff did to a review she wrote. */
+  'reviewRemoved',
+  'reviewRestored',
 ] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 

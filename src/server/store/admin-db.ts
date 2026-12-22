@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, lte } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lte } from 'drizzle-orm';
 import type {
   AccountDecision,
   AuditAction,
@@ -7,9 +7,11 @@ import type {
   Dispute,
   IdCheck,
   ModerationRules,
+  Shift,
   StaffRequest,
 } from '@/types/admin';
 import { accountRoleOf } from '@/lib/admin-rules';
+import { shiftsOverlap } from '@/lib/shift-rules';
 import type { Db } from '../db/connect';
 import {
   accountDecisions,
@@ -26,6 +28,7 @@ import {
   staff,
   staffNotes,
   staffRequests,
+  staffShifts,
   takenDownEvents,
   takenDownPlans,
   userRoles,
@@ -38,9 +41,31 @@ const iso = (d: Date) => d.toISOString();
 const isoOrNone = (d: Date | null) => (d ? d.toISOString() : undefined);
 const orNone = <T>(v: T | null): T | undefined => v ?? undefined;
 
+type ShiftRow = typeof staffShifts.$inferSelect;
 type DecisionRow = typeof accountDecisions.$inferSelect;
 type IdCheckRow = typeof idChecks.$inferSelect;
 type DisputeRow = typeof disputes.$inferSelect;
+
+function toShift(r: ShiftRow): Shift {
+  return {
+    id: r.id,
+    staffId: r.staffId,
+    start: iso(r.startsAt),
+    end: iso(r.endsAt),
+    addedBy: r.addedBy,
+  };
+}
+
+/** A shift as its row; the seed uses it too. */
+export function shiftRow(s: Shift): typeof staffShifts.$inferInsert {
+  return {
+    id: s.id,
+    staffId: s.staffId,
+    startsAt: new Date(s.start),
+    endsAt: new Date(s.end),
+    addedBy: s.addedBy,
+  };
+}
 
 function toDecision(r: DecisionRow): AccountDecision {
   return {
@@ -185,6 +210,28 @@ export function databaseAdminStore(db: () => Db): AdminStore {
         await tx.insert(staff).values(member).onConflictDoUpdate({ target: staff.id, set: member });
       });
     },
+    async shifts(since) {
+      const rows = await db()
+        .select()
+        .from(staffShifts)
+        .where(gt(staffShifts.endsAt, since))
+        .orderBy(asc(staffShifts.startsAt), asc(staffShifts.id));
+      return rows.map(toShift);
+    },
+    async addShifts(staffId, shifts) {
+      if (shifts.length === 0) return true;
+      return db().transaction(async (tx) => {
+        // Holds her row, so two admins planning her at once take turns.
+        await tx.select({ id: staff.id }).from(staff).where(eq(staff.id, staffId)).for('update');
+        const rows = await tx.select().from(staffShifts).where(eq(staffShifts.staffId, staffId));
+        if (shiftsOverlap([...rows.map(toShift), ...shifts])) return false;
+        await tx.insert(staffShifts).values(shifts.map(shiftRow));
+        return true;
+      });
+    },
+    async removeShift(id) {
+      await db().delete(staffShifts).where(eq(staffShifts.id, id));
+    },
 
     async caseHistory() {
       const rows = await db().select().from(caseEvents).orderBy(asc(caseEvents.id));
@@ -212,8 +259,18 @@ export function databaseAdminStore(db: () => Db): AdminStore {
         .where(isNotNull(reports.assignedTo));
       return new Map(rows.map((r) => [r.id, r.to!]));
     },
-    async assign(reportId, staffId) {
-      await db().update(reports).set({ assignedTo: staffId }).where(eq(reports.id, reportId));
+    async assign(reportId, staffId, from) {
+      const rows = await db()
+        .update(reports)
+        .set({ assignedTo: staffId })
+        .where(
+          and(
+            eq(reports.id, reportId),
+            from === undefined ? isNull(reports.assignedTo) : eq(reports.assignedTo, from),
+          ),
+        )
+        .returning({ id: reports.id });
+      return rows.length > 0;
     },
     async incidents() {
       const rows = await db()

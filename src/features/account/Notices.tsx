@@ -20,6 +20,8 @@ const icons: Record<NoticeKind, IconName> = {
   takenDown: 'close',
   restored: 'check',
   linkOnly: 'lock',
+  reviewRemoved: 'close',
+  reviewRestored: 'check',
 };
 
 /** What she can open from a notice, or null when there is nothing to open. */
@@ -34,6 +36,7 @@ function hrefOf(n: NoticeView): string | null {
     case 'report':
       return routes.myReport(n.subject.id);
     default:
+      if (n.kind === 'reviewRemoved' || n.kind === 'reviewRestored') return routes.accountReviews;
       return n.kind === 'hold' || n.kind === 'appealKept' ? routes.accountStanding : null;
   }
 }

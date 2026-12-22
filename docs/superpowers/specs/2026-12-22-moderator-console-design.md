@@ -8,18 +8,20 @@ Moderators and admins (called supervisors until now) shared one console: the sam
 
 ## Roles
 
-| May                                                                       | Moderator       | Admin |
-| ------------------------------------------------------------------------- | --------------- | ----- |
-| Reports, appeals, ID checks, listings, trips, events, members, bookings   | Yes             | Yes   |
-| Notes, warnings, sign out everywhere, hold until review or for 7 days     | Yes             | Yes   |
-| Write to a member, from her record or a case                              | Yes             | Yes   |
-| Hold for 30 days, ban                                                     | Asks            | Yes   |
-| Take down and restore a live trip or event                                | Yes             | Yes   |
-| Lift a hold an admin set, reverse a ban, change a tier, delete an account | No              | Yes   |
-| Restore a trip or event an admin took down, or decide its appeal          | No              | Yes   |
-| Read a reported or flagged chat (logged)                                  | No, one message | Yes   |
-| Requests, audit log, moderation rules, search bar, platform numbers       | No              | Yes   |
-| Act on a staff account from the member pages                              | No              | No    |
+| May                                                                        | Moderator       | Admin |
+| -------------------------------------------------------------------------- | --------------- | ----- |
+| Reports, appeals, ID checks, listings, trips, events, members, bookings    | Yes             | Yes   |
+| Notes, warnings, sign out everywhere, hold until review or for 7 days      | Yes             | Yes   |
+| Write to a member, from her record or a case                               | Yes             | Yes   |
+| Hold for 30 days, ban                                                      | Asks            | Yes   |
+| Take down and restore a live trip or event                                 | Yes             | Yes   |
+| Lift a hold an admin set, reverse a ban, change a tier, delete an account  | No              | Yes   |
+| Remove and restore a review                                                | Yes             | Yes   |
+| Act on a case another moderator has                                        | No              | Yes   |
+| Restore a trip, event or review an admin took down, or decide its appeal   | No              | Yes   |
+| Read a reported or flagged chat (logged)                                   | No, one message | Yes   |
+| Requests, audit log, moderation rules, search bar, platform numbers, Staff | No              | Yes   |
+| Act on a staff account from the member pages                               | No              | No    |
 
 The list is `staffCan` in `src/lib/admin-rules.ts`. The services check it before they change or show anything; `src/lib/permissions.ts` closes the admin pages in the proxy, and each page checks again. The stored role is still `supervisor`; only the name on screen changed.
 
@@ -56,6 +58,13 @@ The list is `staffCan` in `src/lib/admin-rules.ts`. The services check it before
 - **One appeal per decision.** An answered appeal no longer blocks an appeal against a later hold.
 - **Honest wording.** Pages no longer promise an email or a text, except sign-in codes.
 - **Deleting an account** deletes its notices.
+
+## Phase 4
+
+- **My work** (`/admin`, `src/server/services/admin/work.ts`) is one list from every queue. Urgent reports first, then the closest deadline: 24 hours for other reports and ID checks, 48 for listings, 7 days for appeals, all as Maskan tells members. A new trip or event has to be answered before it starts. Disputes, admin requests and flagged messages have no promise yet, so they come last, oldest first. What this staff member may not decide, such as an appeal against her own decision, is left out.
+- **One owner per case** (`ownership.ts`). Whoever acts on a report first has it, or takes it before that. Other moderators cannot act on it, nor on a trip, event or review whose reports she has. She hands it over or gives it back. An admin can always act. When the owner is off duty anyone may take it over, and an urgent one shows in everyone's list. Two people who take a case at once cannot both get it.
+- **Reviews** (`/admin/reviews/[id]`). Staff see published, reported and removed reviews, not ones that still wait for the other side. Removing needs a reason the writer reads, closes the reports about it, and takes its rating out of the averages. Restoring needs a reason for the audit log. A removed review cannot be edited or deleted, and the answer to it stays published. The writer cannot appeal yet.
+- **Shifts** (`staff_shifts`, `/admin/staff`). Admins plan them, once, daily for a week, or weekly for a month: Istanbul time, 12 hours at most because a staff session ends then, never overlapping. "On duty until" comes from them. `staff.duty_until` is kept but no longer shown. People join, and change role, with `npm run staff:add`.
 
 ## Approaches
 

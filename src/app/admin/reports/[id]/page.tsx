@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { Avatar } from '@/components/Avatar';
-import { DecidePanel, ReadChatButton } from '@/features/admin/CaseForms';
+import { DecidePanel, OwnerPanel, ReadChatButton } from '@/features/admin/CaseForms';
 import { LetterForm } from '@/features/admin/LetterForms';
 import { LetterList } from '@/features/admin/LetterList';
 import { AskAdminForm } from '@/features/admin/RequestForms';
@@ -15,6 +15,7 @@ import { AdminHead, DoneNote, PriorityTag, Sla } from '@/features/admin/ui';
 import { staffCan } from '@/lib/admin-rules';
 import { postHref } from '@/server/services/admin/posts';
 import { getStaffList, getStaffNames, getStaffViewer } from '@/server/services/admin/core';
+import { getOnDuty } from '@/server/services/admin/ownership';
 import { findReport, getCase } from '@/server/services/admin/reports';
 import { getCaseLetters } from '@/server/services/admin/letters';
 import { getRequests } from '@/server/services/admin/requests';
@@ -44,12 +45,16 @@ async function AdminCaseContent({ params, searchParams }: PageProps<'/admin/repo
   const now = new Date();
   const { id } = await params;
   const { done } = await searchParams;
-  const view = await getCase(id, now);
+  const { staff } = await getStaffViewer();
+  const view = await getCase(id, now, staff);
   if (!view) notFound();
   const t = await getTranslations('admin');
   const tc = await getTranslations('messages.categories');
-  const { staff } = await getStaffViewer();
-  const [staffList, staffName] = await Promise.all([getStaffList(), getStaffNames()]);
+  const [staffList, staffName, onDuty] = await Promise.all([
+    getStaffList(),
+    getStaffNames(),
+    getOnDuty(now),
+  ]);
   const { report, subject } = view;
   const [requests, letters] = await Promise.all([
     getRequests({ reportId: report.id }),
@@ -65,7 +70,9 @@ async function AdminCaseContent({ params, searchParams }: PageProps<'/admin/repo
       ? postHref('plan', target.planId)
       : target.kind === 'event'
         ? postHref('event', target.eventId)
-        : null;
+        : target.kind === 'review'
+          ? `/admin/reviews/${target.reviewId}`
+          : null;
 
   return (
     <>
@@ -117,7 +124,7 @@ async function AdminCaseContent({ params, searchParams }: PageProps<'/admin/repo
                   <>
                     {' · '}
                     <Link className="link" href={postLink}>
-                      {t('case.openPost')}
+                      {t(target.kind === 'review' ? 'case.openReview' : 'case.openPost')}
                     </Link>
                   </>
                 )}
@@ -233,7 +240,7 @@ async function AdminCaseContent({ params, searchParams }: PageProps<'/admin/repo
                   <b>
                     {t(`chain.${e.kind}`, {
                       name: staffName(e.by),
-                      detail: e.detail ?? '',
+                      detail: e.kind === 'assigned' ? staffName(e.detail) : (e.detail ?? ''),
                     })}
                   </b>
                   {t.has(`chainNote.${e.kind}` as never) && (
@@ -248,40 +255,62 @@ async function AdminCaseContent({ params, searchParams }: PageProps<'/admin/repo
         </div>
 
         <aside className="col">
-          <section className="card" aria-labelledby="decide-title">
-            <h2 className="t2" id="decide-title">
-              {t('case.decide')}
-            </h2>
-            <DecidePanel
-              id={report.id}
-              status={report.status}
-              assignee={view.assignee}
-              staff={staffList.map((s) => ({ id: s.id, name: s.name }))}
-              meId={staff.id}
-              incident={view.incident}
-              canRemoveMessage={report.target.kind === 'message' && !closed}
-              hasAccount={
-                !!subject && subject.member.standing !== 'banned' && !subject.member.deletedAt
-              }
-              canBan={staffCan(staff.role, 'ban')}
-              closed={closed}
-            />
-          </section>
-          <section className="card" aria-labelledby="letter-title">
-            <h2 className="t2" id="letter-title">
-              {t('letters.title')}
-            </h2>
-            {letters.length > 0 && <LetterList letters={letters} staffName={staffName} />}
-            <LetterForm
-              caseId={report.id}
-              to={[
-                { value: 'reporter', name: view.reporterName },
-                ...(subject && !subject.member.deletedAt
-                  ? [{ value: 'account' as const, name: subject.member.firstName }]
-                  : []),
-              ]}
-            />
-          </section>
+          <OwnerPanel
+            id={report.id}
+            owner={
+              view.assignee
+                ? {
+                    id: view.assignee,
+                    name: staffName(view.assignee),
+                    onDuty: onDuty.has(view.assignee),
+                  }
+                : undefined
+            }
+            meId={staff.id}
+            admin={staffCan(staff.role, 'stepIn')}
+            canReassign={view.canReassign}
+            closed={closed}
+            colleagues={staffList
+              .filter((s) => s.id !== staff.id && s.id !== view.assignee)
+              .map((s) => ({ id: s.id, name: s.name, onDuty: onDuty.has(s.id) }))}
+          />
+          {!view.locked && (
+            <section className="card" aria-labelledby="decide-title">
+              <h2 className="t2" id="decide-title">
+                {t('case.decide')}
+              </h2>
+              <DecidePanel
+                id={report.id}
+                status={report.status}
+                incident={view.incident}
+                canRemoveMessage={report.target.kind === 'message' && !closed}
+                hasAccount={
+                  !!subject && subject.member.standing !== 'banned' && !subject.member.deletedAt
+                }
+                canBan={staffCan(staff.role, 'ban')}
+                closed={closed}
+              />
+            </section>
+          )}
+          {(!view.locked || letters.length > 0) && (
+            <section className="card" aria-labelledby="letter-title">
+              <h2 className="t2" id="letter-title">
+                {t('letters.title')}
+              </h2>
+              {letters.length > 0 && <LetterList letters={letters} staffName={staffName} />}
+              {!view.locked && (
+                <LetterForm
+                  caseId={report.id}
+                  to={[
+                    { value: 'reporter', name: view.reporterName },
+                    ...(subject && !subject.member.deletedAt
+                      ? [{ value: 'account' as const, name: subject.member.firstName }]
+                      : []),
+                  ]}
+                />
+              )}
+            </section>
+          )}
           {(requests.length > 0 || (!canAnswer && !closed)) && (
             <section className="card" aria-labelledby="requests-title">
               <h2 className="t2" id="requests-title">

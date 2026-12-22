@@ -25,9 +25,11 @@ export async function Sla({ left }: { left: TimeLeft }) {
   return (
     <span className={tone}>
       {parts
-        ? parts.h > 0
-          ? t('time.hm', { h: parts.h, m: parts.m })
-          : t('time.m', { m: parts.m })
+        ? parts.h >= 48
+          ? t('time.d', { count: Math.floor(parts.h / 24) })
+          : parts.h > 0
+            ? t('time.hm', { h: parts.h, m: parts.m })
+            : t('time.m', { m: parts.m })
         : t('time.overdue')}
     </span>
   );

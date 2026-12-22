@@ -1,3 +1,5 @@
+import { istanbulDay, shiftTimes } from '@/lib/shift-rules';
+import { addDays } from '@/lib/stay-rules';
 import type { AdminRecords } from '@/server/store/admin';
 import type {
   AccountDecision,
@@ -7,6 +9,7 @@ import type {
   Dispute,
   IdCheck,
   ModerationRules,
+  Shift,
   StaffMember,
 } from '@/types/admin';
 
@@ -26,6 +29,24 @@ export const staff: StaffMember[] = [
   { id: 'staff-moderator', name: 'Elif S.', role: 'moderator', dutyUntil: '22:00' },
   { id: 'staff-mariam', name: 'Mariam A.', role: 'supervisor', dutyUntil: '09:00' },
 ];
+
+/** Last night's shift and the coming week's: day, evening and night. */
+export const shifts: Shift[] = Array.from({ length: 8 }, (_, n) =>
+  addDays(istanbulDay(new Date(start)), n - 1),
+).flatMap((day, n) =>
+  (
+    [
+      ['staff-admin', '09:00', '17:00'],
+      ['staff-moderator', '14:00', '22:00'],
+      ['staff-mariam', '22:00', '09:00'],
+    ] as const
+  ).map(([staffId, from, to]) => ({
+    id: `shift-${staffId}-${n}`,
+    staffId,
+    ...shiftTimes(day, from, to),
+    addedBy: 'staff-admin',
+  })),
+);
 
 /** Report action chains, by report id. Reports not listed start with "received". */
 export const caseHistory: Record<string, CaseEvent[]> = {
@@ -216,6 +237,7 @@ export const auditLog: AuditEntry[] = [
 export function sampleAdminRecords(): AdminRecords {
   return {
     staff,
+    shifts,
     caseHistory,
     assignments,
     incidents,

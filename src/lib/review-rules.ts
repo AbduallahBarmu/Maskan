@@ -46,8 +46,9 @@ export function isPublished(
   return reviewWindow(endDate, now) === 'closed';
 }
 
-/** Hours left to edit or delete, 0 once it is locked. */
+/** Hours left to edit or delete, 0 once it is locked. One staff removed stays as it was. */
 export function editHoursLeft(review: Review, now: Date): number {
+  if (review.removed) return 0;
   const locks = Date.parse(review.createdAt) + REVIEW_EDIT_HOURS * 60 * 60 * 1000;
   return Math.max(0, Math.ceil((locks - now.getTime()) / (60 * 60 * 1000)));
 }

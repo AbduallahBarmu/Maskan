@@ -4,15 +4,17 @@ import { Suspense } from 'react';
 import { Avatar } from '@/components/Avatar';
 import { Pattern } from '@/components/Pattern';
 import { AdminNav } from '@/features/admin/AdminNav';
+import { shiftTime } from '@/features/admin/shift-time';
 import { staffCan } from '@/lib/admin-rules';
 import { signOutAction } from '@/server/actions/auth';
 import { getQueueCounts, getStaffViewer } from '@/server/services/admin/core';
+import { getDuty } from '@/server/services/admin/staff';
 
 /** Sidebar with live queue counts, and who is on duty. Reads the session. */
 async function Side() {
   const t = await getTranslations('admin');
   const { staff } = await getStaffViewer();
-  const c = await getQueueCounts();
+  const [c, duty] = await Promise.all([getQueueCounts(), getDuty(staff.id, new Date())]);
   return (
     <>
       <AdminNav
@@ -31,7 +33,7 @@ async function Side() {
         <Avatar name={staff.name} size="sm" />
         <div>
           <b>{staff.name}</b>
-          {t('shell.onDuty', { role: t(`roles.${staff.role}`) })}
+          {t('shell.onDuty', { role: t(`roles.${staff.role}`), duty: duty.until ? 'on' : 'off' })}
           <form action={signOutAction}>
             <button type="submit" className="link">
               {t('shell.signOut')}
@@ -66,7 +68,14 @@ async function Search() {
 async function Duty() {
   const t = await getTranslations('admin.shell');
   const { staff } = await getStaffViewer();
-  return <span className="duty">{t('dutyUntil', { time: staff.dutyUntil })}</span>;
+  const now = new Date();
+  const { until, next } = await getDuty(staff.id, now);
+  if (until) return <span className="duty">{t('dutyUntil', { time: shiftTime(until, now) })}</span>;
+  return (
+    <span className="duty off">
+      {next ? t('nextShift', { time: shiftTime(next, now) }) : t('noShift')}
+    </span>
+  );
 }
 
 /**

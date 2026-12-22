@@ -2276,6 +2276,13 @@ a.chip {
   background: #2e9d6b;
   box-shadow: 0 0 0 4px #ddefe5;
 }
+.duty.off {
+  color: var(--ink-3);
+}
+.duty.off::before {
+  background: var(--ink-3);
+  box-shadow: none;
+}
 .ahead {
   display: flex;
   flex-wrap: wrap;
@@ -2347,17 +2354,17 @@ a.chip {
 .tbl tbody tr:hover td {
   background: var(--ivory);
 }
-.tbl .who {
+.who {
   display: flex;
   align-items: center;
   gap: 10px;
   min-width: 0;
 }
-.tbl .who b {
+.who b {
   display: block;
   font-weight: 700;
 }
-.tbl .who span {
+.who span {
   color: var(--ink-3);
   font-size: 13px;
 }

@@ -7,7 +7,8 @@ import { ban, putOnHold } from '@/server/services/admin/accounts';
 import { chatOpenFor, openChatFor } from '@/server/services/admin/content';
 import { getPost, restorePost, takeDownPost } from '@/server/services/admin/posts';
 import { getAuditLog } from '@/server/services/admin/core';
-import { assign, getCase, markIncident } from '@/server/services/admin/reports';
+import { assign } from '@/server/services/admin/ownership';
+import { getCase, markIncident } from '@/server/services/admin/reports';
 import { askAdmin, answerRequest, getRequests } from '@/server/services/admin/requests';
 import { addNote, getUser } from '@/server/services/admin/users';
 import { decideIdCheck, hasLooked, lookAtId } from '@/server/services/admin/verifications';
@@ -92,7 +93,7 @@ describe('the admin console’s records in the database', () => {
 
   it('a case keeps its assignee, incident mark and history', async () => {
     expect(await assign(moderator, 'report-4', 'staff-admin', now)).toEqual({ ok: true });
-    expect(await markIncident(moderator, 'report-4', now)).toEqual({ ok: true });
+    expect(await markIncident(supervisor, 'report-4', now)).toEqual({ ok: true });
     const view = await getCase('report-4', now);
     expect(view?.assignee).toBe('staff-admin');
     expect(view?.incident).toBe(true);
