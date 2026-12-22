@@ -1,6 +1,6 @@
 import 'server-only';
 import { notFound } from 'next/navigation';
-import { timeLeft, ID_CHECK_HOURS, LISTING_HOURS, URGENT_HOURS } from '@/lib/admin-rules';
+import { timeLeft, URGENT_HOURS } from '@/lib/admin-rules';
 import { awaitingReview } from '@/lib/hosting-rules';
 import { istanbulDay } from '@/lib/shift-rules';
 import { isStaff } from '@/lib/account-rules';
@@ -274,17 +274,14 @@ export async function getOldest(now: Date) {
   const listing = (await getAllHostListings())
     .filter((l) => awaitingReview(l) && l.submittedAt)
     .sort((a, b) => a.submittedAt!.localeCompare(b.submittedAt!))[0];
-  const flaggedToday = (await openFlaggedMessages()).filter(
-    ({ message }) => now.getTime() - Date.parse(message.sentAt) < 86_400_000,
-  ).length;
+  const flagged = (await openFlaggedMessages()).map(({ message }) => message.sentAt).sort()[0];
   return {
     urgent: urgent ? timeLeft(urgent.createdAt, URGENT_HOURS, now) : null,
     idCheck: check ? Math.floor((now.getTime() - Date.parse(check.submittedAt)) / 3_600_000) : null,
     listing: listing?.submittedAt
       ? Math.floor((now.getTime() - Date.parse(listing.submittedAt)) / 3_600_000)
       : null,
-    flaggedToday,
-    hours: { idCheck: ID_CHECK_HOURS, listing: LISTING_HOURS },
+    flagged: flagged ? Math.floor((now.getTime() - Date.parse(flagged)) / 3_600_000) : null,
   };
 }
 

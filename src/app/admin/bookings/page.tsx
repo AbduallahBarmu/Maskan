@@ -4,9 +4,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
+import { DISPUTE_HOURS, timeLeft } from '@/lib/admin-rules';
 import { pageHref, pageOf } from '@/lib/paging';
 import { requireStaff } from '@/server/services/admin/core';
-import { AdminHead, FilterBar, FilterSelect, TablePager } from '@/features/admin/ui';
+import { AdminHead, FilterBar, FilterSelect, Sla, TablePager } from '@/features/admin/ui';
 import {
   BOOKING_STATUSES,
   getBookings,
@@ -36,6 +37,7 @@ async function AdminBookingsContent({ searchParams }: PageProps<'/admin/bookings
   };
   const { rows, cities } = await getBookings(filter);
   const page = pageOf(rows, params.page);
+  const now = new Date();
   const shortDay = (iso: string) =>
     new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(new Date(iso));
 
@@ -101,7 +103,10 @@ async function AdminBookingsContent({ searchParams }: PageProps<'/admin/bookings
                   <td data-l={t('col.status')}>
                     <span className="row" style={{ gap: 6 }}>
                       {dispute?.status === 'open' && (
-                        <span className="tag tag-red">{t('status.dispute')}</span>
+                        <>
+                          <span className="tag tag-red">{t('status.dispute')}</span>
+                          <Sla left={timeLeft(dispute.openedAt, DISPUTE_HOURS, now)} />
+                        </>
                       )}
                       {dispute?.incident && (
                         <span className="tag tag-amber">{t('status.incident')}</span>

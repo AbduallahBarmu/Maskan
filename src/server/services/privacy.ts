@@ -8,6 +8,7 @@ import { eventStore } from '../store/events';
 import { listingStore } from '../store/listings';
 import { memberStore } from '../store/members';
 import { messageStore } from '../store/messages';
+import { announcementStore } from '../store/announcements';
 import { noticeStore } from '../store/notices';
 import { planStore } from '../store/plans';
 import { reportStore } from '../store/reports';
@@ -129,12 +130,22 @@ export async function exportData(member: Member, now: Date) {
     tripShares: await safetyStore().shares(member.id),
     savedStays: await savedStore().ids(member.id),
     messagesFromMaskan: await getNotices(member.id),
+    newsRead: await newsReadBy(member.id),
     alerts: (await alertStore().forMember(member.id)).map(({ kind, city, createdAt }) => ({
       kind,
       city,
       createdAt,
     })),
   };
+}
+
+/** The news she opened, by title, and when. */
+async function newsReadBy(memberId: string): Promise<Array<{ title: string; readAt: string }>> {
+  const reads = await announcementStore().readsOf(memberId);
+  return (await announcementStore().all()).flatMap(({ id, title }) => {
+    const readAt = reads.get(id);
+    return readAt ? [{ title, readAt }] : [];
+  });
 }
 
 export type DeleteResult = { ok: true } | { ok: false; reason: 'upcomingStays'; count: number };
@@ -170,6 +181,7 @@ export async function deleteAccount(member: Member, now: Date): Promise<DeleteRe
   await safetyStore().stopSharesOf(member.id, at);
   await safetyStore().deleteContactsOf(member.id);
   await noticeStore().removeOf(member.id);
+  await announcementStore().removeReadsOf(member.id);
   await removeProfilePhoto(member);
   for (const alert of await alertStore().forMember(member.id)) {
     await alertStore().remove(member.id, alert.kind, alert.city);

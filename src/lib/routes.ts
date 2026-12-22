@@ -50,6 +50,7 @@ export const routes = {
   accountStanding: '/account/standing',
   /** Messages from Maskan: warnings, holds and what staff wrote to her. */
   accountNotices: '/account/notices',
+  accountNews: '/account/notices?tab=news',
 
   // Account (Stage 1.2)
   join: '/join',

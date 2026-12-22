@@ -159,7 +159,7 @@ test('a moderator writes to a member, who reads it in her account', async ({ pag
   await expect(page.getByText('Elif')).toHaveCount(0);
   await messages.getByRole('button', { name: /^I have read this/ }).click();
   await expect(messages).toHaveCount(0);
-  await page.getByRole('link', { name: 'Messages from Maskan' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Messages from Maskan' }).click();
   await expect(page.getByRole('heading', { name: 'Messages from Maskan' })).toBeVisible();
   await expect(page.getByText('Please add a clearer photo of the kitchen.')).toBeVisible();
   await expect(page.getByRole('button', { name: /^I have read this/ })).toHaveCount(0);

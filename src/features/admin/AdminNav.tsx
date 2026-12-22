@@ -57,6 +57,12 @@ const icons = {
       <path d="M8 17c.6-2 2-3 4-3s3.4 1 4 3M9 3v4M15 3v4" />
     </>
   ),
+  announcements: (
+    <>
+      <path d="M4 10v4h3l8 4V6l-8 4z" />
+      <path d="M18 9.5a3.5 3.5 0 0 1 0 5M8 14l1.5 5" />
+    </>
+  ),
   roles: (
     <>
       <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
@@ -106,6 +112,7 @@ export function AdminNav({
   const adminOnly = shown([
     item('requests', '/admin/requests'),
     item('flagged', '/admin/flagged'),
+    item('announcements', '/admin/announcements'),
     item('audit', '/admin/audit'),
     item('rules', '/admin/rules'),
     item('staff', '/admin/staff'),

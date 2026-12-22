@@ -3,11 +3,14 @@ import type { ReportCategory } from '@/types/report';
 import type { ScanFlag } from '@/types/message';
 import type { StaffRole } from '@/types/admin';
 
-/** Hours to answer: urgent reports 4, other reports and ID checks 24, new listings 48. */
+/** Hours to answer: urgent reports 4, other reports, ID checks and flagged messages 24, new
+    listings and disputes 48. */
 export const URGENT_HOURS = 4;
 export const REPORT_HOURS = 24;
 export const ID_CHECK_HOURS = 24;
 export const LISTING_HOURS = 48;
+export const FLAGGED_HOURS = 24;
+export const DISPUTE_HOURS = 48;
 /** Appeals are answered within this many days. */
 export const APPEAL_DAYS = 7;
 /** A ban is typed out in full before it happens. */

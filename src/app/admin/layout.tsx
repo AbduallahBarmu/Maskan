@@ -20,6 +20,7 @@ const OPENS: Record<Exclude<NavKey, 'overview'>, StaffAction[]> = {
   bookings: ['bookings'],
   requests: ['answerRequests'],
   flagged: ['readChat'],
+  announcements: ['announce'],
   audit: ['auditLog'],
   rules: ['rules'],
   staff: ['staff'],

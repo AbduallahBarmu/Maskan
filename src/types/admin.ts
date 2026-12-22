@@ -85,6 +85,8 @@ export const AUDIT_ACTIONS = [
   'staffRemoved',
   'permissionsChanged',
   'auditExported',
+  'announced',
+  'withdrewNews',
   // Written by timed jobs, not by a person (staffId SYSTEM_ACTOR).
   'expiredRequest',
   'remindedArrival',
@@ -112,6 +114,7 @@ export const AUDIT_LINK_KINDS = [
   'review',
   'stay',
   'chat',
+  'announcement',
 ] as const;
 export interface AuditLink {
   kind: (typeof AUDIT_LINK_KINDS)[number];

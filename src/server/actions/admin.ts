@@ -16,6 +16,8 @@ import type {
 import { isPermissionRole, type Permission } from '@/lib/role-permissions';
 import { SHIFT_REPEATS, type ShiftRepeat } from '@/lib/shift-rules';
 import type { VerificationTier } from '@/types/listing';
+import { AUDIENCES } from '@/types/announcement';
+import { announce, withdrawAnnouncement } from '../services/admin/announcements';
 import { ban, putOnHold, liftHold, warn } from '../services/admin/accounts';
 import { endSessions, forgetSignIn } from '../services/auth';
 import { decideAppeal } from '../services/admin/appeals';
@@ -643,6 +645,42 @@ export async function removeStaffAction(_: FormState, fd: FormData): Promise<For
   if (!result.ok) return { error: `staff_${result.reason}` };
   refresh();
   redirect('/admin/staff?done=removed');
+}
+
+// ----- Announcements
+
+export async function announceAction(_: FormState, fd: FormData): Promise<FormState> {
+  const by = await who();
+  const audience = AUDIENCES.find((a) => a === text(fd, 'audience'));
+  if (!audience) return { error: 'invalid' };
+  const later = fd.get('later') === 'on';
+  const [day, time] = [text(fd, 'day'), text(fd, 'time')];
+  // She chose a later moment and did not say when: that is not "now".
+  if (later && (!day || !time)) return { error: 'news_start' };
+  const result = await announce(
+    by,
+    {
+      title: text(fd, 'title'),
+      body: text(fd, 'body'),
+      audience,
+      important: fd.get('important') === 'on',
+      day: later ? day : '',
+      time: later ? time : '',
+      lastDay: text(fd, 'lastDay'),
+    },
+    new Date(),
+  );
+  if (!result.ok) return { error: `news_${result.reason}` };
+  refresh();
+  redirect(`/admin/announcements/${result.id}?done=added`);
+}
+
+export async function withdrawNewsAction(_: FormState, fd: FormData): Promise<FormState> {
+  const by = await who();
+  const result = await withdrawAnnouncement(by, text(fd, 'id'), new Date());
+  if (!result.ok) return { error: `news_${result.reason}` };
+  refresh();
+  return { done: 'withdrawn' };
 }
 
 // ----- Roles (owners)

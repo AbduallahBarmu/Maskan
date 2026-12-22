@@ -45,6 +45,7 @@ const STAFF = {
   deleteAccount: { group: 'members', moderator: 'never' },
   readChat: { group: 'platform', moderator: 'never' },
   answerRequests: { group: 'platform', moderator: 'never' },
+  announce: { group: 'platform', moderator: 'never' },
   rules: { group: 'platform', moderator: 'never' },
   search: { group: 'platform', moderator: 'never' },
   platformNumbers: { group: 'platform', moderator: 'off' },

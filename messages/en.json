@@ -80,7 +80,9 @@
       "join": "Join Maskan"
     },
     "admin": "My dashboard",
-    "unread": "{count, plural, one {# unread message} other {# unread messages}}"
+    "unread": "{count, plural, one {# unread message} other {# unread messages}}",
+    "bell": "Messages from Maskan",
+    "bellUnread": "{count, plural, one {Messages from Maskan, # unread} other {Messages from Maskan, # unread}}"
   },
   "common": {
     "homeType": {
@@ -915,6 +917,19 @@
         "appealKept": "Someone else read your appeal about your review of {title}. The decision stands",
         "appealUpheld": "Your appeal was upheld. Your review of {title} is back"
       }
+    },
+    "news": {
+      "tabs": "Messages from Maskan",
+      "tab": {
+        "you": "{count, plural, =0 {For you} other {For you (#)}}",
+        "news": "{count, plural, =0 {News} other {News (#)}}"
+      },
+      "intro": "What is new on Maskan, for all members or for guests, hosts or organizers.",
+      "empty": "No news now. When we have something to tell members, it shows here.",
+      "banner": "News from Maskan",
+      "read": "Read",
+      "close": "Close",
+      "closeLabel": "Close: {title}"
     }
   },
   "profile": {
@@ -1961,7 +1976,8 @@
       "flagged": "Flagged messages",
       "adminOnly": "Admin only",
       "staff": "Staff",
-      "roles": "Roles"
+      "roles": "Roles",
+      "announcements": "Announcements"
     },
     "shell": {
       "nav": "Admin",
@@ -2040,7 +2056,15 @@
       "role_notAllowed": "Only an owner can change this.",
       "role_invalid": "That setting cannot be changed for this role.",
       "role_nothing": "Nothing is changed yet.",
-      "role_changed": "Someone changed these settings since you opened the page. Reload it and look again."
+      "role_changed": "Someone changed these settings since you opened the page. Reload it and look again.",
+      "news_title": "Write a title, 80 characters at most.",
+      "news_body": "Write the message, 1,000 characters at most.",
+      "news_start": "Choose the day and the time it starts.",
+      "news_past": "That moment has passed. Choose a later one.",
+      "news_end": "The last day is before it starts.",
+      "news_notAllowed": "Only an admin can announce news.",
+      "news_notFound": "We could not find that announcement any more.",
+      "news_closed": "It has already ended or was withdrawn."
     },
     "done": {
       "saved": "Saved.",
@@ -2067,7 +2091,8 @@
       "shiftAdded": "Added.",
       "shiftRemoved": "Removed.",
       "staffAdded": "Added. She sets up her authenticator the first time she opens the console.",
-      "staffChanged": "Role changed. It applies from her next click."
+      "staffChanged": "Role changed. It applies from her next click.",
+      "withdrawn": "Withdrawn. No member sees it any more."
     },
     "overview": {
       "metadata": "My work",
@@ -2085,21 +2110,35 @@
       "listings": "Listings in review",
       "oldest": "Oldest: {h} h of {of} h",
       "flagged": "Flagged messages",
-      "flaggedToday": "{count, plural, =0 {None new today} one {# new today} other {# new today}}",
       "week": "Reports this week",
       "weekHint": "Red bars are urgent categories with a 4 hour target.",
       "platform": "On the platform",
       "numbers": {
-        "verified": "Women verified this week",
-        "live": "Live listings",
-        "stays": "Stays completed this week",
-        "incidents": "Safety incidents this week",
+        "joined": "Women who joined",
+        "verified": "Women verified",
+        "stays": "Stays completed",
+        "reports": "Reports sent",
+        "incidents": "Safety incidents",
         "firstAnswer": "Average first answer to urgent reports",
-        "noAnswer": "No answers yet"
+        "noAnswer": "None"
       },
       "sample": "Sample numbers from the test data.",
       "posts": "Trips and events waiting",
-      "postsHint": "New ones wait for approval"
+      "postsHint": "New ones wait for approval",
+      "late": "{count, plural, one {# thing is past its deadline} other {# things are past their deadline}}",
+      "lateLabel": "Late work",
+      "lateShow": "Show late work",
+      "thisWeek": "This week",
+      "lastWeek": "Last week",
+      "weeks": "This week is the last 7 days; last week is the 7 days before.",
+      "liveNow": "{count, plural, one {# listing is live now} other {# listings are live now}}",
+      "duty": {
+        "title": "On duty now",
+        "nobody": "Nobody is on duty now. Urgent reports still need an answer within 4 hours.",
+        "until": "until {time}",
+        "next": "Next: {name}, {time}",
+        "noNext": "No more shifts are planned."
+      }
     },
     "reports": {
       "title": "Reports and appeals",
@@ -2818,7 +2857,9 @@
         "staffChanged": "Changed a staff role",
         "staffRemoved": "Removed from the staff",
         "permissionsChanged": "Changed what a role can do",
-        "auditExported": "Downloaded the audit log"
+        "auditExported": "Downloaded the audit log",
+        "announced": "Announced news",
+        "withdrewNews": "Withdrew news"
       },
       "from": "From",
       "to": "To",
@@ -3056,18 +3097,21 @@
       "tab": {
         "todo": "To do ({count})",
         "mine": "Your cases ({count})",
-        "others": "With a colleague ({count})"
+        "others": "With a colleague ({count})",
+        "late": "Late ({count})"
       },
       "title": {
         "todo": "To do",
         "mine": "Your cases",
-        "others": "With a colleague"
+        "others": "With a colleague",
+        "late": "Late"
       },
       "order": "Urgent reports first, then the closest deadline. What has no deadline comes last.",
       "empty": {
         "todo": "Nothing is waiting. New work appears here.",
         "mine": "You have no open cases. Take one from To do, or act on it and it becomes yours.",
-        "others": "No colleague has an open case."
+        "others": "No colleague has an open case.",
+        "late": "Nothing is late."
       },
       "col": {
         "what": "What",
@@ -3218,7 +3262,8 @@
       "joinTrips": "Ask to join a trip",
       "createEvents": "Create an event",
       "joinEvents": "Join an event",
-      "writeReviews": "Write a review"
+      "writeReviews": "Write a review",
+      "announce": "Announce news to members"
     },
     "rolePage": {
       "title": "Roles",
@@ -3255,6 +3300,75 @@
         "downloadData": "Download her data",
         "deleteAccount": "Delete her account"
       }
+    },
+    "news": {
+      "heading": "Announcements",
+      "eyebrow": "News from Maskan to members",
+      "new": "Write an announcement",
+      "empty": "No announcements yet. What you write here shows under the bell in each member’s header.",
+      "open": "Open: {title}",
+      "col": {
+        "title": "Title",
+        "audience": "For",
+        "starts": "Starts",
+        "ends": "Last day",
+        "state": "State"
+      },
+      "noEnd": "No end",
+      "onHome": "On Home",
+      "state": {
+        "scheduled": "Scheduled",
+        "live": "Live",
+        "ended": "Ended",
+        "withdrawn": "Withdrawn"
+      },
+      "audiences": {
+        "everyone": "Everyone",
+        "traveler": "Guests",
+        "host": "Hosts",
+        "organizer": "Organizers"
+      },
+      "audienceSize": "{who} ({count})",
+      "write": "Write an announcement",
+      "title": "Title",
+      "body": "Message",
+      "bodyHint": "{left} characters left. Members cannot answer it.",
+      "audience": "Who is it for?",
+      "important": "Show on Home",
+      "importantHint": "For important news only. It stays there until she reads or closes it.",
+      "later": "Schedule it",
+      "laterHint": "Off: it goes out as soon as you publish.",
+      "day": "Day",
+      "time": "Time in Istanbul",
+      "lastDay": "Last day (optional)",
+      "lastDayHint": "It leaves the news after this day. Leave it empty for no end.",
+      "publish": "{count, plural, =0 {Publish now} one {Publish now to # woman} other {Publish now to # women}}",
+      "schedule": "{count, plural, =0 {Schedule} one {Schedule for # woman} other {Schedule for # women}}",
+      "preview": {
+        "heading": "Preview",
+        "news": "Under the bell, on the News tab:",
+        "home": "On Home:",
+        "title": "Your title",
+        "body": "Your message",
+        "when": "New · today"
+      },
+      "added": {
+        "live": "It is out. Members see it under the bell now.",
+        "scheduled": "Scheduled. It goes out on {when}."
+      },
+      "facts": "About it",
+      "yes": "Yes",
+      "no": "No",
+      "by": "Written by",
+      "readBy": "Read by",
+      "readCount": "{read} of {people}",
+      "withdrawnBy": "Withdrawn by",
+      "withdrawnWhen": "{name}, {when}",
+      "withdraw": "Withdraw it",
+      "withdrawBody": "It leaves every member’s news at once and cannot be put back. Who already read it has read it. It stays in this list.",
+      "withdrawSubmit": "Yes, withdraw it",
+      "withdrawKeep": "Keep it",
+      "back": "All announcements"
     }
   },
   "report": {

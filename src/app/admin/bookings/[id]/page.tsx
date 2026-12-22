@@ -7,7 +7,8 @@ import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { ReadChatButton } from '@/features/admin/CaseForms';
 import { DisputeForm } from '@/features/admin/DisputeForm';
-import { AdminHead } from '@/features/admin/ui';
+import { AdminHead, Sla } from '@/features/admin/ui';
+import { DISPUTE_HOURS, timeLeft } from '@/lib/admin-rules';
 import { threadIdForStay } from '@/server/services/messages';
 import { getBooking } from '@/server/services/admin/bookings';
 import { getStaffNames, requireStaff } from '@/server/services/admin/core';
@@ -104,7 +105,13 @@ async function BookingPageContent({ params }: PageProps<'/admin/bookings/[id]'>)
                 {t('dispute.decide')}
               </h2>
               {dispute.status === 'open' ? (
-                <DisputeForm id={dispute.id} />
+                <>
+                  <p>
+                    {t('work.col.left')}:{' '}
+                    <Sla left={timeLeft(dispute.openedAt, DISPUTE_HOURS, new Date())} />
+                  </p>
+                  <DisputeForm id={dispute.id} />
+                </>
               ) : (
                 <p>
                   {t('dispute.decided', {

@@ -389,6 +389,12 @@ export async function noteAccountAction(
 }
 
 /** Reports this week, by category, for the overview. */
+/** Whether a moment is after `from`, up to `to`. */
+export function inside(iso: string, from: Date, to: Date): boolean {
+  const at = Date.parse(iso);
+  return at > from.getTime() && at <= to.getTime();
+}
+
 export async function reportsThisWeek(now: Date): Promise<Record<ReportCategory, number>> {
   const since = now.getTime() - 7 * 86_400_000;
   const counts = {
@@ -406,11 +412,11 @@ export async function reportsThisWeek(now: Date): Promise<Record<ReportCategory,
   return counts;
 }
 
-/** Minutes from an urgent report to the first thing a person did, on average. */
-export async function averageFirstAnswer(): Promise<number | null> {
+/** Minutes from an urgent report sent in this time to the first thing a person did, on average. */
+export async function averageFirstAnswer(from: Date, to: Date): Promise<number | null> {
   const history = await adminStore().caseHistory();
   const minutes = (await reportStore().all())
-    .filter((r) => r.urgent)
+    .filter((r) => r.urgent && inside(r.createdAt, from, to))
     .map((r) => {
       const first = (history.get(r.id) ?? []).find((e) => e.by);
       return first ? (Date.parse(first.at) - Date.parse(r.createdAt)) / 60_000 : null;

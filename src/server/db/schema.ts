@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { locales } from '../../i18n/locales';
 import { ACCOUNT_MODES } from '../../lib/account-rules';
+import type { Audience } from '../../types/announcement';
 import type { PermissionChange } from '../../lib/role-permissions';
 import {
   AUDIT_ACTIONS,
@@ -1223,6 +1224,45 @@ export const notices = pgTable(
     readAt: timestamp('read_at', { withTimezone: true }),
   },
   (t) => [index('notices_member').on(t.memberId, t.at), index('notices_report').on(t.reportId)],
+);
+
+/** News from Maskan to many members at once. A withdrawn one stays, for the staff's record. */
+export const announcements = pgTable(
+  'announcements',
+  {
+    id: text('id').primaryKey(),
+    title: text('title').notNull(),
+    body: text('body').notNull(),
+    audience: text('audience').$type<Audience>().notNull(),
+    /** Also on Home until she closes it. */
+    important: boolean('important').notNull(),
+    /** Staff id. Never shown to members. */
+    by: text('by').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }),
+    withdrawnAt: timestamp('withdrawn_at', { withTimezone: true }),
+    withdrawnBy: text('withdrawn_by'),
+  },
+  (t) => [index('announcements_starts').on(t.startsAt)],
+);
+
+/** Which news she opened or closed. */
+export const announcementReads = pgTable(
+  'announcement_reads',
+  {
+    announcementId: text('announcement_id')
+      .notNull()
+      .references(() => announcements.id, { onDelete: 'cascade' }),
+    memberId: text('member_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    readAt: timestamp('read_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.announcementId, t.memberId] }),
+    index('announcement_reads_member').on(t.memberId),
+  ],
 );
 
 export const idDocument = pgEnum('id_document', ['passport', 'idCard']);

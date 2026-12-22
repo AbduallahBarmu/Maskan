@@ -1,6 +1,8 @@
 import 'server-only';
 import {
   APPEAL_DAYS,
+  DISPUTE_HOURS,
+  FLAGGED_HOURS,
   REPORT_HOURS,
   timeLeft,
   URGENT_HOURS,
@@ -56,7 +58,7 @@ export interface WorkItem {
   owner?: string;
 }
 
-export const WORK_TABS = ['todo', 'mine', 'others'] as const;
+export const WORK_TABS = ['todo', 'late', 'mine', 'others'] as const;
 export type WorkTab = (typeof WORK_TABS)[number];
 
 /** Time until a deadline that was set at `since`. */
@@ -156,7 +158,7 @@ async function allWork(by: StaffMember, now: Date): Promise<WorkItem[]> {
         title: stays.find((s) => s.id === d.stayId)?.reference ?? '',
         urgent: false,
         since: d.openedAt,
-        left: null,
+        left: timeLeft(d.openedAt, DISPUTE_HOURS, now),
         href: `/admin/bookings/${d.stayId}`,
       })),
     ...waiting.map((q) => ({
@@ -170,14 +172,15 @@ async function allWork(by: StaffMember, now: Date): Promise<WorkItem[]> {
     })),
   ];
   if (flagged.length > 0) {
+    const oldest = flagged.map((f) => f.message.sentAt).sort()[0];
     items.push({
       kind: 'flagged',
       id: 'flagged',
       title: '',
       count: flagged.length,
       urgent: false,
-      since: flagged.map((f) => f.message.sentAt).sort()[0],
-      left: null,
+      since: oldest,
+      left: timeLeft(oldest, FLAGGED_HOURS, now),
       href: '/admin/flagged',
     });
   }
@@ -186,8 +189,8 @@ async function allWork(by: StaffMember, now: Date): Promise<WorkItem[]> {
 }
 
 /**
- * `todo`: hers, nobody's, and an urgent case whose owner is off duty. `mine`: cases she
- * owns. `others`: cases a colleague has.
+ * `todo`: hers, nobody's, and an urgent case whose owner is off duty. `late`: past its
+ * deadline, whoever has it. `mine`: cases she owns. `others`: cases a colleague has.
  */
 export async function getWork(
   by: StaffMember,
@@ -199,6 +202,7 @@ export async function getWork(
     onDuty,
     tabs: {
       todo: items.filter((i) => !taken(i) || (i.urgent && !onDuty.has(i.owner!))),
+      late: items.filter((i) => i.left && i.left.minutes <= 0),
       mine: items.filter((i) => i.owner === by.id),
       others: items.filter(taken),
     },

@@ -43,9 +43,27 @@ record is logged once per person per half hour. Entries from before have no link
 
 ## Phase 2: communication and overview
 
-Announcements (a bell with "For you" and "News", a banner on the home page for important
-ones), an overview with week-on-week numbers, and deadlines for disputes (48 h) and flagged
-messages (24 h).
+**Announcements.** Admins write news for everyone, guests, hosts or organizers: now or at an
+Istanbul day and time, with an optional last day, and a preview beside the form. A woman with
+no role yet counts as a guest. Permission `announce`, never for moderators. News cannot be
+edited once written: withdraw it and write another, so the log and the members agree on what
+was said. Withdrawing takes it from every member at once; staff still see it. Both steps are
+in the audit log.
+
+**What members see.** A bell in the header counts what she has not read. It opens "Messages
+from Maskan" with two tabs: "For you" (decisions about her, as before) and "News". News from
+before she joined is never new to her. Opening the News tab reads it. Important news also
+shows on Home, one at a time, under holds, warnings and her own messages, until she reads or
+closes it. Members never see who on the staff wrote it.
+
+**Stored.** `announcements` and `announcement_reads`. What she read is in her data download
+and is removed with her account. Staff see only how many read it, not who.
+
+**Deadlines.** Disputes 48 hours, flagged messages 24 hours from the oldest one. They count in
+My work, on Bookings and on Flagged messages. A "Late" tab gathers what is past its deadline,
+whoever has it.
+
+**Overview.** The last 7 days beside the 7 before, and who is on duty now and next.
 
 ## Approaches considered
 

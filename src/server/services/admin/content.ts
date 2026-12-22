@@ -1,5 +1,12 @@
 import 'server-only';
-import { checkTriggerWord, flagScore, LOOK_MINUTES } from '@/lib/admin-rules';
+import {
+  checkTriggerWord,
+  FLAGGED_HOURS,
+  flagScore,
+  LOOK_MINUTES,
+  timeLeft,
+  type TimeLeft,
+} from '@/lib/admin-rules';
 import type { ModerationRules, StaffMember } from '@/types/admin';
 import type { Message, Thread } from '@/types/message';
 import { adminStore } from '../../store/admin';
@@ -21,6 +28,8 @@ export interface FlaggedMessage {
   why: string[];
   score: number;
   at: string;
+  /** Until its 24 hours are over. */
+  left: TimeLeft;
 }
 
 async function chatName(thread: Thread): Promise<string> {
@@ -29,7 +38,10 @@ async function chatName(thread: Thread): Promise<string> {
 }
 
 /** Messages waiting for a look, riskiest first. For admins only: a moderator reads no chats. */
-export async function getFlagged(by: Pick<StaffMember, 'role'>): Promise<FlaggedMessage[]> {
+export async function getFlagged(
+  by: Pick<StaffMember, 'role'>,
+  now: Date,
+): Promise<FlaggedMessage[]> {
   if (!(await may(by, 'readChat'))) return [];
   const rules = await adminStore().rules();
   const items: FlaggedMessage[] = [];
@@ -41,6 +53,7 @@ export async function getFlagged(by: Pick<StaffMember, 'role'>): Promise<Flagged
       why: matchedWords(message, rules),
       score: flagScore(message.flags ?? []),
       at: message.sentAt,
+      left: timeLeft(message.sentAt, FLAGGED_HOURS, now),
     });
   }
   // Then by id: the table's pages never repeat or skip a row.

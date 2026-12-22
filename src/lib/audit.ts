@@ -57,7 +57,7 @@ export const AUDIT_GROUPS = {
     'reviewKept',
     'reviewRestored',
   ],
-  messages: ['removedMessage', 'clearedFlag', 'neverFlag', 'rules'],
+  messages: ['announced', 'withdrewNews', 'removedMessage', 'clearedFlag', 'neverFlag', 'rules'],
   system: ['expiredRequest', 'remindedArrival', 'missedArrival'],
 } as const satisfies Record<string, readonly AuditAction[]>;
 export type AuditGroup = keyof typeof AUDIT_GROUPS;
@@ -71,6 +71,7 @@ const PAGES: Record<AuditLink['kind'], string> = {
   review: 'reviews',
   stay: 'bookings',
   chat: 'flagged/chat',
+  announcement: 'announcements',
 };
 
 /** The console page an entry is about. */

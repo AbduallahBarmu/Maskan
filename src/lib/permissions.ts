@@ -43,6 +43,7 @@ const ADMIN_ONLY = [
   /^\/admin\/flagged(\/|$)/,
   /^\/admin\/staff(\/|$)/,
   /^\/admin\/roles(\/|$)/,
+  /^\/admin\/announcements(\/|$)/,
 ];
 
 /** Sign in and join make no sense once she is signed in. */
