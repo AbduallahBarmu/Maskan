@@ -6,8 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ChoiceChips } from '@/components/ChoiceChips';
 import { TextField } from '@/components/TextField';
-import { Toast } from '@/components/Toast';
-import { formatDayMonth } from '@/lib/listings';
+import { Note } from '@/components/Note';
 import { PLAN_DESCRIPTION_MAX, validatePlan, type PlanErrors } from '@/lib/plan-rules';
 import { routes } from '@/lib/routes';
 import { editPlanAction, postPlanAction } from '@/server/actions/plans';
@@ -50,7 +49,7 @@ export function PostPlanForm({
   const [errors, setErrors] = useState<PlanErrors>({});
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [posted, setPosted] = useState<{ id: string; endDate: string } | null>(null);
+  const [posted, setPosted] = useState<{ id: string } | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -96,7 +95,7 @@ export function PostPlanForm({
         return;
       }
       const result = await postPlanAction(input);
-      if (result.ok) setPosted({ id: result.id, endDate });
+      if (result.ok) setPosted({ id: result.id });
       else if (result.reason === 'invalid') setErrors(result.errors);
       else setFailed(true);
     } catch {
@@ -110,10 +109,12 @@ export function PostPlanForm({
     return (
       <div className="narrow col">
         <h1 className="d2" ref={heading} tabIndex={-1} style={{ outline: 'none' }}>
-          {t('form.liveTitle')}
+          {t('detail.reviewTitle')}
         </h1>
-        <Toast message={t('form.liveToast')} />
-        <p>{t('form.liveBody', { date: formatDayMonth(posted.endDate) })}</p>
+        <span>
+          <span className="tag tag-gold">{t('detail.reviewTag')}</span>
+        </span>
+        <p>{t('detail.reviewBody')}</p>
         <div className="row">
           <Link className="btn btn-teal" href={routes.plan(posted.id)}>
             {t('form.manage')}
@@ -245,6 +246,7 @@ export function PostPlanForm({
           value={visibility}
           onChange={setVisibility}
         />
+        <Note icon="shield">{t(editing ? 'form.editReviewNote' : 'form.reviewNote')}</Note>
         {failed && (
           <div className="err" role="alert">
             {t('detail.failed')}

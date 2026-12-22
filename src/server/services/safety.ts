@@ -61,7 +61,14 @@ async function ownTrip(
     plan &&
     (plan.posterId === memberId ||
       plan.members.some((m) => m.memberId === memberId && m.status === 'accepted'));
-  return inPlan ? { endDate: plan.endDate } : null;
+  // A new plan can be shared once a moderator approves it; one she is on stays shared.
+  const goesAhead =
+    plan &&
+    (plan.state === 'live' ||
+      (plan.state === 'underReview' &&
+        (plan.members.some((m) => m.status === 'accepted') ||
+          (await openShare(memberId, kind, subjectId)) !== null)));
+  return inPlan && goesAhead ? { endDate: plan.endDate } : null;
 }
 
 /** Her link to this trip that is still open, if any. */
@@ -172,7 +179,10 @@ export async function getSharedTrip(token: string, now: Date): Promise<SharedTri
   const found = await memberStore().getMany(otherIds);
   const others = otherIds.map((id) => found.get(id)?.firstName ?? '');
   return {
-    open: !plan.cancelled && isShareOpen(plan.endDate, !!share.stoppedAt, now),
+    open:
+      !plan.cancelled &&
+      plan.state !== 'rejected' &&
+      isShareOpen(plan.endDate, !!share.stoppedAt, now),
     firstName,
     kind: 'plan',
     place: plan.route.join(' → '),

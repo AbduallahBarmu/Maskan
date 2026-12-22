@@ -16,6 +16,8 @@ import { VerifyFirst } from '@/components/VerifyFirst';
 import { canRequestToBook } from '@/lib/booking-rules';
 import { AnswerRequest, AskToJoin, CancelPlan, LeavePlan, MemberControls } from './PlanActions';
 import { TripShareCard } from '@/features/safety/TripShareCard';
+import { DecisionAppeal } from '@/features/safety/DecisionAppeal';
+import { getDecisionAppeal } from '@/server/services/reports';
 import { WriteReviewsLink } from '@/features/reviews/WriteReviewsLink';
 
 export async function PlanDetail({ params }: { params: Promise<{ id: string }> }) {
@@ -38,11 +40,47 @@ export async function PlanDetail({ params }: { params: Promise<{ id: string }> }
   const requests = view.members.filter((m) => m.status === 'requested');
   const companions = view.members.filter((m) => m.status === 'accepted');
   const ended = !!plan.cancelled || isArchived(plan, isoDay(now));
-  const managing = view.canManage && !ended;
+  const rejected = plan.state === 'rejected' && !ended;
+  const reviewing = plan.state === 'underReview' && !ended;
+  const managing = view.canManage && !ended && !rejected;
   // Her own plan once it ended shows the same as everyone sees.
   const shown = state === 'own' && ended ? (plan.cancelled ? 'cancelled' : 'archived') : state;
 
   let answer: React.ReactNode;
+  // Under review or refused: where it stands for the poster, and for the women in it.
+  let review: React.ReactNode = null;
+  if (rejected && state === 'own') {
+    review = (
+      <>
+        <h2 className="t2">{t('detail.rejectedTitle')}</h2>
+        <p>
+          <span className="strong">{t('detail.reasonLabel')}</span> {plan.rejectionReason}
+        </p>
+        <DecisionAppeal
+          appeal={await getDecisionAppeal(viewerId, 'plan', plan.id)}
+          kind="plan"
+          id={plan.id}
+        />
+      </>
+    );
+  } else if (rejected) {
+    review = (
+      <>
+        <h2 className="t2">{t('detail.notGoingAheadTitle')}</h2>
+        <p>{t('detail.notGoingAheadBody')}</p>
+      </>
+    );
+  } else if (reviewing && state === 'own') {
+    review = (
+      <>
+        <h2 className="t2">{t('detail.reviewTitle')}</h2>
+        <span>
+          <span className="tag tag-gold">{t('detail.reviewTag')}</span>
+        </span>
+        <p>{t(view.taken > 0 ? 'detail.reviewAgainBody' : 'detail.reviewBody')}</p>
+      </>
+    );
+  }
   switch (shown) {
     case 'open':
       answer = !viewer ? (
@@ -243,7 +281,8 @@ export async function PlanDetail({ params }: { params: Promise<{ id: string }> }
             <span className="strong">
               {t('detail.places', { taken: view.taken, places: plan.places })}
             </span>
-            {answer}
+            {review}
+            {!(rejected && state !== 'own') && answer}
           </section>
 
           {managing && (
@@ -253,6 +292,7 @@ export async function PlanDetail({ params }: { params: Promise<{ id: string }> }
               </h2>
               <h3 className="lbl">{t('manage.requests')}</h3>
               {requests.length === 0 && <p className="muted">{t('manage.noRequests')}</p>}
+              {reviewing && requests.length > 0 && <p className="hint">{t('manage.reviewing')}</p>}
               {view.taken >= plan.places && requests.length > 0 && (
                 <p className="hint">{t('manage.full')}</p>
               )}
@@ -272,6 +312,7 @@ export async function PlanDetail({ params }: { params: Promise<{ id: string }> }
                       planId={plan.id}
                       memberId={r.memberId}
                       name={r.profile.firstName}
+                      canAccept={!reviewing}
                     />
                   )}
                 </div>

@@ -58,12 +58,16 @@ describe('the database review store', () => {
   });
 
   it('averages published reviews for a listing and for a host', async () => {
-    const ratings = await getRatings(new Date());
+    // Sara's stay with Maryam ended on 5 December: she and Maryam can write until the 19th.
+    const ratings = await getRatings(new Date('2026-12-12T12:00:00Z'));
     const hatice = ratings.about('member-hatice', 'host');
     expect(hatice).toEqual({ count: 1, average: 4 });
     expect(ratings.about('member-layla', 'guest')).toEqual({ count: 1, average: 5 });
     // Sara's review of Maryam waits for Maryam's: not counted yet.
     expect(ratings.about('member-maryam', 'host')).toEqual({ count: 1, average: 5 });
+    // Once the 14 days are over it counts, answered or not.
+    const after = await getRatings(new Date('2026-12-20T12:00:00Z'));
+    expect(after.about('member-maryam', 'host')).toEqual({ count: 2, average: 5 });
   });
 });
 

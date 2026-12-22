@@ -311,26 +311,32 @@ export async function appeal(member: Member, text: string, now: Date): Promise<A
   return { ok: true };
 }
 
-/** Her appeal against a rejected listing (host listing id) or event, if she sent one. */
+/** Her appeal against a rejected listing (host listing id), event or plan, if she sent one. */
 export async function getDecisionAppeal(
   memberId: string,
-  about: 'listing' | 'event',
+  about: 'listing' | 'event' | 'plan',
   subjectId: string,
 ): Promise<Appeal | null> {
   const all = await reportStore().appeals();
   return (
-    all.find((a) => a.memberId === memberId && a.about === about && a.subjectId === subjectId) ??
-    null
+    all.find(
+      (a) =>
+        a.memberId === memberId &&
+        a.about === about &&
+        a.subjectId === subjectId &&
+        // One she won is over: if it is refused again after an edit, that is a new decision.
+        a.decision !== 'lift',
+    ) ?? null
   );
 }
 
 /**
- * One appeal against a rejected listing or event, from the woman who made it. A different
+ * One appeal against a rejected listing, event or plan, from the woman who made it. A different
  * moderator from the one who rejected it answers; upheld, it goes live.
  */
 export async function appealDecision(
   member: Member,
-  about: 'listing' | 'event',
+  about: 'listing' | 'event' | 'plan',
   subjectId: string,
   text: string,
   now: Date,
@@ -340,9 +346,13 @@ export async function appealDecision(
       ? (await listingStore().forHost(member.id)).some(
           (r) => r.host.id === subjectId && r.host.state === 'rejected',
         )
-      : await eventStore()
-          .get(subjectId)
-          .then((e) => e?.organizerId === member.id && e.state === 'rejected');
+      : about === 'event'
+        ? await eventStore()
+            .get(subjectId)
+            .then((e) => e?.organizerId === member.id && e.state === 'rejected')
+        : await planStore()
+            .get(subjectId)
+            .then((p) => p?.posterId === member.id && p.state === 'rejected');
   if (!rejected) return { ok: false, reason: 'notNeeded' };
   if (await getDecisionAppeal(member.id, about, subjectId)) return { ok: false, reason: 'already' };
   const trimmed = text.trim();

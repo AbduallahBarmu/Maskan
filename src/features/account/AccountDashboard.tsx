@@ -495,12 +495,20 @@ async function ComingUp({ summary }: { summary: AccountSummary }) {
   const next = summary.nextStay;
 
   const eventRole = (v: EventView) =>
-    v.isOrganizer
+    v.isOrganizer || v.event.state === 'rejected'
       ? v.event.state === 'live'
         ? tm('eventStates.organizing')
         : tm(`eventStates.${v.event.state as 'underReview' | 'rejected'}`)
       : tm(`eventStates.${v.mine!.status as 'going' | 'waitlist' | 'requested'}`);
-  const planRole = (v: PlanView) => (v.state === 'own' ? tp('roleOwn') : tp('roleIn'));
+  const planRole = (v: PlanView) =>
+    v.plan.state === 'rejected' || (v.state === 'own' && v.plan.state === 'underReview')
+      ? tm(`eventStates.${v.plan.state}`)
+      : v.state === 'own'
+        ? tp('roleOwn')
+        : tp('roleIn');
+  /** Why a moderator refused it, for the woman who posted it. */
+  const refused = (reason: string | undefined, own: boolean) =>
+    own && reason ? ` · ${tm('refusedReason', { reason })}` : '';
 
   const trips = [
     ...summary.events.map((v) => ({
@@ -508,7 +516,7 @@ async function ComingUp({ summary }: { summary: AccountSummary }) {
       day: v.event.date,
       href: routes.event(v.event.id),
       title: v.event.title,
-      sub: `${eventDay(v.event.date)} · ${v.event.startTime}`,
+      sub: `${eventDay(v.event.date)} · ${v.event.startTime}${refused(v.event.rejectionReason, v.isOrganizer)}`,
       role: eventRole(v),
     })),
     ...summary.plans.map((v) => ({
@@ -516,10 +524,10 @@ async function ComingUp({ summary }: { summary: AccountSummary }) {
       day: v.plan.startDate,
       href: routes.plan(v.plan.id),
       title: v.plan.route.join(' → '),
-      sub: tc('dateRange', {
+      sub: `${tc('dateRange', {
         from: formatDayMonth(v.plan.startDate),
         to: formatDayMonth(v.plan.endDate),
-      }),
+      })}${refused(v.plan.rejectionReason, v.state === 'own')}`,
       role: planRole(v),
     })),
   ].sort((a, b) => a.day.localeCompare(b.day));

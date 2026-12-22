@@ -8,12 +8,14 @@ import {
   isExpired,
   joinState,
   matchesPlan,
+  maySeePlan,
   placesTaken,
   validatePlan,
   type JoinState,
   type PlanErrors,
   type PlanFilters,
 } from '@/lib/plan-rules';
+import { planReviewText } from '@/lib/post-review';
 import { isoDay } from '@/lib/stay-rules';
 import type { Member, PublicProfile } from '@/types/member';
 import type { PlanInput, PlanMember, TravelPlan } from '@/types/plan';
@@ -106,7 +108,11 @@ async function view(
     posterStats: {
       rating: stats.ratings.about(plan.posterId, 'companion'),
       pastPlans: stats.plans.filter(
-        (p) => p.posterId === plan.posterId && !p.cancelled && p.endDate < isoDay(now),
+        (p) =>
+          p.posterId === plan.posterId &&
+          p.state === 'live' &&
+          !p.cancelled &&
+          p.endDate < isoDay(now),
       ).length,
     },
   };
@@ -133,9 +139,10 @@ export async function getMyPlans(viewerId: string, now: Date): Promise<PlanView[
   const mine = (await planStore().forMember(viewerId)).filter(
     (p) =>
       p.posterId === viewerId ||
-      p.members.some(
-        (m) => m.memberId === viewerId && (m.status === 'accepted' || m.status === 'requested'),
-      ),
+      (maySeePlan(p, viewerId, now) &&
+        p.members.some(
+          (m) => m.memberId === viewerId && (m.status === 'accepted' || m.status === 'requested'),
+        )),
   );
   const stats = await posterStats(now);
   const views = await Promise.all(mine.map((p) => view(p, viewerId, now, stats)));
@@ -144,7 +151,8 @@ export async function getMyPlans(viewerId: string, now: Date): Promise<PlanView[
 
 export async function getPlan(viewerId: string, id: string, now: Date): Promise<PlanView | null> {
   const plan = await planStore().get(id);
-  return plan ? view(plan, viewerId, now, await posterStats(now)) : null;
+  if (!plan || !maySeePlan(plan, viewerId, now)) return null;
+  return view(plan, viewerId, now, await posterStats(now));
 }
 
 export type PostResult =
@@ -155,6 +163,7 @@ export type PostResult =
 /** Keeps ids unique when two are made in the same millisecond. */
 let created = 0;
 
+/** Every plan waits for a moderator before other women see it. */
 export async function postPlan(member: Member, input: PlanInput, now: Date): Promise<PostResult> {
   if (!canRequestToBook(member)) return { ok: false, reason: 'notVerified' };
   const route = input.route.map((c) => c.trim()).filter(Boolean);
@@ -175,6 +184,7 @@ export async function postPlan(member: Member, input: PlanInput, now: Date): Pro
     description: clean.description,
     visibility: clean.visibility,
     places: clean.places,
+    state: 'underReview',
     members: [],
     createdAt: now.toISOString(),
   });
@@ -191,7 +201,7 @@ export async function askToJoin(
   now: Date,
 ): Promise<PlanChange> {
   const plan = await planStore().get(id);
-  if (!plan) return { ok: false, reason: 'notFound' };
+  if (!plan || plan.state !== 'live') return { ok: false, reason: 'notFound' };
   if (!canRequestToBook(member)) return { ok: false, reason: 'notVerified' };
   const state = joinState(plan, member.id, now);
   // A request that closed after 7 days can be sent again.
@@ -227,6 +237,8 @@ export async function answerJoin(
     await planStore().save(plan);
     return { ok: true };
   }
+  // Nobody new gets in until a moderator approves it.
+  if (plan.state !== 'live') return { ok: false, reason: 'notAllowed' };
   if (placesTaken(plan) >= plan.places) return { ok: false, reason: 'notAllowed' };
   request.status = 'accepted';
   await planStore().save(plan);
@@ -282,6 +294,16 @@ export async function leavePlan(member: Member, id: string, now: Date): Promise<
   return { ok: true };
 }
 
+/** She posted it, and it is not cancelled, refused or over. */
+function canEdit(plan: TravelPlan, memberId: string, now: Date): boolean {
+  return (
+    plan.posterId === memberId &&
+    plan.state !== 'rejected' &&
+    !plan.cancelled &&
+    !isArchived(plan, isoDay(now))
+  );
+}
+
 /** Her plan as the form shows it, if she posted it and it has not ended. */
 export async function getPlanToEdit(
   posterId: string,
@@ -289,7 +311,7 @@ export async function getPlanToEdit(
   now: Date,
 ): Promise<PlanInput | null> {
   const plan = await planStore().get(id);
-  if (!plan || plan.posterId !== posterId || plan.cancelled || isArchived(plan, isoDay(now))) {
+  if (!plan || !canEdit(plan, posterId, now)) {
     return null;
   }
   return {
@@ -311,7 +333,10 @@ export type EditResult =
   | { ok: false; reason: 'notFound' | 'notAllowed' }
   | { ok: false; reason: 'invalid'; errors: PlanErrors };
 
-/** The poster changes her plan while it is still to come; the group is told in its chat. */
+/**
+ * The poster changes her plan while it is still to come; the group is told in its chat. A
+ * new route or description goes back to a moderator.
+ */
 export async function editPlan(
   posterId: string,
   id: string,
@@ -320,9 +345,7 @@ export async function editPlan(
 ): Promise<EditResult> {
   const plan = await planStore().get(id);
   if (!plan) return { ok: false, reason: 'notFound' };
-  if (plan.posterId !== posterId || plan.cancelled || isArchived(plan, isoDay(now))) {
-    return { ok: false, reason: 'notAllowed' };
-  }
+  if (!canEdit(plan, posterId, now)) return { ok: false, reason: 'notAllowed' };
   const route = input.route.map((c) => c.trim()).filter(Boolean);
   const clean = { ...input, route, description: input.description.trim() };
   const errors = validatePlan(clean, isoDay(now));
@@ -336,6 +359,7 @@ export async function editPlan(
     clean.startDate !== plan.startDate ||
     clean.endDate !== plan.endDate ||
     clean.route.join('|') !== plan.route.join('|');
+  if (planReviewText(clean) !== planReviewText(plan)) plan.state = 'underReview';
   Object.assign(plan, {
     route,
     startDate: clean.startDate,
@@ -364,7 +388,8 @@ export async function editPlan(
 export async function cancelPlan(posterId: string, id: string, now: Date): Promise<PlanChange> {
   const plan = await planStore().get(id);
   if (!plan) return { ok: false, reason: 'notFound' };
-  if (plan.posterId !== posterId || plan.cancelled) return { ok: false, reason: 'notAllowed' };
+  if (plan.posterId !== posterId || plan.cancelled || plan.state === 'rejected')
+    return { ok: false, reason: 'notAllowed' };
   plan.cancelled = true;
   await planStore().save(plan);
   await postToGroup('plan', plan.id, posterId, 'I cancelled the plan. Thank you all.', now);

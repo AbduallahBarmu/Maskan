@@ -116,7 +116,7 @@ async function allSlots(memberId: string, now: Date): Promise<ReviewSlot[]> {
     }
   }
   for (const plan of plans) {
-    if (plan.cancelled) continue;
+    if (plan.cancelled || plan.state === 'rejected') continue;
     const inPlan = plan.members.filter((m) => m.status === 'accepted').map((m) => m.memberId);
     const common = {
       kind: 'plan' as const,

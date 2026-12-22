@@ -23,7 +23,7 @@ async function EditEvent({ params }: { params: Promise<{ id: string }> }) {
   const input = await getEventToEdit(member.id, id);
   if (!input) notFound();
   if (!canAct(member)) return <HeldNotice />;
-  return <CreateEventForm today={isoDay(new Date())} reviewed={false} editing={{ id, input }} />;
+  return <CreateEventForm today={isoDay(new Date())} editing={{ id, input }} />;
 }
 
 export default function EditEventPage({ params }: PageProps<'/events/[id]/edit'>) {

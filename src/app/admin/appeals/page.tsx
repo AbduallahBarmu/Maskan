@@ -30,7 +30,7 @@ async function AdminAppealsContent() {
     }).format(new Date(iso));
 
   const originalText = (about: AppealAbout, original: AppealView['original']) => {
-    if (about === 'listing' || about === 'event') {
+    if (about === 'listing' || about === 'event' || about === 'plan') {
       return original
         ? t('appeals.originalRejected', {
             what: t(`appeals.what.${about}`),

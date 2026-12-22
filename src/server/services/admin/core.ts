@@ -8,6 +8,7 @@ import type { Member } from '@/types/member';
 import { adminStore } from '../../store/admin';
 import { eventStore } from '../../store/events';
 import { messageStore } from '../../store/messages';
+import { planStore } from '../../store/plans';
 import { reportStore } from '../../store/reports';
 import { memberStore } from '../../store/members';
 import { stayStore } from '../../store/stays';
@@ -128,6 +129,7 @@ export interface QueueCounts {
   flagged: number;
   appeals: number;
   events: number;
+  plans: number;
 }
 
 export async function getQueueCounts(): Promise<QueueCounts> {
@@ -143,6 +145,8 @@ export async function getQueueCounts(): Promise<QueueCounts> {
     flagged: (await openFlaggedMessages()).length,
     appeals: (await reportStore().appeals()).filter((a) => !a.decision).length,
     events: (await eventStore().all()).filter((e) => e.state === 'underReview').length,
+    plans: (await planStore().all()).filter((p) => p.state === 'underReview' && !p.cancelled)
+      .length,
   };
 }
 

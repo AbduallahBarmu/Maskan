@@ -115,22 +115,27 @@ export function AnswerRsvp({
   eventId,
   memberId,
   name,
+  canAccept,
 }: {
   eventId: string;
   memberId: string;
   name: string;
+  /** Not while a moderator checks the post. */
+  canAccept: boolean;
 }) {
   const t = useTranslations('events.attendees');
   const failed = useTranslations('events.detail')('failed');
   return (
     <div className="row" style={{ gap: 8 }}>
-      <ActionButton
-        className="btn btn-teal btn-sm"
-        label={t('accept')}
-        ariaLabel={`${t('accept')}: ${name}`}
-        failedLabel={failed}
-        action={() => answerRsvpAction(eventId, memberId, 'accept')}
-      />
+      {canAccept && (
+        <ActionButton
+          className="btn btn-teal btn-sm"
+          label={t('accept')}
+          ariaLabel={`${t('accept')}: ${name}`}
+          failedLabel={failed}
+          action={() => answerRsvpAction(eventId, memberId, 'accept')}
+        />
+      )}
       <ActionButton
         className="btn btn-line btn-sm"
         label={t('decline')}

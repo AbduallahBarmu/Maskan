@@ -1,8 +1,6 @@
 import type { EventInput, MaskanEvent, Rsvp } from '@/types/event';
 import { addDays, localDay, REMINDER_HOUR, zonedTime } from './stay-rules';
 
-/** An organizer's first events wait for a moderator. */
-export const REVIEWED_FIRST_EVENTS = 2;
 /** This many no-shows and she cannot say she is coming to new events. */
 export const NO_SHOW_LIMIT = 3;
 export const EVENT_MAX_CAPACITY = 200;
@@ -38,8 +36,13 @@ export function validateEvent(input: EventInput, today: string): EventErrors {
  * The day-before reminder in an event's chat is due from 10:00 the day before, by the
  * city's clock, until the event day begins (on the day the event page takes over).
  */
-export function eventReminderDue(event: MaskanEvent, now: Date, timeZone: string): boolean {
-  if (event.state !== 'live') return false;
+export function eventReminderDue(
+  event: MaskanEvent,
+  rsvps: Rsvp[],
+  now: Date,
+  timeZone: string,
+): boolean {
+  if (!isRunning(event, rsvps)) return false;
   const from = zonedTime(addDays(event.date, -1), REMINDER_HOUR, timeZone);
   return now >= from && localDay(now, timeZone) < event.date;
 }
@@ -76,13 +79,26 @@ export function canRsvp(noShows: number): boolean {
   return noShows < NO_SHOW_LIMIT;
 }
 
-export function needsReview(eventsHeld: number): boolean {
-  return eventsHeld < REVIEWED_FIRST_EVENTS;
+/**
+ * Until a moderator approves it, an event is only for its organizer and the women who had
+ * already answered. Once refused, of those only the ones who were going still see it.
+ */
+export function maySeeEvent(event: MaskanEvent, memberId: string, rsvps: Rsvp[]): boolean {
+  if (event.organizerId === memberId) return true;
+  const mine = rsvps.find((r) => r.memberId === memberId)?.status;
+  if (event.state === 'rejected') return mine === 'going';
+  if (event.state !== 'underReview') return true;
+  return mine === 'going' || mine === 'requested' || mine === 'waitlist';
+}
+
+/** Going ahead: live, or sent back to review by an edit while women are already going. */
+export function isRunning(event: MaskanEvent, rsvps: Rsvp[]): boolean {
+  return event.state === 'live' || (event.state === 'underReview' && goingCount(rsvps) > 0);
 }
 
 /** Check-in opens on the day. */
-export function canCheckIn(event: MaskanEvent, today: string): boolean {
-  return event.state === 'live' && event.date <= today;
+export function canCheckIn(event: MaskanEvent, rsvps: Rsvp[], today: string): boolean {
+  return isRunning(event, rsvps) && event.date <= today;
 }
 
 export interface EventFilters {

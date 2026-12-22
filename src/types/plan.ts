@@ -14,6 +14,9 @@ export interface PlanMember {
   requestedAt: string;
 }
 
+/** Every plan waits for a moderator before other women see it. */
+export type PlanState = 'underReview' | 'rejected' | 'live';
+
 export interface TravelPlan {
   id: string;
   posterId: string;
@@ -30,6 +33,10 @@ export interface TravelPlan {
   /** Places for companions, not counting her. */
   places: number;
   cancelled?: boolean;
+  state: PlanState;
+  rejectionReason?: string;
+  /** The moderator who rejected it, so a different one answers an appeal. */
+  rejectedBy?: string;
   members: PlanMember[];
   createdAt: string;
 }

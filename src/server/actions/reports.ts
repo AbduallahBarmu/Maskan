@@ -50,16 +50,20 @@ export async function appealAction(text: string): Promise<AppealResult> {
   return result;
 }
 
-/** Her appeal against a rejected listing (host listing id) or event. */
+/** Her appeal against a rejected listing (host listing id), event or plan. */
 export async function appealDecisionAction(
-  about: 'listing' | 'event',
+  about: 'listing' | 'event' | 'plan',
   subjectId: string,
   text: string,
 ): Promise<AppealResult> {
   const result = await appealDecision(await getCurrentMember(), about, subjectId, text, new Date());
   if (result.ok) {
     revalidatePath(
-      about === 'listing' ? routes.hostingListing(subjectId) : routes.event(subjectId),
+      about === 'listing'
+        ? routes.hostingListing(subjectId)
+        : about === 'event'
+          ? routes.event(subjectId)
+          : routes.plan(subjectId),
     );
   }
   return result;

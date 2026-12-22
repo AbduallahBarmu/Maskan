@@ -282,6 +282,7 @@ export async function seed(db: Db) {
         visibility: plan.visibility,
         places: plan.places,
         cancelled: plan.cancelled ?? false,
+        state: plan.state,
         createdAt: new Date(plan.createdAt),
       });
       if (plan.members.length > 0) {

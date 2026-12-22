@@ -224,11 +224,11 @@ describe('events', () => {
     );
   });
 
-  it('publishes at once for organizers who held 2 events', async () => {
+  it('waits for a moderator however many events she held', async () => {
     const bad = await createEvent(layla, eventInput({ date: today, venueConfirmed: false }), now);
     expect(bad).toMatchObject({ ok: false, errors: { date: 'past', venue: 'required' } });
     const created = await createEvent(layla, eventInput(), now);
-    expect(created).toMatchObject({ ok: true, state: 'live' });
+    expect(created).toMatchObject({ ok: true, state: 'underReview' });
     if (!created.ok) return;
     expect((await cancelEvent('member-aisha', created.id, now)).ok).toBe(false);
     expect((await cancelEvent(layla.id, created.id, now)).ok).toBe(true);
