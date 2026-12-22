@@ -1,3 +1,5 @@
+import type { Takedown } from './admin';
+
 /** What a review is about: a stay, a travel plan or an event that has ended. */
 export type ReviewSubjectKind = 'stay' | 'plan' | 'event';
 
@@ -29,4 +31,6 @@ export interface Review {
   deleted?: boolean;
   /** A moderator removed it for breaking the rules. */
   removed?: boolean;
+  /** Who removed it, when, and why in words the writer reads. */
+  removal?: Takedown;
 }

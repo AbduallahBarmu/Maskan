@@ -907,7 +907,9 @@
         "reportNoRule": "Your report {title} is closed. We found no broken rule",
         "takenDown": "We took down {title}",
         "restored": "{title} is live again",
-        "linkOnly": "Only women with the link see {title} now"
+        "linkOnly": "Only women with the link see {title} now",
+        "reviewRemoved": "We removed your review of {title}",
+        "reviewRestored": "Your review of {title} is back"
       }
     }
   },
@@ -1934,10 +1936,11 @@
     "time": {
       "hm": "{h} h {m} min",
       "m": "{m} min",
-      "overdue": "Overdue"
+      "overdue": "Overdue",
+      "d": "{count, plural, one {# day} other {# days}}"
     },
     "nav": {
-      "overview": "Overview",
+      "overview": "My work",
       "reports": "Reports and appeals",
       "verifications": "Verifications",
       "listings": "Listings",
@@ -1949,17 +1952,20 @@
       "requests": "Requests",
       "posts": "Trips and events",
       "flagged": "Flagged messages",
-      "adminOnly": "Admin only"
+      "adminOnly": "Admin only",
+      "staff": "Staff"
     },
     "shell": {
       "nav": "Admin",
-      "onDuty": "{role} · on duty",
+      "onDuty": "{role} · {duty, select, on {on duty} other {off duty}}",
       "signOut": "Sign out",
       "search": "Search",
       "searchHint": "People, case or booking number",
       "dutyUntil": "On duty until {time}",
       "openMaskan": "Open Maskan",
-      "loading": "Loading…"
+      "loading": "Loading…",
+      "nextShift": "Next shift {time}",
+      "noShift": "No shift planned"
     },
     "errors": {
       "invalid": "Something in the form is not right. Check it and try again.",
@@ -2004,7 +2010,14 @@
       "noReports": "No open report is about this any more.",
       "namesReporter": "This names a woman who reported her. Take the name out: she must never learn who reported.",
       "tooLong": "Keep it to 1,000 characters or fewer.",
-      "whoRequired": "Choose who it goes to."
+      "whoRequired": "Choose who it goes to.",
+      "owned": "A colleague has this case. Ask them, or an admin.",
+      "justTaken": "Someone took this case a moment ago. Reload the page.",
+      "personRequired": "Choose a person first.",
+      "shift_invalid": "Choose a day, a start and a different end.",
+      "shift_tooLong": "A shift is 12 hours at most.",
+      "shift_past": "That time is already over.",
+      "shift_overlap": "She already has a shift in that time. Nothing was added."
     },
     "done": {
       "saved": "Saved.",
@@ -2024,10 +2037,15 @@
       "rulesSaved": "Saved. It applies to new messages within 5 minutes.",
       "asked": "Asked. The answer will show here.",
       "answered": "Answered. The moderator sees it on the case and the user record.",
-      "written": "Sent. She reads it in her account."
+      "written": "Sent. She reads it in her account.",
+      "taken": "This case is yours.",
+      "released": "Given back. Anyone can take it.",
+      "handedOver": "Handed over.",
+      "shiftAdded": "Added.",
+      "shiftRemoved": "Removed."
     },
     "overview": {
-      "metadata": "Overview",
+      "metadata": "My work",
       "eyebrow": "Safety desk · {date}",
       "greeting": {
         "morning": "Good morning, {name}",
@@ -2043,7 +2061,6 @@
       "oldest": "Oldest: {h} h of {of} h",
       "flagged": "Flagged messages",
       "flaggedToday": "{count, plural, =0 {None new today} one {# new today} other {# new today}}",
-      "answerWithin": "Answer within 4 hours",
       "week": "Reports this week",
       "weekHint": "Red bars are urgent categories with a 4 hour target.",
       "platform": "On the platform",
@@ -2138,9 +2155,6 @@
         "investigating": "Investigating",
         "open": "Open"
       },
-      "assignedTo": "Assigned to",
-      "nobody": "Nobody",
-      "you": "{name} (you)",
       "incident": "Mark as a safety incident",
       "save": "Save",
       "hold": "Put account on hold",
@@ -2161,7 +2175,25 @@
       "pictureAlt": "Screenshot {n}, open full size",
       "askBan": "Ask an admin to ban",
       "cannotAlert": "Maskan cannot alert her contacts yet: it sends no email or text. If she may be in danger now, call the local emergency services.",
-      "openPost": "Open it"
+      "openPost": "Open it",
+      "openReview": "Open the review",
+      "owner": {
+        "title": "Who has this case",
+        "nobody": "Nobody has it yet. Take it, or act on it and it becomes yours.",
+        "you": "You have this case. Other moderators cannot act on it.",
+        "other": "{name} has this case, so only they can act on it.",
+        "otherAdmin": "{name} has this case. As an admin you can act on it too; tell them first.",
+        "offDuty": "{name} has this case but is off duty. You can take it over.",
+        "take": "Take this case",
+        "takeOver": "Take it over",
+        "release": "Give it back",
+        "handOver": "Hand it to",
+        "choose": "Choose a colleague",
+        "onDuty": "{name}, on duty",
+        "handOverSubmit": "Hand over",
+        "none": "Nobody",
+        "closed": "{name} had this case."
+      }
     },
     "chain": {
       "received": "Report received",
@@ -2182,7 +2214,8 @@
       "dismissed": "{name} dismissed the report",
       "resolved": "{name} resolved the report",
       "answered": "{name} {detail, select, refused {refused the request} other {approved the request}}",
-      "liftedHold": "The automatic hold was lifted"
+      "liftedHold": "The automatic hold was lifted",
+      "released": "{name} gave the case back"
     },
     "chainNote": {
       "markedUrgent": "By its category, with a 4 hour target",
@@ -2750,7 +2783,12 @@
         "planRestored": "Restored a plan",
         "eventTakenDown": "Took an event down",
         "eventKept": "Kept an event",
-        "eventRestored": "Restored an event"
+        "eventRestored": "Restored an event",
+        "reviewRemoved": "Removed a review",
+        "reviewKept": "Kept a review",
+        "reviewRestored": "Restored a review",
+        "shiftAdded": "Added a shift",
+        "shiftRemoved": "Removed a shift"
       }
     },
     "rules": {
@@ -2963,8 +3001,115 @@
         "reportNoRule": "Her report: no rule broken",
         "takenDown": "Taken down",
         "restored": "Restored",
-        "linkOnly": "Only with the link"
+        "linkOnly": "Only with the link",
+        "reviewRemoved": "Her review of {title} was removed",
+        "reviewRestored": "Her review of {title} was restored"
       }
+    },
+    "work": {
+      "tabsLabel": "Show work",
+      "tab": {
+        "todo": "To do ({count})",
+        "mine": "Your cases ({count})",
+        "others": "With a colleague ({count})"
+      },
+      "title": {
+        "todo": "To do",
+        "mine": "Your cases",
+        "others": "With a colleague"
+      },
+      "order": "Urgent reports first, then the closest deadline. What has no deadline comes last.",
+      "empty": {
+        "todo": "Nothing is waiting. New work appears here.",
+        "mine": "You have no open cases. Take one from To do, or act on it and it becomes yours.",
+        "others": "No colleague has an open case."
+      },
+      "col": {
+        "what": "What",
+        "about": "About",
+        "left": "Time left",
+        "owner": "Who has it"
+      },
+      "kind": {
+        "report": "Report",
+        "idCheck": "ID check",
+        "listing": "New listing",
+        "plan": "New trip",
+        "event": "New event",
+        "appeal": "Appeal",
+        "dispute": "Dispute",
+        "request": "Request from a moderator",
+        "flagged": "Flagged messages"
+      },
+      "flagged": "{count, plural, one {# message} other {# messages}}",
+      "noDeadline": "No deadline",
+      "offDuty": "{name}, off duty",
+      "you": "You",
+      "nobody": "Nobody yet",
+      "open": "Open {what}: {about}",
+      "more": "{count, plural, one {# more is} other {# more are}} in the pages on the left."
+    },
+    "staff": {
+      "title": "Staff",
+      "eyebrow": "Who works the safety desk, and when",
+      "nobody": "Nobody is on duty now. Urgent reports still need an answer within 4 hours.",
+      "team": "The team",
+      "until": "On duty until {time}",
+      "next": "Off duty, next shift {time}",
+      "noShift": "Off duty, no shift planned",
+      "cases": "{count, plural, =0 {No open cases} one {# open case} other {# open cases}}",
+      "shifts": "Shifts of {name}",
+      "remove": "Remove",
+      "removeLabel": "Remove {shift}",
+      "more": "{count, plural, one {Show # more shift} other {Show # more shifts}}",
+      "add": "Add a shift",
+      "person": "Person",
+      "choose": "Choose a person",
+      "day": "Day",
+      "from": "From",
+      "to": "To",
+      "night": "An end before the start is the next morning. Times are Istanbul time, 12 hours at most.",
+      "repeat": "Repeat",
+      "repeats": {
+        "once": "Only this day",
+        "week": "Every day for 7 days",
+        "month": "Same weekday for 4 weeks"
+      },
+      "submit": "Add shift",
+      "joinHow": "To add someone to the team or change a role, run npm run staff:add. It is not done here."
+    },
+    "reviews": {
+      "metadata": "Review",
+      "back": "← {name}",
+      "eyebrow": "Review by {author}",
+      "title": "About {name}",
+      "status": {
+        "published": "Published",
+        "waiting": "Not published yet",
+        "removed": "Removed"
+      },
+      "rating": "Rating",
+      "of5": "{rating} of 5",
+      "met": "They met through",
+      "written": "Written",
+      "reply": "Reply from {name}",
+      "reports": "{count, plural, one {# open report} other {# open reports}}",
+      "byOn": "{name}, {date}",
+      "decide": "Decide",
+      "keep": "Keep it, no rule broken",
+      "remove": "Remove it",
+      "reason": "Why, in words the writer will read",
+      "reasonHint": "Never say who reported it.",
+      "restore": "Restore it",
+      "restoreReason": "Why you restore it (staff only)",
+      "done": {
+        "remove": "Removed. The writer sees why in her account.",
+        "restore": "Restored. Everyone sees it again.",
+        "keep": "Kept. The reports about it are closed."
+      },
+      "by": "Reviews she wrote",
+      "none": "She has no published or reported reviews.",
+      "open": "Open the review about {name}"
     }
   },
   "report": {
@@ -3199,7 +3344,11 @@
     "noneYet": "No reviews yet.",
     "lockedHint": "Locked: reviews can be changed for 48 hours after writing.",
     "writeFor": "Review {name}",
-    "writeCount": "{count, plural, one {Write # review} other {Write # reviews}}"
+    "writeCount": "{count, plural, one {Write # review} other {Write # reviews}}",
+    "removed": "Removed by our team. Nobody else sees it.",
+    "removedWhy": "Why: {reason}",
+    "removedTitle": "This review was removed",
+    "removedBody": "Our team removed it, so it cannot be changed. The reason is with your reviews."
   },
   "safety": {
     "contacts": {

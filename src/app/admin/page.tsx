@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
-import { AdminHead, PriorityTag, Sla, Who } from '@/features/admin/ui';
+import { AdminHead, FilterTabs, PriorityTag, Sla, Who } from '@/features/admin/ui';
 import {
   formatLeft,
   greetingFor,
@@ -12,9 +12,15 @@ import {
   LISTING_HOURS,
   staffCan,
 } from '@/lib/admin-rules';
-import { getOldest, getQueueCounts, getStaffViewer } from '@/server/services/admin/core';
+import {
+  getOldest,
+  getQueueCounts,
+  getStaffNames,
+  getStaffViewer,
+} from '@/server/services/admin/core';
 import { getPlatformNumbers } from '@/server/services/admin/overview';
-import { getReportRows, reportsThisWeek } from '@/server/services/admin/reports';
+import { reportsThisWeek } from '@/server/services/admin/reports';
+import { getWork, WORK_TABS } from '@/server/services/admin/work';
 import type { ReportCategory } from '@/types/report';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -32,20 +38,27 @@ const categories: ReportCategory[] = [
   'other',
 ];
 
-/** The safety desk's start page: what needs a person now, and how the week looks. */
-async function AdminOverviewContent() {
+/** Rows of the work list; the rest are in their own pages. */
+const SHOWN = 50;
+
+/** My work: everything that waits for her, closest deadline first, and how the week looks. */
+async function AdminOverviewContent({ searchParams }: PageProps<'/admin'>) {
   await connection();
   const now = new Date();
   const t = await getTranslations('admin');
   const tc = await getTranslations('messages.categories');
   const { staff } = await getStaffViewer();
-  const [counts, oldest, urgent, week, numbers] = await Promise.all([
+  const { show } = await searchParams;
+  const tab = WORK_TABS.find((key) => key === show) ?? 'todo';
+  const staffName = await getStaffNames();
+  const [counts, oldest, { tabs, onDuty }, week, numbers] = await Promise.all([
     getQueueCounts(),
     getOldest(now),
-    getReportRows('urgent', staff.id, now),
+    getWork(staff, now),
     reportsThisWeek(now),
     staffCan(staff.role, 'platformNumbers') ? getPlatformNumbers(now) : null,
   ]);
+  const work = tabs[tab];
   const max = Math.max(1, ...Object.values(week));
   const date = new Intl.DateTimeFormat('en-GB', {
     weekday: 'long',
@@ -124,56 +137,100 @@ async function AdminOverviewContent() {
         )}
       </div>
 
-      <section className="card" aria-labelledby="urgent-title">
-        <h2 className="t2" id="urgent-title">
-          {t('overview.answerWithin')}
+      <FilterTabs
+        label={t('work.tabsLabel')}
+        tabs={WORK_TABS.map((key) => ({
+          href: key === 'todo' ? '/admin' : `/admin?show=${key}`,
+          label: t(`work.tab.${key}`, { count: tabs[key].length }),
+          on: key === tab,
+        }))}
+      />
+      <section className="card" aria-labelledby="work-title">
+        <h2 className="t2" id="work-title">
+          {t(`work.title.${tab}`)}
         </h2>
-        {urgent.length === 0 ? (
-          <p className="muted">{t('reports.emptyUrgent')}</p>
+        {work.length === 0 ? (
+          <p className="muted">{t(`work.empty.${tab}`)}</p>
         ) : (
-          <table className="tbl" aria-labelledby="urgent-title">
-            <thead>
-              <tr>
-                <th scope="col">{t('reports.col.priority')}</th>
-                <th scope="col">{t('reports.col.case')}</th>
-                <th scope="col">{t('reports.col.category')}</th>
-                <th scope="col">{t('reports.col.about')}</th>
-                <th scope="col">{t('reports.col.left')}</th>
-                <th scope="col">
-                  <span className="sr-only">{t('open')}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {urgent.map((row) => (
-                <tr key={row.report.id}>
-                  <td data-l={t('reports.col.priority')}>
-                    <PriorityTag priority={row.priority} />
-                  </td>
-                  <td data-l={t('reports.col.case')}>
-                    <b>{row.report.reference}</b>
-                  </td>
-                  <td data-l={t('reports.col.category')}>{tc(row.report.category)}</td>
-                  <td data-l={t('reports.col.about')}>
-                    <Who
-                      name={row.about.label || t('reports.general')}
-                      sub={t(`reports.kind.${row.about.kind}`)}
-                    />
-                  </td>
-                  <td data-l={t('reports.col.left')}>{row.left && <Sla left={row.left} />}</td>
-                  <td className="act">
-                    <Link
-                      className="btn btn-sm btn-teal"
-                      href={`/admin/reports/${row.report.id}`}
-                      aria-label={t('reports.openCase', { ref: row.report.reference })}
-                    >
-                      {t('open')}
-                    </Link>
-                  </td>
+          <>
+            <p className="hint">{t('work.order')}</p>
+            <table className="tbl" aria-labelledby="work-title">
+              <thead>
+                <tr>
+                  <th scope="col">{t('work.col.what')}</th>
+                  <th scope="col">{t('work.col.about')}</th>
+                  <th scope="col">{t('work.col.left')}</th>
+                  <th scope="col">{t('work.col.owner')}</th>
+                  <th scope="col">
+                    <span className="sr-only">{t('open')}</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {work.slice(0, SHOWN).map((item) => {
+                  const kind = t(`work.kind.${item.kind}`);
+                  const about = item.count
+                    ? t('work.flagged', { count: item.count })
+                    : item.title || t('reports.general');
+                  return (
+                    <tr key={`${item.kind}-${item.id}`}>
+                      <td data-l={t('work.col.what')}>
+                        <div className="row" style={{ gap: 8 }}>
+                          <b>{kind}</b>
+                          {item.urgent && <PriorityTag priority="urgent" />}
+                        </div>
+                      </td>
+                      <td data-l={t('work.col.about')}>
+                        <Who
+                          name={about}
+                          sub={
+                            item.reference && item.category
+                              ? `${item.reference} · ${tc(item.category)}`
+                              : undefined
+                          }
+                        />
+                      </td>
+                      <td data-l={t('work.col.left')}>
+                        {item.left ? (
+                          <Sla left={item.left} />
+                        ) : (
+                          <span className="muted">{t('work.noDeadline')}</span>
+                        )}
+                      </td>
+                      <td data-l={t('work.col.owner')}>
+                        {item.kind !== 'report' ? (
+                          <span className="muted">–</span>
+                        ) : !item.owner ? (
+                          <span className="muted">{t('work.nobody')}</span>
+                        ) : item.owner === staff.id ? (
+                          t('work.you')
+                        ) : onDuty.has(item.owner) ? (
+                          staffName(item.owner)
+                        ) : (
+                          t('work.offDuty', { name: staffName(item.owner) })
+                        )}
+                      </td>
+                      <td className="act">
+                        <Link
+                          className={item.urgent ? 'btn btn-sm btn-teal' : 'btn btn-sm btn-line'}
+                          href={item.href}
+                          aria-label={t('work.open', {
+                            what: kind,
+                            about: item.reference ?? about,
+                          })}
+                        >
+                          {t('open')}
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {work.length > SHOWN && (
+              <p className="hint">{t('work.more', { count: work.length - SHOWN })}</p>
+            )}
+          </>
         )}
       </section>
 
@@ -229,10 +286,10 @@ async function AdminOverviewContent() {
   );
 }
 
-export default function AdminOverview() {
+export default function AdminOverview(props: PageProps<'/admin'>) {
   return (
     <Suspense fallback={<AdminSkeleton />}>
-      <AdminOverviewContent />
+      <AdminOverviewContent {...props} />
     </Suspense>
   );
 }

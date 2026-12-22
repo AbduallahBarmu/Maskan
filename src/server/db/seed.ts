@@ -16,7 +16,7 @@ import type { Db } from './connect';
 import * as t from './schema';
 import { toAppealRow as appealRow, toReportRow as reportRow } from '../store/reports-db';
 import { toRow as reviewRow } from '../store/reviews-db';
-import { caseEventRows, decisionRow, disputeRow, idCheckRow } from '../store/admin-db';
+import { caseEventRows, decisionRow, disputeRow, idCheckRow, shiftRow } from '../store/admin-db';
 import { sampleAdminRecords } from './sample/admin';
 
 /**
@@ -395,6 +395,7 @@ export async function seed(db: Db) {
     // moderation rules, notes and the audit log.
     const admin = sampleAdminRecords();
     await tx.insert(t.staff).values(admin.staff);
+    await tx.insert(t.staffShifts).values(admin.shifts.map(shiftRow));
     const history = Object.entries(admin.caseHistory).flatMap(([id, events]) =>
       caseEventRows(id, events),
     );

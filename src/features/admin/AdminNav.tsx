@@ -50,6 +50,13 @@ const icons = {
     </>
   ),
   rules: <path d="M4 6h16M7 12h10M10 18h4" />,
+  staff: (
+    <>
+      <rect x="4" y="5" width="16" height="15" rx="2" />
+      <circle cx="12" cy="11" r="2.2" />
+      <path d="M8 17c.6-2 2-3 4-3s3.4 1 4 3M9 3v4M15 3v4" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 type Key = keyof typeof icons;
@@ -66,7 +73,7 @@ export function AdminNav({
   admin,
   counts,
 }: {
-  /** Admins also see requests, flagged messages, the audit log and the rules. */
+  /** Admins also see requests, flagged messages, the audit log, the rules and staff. */
   admin: boolean;
   counts: Partial<Record<Key, { n: number; urgent?: boolean }>>;
 }) {
@@ -99,6 +106,7 @@ export function AdminNav({
               item('flagged', '/admin/flagged'),
               item('audit', '/admin/audit'),
               item('rules', '/admin/rules'),
+              item('staff', '/admin/staff'),
             ],
           },
         ]

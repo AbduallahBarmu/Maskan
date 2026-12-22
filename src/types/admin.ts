@@ -10,8 +10,18 @@ export interface StaffMember {
   /** As colleagues see her: first name and initial. */
   name: string;
   role: StaffRole;
-  /** End of today's shift, 24-hour "HH:MM". */
+  /** Her usual end of day, 24-hour "HH:MM". Who is on duty comes from her shifts. */
   dutyUntil: string;
+}
+
+/** Hours a staff member is on duty. */
+export interface Shift {
+  id: string;
+  staffId: string;
+  start: string;
+  end: string;
+  /** The admin who planned it. */
+  addedBy: string;
 }
 
 /** Everything the audit log records. The database's `audit_action` list is made from it. */
@@ -59,6 +69,11 @@ export const AUDIT_ACTIONS = [
   'eventTakenDown',
   'eventKept',
   'eventRestored',
+  'reviewRemoved',
+  'reviewKept',
+  'reviewRestored',
+  'shiftAdded',
+  'shiftRemoved',
   'rules',
   // Written by timed jobs, not by a person (staffId SYSTEM_ACTOR).
   'expiredRequest',
@@ -70,7 +85,7 @@ export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 /** What members post and staff approve, take down and restore. */
 export type PostKind = 'plan' | 'event';
 
-/** Who took a live trip or event down, when, and why in words its owner reads. */
+/** Who took a live trip or event down, or removed a review, when, and why in words its owner reads. */
 export interface Takedown {
   by: string;
   at: string;
@@ -93,6 +108,7 @@ export const CASE_EVENT_KINDS = [
   'received',
   'markedUrgent',
   'assigned',
+  'released',
   'openedChat',
   'paused',
   'status',

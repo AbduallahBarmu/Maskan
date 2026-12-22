@@ -78,6 +78,7 @@ describe('who may open which page', () => {
       '/admin/audit',
       '/admin/rules',
       '/admin/requests',
+      '/admin/staff',
       '/admin/search',
       '/admin/flagged',
       '/admin/flagged/chat/thread-selin',

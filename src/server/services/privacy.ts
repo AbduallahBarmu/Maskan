@@ -70,9 +70,10 @@ export async function exportData(member: Member, now: Date) {
         .map((m) => ({ threadId: t.id, sentAt: m.sentAt, body: m.body })),
     ),
     blocked: await messageStore().blockedBy(member.id),
-    reviewsWritten: (await reviewStore().all()).filter(
-      (r) => r.authorId === member.id && !r.deleted,
-    ),
+    reviewsWritten: (await reviewStore().all())
+      .filter((r) => r.authorId === member.id && !r.deleted)
+      // Why it was removed is hers to know; who on the staff did it is not.
+      .map(({ removal, ...r }) => ({ ...r, ...(removal && { removedReason: removal.reason }) })),
     reports: (await reportStore().all())
       .filter((r) => r.reporterId === member.id)
       .map(({ id, reference, target, category, details, createdAt, status, outcome }) => ({

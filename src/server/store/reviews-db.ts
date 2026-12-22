@@ -47,6 +47,9 @@ export function toRow(r: Review) {
     replyAt: r.reply ? new Date(r.reply.at) : null,
     deleted: r.deleted ?? false,
     removed: r.removed ?? false,
+    removedBy: r.removal?.by ?? null,
+    removedAt: r.removal ? new Date(r.removal.at) : null,
+    removedReason: r.removal?.reason ?? null,
   };
 }
 
@@ -66,5 +69,14 @@ function toReview(row: Row): Review {
       : {}),
     ...(row.deleted ? { deleted: true } : {}),
     ...(row.removed ? { removed: true } : {}),
+    ...(row.removedBy && row.removedAt
+      ? {
+          removal: {
+            by: row.removedBy,
+            at: row.removedAt.toISOString(),
+            reason: row.removedReason ?? '',
+          },
+        }
+      : {}),
   };
 }

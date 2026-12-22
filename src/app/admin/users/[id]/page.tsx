@@ -16,6 +16,7 @@ import { banOf, holdOf } from '@/server/services/admin/accounts';
 import { getStaffNames, getStaffViewer, madeByAdmin } from '@/server/services/admin/core';
 import { getLettersTo } from '@/server/services/admin/letters';
 import { getRequests } from '@/server/services/admin/requests';
+import { getReviewsBy } from '@/server/services/admin/reviews';
 import { getUser } from '@/server/services/admin/users';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -46,7 +47,10 @@ async function UserRecordPageContent({ params, searchParams }: PageProps<'/admin
   const [hold, ban, letters] = await Promise.all([holdOf(id), banOf(id), getLettersTo(id)]);
   const isAdmin = staffCan(staff.role, 'liftAdminHold');
   const canLift = isAdmin || !hold || !(await madeByAdmin(hold.by));
-  const requests = await getRequests({ memberId: id });
+  const [requests, reviews] = await Promise.all([
+    getRequests({ memberId: id }),
+    getReviewsBy(staff, id, new Date()),
+  ]);
   const doneKey = typeof done === 'string' && t.has(`user.done.${done}` as never) ? done : null;
 
   return (
@@ -156,6 +160,34 @@ async function UserRecordPageContent({ params, searchParams }: PageProps<'/admin
                 </li>
               ))}
             </ol>
+          </section>
+          <section className="card" aria-labelledby="reviews-title">
+            <h2 className="t2" id="reviews-title">
+              {t('reviews.by')}
+            </h2>
+            {reviews.length === 0 && <p className="hint">{t('reviews.none')}</p>}
+            {reviews.map(({ review, aboutName, status: shown, reports }) => (
+              <div key={review.id} className="li">
+                <div className="col-s" style={{ gap: 4, flex: 1, minWidth: 180 }}>
+                  <Link
+                    className="link"
+                    href={`/admin/reviews/${review.id}`}
+                    aria-label={t('reviews.open', { name: aboutName })}
+                  >
+                    {t('reviews.title', { name: aboutName })}
+                  </Link>
+                  <span className="muted">{t('reviews.of5', { rating: review.rating })}</span>
+                </div>
+                {reports.length > 0 && (
+                  <span className="tag tag-red">
+                    {t('reviews.reports', { count: reports.length })}
+                  </span>
+                )}
+                {shown !== 'published' && (
+                  <span className="tag tag-grey">{t(`reviews.status.${shown}`)}</span>
+                )}
+              </div>
+            ))}
           </section>
           <section className="card" aria-labelledby="told-title">
             <h2 className="t2" id="told-title">

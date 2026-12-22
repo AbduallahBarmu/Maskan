@@ -9,19 +9,28 @@ test.use({ storageState: signedInAs('moderator') });
 const desktopOnly = (name: string) =>
   test.skip(name !== 'desktop', 'Changes shared sample data: runs on one project only.');
 
-test('the overview shows what waits for a person, urgent first', async ({ page }) => {
+test('my work shows what waits for a person, urgent first', async ({ page }) => {
   await page.goto('/admin');
   await expect(page.getByRole('heading', { name: /, Elif$/, level: 1 })).toBeVisible();
   await expect(page.getByText('Urgent reports', { exact: true })).toBeVisible();
-  const urgent = page.getByRole('table', { name: 'Answer within 4 hours' });
-  await expect(urgent.getByRole('row')).not.toHaveCount(1);
-  await expect(urgent.getByText('Urgent').first()).toBeVisible();
+  const work = page.getByRole('table', { name: 'To do' });
+  await expect(work.locator('tbody tr').first()).toContainText('Urgent');
+  await expect(work.getByRole('link', { name: /^Open ID check/ }).first()).toBeVisible();
+  await expect(page.getByText(/^(On duty until|Next shift)/)).toBeVisible();
+  await page.getByRole('link', { name: /^With a colleague/ }).click();
+  await expect(page.getByRole('heading', { name: 'With a colleague' })).toBeVisible();
 });
 
 test('a moderator and an admin have separate consoles', async ({ page }) => {
   const menu = page.getByRole('navigation', { name: 'Admin' });
-  const adminOnly = ['Requests', 'Flagged messages', 'Audit log', 'Moderation rules'];
-  const pages = ['/admin/requests', '/admin/audit', '/admin/rules', '/admin/search?q=RPT-0003'];
+  const adminOnly = ['Requests', 'Flagged messages', 'Audit log', 'Moderation rules', 'Staff'];
+  const pages = [
+    '/admin/requests',
+    '/admin/audit',
+    '/admin/rules',
+    '/admin/staff',
+    '/admin/search?q=RPT-0003',
+  ];
   await page.goto('/admin');
   await expect(menu.getByRole('link', { name: /^Reports/ })).toBeVisible();
   for (const name of adminOnly) {
@@ -325,4 +334,82 @@ test.describe('signing in as staff', () => {
     const response = await page.goto('/staff-check');
     expect(response?.status()).toBe(404);
   });
+});
+
+test('one owner per case: taken, then handed over', async ({ page }, info) => {
+  desktopOnly(info.project.name);
+  // Elif has RPT-0002 from the start.
+  await page.goto('/admin?show=mine');
+  await page.getByRole('link', { name: 'Open Report: RPT-0002' }).click();
+  const owner = page.getByRole('region', { name: 'Who has this case' });
+  await expect(owner.getByText(/^You have this case/)).toBeVisible();
+  await owner.getByText('Hand it to').click();
+  await owner.getByLabel('Choose a colleague').selectOption({ value: 'staff-admin' });
+  await owner.getByRole('button', { name: 'Hand over' }).click();
+  await expect(owner.getByText(/^Nadia K\. has this case/)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Decide' })).toHaveCount(0);
+  await expect(page.getByText('Assigned to Nadia K.')).toBeVisible();
+
+  await switchTo(page.context(), 'admin');
+  await page.reload();
+  await owner.getByRole('button', { name: 'Give it back' }).click();
+  await expect(owner.getByText(/^Nobody has it yet/)).toBeVisible();
+  await switchTo(page.context(), 'moderator');
+  await page.reload();
+  await owner.getByRole('button', { name: 'Take this case' }).click();
+  await expect(owner.getByText(/^You have this case/)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Decide' })).toBeVisible();
+});
+
+test('a review is removed with a reason its writer reads, then restored', async ({
+  page,
+}, info) => {
+  desktopOnly(info.project.name);
+  await page.goto('/admin/users/member-hatice');
+  await page.getByRole('link', { name: 'Open the review about Layla' }).click();
+  await expect(page.getByRole('heading', { name: 'About Layla', level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: 'Remove it' }).click();
+  await expect(page.getByText('Choose or write a reason.')).toBeVisible();
+  await page.getByLabel('Why, in words the writer will read').fill('It tells where she lives.');
+  await page.getByRole('button', { name: 'Remove it' }).click();
+  await expect(page.getByText('Removed. The writer sees why in her account.')).toBeVisible();
+  const address = page.url();
+
+  await switchToMember(page.context(), 'member-hatice');
+  await page.goto('/account/notices');
+  await expect(page.getByText('We removed your review of Layla')).toBeVisible();
+  await page.goto('/account/reviews');
+  await expect(page.getByText('Why: It tells where she lives.')).toBeVisible();
+  await expect(page.getByText('Elif')).toHaveCount(0);
+
+  await switchTo(page.context(), 'moderator');
+  await page.goto(address);
+  await page.getByLabel('Why you restore it (staff only)').fill('It names only the city');
+  await page.getByRole('button', { name: 'Restore it' }).click();
+  await expect(page.getByText('Restored. Everyone sees it again.')).toBeVisible();
+});
+
+test('an admin plans a shift and removes it', async ({ page }, info) => {
+  desktopOnly(info.project.name);
+  await switchTo(page.context(), 'admin');
+  await page.goto('/admin/staff');
+  const form = page.getByRole('form', { name: 'Add a shift' });
+  await form.getByLabel('Person').selectOption({ label: 'Mariam A.' });
+  await form.getByLabel('Day').fill('2031-03-04');
+  await form.getByLabel('From').fill('08:00');
+  await form.getByLabel('To', { exact: true }).fill('23:00');
+  await form.getByRole('button', { name: 'Add shift' }).click();
+  await expect(form.getByText('A shift is 12 hours at most.')).toBeVisible();
+  // React clears a form once its action ran, so she fills it again.
+  await form.getByLabel('Person').selectOption({ label: 'Mariam A.' });
+  await form.getByLabel('Day').fill('2031-03-04');
+  await form.getByLabel('From').fill('08:00');
+  await form.getByLabel('To', { exact: true }).fill('12:00');
+  await form.getByRole('button', { name: 'Add shift' }).click();
+  await expect(form.getByText('Added.')).toBeVisible();
+  const mariam = page.getByRole('region', { name: 'Mariam A.' });
+  await mariam.getByText(/^Show \d+ more shift/).click();
+  const added = mariam.getByRole('button', { name: /4 Mar, 08:00 – 12:00/ });
+  await added.click();
+  await expect(added).toHaveCount(0);
 });

@@ -13,6 +13,7 @@ import { reportStore } from '../../store/reports';
 import { getDecisionAppeal } from '../reports';
 import { notify } from '../notices';
 import { audit, madeByAdmin, memberNames, namesReporter } from './core';
+import { workedByOther } from './ownership';
 import { closeCase } from './reports';
 import { hiddenAmong } from './visibility';
 
@@ -245,6 +246,7 @@ export type PostResult =
         | 'changed'
         | 'noReports'
         | 'namesReporter'
+        | 'owned'
         | RestoreBlock;
     };
 
@@ -258,6 +260,15 @@ function refuse(post: Post, by: StaffMember, reason: string) {
   target.state = 'rejected';
   target.rejectionReason = reason;
   target.rejectedBy = by.id;
+}
+
+/** A colleague works on a report about it: deciding here would close her case. */
+async function reportsWithOther(by: StaffMember, post: Post): Promise<boolean> {
+  const open = openReports(await reportStore().all(), post.kind, idOf(post));
+  return workedByOther(
+    by,
+    open.map((r) => r.id),
+  );
 }
 
 async function closeReports(
@@ -346,6 +357,7 @@ export async function takeDownPost(
 ): Promise<PostResult> {
   const post = await findShown(kind, id, now);
   if (!post) return { ok: false, reason: 'notFound' };
+  if (await reportsWithOther(by, post)) return { ok: false, reason: 'owned' };
   const why = reason.trim().slice(0, 500);
   if (!why) return { ok: false, reason: 'invalid' };
   if (await namesReporter(ownerOf(post), why)) return { ok: false, reason: 'namesReporter' };
@@ -404,6 +416,7 @@ export async function keepPost(
   if (openReports(await reportStore().all(), kind, id).length === 0) {
     return { ok: false, reason: 'noReports' };
   }
+  if (await reportsWithOther(by, post)) return { ok: false, reason: 'owned' };
   await audit(
     by.id,
     kind === 'plan' ? 'planKept' : 'eventKept',
@@ -419,6 +432,7 @@ export async function keepPost(
 export async function makePlanPrivate(by: StaffMember, id: string, now: Date): Promise<PostResult> {
   const post = await findShown('plan', id, now);
   if (!post || post.kind !== 'plan') return { ok: false, reason: 'notFound' };
+  if (await reportsWithOther(by, post)) return { ok: false, reason: 'owned' };
   const already = post.plan.visibility === 'link';
   post.plan.visibility = 'link';
   await save(post);

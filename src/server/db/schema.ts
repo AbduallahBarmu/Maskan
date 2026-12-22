@@ -946,6 +946,10 @@ export const reviews = pgTable(
     deleted: boolean('deleted').notNull().default(false),
     /** A moderator removed it for breaking the rules. */
     removed: boolean('removed').notNull().default(false),
+    /** Who removed it, when, and why in words the writer reads. Empty once restored. */
+    removedBy: text('removed_by'),
+    removedAt: timestamp('removed_at', { withTimezone: true }),
+    removedReason: text('removed_reason'),
   },
   (t) => [
     uniqueIndex('reviews_one_each').on(t.subjectKind, t.subjectId, t.authorId, t.aboutId),
@@ -1045,9 +1049,27 @@ export const staff = pgTable('staff', {
   /** As colleagues see her: first name and initial. */
   name: text('name').notNull(),
   role: staffRole('role').notNull(),
-  /** End of today's shift, 24-hour "HH:MM". */
+  /** Her usual end of day, "HH:MM". Who is on duty comes from `staff_shifts`. */
   dutyUntil: text('duty_until').notNull(),
 });
+
+/** Hours each staff member is on duty, planned by an admin. One person's never overlap. */
+export const staffShifts = pgTable(
+  'staff_shifts',
+  {
+    id: text('id').primaryKey(),
+    staffId: text('staff_id')
+      .notNull()
+      .references(() => staff.id, { onDelete: 'cascade' }),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    addedBy: text('added_by').notNull(),
+  },
+  (t) => [
+    index('staff_shifts_staff').on(t.staffId, t.endsAt),
+    check('staff_shifts_order', sql`${t.endsAt} > ${t.startsAt}`),
+  ],
+);
 
 /** Each line of a report's action chain. */
 /** Steps in a report's action chain (src/types/admin.ts). */

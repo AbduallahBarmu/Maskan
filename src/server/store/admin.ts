@@ -7,11 +7,13 @@ import type {
   IdCheck,
   ModerationRules,
   PostKind,
+  Shift,
   StaffMember,
   StaffRequest,
   Takedown,
 } from '@/types/admin';
 import { accountRoleOf } from '@/lib/admin-rules';
+import { shiftsOverlap } from '@/lib/shift-rules';
 import type { Standing } from '@/types/report';
 import { getDb } from '../db/client';
 import { databaseAdminStore } from './admin-db';
@@ -37,13 +39,22 @@ export interface AdminStore {
    * matching role, in one transaction: the staff list owns who is staff and with what role.
    */
   saveStaff(member: StaffMember): Promise<void>;
+  /** Shifts that end after `since`, earliest first. */
+  shifts(since: Date): Promise<Shift[]>;
+  /** Adds them all, or none (false) when one overlaps another of the same person. */
+  addShifts(staffId: string, shifts: Shift[]): Promise<boolean>;
+  removeShift(id: string): Promise<void>;
 
   /** Every report's action chain, by report id. A report with none starts at "received". */
   caseHistory(): Promise<Map<string, CaseEvent[]>>;
   addCaseEvents(reportId: string, events: CaseEvent[]): Promise<void>;
   /** Who works each report, by report id. */
   assignments(): Promise<Map<string, string>>;
-  assign(reportId: string, staffId: string): Promise<void>;
+  /**
+   * Gives a report to `staffId` (null: to nobody). False when it is no longer with `from`:
+   * two people who take the same case at once cannot both get it.
+   */
+  assign(reportId: string, staffId: string | null, from: string | undefined): Promise<boolean>;
   /** Reports marked a safety incident. */
   incidents(): Promise<Set<string>>;
   markIncident(reportId: string): Promise<void>;
@@ -115,6 +126,7 @@ export function setAdminStore(store: AdminStore): void {
 /** The admin records in memory, as the sample data gives them. */
 export interface AdminRecords {
   staff: StaffMember[];
+  shifts: Shift[];
   caseHistory: Record<string, CaseEvent[]>;
   assignments: Record<string, string>;
   incidents: string[];
@@ -152,6 +164,20 @@ export function memoryAdminStore(records: AdminRecords): AdminStore {
       if (i >= 0) r.staff[i] = member;
       else r.staff.push(member);
     },
+    async shifts(since) {
+      return r.shifts
+        .filter((s) => Date.parse(s.end) > since.getTime())
+        .sort((a, b) => a.start.localeCompare(b.start));
+    },
+    async addShifts(staffId, shifts) {
+      const all = [...r.shifts.filter((s) => s.staffId === staffId), ...shifts];
+      if (shiftsOverlap(all)) return false;
+      r.shifts.push(...shifts);
+      return true;
+    },
+    async removeShift(id) {
+      r.shifts = r.shifts.filter((s) => s.id !== id);
+    },
     async caseHistory() {
       return new Map(Object.entries(r.caseHistory));
     },
@@ -161,8 +187,11 @@ export function memoryAdminStore(records: AdminRecords): AdminStore {
     async assignments() {
       return new Map(Object.entries(r.assignments));
     },
-    async assign(reportId, staffId) {
-      r.assignments[reportId] = staffId;
+    async assign(reportId, staffId, from) {
+      if (r.assignments[reportId] !== from) return false;
+      if (staffId) r.assignments[reportId] = staffId;
+      else delete r.assignments[reportId];
+      return true;
     },
     async incidents() {
       return new Set(r.incidents);

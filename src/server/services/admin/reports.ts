@@ -26,7 +26,8 @@ import { stayStore } from '../../store/stays';
 import { getAllListings } from '../listings';
 import { notify } from '../notices';
 import { liftHold } from './accounts';
-import { audit, getStaffNames, logCase, memberNames } from './core';
+import { audit, logCase, memberNames } from './core';
+import { claimCase, getOwners, mayReassign, workedByOther, type OwnerResult } from './ownership';
 import { settleRequests } from './requests';
 
 /** Reports as the safety desk sees them: urgent first, then oldest (Stage 1.8). */
@@ -117,7 +118,7 @@ export async function getReportRows(
   now: Date,
 ): Promise<ReportRow[]> {
   const live = (r: Report) => r.status === 'open' || r.status === 'investigating';
-  const assignments = await adminStore().assignments();
+  const assignments = await getOwners();
   const keep: Record<ReportFilter, (r: Report) => boolean> = {
     open: live,
     urgent: (r) => live(r) && r.urgent,
@@ -138,7 +139,7 @@ export async function getReportRows(
 
 export async function getReportCounts(staffId: string) {
   const reports = await reportStore().all();
-  const assignments = await adminStore().assignments();
+  const assignments = await getOwners();
   const live = reports.filter((r) => r.status === 'open' || r.status === 'investigating');
   return {
     open: live.length,
@@ -201,15 +202,23 @@ export interface CaseView extends ReportRow {
   /** The reported words: the message or review itself. */
   quote?: string;
   assignee?: string;
+  /** A colleague has it, and this staff member may not act on it. */
+  locked: boolean;
+  /** She may take it, hand it over or give it back. */
+  canReassign: boolean;
 }
 
-export async function getCase(id: string, now: Date): Promise<CaseView | null> {
+export async function getCase(
+  id: string,
+  now: Date,
+  viewer?: StaffMember,
+): Promise<CaseView | null> {
   const report = await reportStore().get(id);
   if (!report) return null;
   const sharing = (await safetyStore().shares(report.reporterId)).some((s) => !s.stoppedAt);
   const nameOf = await memberNames([...namedIn(report), report.reporterId]);
   const admin = adminStore();
-  const assignments = await admin.assignments();
+  const assignments = await getOwners();
   return {
     ...row(report, now, nameOf, await loadSubjects(), assignments),
     reporterName: nameOf(report.reporterId),
@@ -223,6 +232,8 @@ export async function getCase(id: string, now: Date): Promise<CaseView | null> {
     reporterSharing: sharing,
     quote: await quoteOf(report),
     assignee: assignments.get(report.id),
+    locked: !!viewer && (await workedByOther(viewer, [report.id])),
+    canReassign: !!viewer && (await mayReassign(viewer, report.id, now)),
   };
 }
 
@@ -239,7 +250,7 @@ export function findReport(id: string): Promise<Report | undefined> {
   return reportStore().get(id);
 }
 
-export type CaseResult = { ok: true } | { ok: false; reason: 'notFound' | 'closed' };
+export type CaseResult = OwnerResult;
 
 /** Opening the reported chat is logged: the reporter can ask who read it. */
 export async function openCaseChat(by: StaffMember, id: string, now: Date): Promise<string | null> {
@@ -261,6 +272,8 @@ export async function setStatus(
   if (report.status === 'resolved' || report.status === 'dismissed')
     return { ok: false, reason: 'closed' };
   if (report.status === status) return { ok: true };
+  const claimed = await claimCase(by, id, now);
+  if (!claimed.ok) return claimed;
   report.status = status;
   await reportStore().save(report);
   await logCase(id, 'status', by.id, now, status);
@@ -268,28 +281,12 @@ export async function setStatus(
   return { ok: true };
 }
 
-export async function assign(
-  by: StaffMember,
-  id: string,
-  staffId: string,
-  now: Date,
-): Promise<CaseResult> {
-  const report = await findReport(id);
-  if (!report) return { ok: false, reason: 'notFound' };
-  if (!(await adminStore().staff()).some((s) => s.id === staffId)) {
-    return { ok: false, reason: 'notFound' };
-  }
-  if ((await adminStore().assignments()).get(id) === staffId) return { ok: true };
-  await adminStore().assign(id, staffId);
-  await logCase(id, 'assigned', by.id, now, staffId);
-  await audit(by.id, 'assigned', report.reference, (await getStaffNames())(staffId), now);
-  return { ok: true };
-}
-
 export async function markIncident(by: StaffMember, id: string, now: Date): Promise<CaseResult> {
   const report = await findReport(id);
   if (!report) return { ok: false, reason: 'notFound' };
   if ((await adminStore().incidents()).has(id)) return { ok: true };
+  const claimed = await claimCase(by, id, now);
+  if (!claimed.ok) return claimed;
   await adminStore().markIncident(id);
   await logCase(id, 'incident', by.id, now);
   await audit(by.id, 'incident', report.reference, undefined, now);
@@ -335,6 +332,8 @@ export async function closeCase(
   if (!report) return { ok: false, reason: 'notFound' };
   if (report.status === 'resolved' || report.status === 'dismissed')
     return { ok: false, reason: 'closed' };
+  const claimed = await claimCase(by, id, now);
+  if (!claimed.ok) return claimed;
   report.status = outcome === 'actionTaken' ? 'resolved' : 'dismissed';
   report.outcome = outcome;
   await reportStore().save(report);

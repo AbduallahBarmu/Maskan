@@ -14,7 +14,10 @@ import {
   reviewPlan,
   takeDownPost,
 } from '@/server/services/admin/posts';
-import { assign, closeCase, getCase } from '@/server/services/admin/reports';
+import { assign } from '@/server/services/admin/ownership';
+import { closeCase, getCase } from '@/server/services/admin/reports';
+import { keepReview, removeReview, restoreReview } from '@/server/services/admin/reviews';
+import { addShifts, getTeam, removeShift } from '@/server/services/admin/staff';
 import { answerRequest, askAdmin, getRequests } from '@/server/services/admin/requests';
 import {
   addNote,
@@ -68,6 +71,15 @@ describe('every action, for each role', () => {
     'answer a request': (by) => answerRequest(by, 'nothing', 'refused', 'Why', now),
     'read a chat': (by) => readChat(by, 'thread-selin', now),
     'clear a flag': (by) => clearFlag(by, 'nothing', 'nothing', false, now),
+    'plan a shift': (by) =>
+      addShifts(
+        by,
+        'nobody',
+        { day: '2030-01-01', from: '09:00', to: '17:00', repeat: 'once' },
+        now,
+      ),
+    'remove a shift': (by) => removeShift(by, 'nothing', now),
+    'see the team': async (by) => getTeam(by, now),
     'change the rules': (by) => addTriggerWord(by, `word ${by.role}`, now),
   };
   for (const [name, attempt] of Object.entries(adminOnly)) {
@@ -95,6 +107,10 @@ describe('every action, for each role', () => {
     'restore a post': (by) => restorePost(by, 'event', 'nothing', 'x', now),
     'keep a reported post': (by) => keepPost(by, 'plan', 'nothing', now),
     'show a trip only by link': (by) => makePlanPrivate(by, 'nothing', now),
+    'take a case': (by) => assign(by, 'nothing', by.id, now),
+    'remove a review': (by) => removeReview(by, 'nothing', 'x', now),
+    'restore a review': (by) => restoreReview(by, 'nothing', 'x', now),
+    'keep a reported review': (by) => keepReview(by, 'nothing', now),
     'ask an admin': (by) =>
       askAdmin(by, { kind: 'ban', memberId: 'nobody', reason: 'fraud', note: 'Why' }, now),
   };

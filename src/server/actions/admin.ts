@@ -12,6 +12,7 @@ import type {
   ModerationRules,
 } from '@/types/admin';
 import { staffCan } from '@/lib/admin-rules';
+import { SHIFT_REPEATS, type ShiftRepeat } from '@/lib/shift-rules';
 import type { VerificationTier } from '@/types/listing';
 import { ban, putOnHold, liftHold, warn } from '../services/admin/accounts';
 import { endSessions, forgetSignIn } from '../services/auth';
@@ -41,8 +42,10 @@ import {
   takeDownPost,
 } from '../services/admin/posts';
 import { decideListing, LISTING_CHECKS, type ListingCheck } from '../services/admin/listings';
+import { assign, claimCase } from '../services/admin/ownership';
+import { keepReview, removeReview, restoreReview } from '../services/admin/reviews';
+import { addShifts, removeShift } from '../services/admin/staff';
 import {
-  assign,
   closeCase,
   findReport,
   markIncident,
@@ -86,10 +89,11 @@ export async function decideCaseAction(_: FormState, fd: FormData): Promise<Form
   const report = await findReport(id);
   if (!report) return { error: 'notFound' };
   const now = new Date();
+  // Whoever acts first has the case; a colleague's is refused here.
+  const claimed = await claimCase(by, id, now);
+  if (!claimed.ok) return { error: claimed.reason };
   const status = text(fd, 'status');
   if (status === 'open' || status === 'investigating') await setStatus(by, id, status, now);
-  const assignee = text(fd, 'assignee');
-  if (assignee) await assign(by, id, assignee, now);
   if (on(fd, 'incident')) await markIncident(by, id, now);
 
   const act = text(fd, 'act');
@@ -114,6 +118,19 @@ export async function decideCaseAction(_: FormState, fd: FormData): Promise<Form
   }
   refresh();
   return { done: act === 'warn' ? 'warned' : 'saved' };
+}
+
+/** Takes a case, hands it to a colleague, or gives it back. */
+export async function ownerAction(_: FormState, fd: FormData): Promise<FormState> {
+  const by = await who();
+  const act = text(fd, 'act');
+  const to = act === 'take' ? by.id : act === 'handOver' ? text(fd, 'to') : null;
+  if (act !== 'take' && act !== 'handOver' && act !== 'release') return { error: 'invalid' };
+  if (act === 'handOver' && !to) return { error: 'personRequired' };
+  const result = await assign(by, text(fd, 'id'), to, new Date());
+  if (!result.ok) return { error: result.reason };
+  refresh();
+  return { done: act === 'take' ? 'taken' : act === 'release' ? 'released' : 'handedOver' };
 }
 
 /** Asks an admin to look at a case, or to ban: what a moderator may not decide alone. */
@@ -193,6 +210,10 @@ export async function holdAction(_: FormState, fd: FormData): Promise<FormState>
   if (!HOLD_LENGTHS.includes(length) || !HOLD_REASONS.includes(reason)) return { error: 'invalid' };
   const now = new Date();
   const report = caseId ? await findReport(caseId) : undefined;
+  if (report) {
+    const claimed = await claimCase(by, report.id, now);
+    if (!claimed.ok) return { error: claimed.reason };
+  }
   // 30 days is an admin's decision: a moderator holds the account now and asks for it.
   const asks = length === 'days30' && !staffCan(by.role, 'longHold');
   if (asks && !text(fd, 'note').trim()) return { error: 'whyRequired' };
@@ -234,6 +255,10 @@ export async function banAction(_: FormState, fd: FormData): Promise<FormState> 
   if (!BAN_REASONS.includes(reason)) return { error: 'reasonRequired' };
   const now = new Date();
   const report = caseId ? await findReport(caseId) : undefined;
+  if (report) {
+    const claimed = await claimCase(by, report.id, now);
+    if (!claimed.ok) return { error: claimed.reason };
+  }
   const result = await ban(
     by,
     memberId,
@@ -519,6 +544,56 @@ export async function postAction(_: FormState, fd: FormData): Promise<FormState>
   refresh();
   revalidatePath(kind === 'plan' ? '/plans' : '/events', 'layout');
   redirect(`${postHref(kind, id)}?done=${decision}`);
+}
+
+/** Removes a review, puts it back, or answers the reports about it. */
+export async function reviewAction(_: FormState, fd: FormData): Promise<FormState> {
+  const by = await who();
+  const id = text(fd, 'id');
+  const decision = text(fd, 'decision');
+  const now = new Date();
+  let result;
+  if (decision === 'remove') result = await removeReview(by, id, text(fd, 'reason'), now);
+  else if (decision === 'restore') result = await restoreReview(by, id, text(fd, 'reason'), now);
+  else if (decision === 'keep') result = await keepReview(by, id, now);
+  else return { error: 'invalid' };
+  if (!result.ok) return { error: result.reason === 'invalid' ? 'reasonRequired' : result.reason };
+  refresh();
+  // Only pages that show reviews. Refreshing the whole site ('/', 'layout') also rebuilds
+  // the fixed pages while the app runs, and /no-access then fails to render.
+  revalidatePath('/members/[id]', 'page');
+  revalidatePath('/listing/[id]', 'page');
+  revalidatePath('/account', 'layout');
+  redirect(`/admin/reviews/${id}?done=${decision}`);
+}
+
+// ----- Staff (admins)
+
+export async function shiftAction(_: FormState, fd: FormData): Promise<FormState> {
+  const by = await who();
+  const repeat = text(fd, 'repeat') as ShiftRepeat;
+  if (!SHIFT_REPEATS.includes(repeat)) return { error: 'invalid' };
+  if (!text(fd, 'staffId')) return { error: 'personRequired' };
+  const result = await addShifts(
+    by,
+    text(fd, 'staffId'),
+    { day: text(fd, 'day'), from: text(fd, 'from'), to: text(fd, 'to'), repeat },
+    new Date(),
+  );
+  if (!result.ok) {
+    const own = ['invalid', 'tooLong', 'past', 'overlap'].includes(result.reason);
+    return { error: own ? `shift_${result.reason}` : result.reason };
+  }
+  refresh();
+  return { done: 'shiftAdded' };
+}
+
+export async function removeShiftAction(_: FormState, fd: FormData): Promise<FormState> {
+  const by = await who();
+  const result = await removeShift(by, text(fd, 'id'), new Date());
+  if (!result.ok) return { error: result.reason };
+  refresh();
+  return { done: 'shiftRemoved' };
 }
 
 // ----- Appeals
