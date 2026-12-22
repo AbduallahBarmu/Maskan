@@ -4,8 +4,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
+import { pageHref, pageOf } from '@/lib/paging';
 import { getStaffViewer } from '@/server/services/admin/core';
-import { AdminHead, DoneNote, FilterTabs, Sla, Who } from '@/features/admin/ui';
+import { AdminHead, DoneNote, FilterTabs, Sla, TablePager, Who } from '@/features/admin/ui';
 import { getIdCheck, getIdChecks, type IdFilter } from '@/server/services/admin/verifications';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -21,9 +22,9 @@ async function VerificationsContent({ searchParams }: PageProps<'/admin/verifica
   await getStaffViewer();
   const now = new Date();
   const t = await getTranslations('admin');
-  const { show, done, id } = await searchParams;
+  const { show, done, id, page: asked } = await searchParams;
   const filter: IdFilter = filters.includes(show as IdFilter) ? (show as IdFilter) : 'waiting';
-  const rows = await getIdChecks(filter, now);
+  const page = pageOf(await getIdChecks(filter, now), asked);
   const decided = typeof id === 'string' ? await getIdCheck(id, now) : null;
   const doneKey =
     typeof done === 'string' && t.has(`verifications.done.${done}` as never) ? done : null;
@@ -47,7 +48,7 @@ async function VerificationsContent({ searchParams }: PageProps<'/admin/verifica
         }))}
       />
       <section className="card" aria-label={t(`verifications.filter.${filter}`)}>
-        {rows.length === 0 ? (
+        {page.total === 0 ? (
           <p className="muted">{t('verifications.empty')}</p>
         ) : (
           <table className="tbl">
@@ -66,7 +67,7 @@ async function VerificationsContent({ searchParams }: PageProps<'/admin/verifica
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ check, member, left, reported }) => (
+              {page.rows.map(({ check, member, left, reported }) => (
                 <tr key={check.id}>
                   <td data-l={t('verifications.col.woman')}>
                     <Who
@@ -129,6 +130,13 @@ async function VerificationsContent({ searchParams }: PageProps<'/admin/verifica
               ))}
             </tbody>
           </table>
+        )}
+        {page.total > 0 && (
+          <TablePager
+            name={t('verifications.title')}
+            page={page}
+            href={(n) => pageHref('/admin/verifications', { show: filter }, n)}
+          />
         )}
         <p className="hint">{t('verifications.note')}</p>
       </section>

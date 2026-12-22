@@ -570,3 +570,54 @@ for (const { path, name, kept } of [
     expect(second.filter((href) => first.includes(href))).toEqual([]);
   });
 }
+
+test('every other staff table says which rows it shows, seven at most', async ({ page }) => {
+  await switchTo(page.context(), 'admin');
+  for (const path of [
+    '/admin',
+    '/admin/listings?show=live',
+    '/admin/listings/hosts',
+    '/admin/verifications',
+    '/admin/flagged',
+    '/admin/audit',
+  ]) {
+    await page.goto(path);
+    const counter = page.getByText(/^1–\d+ of \d+ rows?$/);
+    await expect(counter, path).toBeVisible();
+    const shown = Number((await counter.textContent())!.match(/–(\d+)/)![1]);
+    expect(shown, path).toBeLessThanOrEqual(7);
+    await expect(page.locator('main table.tbl tbody tr'), path).toHaveCount(shown);
+  }
+});
+
+test('the audit log keeps its filters from page to page', async ({ page }) => {
+  const { db, pool } = openDb(e2eEnv.DATABASE_URL, 1);
+  try {
+    await db
+      .insert(schema.auditLog)
+      .values(
+        // All at the same time: the order must still hold.
+        Array.from({ length: 9 }, (_, i) => ({
+          id: `audit-paging-${i + 1}`,
+          at: new Date(Date.UTC(2020, 0, 1)),
+          staffId: 'staff-admin',
+          action: 'rules' as const,
+          about: `Paging row ${i + 1}`,
+        })),
+      )
+      .onConflictDoNothing();
+  } finally {
+    await pool.end();
+  }
+  await switchTo(page.context(), 'admin');
+  await page.goto('/admin/audit?action=rules&about=Paging+row');
+  const rows = page.locator('main table tbody tr');
+  await expect(page.getByText('1–7 of 9 rows')).toBeVisible();
+  await expect(rows.first()).toContainText('Paging row 1');
+  await page.getByRole('link', { name: 'Next page of Audit log' }).click();
+  await expect(page).toHaveURL(/action=rules&about=Paging\+row&page=2/);
+  await expect(page.getByText('8–9 of 9 rows')).toBeVisible();
+  await expect(rows).toHaveCount(2);
+  await expect(rows.last()).toContainText('Paging row 9');
+  await expect(page.getByLabel('Case or user')).toHaveValue('Paging row');
+});

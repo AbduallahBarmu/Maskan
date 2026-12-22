@@ -165,17 +165,20 @@ export interface AuditFilter {
 export async function getAuditLog(filter: AuditFilter, now: Date): Promise<AuditEntry[]> {
   const since = filter.days ? now.getTime() - filter.days * 86_400_000 : 0;
   const about = filter.about?.trim().toLowerCase();
-  return (await adminStore().auditLog())
-    .filter(
-      (e) =>
-        (!filter.staffId || e.staffId === filter.staffId) &&
-        (!filter.action || e.action === filter.action) &&
-        Date.parse(e.at) >= since &&
-        (!about ||
-          e.about.toLowerCase().includes(about) ||
-          (e.reason ?? '').toLowerCase().includes(about)),
-    )
-    .sort((a, b) => b.at.localeCompare(a.at));
+  return (
+    (await adminStore().auditLog())
+      .filter(
+        (e) =>
+          (!filter.staffId || e.staffId === filter.staffId) &&
+          (!filter.action || e.action === filter.action) &&
+          Date.parse(e.at) >= since &&
+          (!about ||
+            e.about.toLowerCase().includes(about) ||
+            (e.reason ?? '').toLowerCase().includes(about)),
+      )
+      // Then by id: the table's pages never repeat or skip a row.
+      .sort((a, b) => b.at.localeCompare(a.at) || a.id.localeCompare(b.id))
+  );
 }
 
 /** Flagged messages nobody has looked at yet. */

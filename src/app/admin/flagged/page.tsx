@@ -4,7 +4,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
-import { AdminHead } from '@/features/admin/ui';
+import { AdminHead, TablePager } from '@/features/admin/ui';
+import { pageHref, pageOf } from '@/lib/paging';
 import { getFlagged } from '@/server/services/admin/content';
 import { requireStaff } from '@/server/services/admin/core';
 
@@ -14,12 +15,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Messages the scan flagged, for admins. Opening a chat is a second, logged step. */
-async function FlaggedContent() {
+async function FlaggedContent({ searchParams }: PageProps<'/admin/flagged'>) {
   await connection();
   const { staff } = await requireStaff('readChat');
   const t = await getTranslations('admin.flagged');
   const ta = await getTranslations('admin');
-  const items = await getFlagged(staff.role);
+  const { page: asked } = await searchParams;
+  const page = pageOf(await getFlagged(staff.role), asked);
   const when = (iso: string) =>
     new Intl.DateTimeFormat('en-GB', {
       day: 'numeric',
@@ -32,7 +34,7 @@ async function FlaggedContent() {
     <>
       <AdminHead eyebrow={t('eyebrow')} title={t('title')} />
       <section className="card" aria-label={t('title')}>
-        {items.length === 0 ? (
+        {page.total === 0 ? (
           <p className="muted">{t('empty')}</p>
         ) : (
           <table className="tbl">
@@ -48,7 +50,7 @@ async function FlaggedContent() {
               </tr>
             </thead>
             <tbody>
-              {items.map((item) => (
+              {page.rows.map((item) => (
                 <tr key={item.id}>
                   <td data-l={t('col.chat')}>
                     <b>{item.chat}</b>
@@ -81,15 +83,22 @@ async function FlaggedContent() {
             </tbody>
           </table>
         )}
+        {page.total > 0 && (
+          <TablePager
+            name={t('title')}
+            page={page}
+            href={(n) => pageHref('/admin/flagged', {}, n)}
+          />
+        )}
       </section>
     </>
   );
 }
 
-export default function Flagged() {
+export default function Flagged(props: PageProps<'/admin/flagged'>) {
   return (
     <Suspense fallback={<AdminSkeleton />}>
-      <FlaggedContent />
+      <FlaggedContent {...props} />
     </Suspense>
   );
 }

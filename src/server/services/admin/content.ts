@@ -43,7 +43,10 @@ export async function getFlagged(role: StaffRole): Promise<FlaggedMessage[]> {
       at: message.sentAt,
     });
   }
-  return items.sort((a, b) => b.score - a.score || b.at.localeCompare(a.at));
+  // Then by id: the table's pages never repeat or skip a row.
+  return items.sort(
+    (a, b) => b.score - a.score || b.at.localeCompare(a.at) || a.id.localeCompare(b.id),
+  );
 }
 
 /** The trigger words a message matched, or its scan flags. */

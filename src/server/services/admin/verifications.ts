@@ -53,7 +53,8 @@ export async function getIdChecks(filter: IdFilter, now: Date): Promise<IdCheckV
         : c.status === 'rejected' || c.status === 'newSelfie';
   const kept = (await adminStore().idChecks())
     .filter(keep)
-    .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
+    // Then by id: the table's pages never repeat or skip a row.
+    .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt) || a.id.localeCompare(b.id));
   const found = await memberStore().getMany(kept.map((c) => c.memberId));
   const reported = await reportedMembers();
   return kept
