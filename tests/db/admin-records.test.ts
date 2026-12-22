@@ -5,6 +5,7 @@ import { sampleAdminRecords } from '@/server/db/sample/admin';
 import { seed } from '@/server/db/seed';
 import { ban, putOnHold } from '@/server/services/admin/accounts';
 import { chatOpenFor, openChatFor } from '@/server/services/admin/content';
+import { getPost, restorePost, takeDownPost } from '@/server/services/admin/posts';
 import { getAuditLog } from '@/server/services/admin/core';
 import { assign, getCase, markIncident } from '@/server/services/admin/reports';
 import { askAdmin, answerRequest, getRequests } from '@/server/services/admin/requests';
@@ -63,6 +64,30 @@ describe('the admin console’s records in the database', () => {
     ]);
     expect((await store.assignments()).get('report-2')).toBe('staff-moderator');
     expect(await store.auditLog()).toHaveLength(sample.auditLog.length);
+  });
+
+  it('a trip and an event are taken down and restored', async () => {
+    const { planStore } = await import('@/server/store/plans');
+    const { eventStore } = await import('@/server/store/events');
+    const plan = (await planStore().all()).find((p) => p.state === 'live' && !p.cancelled)!;
+    const event = (await eventStore().all()).find((e) => e.state === 'live')!;
+    for (const [kind, id] of [
+      ['plan', plan.id],
+      ['event', event.id],
+    ] as const) {
+      expect(await takeDownPost(moderator, kind, id, 'Why', now)).toEqual({ ok: true });
+      expect((await adminStore().takenDown(kind)).get(id)).toEqual({
+        by: moderator.id,
+        at: now.toISOString(),
+        reason: 'Why',
+      });
+      expect(await getPost(moderator, kind, id, now)).toMatchObject({ status: 'takenDown' });
+      expect(await restorePost(moderator, kind, id, 'A mistake', now)).toEqual({ ok: true });
+      const back = await getPost(moderator, kind, id, now);
+      expect(back?.status).not.toBe('takenDown');
+      expect(back?.decision).toBeUndefined();
+      expect((await adminStore().takenDown(kind)).size).toBe(0);
+    }
   });
 
   it('a case keeps its assignee, incident mark and history', async () => {

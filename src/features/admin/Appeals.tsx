@@ -1,25 +1,15 @@
-import { AdminSkeleton } from '@/features/admin/AdminSkeleton';
-import { Suspense } from 'react';
-import type { Metadata } from 'next';
 import Link from 'next/link';
-import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { AppealForm } from '@/features/admin/AppealForm';
-import { AdminHead, Who } from '@/features/admin/ui';
+import { Who } from '@/features/admin/ui';
 import { getAppeals, type AppealView } from '@/server/services/admin/appeals';
+import type { StaffMember } from '@/types/admin';
 import type { AppealAbout } from '@/types/report';
-import { getStaffNames, getStaffViewer } from '@/server/services/admin/core';
-
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('admin.appeals');
-  return { title: t('title') };
-}
+import { getStaffNames } from '@/server/services/admin/core';
 
 /** Appeals, answered within 7 days by someone other than the person who decided. */
-async function AdminAppealsContent() {
-  await connection();
+export async function Appeals({ staff }: { staff: StaffMember }) {
   const t = await getTranslations('admin');
-  const { staff } = await getStaffViewer();
   const rows = await getAppeals(staff);
   const staffName = await getStaffNames();
   const day = (iso: string) =>
@@ -29,10 +19,14 @@ async function AdminAppealsContent() {
       timeZone: 'Europe/Istanbul',
     }).format(new Date(iso));
 
-  const originalText = (about: AppealAbout, original: AppealView['original']) => {
+  const originalText = (
+    about: AppealAbout,
+    original: AppealView['original'],
+    takenDown: boolean,
+  ) => {
     if (about === 'listing' || about === 'event' || about === 'plan') {
       return original
-        ? t('appeals.originalRejected', {
+        ? t(takenDown ? 'appeals.originalTakenDown' : 'appeals.originalRejected', {
             what: t(`appeals.what.${about}`),
             reason: original.reason,
             name: staffName(original.by),
@@ -52,13 +46,12 @@ async function AdminAppealsContent() {
 
   return (
     <>
-      <AdminHead eyebrow={t('appeals.eyebrow')} title={t('appeals.title')} />
       {rows.length === 0 && (
         <section className="card">
           <p className="muted">{t('appeals.empty')}</p>
         </section>
       )}
-      {rows.map(({ appeal, name, original, subject, evidence, blocked }) => (
+      {rows.map(({ appeal, name, original, subject, evidence, blocked, takenDown }) => (
         <section key={appeal.id} className="card" aria-label={t('appeals.from', { name })}>
           <div className="li">
             <Who name={name} sub={t('appeals.sent', { date: day(appeal.at) })} />
@@ -71,7 +64,7 @@ async function AdminAppealsContent() {
           </blockquote>
           <dl className="dl">
             <dt>{t('appeals.original')}</dt>
-            <dd>{originalText(appeal.about, original)}</dd>
+            <dd>{originalText(appeal.about, original, takenDown)}</dd>
             {subject && (
               <>
                 <dt>{t(`appeals.what.${appeal.about as 'listing'}`)}</dt>
@@ -105,13 +98,5 @@ async function AdminAppealsContent() {
       ))}
       <p className="hint">{t('appeals.rule')}</p>
     </>
-  );
-}
-
-export default function AdminAppeals() {
-  return (
-    <Suspense fallback={<AdminSkeleton />}>
-      <AdminAppealsContent />
-    </Suspense>
   );
 }

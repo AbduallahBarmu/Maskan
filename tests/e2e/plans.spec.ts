@@ -108,10 +108,10 @@ test('a plan shows to others only after a moderator approves it', async ({
   await expect(hers.getByRole('heading', { name: new RegExp(city) })).toHaveCount(0);
 
   await switchTo(context, 'moderator');
-  await page.goto('/admin/content?show=plan');
-  await page.getByRole('row').filter({ hasText: city }).getByRole('link', { name: 'Open' }).click();
+  await page.goto('/admin/posts');
+  await page.getByRole('link', { name: new RegExp(`Open .*${city}`) }).click();
   await page.getByRole('button', { name: 'Approve, it goes live' }).click();
-  await expect(page.getByText('Travel plan approved. It is live.')).toBeVisible();
+  await expect(page.getByText('Trip approved. It is live.')).toBeVisible();
 
   await hers.goto('/plans');
   await expect(hers.getByRole('heading', { name: new RegExp(city) })).toBeVisible();

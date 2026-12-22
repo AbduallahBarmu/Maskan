@@ -1283,13 +1283,25 @@ export const clearedFlags = pgTable('cleared_flags', {
   at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
 });
 
-/** Travel plans a moderator took down. */
+/** Travel plans staff took down after they were live; the row goes when it is restored. */
 export const takenDownPlans = pgTable('taken_down_plans', {
   planId: text('plan_id')
     .primaryKey()
     .references(() => travelPlans.id, { onDelete: 'cascade' }),
   by: text('by').notNull(),
   at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+  /** What she reads. Empty for plans taken down before a reason was asked. */
+  reason: text('reason').notNull().default(''),
+});
+
+/** Events staff took down, the same way. */
+export const takenDownEvents = pgTable('taken_down_events', {
+  eventId: text('event_id')
+    .primaryKey()
+    .references(() => events.id, { onDelete: 'cascade' }),
+  by: text('by').notNull(),
+  at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+  reason: text('reason').notNull().default(''),
 });
 
 /** Everything the audit log records (src/types/admin.ts). */

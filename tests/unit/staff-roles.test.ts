@@ -2,15 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { members } from '@/server/db/sample/members';
 import { reports } from '@/server/db/sample/reports';
 import { ban, liftHold, putOnHold, reverseBan, warn } from '@/server/services/admin/accounts';
-import {
-  addTriggerWord,
-  clearFlag,
-  decideEvent,
-  getFlagged,
-  readChat,
-  reviewPlan,
-} from '@/server/services/admin/content';
+import { addTriggerWord, clearFlag, getFlagged, readChat } from '@/server/services/admin/content';
 import { decideListing } from '@/server/services/admin/listings';
+import {
+  decideEvent,
+  getPost,
+  keepPost,
+  makePlanPrivate,
+  restorePost,
+  reviewPlan,
+  takeDownPost,
+} from '@/server/services/admin/posts';
 import { assign, closeCase, getCase } from '@/server/services/admin/reports';
 import { answerRequest, askAdmin, getRequests } from '@/server/services/admin/requests';
 import {
@@ -85,6 +87,11 @@ describe('every action, for each role', () => {
     'decide a listing': (by) => decideListing(by, 'nothing', { kind: 'reject', reason: 'x' }, now),
     'decide an event': (by) => decideEvent(by, 'nothing', true, '', now),
     'decide a trip': (by) => reviewPlan(by, 'nothing', true, '', now),
+    'take a trip down': (by) => takeDownPost(by, 'plan', 'nothing', 'x', now),
+    'take an event down': (by) => takeDownPost(by, 'event', 'nothing', 'x', now),
+    'restore a post': (by) => restorePost(by, 'event', 'nothing', 'x', now),
+    'keep a reported post': (by) => keepPost(by, 'plan', 'nothing', now),
+    'show a trip only by link': (by) => makePlanPrivate(by, 'nothing', now),
     'ask an admin': (by) =>
       askAdmin(by, { kind: 'ban', memberId: 'nobody', reason: 'fraud', note: 'Why' }, now),
   };
@@ -96,9 +103,19 @@ describe('every action, for each role', () => {
   }
 
   it('flagged messages are listed for admins only', async () => {
-    expect((await getFlagged('all', 'supervisor')).some((i) => i.kind === 'message')).toBe(true);
-    expect((await getFlagged('all', 'moderator')).some((i) => i.kind === 'message')).toBe(false);
-    expect(await getFlagged('message', 'moderator')).toEqual([]);
+    expect((await getFlagged('supervisor')).length).toBeGreaterThan(0);
+    expect(await getFlagged('moderator')).toEqual([]);
+  });
+
+  it("an admin's takedown is undone by an admin only", async () => {
+    const id = 'cappadocia';
+    expect(await takeDownPost(admin, 'plan', id, 'Why', now)).toEqual({ ok: true });
+    expect((await getPost(moderator, 'plan', id, now))?.restoreBlocked).toBe('adminTakedown');
+    expect(await restorePost(moderator, 'plan', id, 'Fine', now)).toEqual({
+      ok: false,
+      reason: 'adminTakedown',
+    });
+    expect(await restorePost(admin, 'plan', id, 'Fine', now)).toEqual({ ok: true });
   });
 });
 

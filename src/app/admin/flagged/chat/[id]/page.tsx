@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * A flagged, reported or disputed chat. It opens only after the staff member chose to
  * read it, which is logged; the read stays open for 30 minutes.
  */
-async function FlaggedChatContent({ params, searchParams }: PageProps<'/admin/content/chat/[id]'>) {
+async function FlaggedChatContent({ params, searchParams }: PageProps<'/admin/flagged/chat/[id]'>) {
   await connection();
   const { staff } = await requireStaff('readChat');
   const { id } = await params;
@@ -55,7 +55,7 @@ async function FlaggedChatContent({ params, searchParams }: PageProps<'/admin/co
     <>
       <Link
         className="link"
-        href={typeof caseId === 'string' ? `/admin/reports/${caseId}` : '/admin/content'}
+        href={typeof caseId === 'string' ? `/admin/reports/${caseId}` : '/admin/flagged'}
       >
         {t('back')}
       </Link>
@@ -115,7 +115,7 @@ async function FlaggedChatContent({ params, searchParams }: PageProps<'/admin/co
   );
 }
 
-export default function FlaggedChat(props: PageProps<'/admin/content/chat/[id]'>) {
+export default function FlaggedChat(props: PageProps<'/admin/flagged/chat/[id]'>) {
   return (
     <Suspense fallback={<AdminSkeleton />}>
       <FlaggedChatContent {...props} />

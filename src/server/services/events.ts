@@ -20,6 +20,7 @@ import { isoDay } from '@/lib/stay-rules';
 import type { EventInput, MaskanEvent, Rsvp } from '@/types/event';
 import type { Member, PublicProfile } from '@/types/member';
 import { joinGroupThread, leaveGroupThread, postToGroup } from './chats';
+import { adminStore } from '../store/admin';
 import { eventStore } from '../store/events';
 import { getPublicProfile } from './members';
 import { hiddenAmong } from './admin/visibility';
@@ -50,6 +51,8 @@ export interface EventView {
   attendees?: AttendeeView[];
   requests?: AttendeeView[];
   canCheckIn: boolean;
+  /** Organizer only: it was live and staff took it down. */
+  takenDown: boolean;
   /** She has too many no-shows to say she is coming. */
   limited: boolean;
 }
@@ -118,6 +121,10 @@ async function view(event: MaskanEvent, viewerId: string, now: Date): Promise<Ev
         )
       : undefined,
     canCheckIn: isOrganizer && canCheckIn(event, list, isoDay(now)),
+    takenDown:
+      isOrganizer &&
+      event.state === 'rejected' &&
+      (await adminStore().takenDown('event')).has(event.id),
     limited: !canRsvp(await eventStore().noShows(viewerId)),
   };
 }

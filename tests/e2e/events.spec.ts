@@ -113,11 +113,11 @@ test('a moderator reads the meeting point and refuses an event with a reason', a
   const url = page.url();
 
   await switchTo(context, 'moderator');
-  await page.goto('/admin/content?show=event');
+  await page.goto('/admin/posts');
   await page
     .getByRole('row')
     .filter({ hasText: title })
-    .getByRole('link', { name: 'Open' })
+    .getByRole('link', { name: `Open ${title}` })
     .click();
   await expect(page.getByText('Behind the old gate')).toBeVisible();
   await page.getByText('Reject', { exact: true }).click();
@@ -131,4 +131,54 @@ test('a moderator reads the meeting point and refuses an event with a reason', a
   await expect(page.getByText('Choose a public place.')).toBeVisible();
   await page.goto('/account');
   await expect(page.getByText('Reason: Choose a public place.')).toBeVisible();
+});
+
+test('a live event is taken down with a reason, and restored', async ({ page, context }, info) => {
+  desktopOnly(info.project.name);
+  const title = `Tea circle ${Math.random().toString(36).slice(2, 7)}`;
+  await page.goto('/events/new');
+  await page.getByLabel('Title').fill(title);
+  await page.getByLabel('Date').fill(futureDay(13));
+  await page.getByLabel('Start time').fill('17:00');
+  await page.getByLabel('Area (public)').fill('Fatih');
+  await page.getByLabel('Exact meeting point (private)').fill('Room 4');
+  await page.getByLabel('Places').fill('6');
+  await page.getByLabel(/I confirm the venue is women only/).check();
+  await page.getByRole('button', { name: 'Send for review' }).click();
+  await page.getByRole('link', { name: 'View event' }).click();
+  await expect(page).toHaveURL(/\/events\/event-/);
+  const url = page.url();
+
+  await switchTo(context, 'moderator');
+  const open = page.getByRole('link', { name: `Open ${title}` });
+  await page.goto('/admin/posts');
+  await open.click();
+  await page.getByRole('button', { name: 'Approve, it goes live' }).click();
+  await expect(page.getByText('Event approved. It is live.')).toBeVisible();
+  await page.goto('/admin/posts?show=live');
+  await open.click();
+  await page.getByRole('button', { name: 'Take it down' }).click();
+  await expect(page.getByText('Choose or write a reason.')).toBeVisible();
+  await page.getByLabel('Why you take it down, in words she will read').fill('The venue is mixed.');
+  await page.getByRole('button', { name: 'Take it down' }).click();
+  await expect(page.getByText('Taken down. She sees why, and can appeal.')).toBeVisible();
+  await page.goto('/admin/posts?show=refused');
+  await expect(page.getByRole('row').filter({ hasText: title })).toContainText(
+    'The venue is mixed.',
+  );
+
+  await switchTo(context, 'guest');
+  await page.goto(url);
+  await expect(page.getByRole('heading', { name: 'This event was taken down' })).toBeVisible();
+  await expect(page.getByText('The venue is mixed.')).toBeVisible();
+
+  await switchTo(context, 'moderator');
+  await page.goto('/admin/posts?show=refused');
+  await open.click();
+  await page.getByLabel('Why you restore it (staff only)').fill('She moved it.');
+  await page.getByRole('button', { name: 'Restore it' }).click();
+  await expect(page.getByText('Restored. It is live again.')).toBeVisible();
+  await switchTo(context, 'guest');
+  await page.goto(url);
+  await expect(page.getByRole('heading', { name: 'Your event is live' })).toBeVisible();
 });

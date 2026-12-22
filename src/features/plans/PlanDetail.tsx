@@ -52,7 +52,9 @@ export async function PlanDetail({ params }: { params: Promise<{ id: string }> }
   if (rejected && state === 'own') {
     review = (
       <>
-        <h2 className="t2">{t('detail.rejectedTitle')}</h2>
+        <h2 className="t2">
+          {t(view.takenDown ? 'detail.takenDownTitle' : 'detail.rejectedTitle')}
+        </h2>
         <p>
           <span className="strong">{t('detail.reasonLabel')}</span> {plan.rejectionReason}
         </p>

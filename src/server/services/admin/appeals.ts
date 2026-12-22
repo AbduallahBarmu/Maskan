@@ -1,7 +1,13 @@
 import 'server-only';
 import { removeDroppedPhotos } from '../photos';
 import { staffCan } from '@/lib/admin-rules';
-import type { AccountDecision, AppealDecision, StaffMember } from '@/types/admin';
+import type {
+  AccountDecision,
+  AppealDecision,
+  PostKind,
+  StaffMember,
+  Takedown,
+} from '@/types/admin';
 import type { Appeal } from '@/types/report';
 import { adminStore } from '../../store/admin';
 import type { MaskanEvent } from '@/types/event';
@@ -15,6 +21,7 @@ import { listingStore } from '../../store/listings';
 import { getAllHostListings } from '../listings';
 import { liftHold, reverseBan } from './accounts';
 import { audit, memberName, memberNames } from './core';
+import { postHref } from './posts';
 
 /**
  * Appeals against a hold, a ban, or a rejected listing, event or plan, answered within 7 days.
@@ -31,7 +38,9 @@ export interface AppealView {
   subject?: { title: string; href: string };
   evidence: number;
   /** Why this staff member may not decide it, if so. */
-  blocked?: 'sameStaff' | 'supervisor' | 'adminHold';
+  blocked?: 'sameStaff' | 'supervisor' | 'adminHold' | 'adminTakedown';
+  /** The trip or event was live and taken down, not refused when it was new. */
+  takenDown: boolean;
 }
 
 /** The listings and events appeals are about, read once per request. */
@@ -42,22 +51,37 @@ interface Subjects {
   reports: Report[];
   holds: Map<string, AccountDecision>;
   bans: Map<string, AccountDecision>;
+  /** Trips and events taken down, by id. */
+  takenDown: Record<PostKind, Map<string, Takedown>>;
   /** Ids of the admins on the staff list. */
   admins: Set<string>;
 }
 
 async function loadSubjects(): Promise<Subjects> {
-  const [hostListings, events, plans, reports, holds, bans, staff] = await Promise.all([
-    getAllHostListings(),
-    eventStore().all(),
-    planStore().all(),
-    reportStore().all(),
-    adminStore().decisions('hold'),
-    adminStore().decisions('ban'),
-    adminStore().staff(),
-  ]);
+  const [hostListings, events, plans, reports, holds, bans, staff, plan, event] = await Promise.all(
+    [
+      getAllHostListings(),
+      eventStore().all(),
+      planStore().all(),
+      reportStore().all(),
+      adminStore().decisions('hold'),
+      adminStore().decisions('ban'),
+      adminStore().staff(),
+      adminStore().takenDown('plan'),
+      adminStore().takenDown('event'),
+    ],
+  );
   const admins = new Set(staff.filter((s) => s.role === 'supervisor').map((s) => s.id));
-  return { hostListings, events, plans, reports, holds, bans, admins };
+  return {
+    hostListings,
+    events,
+    plans,
+    reports,
+    holds,
+    bans,
+    admins,
+    takenDown: { plan, event },
+  };
 }
 
 function originalOf(
@@ -95,17 +119,20 @@ function subjectOf(
   }
   if (appeal.about === 'event') {
     const e = events.find((x) => x.id === appeal.subjectId);
-    return e && { title: e.title, href: `/admin/content/event/${e.id}` };
+    return e && { title: e.title, href: postHref('event', e.id) };
   }
   if (appeal.about === 'plan') {
     const p = plans.find((x) => x.id === appeal.subjectId);
-    return p && { title: p.route.join(' → '), href: `/admin/plans?open=${p.id}` };
+    return p && { title: p.route.join(' → '), href: postHref('plan', p.id) };
   }
   return undefined;
 }
 
 function view(by: StaffMember, appeal: Appeal, name: string, subjects: Subjects): AppealView {
   const original = originalOf(appeal, subjects);
+  const takenDown =
+    (appeal.about === 'plan' || appeal.about === 'event') &&
+    subjects.takenDown[appeal.about].has(appeal.subjectId ?? '');
   let blocked: AppealView['blocked'];
   if (original?.by === by.id) blocked = 'sameStaff';
   else if (appeal.about === 'banned' && !staffCan(by.role, 'reverseBan')) blocked = 'supervisor';
@@ -116,6 +143,13 @@ function view(by: StaffMember, appeal: Appeal, name: string, subjects: Subjects)
     !staffCan(by.role, 'liftAdminHold')
   )
     blocked = 'adminHold';
+  else if (
+    takenDown &&
+    original &&
+    subjects.admins.has(original.by) &&
+    !staffCan(by.role, 'undoAdminTakedown')
+  )
+    blocked = 'adminTakedown';
   return {
     appeal,
     name,
@@ -123,6 +157,7 @@ function view(by: StaffMember, appeal: Appeal, name: string, subjects: Subjects)
     subject: subjectOf(appeal, subjects),
     evidence: subjects.reports.filter((r) => r.subjectId === appeal.memberId).length,
     blocked,
+    takenDown,
   };
 }
 
@@ -144,7 +179,14 @@ export type AppealResult =
   | {
       ok: false;
       reason:
-        'notFound' | 'decided' | 'sameStaff' | 'supervisor' | 'adminHold' | 'failed' | 'invalid';
+        | 'notFound'
+        | 'decided'
+        | 'sameStaff'
+        | 'supervisor'
+        | 'adminHold'
+        | 'adminTakedown'
+        | 'failed'
+        | 'invalid';
     };
 
 /**
@@ -176,12 +218,14 @@ export async function decideAppeal(
         plan.state = 'live';
         delete plan.rejectionReason;
         await planStore().save(plan);
+        await adminStore().endTakedown('plan', plan.id);
       } else {
         const event = await eventStore().get(appeal.subjectId ?? '');
         if (!event || event.state !== 'rejected') return { ok: false, reason: 'failed' };
         event.state = 'live';
         delete event.rejectionReason;
         await eventStore().save(event);
+        await adminStore().endTakedown('event', event.id);
       }
     } else {
       const done =

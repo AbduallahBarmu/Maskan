@@ -743,7 +743,8 @@
         "requested": "Requested · Waiting",
         "organizing": "You organize this",
         "underReview": "Under review",
-        "rejected": "Not approved"
+        "rejected": "Not approved",
+        "takenDown": "Taken down"
       },
       "refusedReason": "Reason: {reason}"
     },
@@ -1626,7 +1627,8 @@
       "rejectedTitle": "This plan was not approved",
       "notGoingAheadTitle": "This plan is not going ahead",
       "notGoingAheadBody": "A moderator did not approve it.",
-      "reasonLabel": "Reason:"
+      "reasonLabel": "Reason:",
+      "takenDownTitle": "This plan was taken down"
     },
     "manage": {
       "title": "Your group",
@@ -1799,7 +1801,8 @@
       "edit": "Edit event",
       "stillComingTitle": "The time or place changed",
       "stillComingBody": "Are you still coming?",
-      "stillComingYes": "Yes, I am still coming"
+      "stillComingYes": "Yes, I am still coming",
+      "takenDownTitle": "This event was taken down"
     },
     "attendees": {
       "title": "Check in, {count} going",
@@ -1907,20 +1910,18 @@
     },
     "nav": {
       "overview": "Overview",
-      "reports": "Reports",
+      "reports": "Reports and appeals",
       "verifications": "Verifications",
       "listings": "Listings",
       "users": "Users",
       "bookings": "Bookings",
-      "content": "Flagged content",
-      "plans": "Travel plans",
-      "appeals": "Appeals",
       "audit": "Audit log",
       "rules": "Moderation rules",
-      "records": "Records",
-      "settings": "Settings",
       "waiting": "{count, plural, one {# waiting} other {# waiting}}",
-      "requests": "Requests"
+      "requests": "Requests",
+      "posts": "Trips and events",
+      "flagged": "Flagged messages",
+      "adminOnly": "Admin only"
     },
     "shell": {
       "nav": "Admin",
@@ -1969,7 +1970,10 @@
       "needsAdmin": "A 30-day hold needs an admin. Ask for it, and the account stays on hold until she answers.",
       "adminHold": "An admin set this hold, so only an admin can lift it.",
       "asked": "This was already asked. It is waiting for an admin.",
-      "whyRequired": "Write why."
+      "whyRequired": "Write why.",
+      "adminTakedown": "An admin took this down, so only an admin can put it back.",
+      "appealed": "She appealed this. The appeal decides it.",
+      "noReports": "No open report is about this any more."
     },
     "done": {
       "saved": "Saved.",
@@ -1981,9 +1985,6 @@
       "removed": "Message removed.",
       "warned": "Warning recorded. She does not see warnings in her account yet.",
       "cleared": "Flag cleared.",
-      "plan_takeDown": "Plan taken down.",
-      "plan_private": "The plan is now private: only people with the link see it.",
-      "plan_keep": "Kept. The reports are closed.",
       "appeal_lift": "Appeal upheld.",
       "appeal_warning": "Changed to a warning.",
       "appeal_keep": "Decision kept.",
@@ -2027,7 +2028,7 @@
       "postsHint": "New ones wait for approval"
     },
     "reports": {
-      "title": "Reports",
+      "title": "Reports and appeals",
       "eyebrow": "Urgent first, then oldest",
       "filterLabel": "Show reports",
       "filter": {
@@ -2127,7 +2128,8 @@
       "pictures": "{count, plural, one {# screenshot} other {# screenshots}} attached",
       "pictureAlt": "Screenshot {n}, open full size",
       "askBan": "Ask an admin to ban",
-      "cannotAlert": "Maskan cannot alert her contacts yet: it sends no email or text. If she may be in danger now, call the local emergency services."
+      "cannotAlert": "Maskan cannot alert her contacts yet: it sends no email or text. If she may be in danger now, call the local emergency services.",
+      "openPost": "Open it"
     },
     "chain": {
       "received": "Report received",
@@ -2444,11 +2446,6 @@
       "eyebrow": "{count, plural, one {# woman} other {# women}}",
       "filters": "Filter users",
       "search": "Name or contact",
-      "tier": "Tier",
-      "status": "Status",
-      "role": "Role",
-      "any": "Any",
-      "apply": "Show",
       "col": {
         "woman": "Woman",
         "tier": "Tier",
@@ -2459,7 +2456,8 @@
       },
       "openName": "Open {name}'s record",
       "empty": "No one matches.",
-      "deleted": "Her account is deleted. Only the audit entry stays."
+      "deleted": "Her account is deleted. Only the audit entry stays.",
+      "lastDays": "Last {days} days"
     },
     "user": {
       "metadata": "User record",
@@ -2534,15 +2532,9 @@
     "bookings": {
       "title": "Bookings",
       "eyebrow": "Payment is never on Maskan, so there is nothing to refund here",
-      "filterLabel": "Show bookings",
+      "filterLabel": "Filter bookings",
       "booking": "Booking",
       "back": "← Bookings",
-      "filter": {
-        "all": "All",
-        "disputes": "Disputes",
-        "incidents": "Incidents",
-        "cancelled": "Cancelled"
-      },
       "col": {
         "booking": "Booking",
         "guest": "Guest",
@@ -2552,11 +2544,13 @@
         "status": "Status"
       },
       "dates": "{from} – {to}",
-      "disputeOpen": "Dispute",
       "openRef": "Open {ref}",
       "empty": "No bookings here.",
       "noPayment": "Guests pay hosts directly. We record what happened and act on accounts.",
       "status": {
+        "dispute": "Dispute",
+        "incident": "Incident",
+        "cancelled": "Cancelled",
         "requested": "Requested",
         "question": "Question",
         "confirmed": "Confirmed",
@@ -2566,7 +2560,9 @@
         "withdrawn": "Withdrawn",
         "cancelledByGuest": "Cancelled by guest",
         "cancelledByHost": "Cancelled by host"
-      }
+      },
+      "from": "From",
+      "to": "To"
     },
     "dispute": {
       "opened": "Opened by {name} {when}",
@@ -2590,47 +2586,6 @@
       "decided": "{outcome}, decided by {name}.",
       "money": "Money was paid directly to {host}. If {guest} is owed money, they agree it between them. We record the outcome."
     },
-    "content": {
-      "title": "Flagged content",
-      "eyebrow": "New trips and events, and what trigger words, the safety check and reports found",
-      "filterLabel": "Show content",
-      "filter": {
-        "all": "All",
-        "message": "Messages",
-        "plan": "Travel plans",
-        "event": "Events",
-        "review": "Reviews"
-      },
-      "kind": {
-        "message": "Message",
-        "plan": "Travel plan",
-        "event": "Event",
-        "review": "Review"
-      },
-      "col": {
-        "type": "Type",
-        "where": "Where",
-        "why": "Why flagged",
-        "score": "Score",
-        "when": "When"
-      },
-      "why": {
-        "reported": "Reported",
-        "newPost": "Waiting for approval",
-        "threat": "Threat",
-        "payment": "Payment outside Maskan",
-        "offPlatform": "Moving off Maskan",
-        "trigger": "Trigger word"
-      },
-      "empty": "Nothing flagged. New flags appear here.",
-      "done": {
-        "eventApproved": "Event approved. It is live.",
-        "eventRejected": "Event rejected. The organizer sees why.",
-        "planApproved": "Travel plan approved. It is live.",
-        "planRejected": "Travel plan rejected. She sees why."
-      },
-      "eyebrowModerator": "New trips and events, and what reports found"
-    },
     "chat": {
       "metadata": "Flagged chat",
       "eyebrow": "Flagged or reported chat",
@@ -2652,63 +2607,6 @@
       "never": "Never flag this phrase again",
       "nothing": "No flagged message is left in this chat."
     },
-    "event": {
-      "metadata": "Event review",
-      "back": "← Flagged content",
-      "eyebrow": "Event by {name}",
-      "when": "When",
-      "where": "Where",
-      "meetingPoint": "Meeting point (private)",
-      "places": "Places",
-      "decide": "Decide",
-      "approve": "Approve, it goes live",
-      "reject": "Reject",
-      "reason": "Why, in words she will read",
-      "rejectSubmit": "Reject event"
-    },
-    "planReview": {
-      "metadata": "Travel plan review",
-      "back": "← Flagged content",
-      "eyebrow": "Travel plan by {name}",
-      "when": "When",
-      "purpose": "Purpose",
-      "places": "Places",
-      "noDescription": "She wrote no description.",
-      "decide": "Decide",
-      "approve": "Approve, it goes live",
-      "reject": "Reject",
-      "reason": "Why, in words she will read",
-      "rejectSubmit": "Reject plan"
-    },
-    "plans": {
-      "title": "Travel plans",
-      "eyebrow": "Cities only. No addresses are ever shown",
-      "col": {
-        "route": "Route",
-        "by": "Posted by",
-        "dates": "Dates",
-        "visible": "Visible to",
-        "reports": "Reports"
-      },
-      "visibility": {
-        "all": "All verified women",
-        "cities": "Women in these cities",
-        "link": "Only with the link"
-      },
-      "detail": "{route}: {count, plural, =0 {no reports} one {# report} other {# reports}}",
-      "decide": "Decide",
-      "takeDown": "Take plan down",
-      "private": "Make it private",
-      "keep": "Keep it, no rule broken",
-      "takenDown": "Taken down",
-      "cancelled": "Cancelled",
-      "underReview": "Under review",
-      "rejected": "Not approved",
-      "rejectedFor": "Not approved: {reason}",
-      "reviewPlan": "Review this plan",
-      "review": "Review",
-      "openRoute": "Open {route}"
-    },
     "appeals": {
       "title": "Appeals",
       "eyebrow": "Answer within 7 days",
@@ -2729,7 +2627,8 @@
       "blocked": {
         "sameStaff": "You made the original decision. A different person must decide this appeal.",
         "supervisor": "Only an admin can reverse a ban.",
-        "adminHold": "An admin set this hold, so only an admin can lift it."
+        "adminHold": "An admin set this hold, so only an admin can lift it.",
+        "adminTakedown": "An admin took this down, so only an admin can put it back."
       },
       "decide": "Decide the appeal",
       "reverse": "Reverse ban",
@@ -2745,7 +2644,8 @@
         "listing": "Listing",
         "event": "Event",
         "plan": "Travel plan"
-      }
+      },
+      "originalTakenDown": "{what} taken down for \"{reason}\", by {name}"
     },
     "audit": {
       "title": "Audit log",
@@ -2814,7 +2714,11 @@
         "expiredRequest": "A request expired unanswered",
         "remindedArrival": "Sent the day-before reminder",
         "missedArrival": "Asked a guest who had not said she arrived",
-        "answeredRequest": "Answered a request"
+        "answeredRequest": "Answered a request",
+        "planRestored": "Restored a plan",
+        "eventTakenDown": "Took an event down",
+        "eventKept": "Kept an event",
+        "eventRestored": "Restored an event"
       }
     },
     "rules": {
@@ -2891,6 +2795,114 @@
       "refuse": "Refuse",
       "handled": "Handled",
       "why": "What the moderator should know"
+    },
+    "posts": {
+      "title": "Trips and events",
+      "eyebrow": "Every new trip and event waits for a person. Her words are never changed here",
+      "tabsLabel": "Show trips and events",
+      "tab": {
+        "waiting": "Waiting",
+        "live": "Live",
+        "refused": "Rejected and taken down"
+      },
+      "tabCount": "{label} ({count})",
+      "empty": {
+        "waiting": "Nothing is waiting. New trips and events appear here.",
+        "live": "Nothing is live.",
+        "refused": "Nothing was rejected or taken down."
+      },
+      "kind": {
+        "plan": "Trip",
+        "event": "Event"
+      },
+      "col": {
+        "type": "Type",
+        "title": "Trip or event",
+        "by": "Posted by",
+        "when": "When",
+        "reports": "Reports",
+        "status": "Status",
+        "decision": "Decision"
+      },
+      "status": {
+        "waiting": "Waiting",
+        "live": "Live",
+        "over": "Over",
+        "rejected": "Rejected",
+        "takenDown": "Taken down",
+        "cancelled": "Cancelled"
+      },
+      "openTitle": "Open {title}",
+      "done": {
+        "eventApproved": "Event approved. It is live.",
+        "eventRejected": "Event rejected. The organizer sees why.",
+        "planApproved": "Trip approved. It is live.",
+        "planRejected": "Trip rejected. She sees why.",
+        "takeDown": "Taken down. She sees why, and can appeal.",
+        "restore": "Restored. It is live again.",
+        "keep": "Kept. The reports about it are closed.",
+        "private": "Only women with the link see it now."
+      },
+      "detail": {
+        "metadata": "Trip or event",
+        "back": "← Trips and events",
+        "eyebrow": "{kind} by {name}",
+        "when": "When",
+        "where": "Where",
+        "meetingPoint": "Meeting point (private)",
+        "purpose": "Purpose",
+        "places": "Places",
+        "visible": "Visible to",
+        "noDescription": "She wrote no description.",
+        "reports": "{count, plural, one {# open report} other {# open reports}}",
+        "decision": "Decision",
+        "byOn": "{name}, {date}",
+        "closed": "There is nothing to decide here."
+      },
+      "visibility": {
+        "all": "All verified women",
+        "cities": "Women in these cities",
+        "link": "Only with the link"
+      },
+      "decide": {
+        "title": "Decide",
+        "approve": "Approve, it goes live",
+        "reject": "Reject",
+        "reason": "Why, in words she will read",
+        "rejectSubmit": {
+          "event": "Reject event",
+          "plan": "Reject trip"
+        },
+        "keep": "Keep it, no rule broken",
+        "private": "Show it only to women with the link",
+        "takeDown": "Take it down",
+        "takeDownReason": "Why you take it down, in words she will read",
+        "restore": "Restore it",
+        "restoreReason": "Why you restore it (staff only)"
+      }
+    },
+    "flagged": {
+      "title": "Flagged messages",
+      "eyebrow": "What trigger words and the safety check found. Riskiest first",
+      "empty": "No flagged messages. New ones appear here.",
+      "col": {
+        "chat": "Chat",
+        "why": "Why flagged",
+        "score": "Score",
+        "when": "When"
+      },
+      "why": {
+        "threat": "Threat",
+        "payment": "Payment outside Maskan",
+        "offPlatform": "Moving off Maskan",
+        "trigger": "Trigger word"
+      },
+      "openChat": "Open the chat of {names}"
+    },
+    "filters": {
+      "any": "Any",
+      "apply": "Show",
+      "clear": "Clear"
     }
   },
   "report": {

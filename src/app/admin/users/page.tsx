@@ -5,13 +5,19 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { getStaffViewer } from '@/server/services/admin/core';
-import { AdminHead, DoneNote, Who } from '@/features/admin/ui';
-import { getUsers, type UserFilter } from '@/server/services/admin/users';
+import { AdminHead, DoneNote, FilterBar, FilterSelect, Who } from '@/features/admin/ui';
+import { getUserCities, getUsers, type UserFilter } from '@/server/services/admin/users';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('admin.users');
   return { title: t('title') };
 }
+
+const TIERS = ['pending', 'verified', 'trusted'] as const;
+const ROLES = ['traveler', 'host', 'organizer'] as const;
+const STATUSES = ['active', 'pending', 'onHold', 'banned'] as const;
+/** Days since she joined. */
+const JOINED = ['7', '30', '90', '365'] as const;
 
 const one = <T extends string>(value: unknown, allowed: readonly T[]): T | undefined =>
   allowed.includes(value as T) ? (value as T) : undefined;
@@ -22,13 +28,16 @@ async function AdminUsersContent({ searchParams }: PageProps<'/admin/users'>) {
   await getStaffViewer();
   const t = await getTranslations('admin');
   const params = await searchParams;
+  const cities = await getUserCities();
   const filter: UserFilter = {
     q: typeof params.q === 'string' ? params.q : undefined,
-    tier: one(params.tier, ['pending', 'verified', 'trusted'] as const),
-    status: one(params.status, ['active', 'pending', 'onHold', 'banned'] as const),
-    role: one(params.role, ['traveler', 'host', 'organizer'] as const),
+    tier: one(params.tier, TIERS),
+    role: one(params.role, ROLES),
+    city: one(params.city, cities),
+    joinedDays: Number(one(params.joined, JOINED)) || undefined,
+    status: one(params.status, STATUSES),
   };
-  const rows = await getUsers(filter);
+  const rows = await getUsers(filter, new Date());
   const joined = (day: string) =>
     new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(
       new Date(day),
@@ -38,53 +47,46 @@ async function AdminUsersContent({ searchParams }: PageProps<'/admin/users'>) {
     <>
       <AdminHead eyebrow={t('users.eyebrow', { count: rows.length })} title={t('users.title')} />
       {params.done === 'deleted' && <DoneNote>{t('users.deleted')}</DoneNote>}
-      <form
-        className="row"
-        style={{ gap: 12, alignItems: 'end' }}
-        role="search"
-        aria-label={t('users.filters')}
+      <FilterBar
+        label={t('users.filters')}
+        action="/admin/users"
+        active={Object.values(filter).some(Boolean)}
       >
-        <div className="fld" style={{ minWidth: 220 }}>
-          <label htmlFor="users-q">{t('users.search')}</label>
-          <input id="users-q" name="q" type="search" defaultValue={filter.q} />
-        </div>
         <div className="fld">
-          <label htmlFor="users-tier">{t('users.tier')}</label>
-          <select id="users-tier" name="tier" defaultValue={filter.tier ?? ''}>
-            <option value="">{t('users.any')}</option>
-            {(['pending', 'verified', 'trusted'] as const).map((v) => (
-              <option key={v} value={v}>
-                {t(`tier.${v}`)}
-              </option>
-            ))}
-          </select>
+          <label htmlFor="filter-q">{t('users.search')}</label>
+          <input id="filter-q" name="q" type="search" defaultValue={filter.q} />
         </div>
-        <div className="fld">
-          <label htmlFor="users-status">{t('users.status')}</label>
-          <select id="users-status" name="status" defaultValue={filter.status ?? ''}>
-            <option value="">{t('users.any')}</option>
-            {(['active', 'pending', 'onHold', 'banned'] as const).map((v) => (
-              <option key={v} value={v}>
-                {t(`standing.${v}`)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="fld">
-          <label htmlFor="users-role">{t('users.role')}</label>
-          <select id="users-role" name="role" defaultValue={filter.role ?? ''}>
-            <option value="">{t('users.any')}</option>
-            {(['traveler', 'host', 'organizer'] as const).map((v) => (
-              <option key={v} value={v}>
-                {t(`memberRoles.${v}`)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <button type="submit" className="btn btn-line">
-          {t('users.apply')}
-        </button>
-      </form>
+        <FilterSelect
+          name="tier"
+          label={t('users.col.tier')}
+          value={filter.tier}
+          options={TIERS.map((v) => ({ value: v, label: t(`tier.${v}`) }))}
+        />
+        <FilterSelect
+          name="role"
+          label={t('users.col.roles')}
+          value={filter.role}
+          options={ROLES.map((v) => ({ value: v, label: t(`memberRoles.${v}`) }))}
+        />
+        <FilterSelect
+          name="city"
+          label={t('users.col.city')}
+          value={filter.city}
+          options={cities.map((v) => ({ value: v, label: v }))}
+        />
+        <FilterSelect
+          name="joined"
+          label={t('users.col.joined')}
+          value={filter.joinedDays ? String(filter.joinedDays) : undefined}
+          options={JOINED.map((v) => ({ value: v, label: t('users.lastDays', { days: v }) }))}
+        />
+        <FilterSelect
+          name="status"
+          label={t('users.col.status')}
+          value={filter.status}
+          options={STATUSES.map((v) => ({ value: v, label: t(`standing.${v}`) }))}
+        />
+      </FilterBar>
       <section className="card" aria-label={t('users.title')}>
         {rows.length === 0 ? (
           <p className="muted">{t('users.empty')}</p>

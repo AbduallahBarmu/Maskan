@@ -95,7 +95,9 @@ export async function EventDetail({ params }: { params: Promise<{ id: string }> 
         </>
       ) : event.state === 'rejected' ? (
         <>
-          <h2 className="t2">{t('detail.rejectedTitle')}</h2>
+          <h2 className="t2">
+            {t(view.takenDown ? 'detail.takenDownTitle' : 'detail.rejectedTitle')}
+          </h2>
           <p>
             <span className="strong">{t('detail.reasonLabel')}</span> {event.rejectionReason}
           </p>

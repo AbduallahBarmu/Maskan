@@ -20,7 +20,7 @@ test('the overview shows what waits for a person, urgent first', async ({ page }
 
 test('a moderator and an admin have separate consoles', async ({ page }) => {
   const menu = page.getByRole('navigation', { name: 'Admin' });
-  const adminOnly = ['Requests', 'Audit log', 'Moderation rules'];
+  const adminOnly = ['Requests', 'Flagged messages', 'Audit log', 'Moderation rules'];
   const pages = ['/admin/requests', '/admin/audit', '/admin/rules', '/admin/search?q=RPT-0003'];
   await page.goto('/admin');
   await expect(menu.getByRole('link', { name: /^Reports/ })).toBeVisible();
@@ -29,7 +29,7 @@ test('a moderator and an admin have separate consoles', async ({ page }) => {
   }
   await expect(page.getByRole('searchbox', { name: 'Search' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'On the platform' })).toHaveCount(0);
-  for (const path of [...pages, '/admin/content/chat/thread-selin']) {
+  for (const path of [...pages, '/admin/flagged', '/admin/flagged/chat/thread-selin']) {
     expect((await page.goto(path))?.status(), path).toBe(404);
   }
   await page.goto('/admin/users/member-layla');
@@ -117,7 +117,7 @@ test('a report is held from its case page, and the chain shows it', async ({ pag
 test('reading a reported chat is a choice, and it is logged', async ({ page }, info) => {
   desktopOnly(info.project.name);
   await switchTo(page.context(), 'admin');
-  await page.goto('/admin/content/chat/thread-selin');
+  await page.goto('/admin/flagged/chat/thread-selin');
   await expect(page.getByText(/Your name and the time are logged/)).toBeVisible();
   await expect(page.getByText(/hotel name and room number/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Read the chat' }).click();
@@ -164,13 +164,66 @@ test('moderation rules: an admin adds a word', async ({ page }, info) => {
 
 test('an appeal is decided by someone other than who banned', async ({ page }, info) => {
   desktopOnly(info.project.name);
-  await page.goto('/admin/appeals');
+  await page.goto('/admin/reports?show=appeals');
   const appeal = page.getByRole('region', { name: 'Appeal from Rania' });
   await expect(appeal.getByText('Only an admin can reverse a ban.')).toBeVisible();
   await switchTo(page.context(), 'admin');
   await page.reload();
   await appeal.getByRole('button', { name: 'Change to a warning' }).click();
   await expect(appeal.getByText('Changed to a warning').first()).toBeVisible();
+});
+
+test('users: a filter for each column, and the rows match', async ({ page }) => {
+  await page.goto('/admin/users');
+  const filters = page.getByRole('search', { name: 'Filter users' });
+  await expect(filters.locator('label')).toHaveText([
+    'Name or contact',
+    'Tier',
+    'Roles',
+    'City',
+    'Joined',
+    'Status',
+  ]);
+  const rows = page.getByRole('table').locator('tbody tr');
+  await filters.getByLabel('City').selectOption('Istanbul');
+  await filters.getByLabel('Roles').selectOption('host');
+  await filters.getByRole('button', { name: 'Show' }).click();
+  await expect(page).toHaveURL(/role=host.*city=Istanbul/);
+  await expect(rows.first()).toBeVisible();
+  for (const row of await rows.all()) {
+    await expect(row).toContainText('Istanbul');
+    await expect(row).toContainText('Host');
+  }
+  await expect(filters.getByLabel('City')).toHaveValue('Istanbul');
+  await filters.getByRole('link', { name: 'Clear' }).click();
+  await expect(page).toHaveURL(/\/admin\/users$/);
+});
+
+test('bookings: filters for dates, city and status', async ({ page }) => {
+  await page.goto('/admin/bookings');
+  const filters = page.getByRole('search', { name: 'Filter bookings' });
+  const rows = page.getByRole('table').locator('tbody tr');
+  await expect(rows.first()).toBeVisible();
+  const all = await rows.count();
+  await filters.getByLabel('Status').selectOption('cancelled');
+  await filters.getByRole('button', { name: 'Show' }).click();
+  await expect(page).toHaveURL(/status=cancelled/);
+  await expect(rows.first()).toBeVisible();
+  expect(await rows.count()).toBeLessThan(all);
+  for (const row of await rows.all()) await expect(row).toContainText('Cancelled by');
+  await page.goto('/admin/bookings?from=2001-01-01&to=2001-01-02');
+  await expect(page.getByText('No bookings here.')).toBeVisible();
+});
+
+test('old console addresses lead to the new pages', async ({ page }) => {
+  for (const [from, to] of [
+    ['/admin/content', /\/admin\/posts$/],
+    ['/admin/plans', /\/admin\/posts$/],
+    ['/admin/appeals', /\/admin\/reports\?show=appeals$/],
+  ] as const) {
+    await page.goto(from);
+    await expect(page).toHaveURL(to);
+  }
 });
 
 test('the top search opens a case by its number', async ({ page }) => {

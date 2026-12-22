@@ -1,6 +1,7 @@
 import 'server-only';
 import { isStaff, type Role } from '@/lib/account-rules';
 import { maskContact, staffCan } from '@/lib/admin-rules';
+import { addDays, isoDay } from '@/lib/stay-rules';
 import type { AdminNote, StaffMember } from '@/types/admin';
 import type { VerificationTier } from '@/types/listing';
 import type { Member } from '@/types/member';
@@ -20,6 +21,9 @@ export interface UserFilter {
   tier?: VerificationTier;
   status?: Standing | 'pending';
   role?: Extract<Role, 'traveler' | 'host' | 'organizer'>;
+  city?: string;
+  /** Joined in the last so many days. */
+  joinedDays?: number;
 }
 
 export interface UserRow {
@@ -34,10 +38,21 @@ function statusOf(m: Member): UserRow['status'] {
   return m.verification === 'pending' ? 'pending' : 'active';
 }
 
-export async function getUsers(filter: UserFilter): Promise<UserRow[]> {
+async function listed(): Promise<Member[]> {
+  return (await memberStore().all()).filter((m) => !isStaff(m.roles) && !m.deletedAt);
+}
+
+/** The cities members live in, for the filter. */
+export async function getUserCities(): Promise<string[]> {
+  return [...new Set((await listed()).map((m) => m.city).filter(Boolean))].sort((a, b) =>
+    a.localeCompare(b),
+  );
+}
+
+export async function getUsers(filter: UserFilter, now: Date): Promise<UserRow[]> {
   const q = filter.q?.trim().toLowerCase();
-  return (await memberStore().all())
-    .filter((m) => !isStaff(m.roles) && !m.deletedAt)
+  const since = filter.joinedDays ? addDays(isoDay(now), -filter.joinedDays) : '';
+  return (await listed())
     .map((member) => ({ member, contact: maskContact(member.contact), status: statusOf(member) }))
     .filter(
       ({ member, status }) =>
@@ -47,7 +62,9 @@ export async function getUsers(filter: UserFilter): Promise<UserRow[]> {
           member.id.toLowerCase().includes(q)) &&
         (!filter.tier || member.tier === filter.tier) &&
         (!filter.status || status === filter.status) &&
-        (!filter.role || member.roles.includes(filter.role)),
+        (!filter.role || member.roles.includes(filter.role)) &&
+        (!filter.city || member.city === filter.city) &&
+        member.memberSince >= since,
     )
     .sort((a, b) => b.member.memberSince.localeCompare(a.member.memberSince));
 }
