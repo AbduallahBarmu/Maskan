@@ -1,6 +1,8 @@
 import 'server-only';
 import { isoDay } from '@/lib/stay-rules';
 import type { Member } from '@/types/member';
+import type { TravelPlan } from '@/types/plan';
+import type { Stay } from '@/types/stay';
 import { alertStore } from '../store/alerts';
 import { eventStore } from '../store/events';
 import { listingStore } from '../store/listings';
@@ -36,6 +38,31 @@ const withoutStaff = <T extends { rejectedBy?: string }>(post: T) => ({
   rejectedBy: undefined,
 });
 
+/**
+ * Her stay without what the host told only Maskan: why she declined or cancelled, and that
+ * she reported her.
+ */
+const asGuest = (stay: Stay) => ({
+  ...stay,
+  declineReason: undefined,
+  hostCancelReason: undefined,
+  heldForReport: undefined,
+});
+
+/**
+ * A trip she posted or asked to join. What other women wrote to join, and who they are, is
+ * theirs; why a trip was refused is for the woman who posted it.
+ */
+const planFor =
+  (memberId: string) =>
+  ({ members, rejectionReason, ...plan }: TravelPlan) => ({
+    ...withoutStaff(plan),
+    ...(plan.posterId === memberId && { rejectionReason }),
+    members: members.filter((m) => m.memberId === memberId),
+    companionCount: members.filter((m) => m.memberId !== memberId && m.status === 'accepted')
+      .length,
+  });
+
 /** Everything Maskan holds about her, as she would see it. Others' private data stays out. */
 export async function exportData(member: Member, now: Date) {
   const hostListingIds = await listingIdsOf(member.id);
@@ -52,7 +79,7 @@ export async function exportData(member: Member, now: Date) {
       verification: member.verification,
       memberSince: member.memberSince,
     },
-    stays: stays.filter((s) => s.guestId === member.id),
+    stays: stays.filter((s) => s.guestId === member.id).map(asGuest),
     staysHosted: stays
       .filter((s) => hostListingIds.includes(s.listingId))
       .map(({ id, reference, listingId, checkIn, checkOut, guests, status }) => ({
@@ -64,7 +91,7 @@ export async function exportData(member: Member, now: Date) {
         guests,
         status,
       })),
-    plans: (await planStore().forMember(member.id)).map(withoutStaff),
+    plans: (await planStore().forMember(member.id)).map(planFor(member.id)),
     events: {
       organised: (await eventStore().all())
         .filter((e) => e.organizerId === member.id)
