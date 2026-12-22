@@ -18,6 +18,7 @@ import {
   startSignUp,
   verifyCode,
 } from '@/server/services/auth';
+import { adminStore } from '@/server/store/admin';
 import { memberStore } from '@/server/store/members';
 import { openTestDb, TEST_CODE } from './support';
 
@@ -197,6 +198,44 @@ describe('closing sign-in', () => {
       later(120),
     );
     expect(again.ok).toBe(true);
+  });
+});
+
+describe('a banned member who deletes her account', () => {
+  const ban = (blockIdentity: boolean) => ({
+    end: [],
+    set: {
+      kind: 'ban' as const,
+      decision: {
+        by: 'staff-admin',
+        at: now.toISOString(),
+        reason: 'fraud' as const,
+        blockIdentity,
+      },
+    },
+  });
+  const signUpAgain = (contact: string) =>
+    startSignUp({ contact, password: 'long-enough-pw', displayName: 'Again' }, later(240));
+
+  it('cannot sign up again with a blocked contact; only a hash of it is kept', async () => {
+    const { contact } = (await memberStore().get('member-maryam'))!;
+    await adminStore().changeStanding('member-maryam', 'banned', ban(true));
+    await memberStore().update('member-maryam', { deletedAt: now.toISOString() });
+    await forgetSignIn('member-maryam');
+    // The same answer as a contact in use, so it does not say someone was banned.
+    expect(await signUpAgain(contact)).toEqual({ ok: false, errors: { contact: 'taken' } });
+    expect(await signUpAgain(contact.toUpperCase())).toMatchObject({ ok: false });
+    const kept = await db.select().from(t.blockedContacts);
+    expect(kept).toHaveLength(1);
+    expect(kept[0].hash).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('can when the box was not ticked', async () => {
+    const { contact } = (await memberStore().get('member-aisha'))!;
+    await adminStore().changeStanding('member-aisha', 'banned', ban(false));
+    await memberStore().update('member-aisha', { deletedAt: now.toISOString() });
+    await forgetSignIn('member-aisha');
+    expect((await signUpAgain(contact)).ok).toBe(true);
   });
 });
 

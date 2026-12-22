@@ -5,7 +5,13 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { AdminHead, PriorityTag, Sla, Who } from '@/features/admin/ui';
-import { formatLeft, greetingFor, ID_CHECK_HOURS, LISTING_HOURS } from '@/lib/admin-rules';
+import {
+  formatLeft,
+  greetingFor,
+  ID_CHECK_HOURS,
+  LISTING_HOURS,
+  staffCan,
+} from '@/lib/admin-rules';
 import { getOldest, getQueueCounts, getStaffViewer } from '@/server/services/admin/core';
 import { getPlatformNumbers } from '@/server/services/admin/overview';
 import { getReportRows, reportsThisWeek } from '@/server/services/admin/reports';
@@ -38,7 +44,7 @@ async function AdminOverviewContent() {
     getOldest(now),
     getReportRows('urgent', staff.id, now),
     reportsThisWeek(now),
-    getPlatformNumbers(now),
+    staffCan(staff.role, 'platformNumbers') ? getPlatformNumbers(now) : null,
   ]);
   const max = Math.max(1, ...Object.values(week));
   const date = new Intl.DateTimeFormat('en-GB', {
@@ -95,16 +101,27 @@ async function AdminOverviewContent() {
             {t('open')}
           </Link>
         </div>
-        <div className="kpi">
-          <span className="lbl">{t('overview.flagged')}</span>
-          <b>{counts.flagged}</b>
-          <span className="muted">
-            {t('overview.flaggedToday', { count: oldest.flaggedToday })}
-          </span>
-          <Link className="btn btn-sm btn-ghost" href="/admin/content">
-            {t('open')}
-          </Link>
-        </div>
+        {staffCan(staff.role, 'readChat') ? (
+          <div className="kpi">
+            <span className="lbl">{t('overview.flagged')}</span>
+            <b>{counts.flagged}</b>
+            <span className="muted">
+              {t('overview.flaggedToday', { count: oldest.flaggedToday })}
+            </span>
+            <Link className="btn btn-sm btn-ghost" href="/admin/content">
+              {t('open')}
+            </Link>
+          </div>
+        ) : (
+          <div className="kpi">
+            <span className="lbl">{t('overview.posts')}</span>
+            <b>{counts.events + counts.plans}</b>
+            <span className="muted">{t('overview.postsHint')}</span>
+            <Link className="btn btn-sm btn-ghost" href="/admin/content">
+              {t('open')}
+            </Link>
+          </div>
+        )}
       </div>
 
       <section className="card" aria-labelledby="urgent-title">
@@ -180,31 +197,33 @@ async function AdminOverviewContent() {
           </ul>
           <p className="hint">{t('overview.weekHint')}</p>
         </section>
-        <section className="card" aria-labelledby="platform-title">
-          <h2 className="t2" id="platform-title">
-            {t('overview.platform')}
-          </h2>
-          <dl className="dl">
-            <dt>{t('overview.numbers.verified')}</dt>
-            <dd>{numbers.verifiedThisWeek}</dd>
-            <dt>{t('overview.numbers.live')}</dt>
-            <dd>{numbers.liveListings}</dd>
-            <dt>{t('overview.numbers.stays')}</dt>
-            <dd>{numbers.staysThisWeek}</dd>
-            <dt>{t('overview.numbers.incidents')}</dt>
-            <dd>{numbers.incidentsThisWeek}</dd>
-            <dt>{t('overview.numbers.firstAnswer')}</dt>
-            <dd>
-              {numbers.firstAnswerMinutes === null
-                ? t('overview.numbers.noAnswer')
-                : t('time.hm', {
-                    h: Math.floor(numbers.firstAnswerMinutes / 60),
-                    m: numbers.firstAnswerMinutes % 60,
-                  })}
-            </dd>
-          </dl>
-          <p className="hint">{t('overview.sample')}</p>
-        </section>
+        {numbers && (
+          <section className="card" aria-labelledby="platform-title">
+            <h2 className="t2" id="platform-title">
+              {t('overview.platform')}
+            </h2>
+            <dl className="dl">
+              <dt>{t('overview.numbers.verified')}</dt>
+              <dd>{numbers.verifiedThisWeek}</dd>
+              <dt>{t('overview.numbers.live')}</dt>
+              <dd>{numbers.liveListings}</dd>
+              <dt>{t('overview.numbers.stays')}</dt>
+              <dd>{numbers.staysThisWeek}</dd>
+              <dt>{t('overview.numbers.incidents')}</dt>
+              <dd>{numbers.incidentsThisWeek}</dd>
+              <dt>{t('overview.numbers.firstAnswer')}</dt>
+              <dd>
+                {numbers.firstAnswerMinutes === null
+                  ? t('overview.numbers.noAnswer')
+                  : t('time.hm', {
+                      h: Math.floor(numbers.firstAnswerMinutes / 60),
+                      m: numbers.firstAnswerMinutes % 60,
+                    })}
+              </dd>
+            </dl>
+            <p className="hint">{t('overview.sample')}</p>
+          </section>
+        )}
       </div>
     </>
   );

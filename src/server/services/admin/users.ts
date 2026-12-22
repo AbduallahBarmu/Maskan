@@ -10,8 +10,8 @@ import { memberStore } from '../../store/members';
 import { messageStore } from '../../store/messages';
 import { reportStore } from '../../store/reports';
 import { stayStore } from '../../store/stays';
-import { deleteAccount, exportData } from '../privacy';
-import { audit } from './core';
+import { deleteAccount } from '../privacy';
+import { audit, findMember } from './core';
 
 /** Members as the desk sees them: contact masked, never an ID photo (Stage 1.8). */
 
@@ -118,7 +118,7 @@ export async function addNote(
   text: string,
   now: Date,
 ): Promise<UserResult> {
-  const member = await memberStore().get(id);
+  const member = await findMember(id);
   if (!member) return { ok: false, reason: 'notFound' };
   if (!text.trim()) return { ok: false, reason: 'empty' };
   await adminStore().addNote({
@@ -131,7 +131,7 @@ export async function addNote(
   return { ok: true };
 }
 
-/** Trusted needs a passed ID check. Removing Trusted drops her to Verified. */
+/** Admins only. Trusted needs a passed ID check. Removing Trusted drops her to Verified. */
 export async function changeTier(
   by: StaffMember,
   id: string,
@@ -139,8 +139,9 @@ export async function changeTier(
   reason: string,
   now: Date,
 ): Promise<UserResult> {
-  const member = await memberStore().get(id);
-  if (!member || isStaff(member.roles)) return { ok: false, reason: 'notFound' };
+  if (!staffCan(by.role, 'tier')) return { ok: false, reason: 'notAllowed' };
+  const member = await findMember(id);
+  if (!member) return { ok: false, reason: 'notFound' };
   if (member.verification !== 'verified') return { ok: false, reason: 'notVerified' };
   if (!reason.trim()) return { ok: false, reason: 'empty' };
   if (member.tier === tier) return { ok: true };
@@ -161,21 +162,13 @@ export async function signOutEverywhere(
   id: string,
   now: Date,
 ): Promise<UserResult> {
-  const member = await memberStore().get(id);
+  const member = await findMember(id);
   if (!member) return { ok: false, reason: 'notFound' };
   await audit(by.id, 'signOutAll', member.firstName, undefined, now);
   return { ok: true };
 }
 
-/** Only when she asks, under GDPR or KVKK. The file is sent to her, not to the desk. */
-export async function exportForMember(by: StaffMember, id: string, now: Date) {
-  const member = await memberStore().get(id);
-  if (!member || isStaff(member.roles)) return null;
-  await audit(by.id, 'exportData', member.firstName, 'Her request', now);
-  return exportData(member, now);
-}
-
-/** Supervisors only, at her request. Refused while a stay is still to come, as for her. */
+/** Admins only, at her request. Refused while a stay is still to come, as for her. */
 export async function deleteForMember(by: StaffMember, id: string, now: Date): Promise<UserResult> {
   if (!staffCan(by.role, 'deleteAccount')) return { ok: false, reason: 'notAllowed' };
   const member = await memberStore().get(id);

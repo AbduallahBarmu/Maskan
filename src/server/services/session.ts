@@ -49,6 +49,15 @@ export async function getStaffSignedIn(): Promise<{ member: Member; checked: boo
   return { member: signedIn.member, checked: await sessionChecked(signedIn.sessionId) };
 }
 
+/**
+ * Staff who may open the console now, second step done, or null. For routes that send
+ * private files: they are not pages, so the proxy does not check them.
+ */
+export async function getCheckedStaff(): Promise<Member | null> {
+  const staff = await getStaffSignedIn();
+  return staff?.checked ? staff.member : null;
+}
+
 /** The session id, for the staff check action. */
 export async function getSessionId(): Promise<string | null> {
   return (await getSignedIn())?.sessionId ?? null;

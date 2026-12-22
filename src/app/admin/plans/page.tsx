@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
+import { getStaffViewer } from '@/server/services/admin/core';
 import { PlanDecide } from '@/features/admin/ContentForms';
 import { AdminHead } from '@/features/admin/ui';
 import { getPlanRows } from '@/server/services/admin/content';
@@ -16,6 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Travel plans, reported ones first. Cities only; no address is ever shown. */
 async function AdminPlansContent({ searchParams }: PageProps<'/admin/plans'>) {
   await connection();
+  await getStaffViewer();
   const t = await getTranslations('admin.plans');
   const ta = await getTranslations('admin');
   const { open } = await searchParams;

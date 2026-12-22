@@ -74,6 +74,19 @@ describe('who may open which page', () => {
       expect(decide('/admin/users/member-layla', roles)).toEqual({ kind: 'notFound' });
     }
     expect(decide('/admin', admin)).toEqual({ kind: 'allow' });
+    for (const path of [
+      '/admin/audit',
+      '/admin/rules',
+      '/admin/requests',
+      '/admin/search',
+      '/admin/content/chat/thread-selin',
+    ]) {
+      expect(decide(path, admin)).toEqual({ kind: 'allow' });
+      expect(decide(path, ['moderator'])).toEqual({ kind: 'notFound' });
+    }
+    for (const path of ['/admin', '/admin/reports', '/admin/content', '/admin/users/x/ban']) {
+      expect(decide(path, ['moderator'])).toEqual({ kind: 'allow' });
+    }
     expect(decide('/account', admin)).toEqual({ kind: 'redirect', to: '/admin' });
     expect(decide('/account/hosting', admin)).toEqual({ kind: 'redirect', to: '/admin' });
   });

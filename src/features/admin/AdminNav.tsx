@@ -43,6 +43,7 @@ const icons = {
     </>
   ),
   appeals: <path d="M19 12H5M11 6l-6 6 6 6" />,
+  requests: <path d="M4 5h16v11H9l-5 4zM12 8v3M12 13.2v.1" />,
   audit: (
     <>
       <circle cx="12" cy="12" r="8" />
@@ -63,8 +64,11 @@ interface Item {
 
 /** The console's sidebar; on a phone it scrolls sideways (design's admin board). */
 export function AdminNav({
+  admin,
   counts,
 }: {
+  /** Admins also see requests, the audit log and the rules. */
+  admin: boolean;
   counts: Partial<Record<Key, { n: number; urgent?: boolean }>>;
 }) {
   const t = useTranslations('admin.nav');
@@ -85,6 +89,7 @@ export function AdminNav({
         item('users', '/admin/users'),
         item('bookings', '/admin/bookings'),
         item('content', '/admin/content'),
+        ...(admin ? [item('requests', '/admin/requests')] : []),
       ],
     },
     {
@@ -92,10 +97,10 @@ export function AdminNav({
       items: [
         item('plans', '/admin/plans'),
         item('appeals', '/admin/appeals'),
-        item('audit', '/admin/audit'),
+        ...(admin ? [item('audit', '/admin/audit')] : []),
       ],
     },
-    { label: 'settings', items: [item('rules', '/admin/rules')] },
+    ...(admin ? [{ label: 'settings' as const, items: [item('rules', '/admin/rules')] }] : []),
   ];
   const isOn = (href: string) => (href === '/admin' ? path === href : path.startsWith(href));
   return (

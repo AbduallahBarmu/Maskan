@@ -31,6 +31,18 @@ const RULES: Array<[RegExp, Need]> = [
   [/^\/events\/[^/]+\/attendees$/, 'member'],
 ];
 
+/**
+ * Console pages only admins open; a moderator gets "not found". The pages check the same
+ * thing themselves (`requireStaff`, src/server/services/admin/core.ts).
+ */
+const ADMIN_ONLY = [
+  /^\/admin\/audit(\/|$)/,
+  /^\/admin\/rules(\/|$)/,
+  /^\/admin\/requests(\/|$)/,
+  /^\/admin\/search(\/|$)/,
+  /^\/admin\/content\/chat(\/|$)/,
+];
+
 /** Sign in and join make no sense once she is signed in. */
 const VISITOR_ONLY = [/^\/sign-in(\/|$)/, /^\/join$/];
 
@@ -51,6 +63,9 @@ export function decide(path: string, roles: readonly Role[] | null): Decision {
   const need = needFor(path);
   // The admin console answers "not found" to everyone but staff: no hint that it exists.
   if (need === 'staff' && !(roles && isStaff(roles))) return { kind: 'notFound' };
+  if (roles && !roles.includes('admin') && ADMIN_ONLY.some((pattern) => pattern.test(path))) {
+    return { kind: 'notFound' };
+  }
   if (!roles) return need ? { kind: 'signIn' } : { kind: 'allow' };
   if (VISITOR_ONLY.some((pattern) => pattern.test(path))) {
     return { kind: 'redirect', to: homeFor(roles) };

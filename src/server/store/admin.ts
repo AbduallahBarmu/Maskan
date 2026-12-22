@@ -7,6 +7,7 @@ import type {
   IdCheck,
   ModerationRules,
   StaffMember,
+  StaffRequest,
 } from '@/types/admin';
 import { accountRoleOf } from '@/lib/admin-rules';
 import type { Standing } from '@/types/report';
@@ -62,9 +63,13 @@ export interface AdminStore {
 
   idChecks(): Promise<IdCheck[]>;
   saveIdCheck(check: IdCheck): Promise<void>;
-  /** Whether this staff member chose to see this check's photo (logged). */
-  hasLooked(staffId: string, checkId: string, what: 'id' | 'selfie'): Promise<boolean>;
-  look(staffId: string, checkId: string, what: 'id' | 'selfie'): Promise<void>;
+  /** When this staff member last chose to see this check's photo (logged). */
+  lookedAt(staffId: string, checkId: string, what: 'id' | 'selfie'): Promise<Date | undefined>;
+  look(staffId: string, checkId: string, what: 'id' | 'selfie', at: Date): Promise<void>;
+
+  /** What moderators asked an admin, oldest first. */
+  requests(): Promise<StaffRequest[]>;
+  saveRequest(request: StaffRequest): Promise<void>;
 
   disputes(): Promise<Dispute[]>;
   saveDispute(dispute: Dispute): Promise<void>;
@@ -123,7 +128,8 @@ export interface AdminRecords {
 /** The admin records in memory: the unit tests' store, and the shape both agree on. */
 export function memoryAdminStore(records: AdminRecords): AdminStore {
   const r = structuredClone(records);
-  const looks = new Set<string>();
+  const looks = new Map<string, Date>();
+  const requests: StaffRequest[] = [];
   const reads = new Map<string, Date>();
   const pick = (kind: DecisionKind) => (kind === 'hold' ? r.holds : r.bans);
   return {
@@ -195,11 +201,19 @@ export function memoryAdminStore(records: AdminRecords): AdminStore {
       if (i >= 0) r.idChecks[i] = check;
       else r.idChecks.push(check);
     },
-    async hasLooked(staffId, checkId, what) {
-      return looks.has(`${staffId}:${checkId}:${what}`);
+    async lookedAt(staffId, checkId, what) {
+      return looks.get(`${staffId}:${checkId}:${what}`);
     },
-    async look(staffId, checkId, what) {
-      looks.add(`${staffId}:${checkId}:${what}`);
+    async look(staffId, checkId, what, at) {
+      looks.set(`${staffId}:${checkId}:${what}`, at);
+    },
+    async requests() {
+      return structuredClone(requests);
+    },
+    async saveRequest(request) {
+      const i = requests.findIndex((q) => q.id === request.id);
+      if (i >= 0) requests[i] = request;
+      else requests.push(request);
     },
     async disputes() {
       return r.disputes;

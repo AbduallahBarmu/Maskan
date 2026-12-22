@@ -1,13 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import {
-  caseMessageAction,
-  decideCaseAction,
-  readChatAction,
-  toSupervisorAction,
-} from '@/server/actions/admin';
+import { decideCaseAction, readChatAction } from '@/server/actions/admin';
 import { ActionForm } from './ActionForm';
 
 /** The case page's Decide panel. Hold and Ban open their own pages to confirm. */
@@ -20,6 +14,7 @@ export function DecidePanel({
   incident,
   canRemoveMessage,
   hasAccount,
+  canBan,
   closed,
 }: {
   id: string;
@@ -30,6 +25,8 @@ export function DecidePanel({
   incident: boolean;
   canRemoveMessage: boolean;
   hasAccount: boolean;
+  /** Admins ban; a moderator asks for it on the same page. */
+  canBan: boolean;
   closed: boolean;
 }) {
   const t = useTranslations('admin.case');
@@ -71,7 +68,7 @@ export function DecidePanel({
               {t('hold')}
             </button>
             <button type="submit" name="act" value="ban" className="btn btn-danger btn-full">
-              {t('ban')}
+              {t(canBan ? 'ban' : 'askBan')}
             </button>
           </>
         )}
@@ -100,38 +97,6 @@ export function DecidePanel({
   );
 }
 
-export function WriteToThem({ id, hasAccount }: { id: string; hasAccount: boolean }) {
-  const t = useTranslations('admin.case');
-  return (
-    <ActionForm action={caseMessageAction} hidden={{ id }} label={t('write')}>
-      <div className="fld">
-        <label htmlFor="to-reporter">{t('toReporter')}</label>
-        <textarea
-          id="to-reporter"
-          name="toReporter"
-          maxLength={1000}
-          placeholder={t('toReporterHint')}
-        />
-      </div>
-      {hasAccount && (
-        <div className="fld">
-          <label htmlFor="to-reported">{t('toReported')}</label>
-          <textarea
-            id="to-reported"
-            name="toReported"
-            maxLength={1000}
-            placeholder={t('toReportedHint')}
-          />
-        </div>
-      )}
-      <p className="hint">{t('neither')}</p>
-      <button type="submit" className="btn btn-line">
-        {t('send')}
-      </button>
-    </ActionForm>
-  );
-}
-
 export function ReadChatButton({ threadId, caseId }: { threadId: string; caseId?: string }) {
   const t = useTranslations('admin.case');
   return (
@@ -140,25 +105,5 @@ export function ReadChatButton({ threadId, caseId }: { threadId: string; caseId?
         {t('readChat')}
       </button>
     </ActionForm>
-  );
-}
-
-export function ToSupervisor({ id }: { id: string }) {
-  const t = useTranslations('admin.case');
-  return (
-    <ActionForm action={toSupervisorAction} hidden={{ id }}>
-      <button type="submit" className="btn btn-line btn-full">
-        {t('toSupervisor')}
-      </button>
-    </ActionForm>
-  );
-}
-
-export function AlertLink({ id }: { id: string }) {
-  const t = useTranslations('admin.case');
-  return (
-    <Link className="btn btn-line btn-full" href={`/admin/reports/${id}/alert`}>
-      {t('alert')}
-    </Link>
   );
 }

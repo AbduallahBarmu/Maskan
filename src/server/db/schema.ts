@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { locales } from '../../i18n/locales';
 import { ACCOUNT_MODES } from '../../lib/account-rules';
-import { AUDIT_ACTIONS, CASE_EVENT_KINDS } from '../../types/admin';
+import { AUDIT_ACTIONS, CASE_EVENT_KINDS, STAFF_REQUEST_KINDS } from '../../types/admin';
 import { AMENITIES, type ListingDraft } from '../../types/hosting';
 import type { ListingPresentation } from '../../types/listing';
 import type { ReportTarget } from '../../types/report';
@@ -1090,6 +1090,43 @@ export const accountDecisions = pgTable(
   },
   (t) => [primaryKey({ columns: [t.memberId, t.kind] })],
 );
+
+export const staffRequestKind = pgEnum('staff_request_kind', STAFF_REQUEST_KINDS);
+export const staffRequestStatus = pgEnum('staff_request_status', [
+  'waiting',
+  'approved',
+  'refused',
+]);
+
+/** What moderators asked an admin to do: a 30-day hold, a ban, or a look at a case. */
+export const staffRequests = pgTable(
+  'staff_requests',
+  {
+    id: text('id').primaryKey(),
+    kind: staffRequestKind('kind').notNull(),
+    memberId: text('member_id').references(() => users.id, { onDelete: 'cascade' }),
+    reportId: text('report_id').references(() => reports.id, { onDelete: 'cascade' }),
+    reason: text('reason'),
+    note: text('note').notNull(),
+    /** Staff id. */
+    by: text('by').notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+    status: staffRequestStatus('status').notNull().default('waiting'),
+    answeredBy: text('answered_by'),
+    answeredAt: timestamp('answered_at', { withTimezone: true }),
+    answer: text('answer'),
+  },
+  (t) => [index('staff_requests_status').on(t.status, t.at)],
+);
+
+/**
+ * Emails and phone numbers that may not sign up again: a banned account that was then
+ * deleted. Only a keyed hash is kept, so the list cannot be read back as contacts.
+ */
+export const blockedContacts = pgTable('blocked_contacts', {
+  hash: text('hash').primaryKey(),
+  at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+});
 
 /** Warnings sent to an account. */
 export const warnings = pgTable(

@@ -1877,7 +1877,7 @@
     "open": "Open",
     "roles": {
       "moderator": "Moderator",
-      "supervisor": "Supervisor"
+      "supervisor": "Admin"
     },
     "memberRoles": {
       "traveler": "Traveler",
@@ -1919,11 +1919,11 @@
       "rules": "Moderation rules",
       "records": "Records",
       "settings": "Settings",
-      "waiting": "{count, plural, one {# waiting} other {# waiting}}"
+      "waiting": "{count, plural, one {# waiting} other {# waiting}}",
+      "requests": "Requests"
     },
     "shell": {
       "nav": "Admin",
-      "admin": "Admin",
       "onDuty": "{role} · on duty",
       "signOut": "Sign out",
       "search": "Search",
@@ -1936,7 +1936,7 @@
       "invalid": "Something in the form is not right. Check it and try again.",
       "failed": "That did not work. Nothing was changed. Try again.",
       "notFound": "We could not find that any more. Go back and open it again.",
-      "notAllowed": "Your role cannot do this. Send it to a supervisor.",
+      "notAllowed": "Your role cannot do this. Ask an admin.",
       "already": "This was already done.",
       "closed": "This case is closed.",
       "decided": "Someone already decided this.",
@@ -1959,35 +1959,39 @@
       "empty": "Write something first.",
       "upcomingStays": "She has a stay still to come. Cancel it with her first.",
       "sameStaff": "You made the first decision. A different person must decide the appeal.",
-      "supervisor": "Only a supervisor can reverse a ban.",
-      "word_notAllowed": "Only a supervisor can change the rules.",
+      "supervisor": "Only an admin can reverse a ban.",
+      "word_notAllowed": "Only an admin can change the rules.",
       "word_empty": "Write a word or phrase.",
       "word_tooLong": "Keep it to 40 characters or fewer.",
       "word_duplicate": "That is already on the list.",
       "word_notFound": "That is not on the list any more.",
-      "changed": "She changed it while you were reading. Reload the page and read it again."
+      "changed": "She changed it while you were reading. Reload the page and read it again.",
+      "needsAdmin": "A 30-day hold needs an admin. Ask for it, and the account stays on hold until she answers.",
+      "adminHold": "An admin set this hold, so only an admin can lift it.",
+      "asked": "This was already asked. It is waiting for an admin.",
+      "whyRequired": "Write why."
     },
     "done": {
       "saved": "Saved.",
-      "messageSent": "Sent. Neither message says who reported.",
-      "lifted": "The hold is lifted. She was told.",
+      "lifted": "The hold is lifted.",
       "noteSaved": "Note saved.",
-      "tierChanged": "Tier changed. She was told.",
+      "tierChanged": "Tier changed.",
       "signedOut": "She is signed out on all devices.",
-      "dataSent": "Logged. Email is not set up yet: ask her to download it from Account, Privacy, Download my data.",
-      "decided": "Decision sent to both.",
+      "decided": "Decision recorded.",
       "removed": "Message removed.",
-      "warned": "Warning sent.",
+      "warned": "Warning recorded. She does not see warnings in her account yet.",
       "cleared": "Flag cleared.",
-      "plan_takeDown": "Plan taken down. Its members were told.",
+      "plan_takeDown": "Plan taken down.",
       "plan_private": "The plan is now private: only people with the link see it.",
       "plan_keep": "Kept. The reports are closed.",
-      "appeal_lift": "Appeal upheld. She was told.",
-      "appeal_warning": "Changed to a warning. She was told.",
-      "appeal_keep": "Decision kept. She was told.",
+      "appeal_lift": "Appeal upheld.",
+      "appeal_warning": "Changed to a warning.",
+      "appeal_keep": "Decision kept.",
       "wordAdded": "Added. It applies to new messages within 5 minutes.",
       "wordRemoved": "Removed.",
-      "rulesSaved": "Saved. It applies to new messages within 5 minutes."
+      "rulesSaved": "Saved. It applies to new messages within 5 minutes.",
+      "asked": "Asked. The answer will show here.",
+      "answered": "Answered. The moderator sees it on the case and the user record."
     },
     "overview": {
       "metadata": "Overview",
@@ -2018,7 +2022,9 @@
         "firstAnswer": "Average first answer to urgent reports",
         "noAnswer": "No answers yet"
       },
-      "sample": "Sample numbers from the test data."
+      "sample": "Sample numbers from the test data.",
+      "posts": "Trips and events waiting",
+      "postsHint": "New ones wait for approval"
     },
     "reports": {
       "title": "Reports",
@@ -2065,8 +2071,7 @@
       "emptyBody": "Every report has an answer. New ones appear here, urgent ones at the top.",
       "emptyClosed": "Nothing here yet",
       "emptyUrgent": "No urgent reports. New ones appear here first.",
-      "seeResolved": "See resolved reports",
-      "supervisorNote": "Two or more reports on the same woman go to a supervisor by themselves."
+      "seeResolved": "See resolved reports"
     },
     "case": {
       "back": "← Reports",
@@ -2111,27 +2116,18 @@
       "warn": "Warn the account",
       "resolve": "Resolve: we acted",
       "dismiss": "Dismiss report",
-      "toSupervisor": "Send to a supervisor",
       "tripShare": "Trip Share",
       "sharing": "{name} shares her trip with {count, plural, one {# trusted contact} other {# trusted contacts}}.",
       "hasContacts": "{name} has {count, plural, one {# trusted contact} other {# trusted contacts}}. She is not sharing a trip now.",
-      "alert": "Alert her trusted contacts",
-      "alertWhen": "Only when she may be in danger and cannot answer.",
-      "write": "Write to them",
-      "toReporter": "To the reporter",
-      "toReporterHint": "Thank you for telling us. We acted on the account.",
-      "toReported": "To the reported account",
-      "toReportedHint": "Your account is on hold while we review a report.",
-      "neither": "Neither message says who reported.",
-      "send": "Send",
       "done": {
-        "held": "Account on hold. The reporter was told that we acted.",
-        "banned": "Account banned. The reporter was told that we acted.",
-        "alerted": "Her trusted contacts were alerted. This is logged with your name.",
-        "toSupervisor": "Sent to the supervisor queue."
+        "held": "Account on hold. The reporter sees in her account that we acted.",
+        "banned": "Account banned. The reporter sees in her account that we acted.",
+        "heldAsked": "Account on hold until review. An admin was asked for 30 days."
       },
       "pictures": "{count, plural, one {# screenshot} other {# screenshots}} attached",
-      "pictureAlt": "Screenshot {n}, open full size"
+      "pictureAlt": "Screenshot {n}, open full size",
+      "askBan": "Ask an admin to ban",
+      "cannotAlert": "Maskan cannot alert her contacts yet: it sends no email or text. If she may be in danger now, call the local emergency services."
     },
     "chain": {
       "received": "Report received",
@@ -2146,29 +2142,19 @@
       "removedMessage": "{name} removed the message",
       "incident": "{name} marked it a safety incident",
       "alert": "{name} alerted her trusted contacts",
-      "toSupervisor": "{name} sent it to a supervisor",
+      "toSupervisor": "{name} asked an admin{detail, select, ban { for a ban} longHold { for a 30-day hold} other { to look}}",
       "messaged": "{name} wrote to the {detail}",
       "toldReporter": "The reporter was told",
       "dismissed": "{name} dismissed the report",
-      "resolved": "{name} resolved the report"
+      "resolved": "{name} resolved the report",
+      "answered": "{name} {detail, select, refused {refused the request} other {approved the request}}",
+      "liftedHold": "The automatic hold was lifted"
     },
     "chainNote": {
       "markedUrgent": "By its category, with a 4 hour target",
       "openedChat": "Logged because it was reported",
       "paused": "Automatic while a person looks",
       "alert": "Her exact address was not sent"
-    },
-    "alert": {
-      "metadata": "Alert trusted contacts",
-      "title": "Alert {name}'s trusted contacts?",
-      "body": "{name}'s {count, plural, one {trusted contact gets} other {# trusted contacts get}} a text and an email: she may need help, her last city was {city}, and how to reach Maskan's safety team.",
-      "bodyNoCity": "{name}'s {count, plural, one {trusted contact gets} other {# trusted contacts get}} a text and an email: she may need help, and how to reach Maskan's safety team.",
-      "noAddress": "Her exact address is not sent. This is logged with your name.",
-      "tellHer": "Tell {name} we did this",
-      "send": "Send alert",
-      "back": "Go back",
-      "logged": "Contacts get the alert by text and email once messaging is connected (Phase 6).",
-      "when": "Use this when she may be in danger and does not answer. For danger now, call local emergency services."
     },
     "hold": {
       "metadata": "Put on hold",
@@ -2178,9 +2164,10 @@
       "lengths": {
         "review": "Until the review ends",
         "days7": "7 days",
-        "days30": "30 days"
+        "days30": "30 days",
+        "askDays30": "30 days (needs an admin)"
       },
-      "reason": "Reason she sees",
+      "reason": "Reason",
       "reasons": {
         "report": "A report is being reviewed",
         "suspectedMan": "Suspected male account",
@@ -2195,13 +2182,18 @@
       "back": "Go back",
       "appeal": "She can appeal. Holds are lifted from Appeals or her record.",
       "already": "{name} is already on hold.",
-      "alreadyBanned": "{name} is banned."
+      "alreadyBanned": "{name} is banned.",
+      "askNote": "Why 30 days? The admin reads this",
+      "askHint": "The account goes on hold now, until review. It becomes 30 days if an admin approves.",
+      "submitAsk": "Put on hold and ask an admin",
+      "messageHint": "Kept with the hold. Her account says it is on hold, but does not show this message yet.",
+      "replaces": "{name} is already on hold. This replaces that hold."
     },
     "ban": {
       "metadata": "Ban account",
       "title": "Ban {name} for good?",
       "form": "Ban",
-      "body": "She can no longer sign in, and her listings, plans and events are removed. Women who chatted with her are told the account was closed.",
+      "body": "Her account is closed at once and she is signed out everywhere. Her listings, plans and events are hidden. She can still sign in to read that it is closed and to appeal.",
       "reason": "Reason",
       "choose": "Choose a reason",
       "reasons": {
@@ -2210,15 +2202,15 @@
         "safety": "Safety incident",
         "repeated": "Repeated rule breaking"
       },
-      "block": "Block her ID and phone number from signing up again",
+      "block": "Block her email and phone from signing up again",
       "type": "Type BAN to confirm",
       "submit": "Ban account",
       "back": "Go back",
       "already": "{name} is already banned.",
-      "deniedTitle": "Only a supervisor can ban",
-      "deniedBody": "You are signed in as a moderator. Put the account on hold now, and send the case to a supervisor.",
+      "deniedTitle": "Ask an admin to ban {name}",
+      "deniedBody": "Only an admin can ban. Say why, and put the account on hold if it should stop now.",
       "holdInstead": "Put on hold instead",
-      "toSupervisor": "Send to a supervisor"
+      "blockHint": "They stay blocked even if the account is deleted. Blocking her ID is not possible yet."
     },
     "verifications": {
       "title": "Verifications",
@@ -2260,11 +2252,11 @@
       "review": "Review",
       "reviewName": "Review {name}'s ID check",
       "empty": "No ID checks here.",
-      "note": "A woman sees “Pending review” while she waits, and gets an email and text when we decide.",
+      "note": "A woman sees “Pending review” while she waits, and the decision in her account.",
       "done": {
-        "approve": "{name} is verified. She was told by email and text.",
+        "approve": "{name} is verified. She sees it in her account.",
         "newSelfie": "{name} was asked for a new selfie.",
-        "reject": "{name}'s check was rejected. She was told why."
+        "reject": "{name}'s check was rejected. She sees why in her account."
       }
     },
     "idCheck": {
@@ -2310,7 +2302,7 @@
       "unreadable": "Could not read",
       "nameDiffers": "Differs",
       "decide": "Decide",
-      "note": "Note for other admins",
+      "note": "Note for other staff",
       "approve": "Approve, {name} is verified",
       "askSelfie": "Ask for a new selfie",
       "reject": "Reject",
@@ -2514,8 +2506,8 @@
         "ban": "Banned",
         "idCheck": "ID check: {detail}"
       },
-      "notes": "Admin notes",
-      "notesHint": "Only admins can see these.",
+      "notes": "Staff notes",
+      "notesHint": "Only staff can see these.",
       "noteBy": "{name} · {date}",
       "addNote": "Add a note",
       "saveNote": "Save note",
@@ -2525,16 +2517,19 @@
       "signOutAll": "Sign out on all devices",
       "data": "Data requests",
       "dataHint": "Only when she asks, under GDPR or KVKK.",
-      "export": "Send her a copy of her data",
       "delete": "Delete {name}'s account",
       "deleteBody": "Only at her request. Refused while she has a stay still to come. It cannot be undone.",
       "typeDelete": "Type DELETE to confirm",
       "deleteSubmit": "Delete account",
-      "deleteSupervisor": "Only a supervisor can delete an account.",
+      "deleteSupervisor": "Only an admin can delete an account.",
       "done": {
         "held": "{name} is on hold.",
-        "banned": "{name} is banned."
-      }
+        "banned": "{name} is banned.",
+        "heldAsked": "{name} is on hold until review. An admin was asked for 30 days."
+      },
+      "adminHold": "An admin set this hold, so only an admin can lift it.",
+      "changeHold": "Change the hold",
+      "exportHow": "She can download a copy herself: Account, Privacy, Download my data."
     },
     "bookings": {
       "title": "Bookings",
@@ -2590,8 +2585,8 @@
       },
       "incident": "Mark as an incident. It does not count as a safe stay.",
       "recheck": "Flag the listing for a re-check",
-      "message": "Message to both",
-      "send": "Send decision",
+      "message": "Message to both (kept with the decision, not shown to them yet)",
+      "send": "Record decision",
       "decided": "{outcome}, decided by {name}.",
       "money": "Money was paid directly to {host}. If {guest} is owed money, they agree it between them. We record the outcome."
     },
@@ -2633,7 +2628,8 @@
         "eventRejected": "Event rejected. The organizer sees why.",
         "planApproved": "Travel plan approved. It is live.",
         "planRejected": "Travel plan rejected. She sees why."
-      }
+      },
+      "eyebrowModerator": "New trips and events, and what reports found"
     },
     "chat": {
       "metadata": "Flagged chat",
@@ -2732,7 +2728,8 @@
       "decidedBy": "Decided by {name} on {date}.",
       "blocked": {
         "sameStaff": "You made the original decision. A different person must decide this appeal.",
-        "supervisor": "Only a supervisor can reverse a ban."
+        "supervisor": "Only an admin can reverse a ban.",
+        "adminHold": "An admin set this hold, so only an admin can lift it."
       },
       "decide": "Decide the appeal",
       "reverse": "Reverse ban",
@@ -2740,7 +2737,7 @@
       "warning": "Change to a warning",
       "keepBan": "Keep the ban",
       "keepHold": "Keep the hold",
-      "rule": "A different admin must decide an appeal.",
+      "rule": "A different person must decide an appeal.",
       "approve": "Approve it",
       "keepRejection": "Keep the rejection",
       "originalRejected": "{what} rejected for \"{reason}\", by {name}",
@@ -2752,9 +2749,9 @@
     },
     "audit": {
       "title": "Audit log",
-      "eyebrow": "Every admin action, kept for 5 years",
+      "eyebrow": "Every staff action, kept for 5 years",
       "filters": "Filter the log",
-      "staff": "Admin",
+      "staff": "Staff",
       "anyone": "Anyone",
       "action": "Action",
       "any": "Any",
@@ -2767,13 +2764,13 @@
       "apply": "Show",
       "col": {
         "time": "Time",
-        "staff": "Admin",
+        "staff": "Staff",
         "action": "Action",
         "about": "About",
         "reason": "Reason"
       },
       "empty": "No entries match.",
-      "locked": "No one can edit or delete these entries, supervisors included.",
+      "locked": "No one can edit or delete these entries, admins included.",
       "actions": {
         "openedChat": "Opened a chat",
         "lookedAtId": "Looked at an ID",
@@ -2790,7 +2787,7 @@
         "incident": "Marked an incident",
         "alertContacts": "Alerted trusted contacts",
         "messaged": "Wrote to a member",
-        "toSupervisor": "Sent to a supervisor",
+        "toSupervisor": "Asked an admin",
         "approvedId": "Approved an ID",
         "rejectedId": "Rejected an ID",
         "askedSelfie": "Asked for a new selfie",
@@ -2816,13 +2813,13 @@
         "rules": "Changed the rules",
         "expiredRequest": "A request expired unanswered",
         "remindedArrival": "Sent the day-before reminder",
-        "missedArrival": "Asked a guest who had not said she arrived"
+        "missedArrival": "Asked a guest who had not said she arrived",
+        "answeredRequest": "Answered a request"
       }
     },
     "rules": {
       "title": "Moderation rules",
       "eyebrow": "Changes apply to new messages within 5 minutes",
-      "readOnly": "Only a supervisor can change these rules. You can read them.",
       "triggerWords": "Trigger words",
       "removeWord": "Remove {word}",
       "addWord": "Add a word or phrase",
@@ -2842,16 +2839,58 @@
       "who": "Who can do what",
       "can": "Can",
       "moderator": "Moderator",
-      "supervisor": "Supervisor",
+      "supervisor": "Admin",
       "yes": "Yes",
       "no": "No",
       "perm": {
         "review": "Review IDs, listings, flags",
         "hold": "Put an account on hold",
         "ban": "Ban, reverse a ban",
-        "rules": "Change these rules"
+        "rules": "Change these rules",
+        "longHold": "Hold for 30 days",
+        "readChat": "Read a reported or flagged chat",
+        "auditLog": "See the audit log",
+        "tier": "Change a tier",
+        "deleteAccount": "Delete an account"
       },
       "remove": "Remove"
+    },
+    "requests": {
+      "title": "Requests",
+      "eyebrow": "What moderators asked an admin to decide",
+      "waiting": "Waiting",
+      "answered": "Answered",
+      "empty": "Nothing is waiting.",
+      "onCase": "Requests to an admin",
+      "ask": {
+        "case": "Ask an admin to look",
+        "ban": "Ask for a ban",
+        "longHold": "Ask for a 30-day hold"
+      },
+      "reason": "Reason",
+      "choose": "Choose a reason",
+      "note": "Why? The admin reads this",
+      "what": {
+        "case": "Look at a case about {name}",
+        "ban": "Ban {name}",
+        "longHold": "Hold {name} for 30 days"
+      },
+      "status": {
+        "waiting": "Waiting",
+        "approved": "Approved",
+        "refused": "Refused"
+      },
+      "by": "Asked by {name}, {when}",
+      "answeredBy": "Answered by {name}, {when}.",
+      "approve": {
+        "ban": "Review and ban",
+        "longHold": "Review and hold"
+      },
+      "openCase": "Open the case",
+      "answer": "Answer",
+      "refuse": "Refuse",
+      "handled": "Handled",
+      "why": "What the moderator should know"
     }
   },
   "report": {

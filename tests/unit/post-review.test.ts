@@ -98,7 +98,7 @@ describe('a travel plan', () => {
     expect(await inFeed()).toBe(false);
     expect(await askToJoin(aisha, id, 'Salam', now)).toEqual({ ok: false, reason: 'notFound' });
     expect(await startShare(layla.id, 'plan', id, now)).toEqual({ ok: false, reason: 'notFound' });
-    expect((await getFlagged('plan')).find((i) => i.id === id)).toMatchObject({
+    expect((await getFlagged('plan', 'moderator')).find((i) => i.id === id)).toMatchObject({
       why: ['newPost'],
       href: `/admin/content/plan/${id}`,
     });

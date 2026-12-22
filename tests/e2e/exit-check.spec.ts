@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signedInAs, switchTo } from './support/session';
+import { signedInAs, switchTo, switchToMember } from './support/session';
 
 /** A 1×1 PNG, as a phone screenshot would arrive. */
 const PNG = Buffer.from(
@@ -69,6 +69,12 @@ test('a report carries her screenshots to the moderator', async ({ page, context
   await expect
     .poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
+
+  // Staff who have not entered their authenticator code cannot open it either.
+  const src = (await picture.getAttribute('src'))!;
+  expect((await page.request.get(src)).status()).toBe(200);
+  await switchToMember(context, 'staff-admin:unchecked');
+  expect((await page.request.get(src)).status()).toBe(404);
 });
 
 test('no page promises a stage that is already built', async ({ page }) => {

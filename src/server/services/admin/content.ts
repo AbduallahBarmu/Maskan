@@ -1,7 +1,7 @@
 import 'server-only';
-import { checkTriggerWord, flagScore, staffCan } from '@/lib/admin-rules';
+import { checkTriggerWord, flagScore, LOOK_MINUTES, staffCan } from '@/lib/admin-rules';
 import { eventReviewText, planReviewText } from '@/lib/post-review';
-import type { ModerationRules, StaffMember } from '@/types/admin';
+import type { ModerationRules, StaffMember, StaffRole } from '@/types/admin';
 import type { MaskanEvent } from '@/types/event';
 import type { Message, Thread } from '@/types/message';
 import type { TravelPlan } from '@/types/plan';
@@ -12,10 +12,11 @@ import { planStore } from '../../store/plans';
 import { reportStore } from '../../store/reports';
 import { reviewStore } from '../../store/reviews';
 import { audit, memberName, memberNames, openFlaggedMessages } from './core';
+import { closeCase } from './reports';
 
 /**
  * Flagged content, travel plans, new trips and events and the moderation rules (Stage 1.8).
- * Moderators read a chat only when it was flagged or reported, and each read is logged.
+ * Admins read a chat only when it was flagged or reported, and each read is logged.
  */
 
 export type ContentKind = 'message' | 'plan' | 'event' | 'review';
@@ -38,10 +39,15 @@ async function chatName(thread: Thread): Promise<string> {
   return thread.memberIds.map(nameOf).join(' and ');
 }
 
-export async function getFlagged(kind: ContentKind | 'all'): Promise<FlaggedItem[]> {
+/** What waits, for this role: flagged messages are for admins, who may read chats. */
+export async function getFlagged(
+  kind: ContentKind | 'all',
+  role: StaffRole,
+): Promise<FlaggedItem[]> {
   const items: FlaggedItem[] = [];
   const rules = await adminStore().rules();
-  for (const { thread, message } of await openFlaggedMessages()) {
+  const messages = staffCan(role, 'readChat') ? await openFlaggedMessages() : [];
+  for (const { thread, message } of messages) {
     items.push({
       kind: 'message',
       id: message.id,
@@ -148,7 +154,7 @@ export async function chatReadable(threadId: string): Promise<boolean> {
 
 /** Opens the chat to this staff member for 30 minutes, after `readChat` logged it. */
 export function openChatFor(staffId: string, threadId: string, now: Date): Promise<void> {
-  return adminStore().openChat(staffId, threadId, new Date(now.getTime() + 30 * 60_000));
+  return adminStore().openChat(staffId, threadId, new Date(now.getTime() + LOOK_MINUTES * 60_000));
 }
 
 /** Did this staff member choose to read the chat in the last 30 minutes (logged)? */
@@ -176,12 +182,13 @@ export async function chatView(threadId: string): Promise<ChatView | null> {
   };
 }
 
-/** Reading a chat is logged; the member it belongs to can ask who read it. */
+/** Admins only. Reading a chat is logged; the member it belongs to can ask who read it. */
 export async function readChat(
   by: StaffMember,
   threadId: string,
   now: Date,
 ): Promise<ChatView | null> {
+  if (!staffCan(by.role, 'readChat')) return null;
   const thread = await messageStore().get(threadId);
   if (!thread) return null;
   const reports = await reportStore().all();
@@ -237,7 +244,7 @@ export async function removeMessage(
 
 /**
  * "Not a problem" clears the flag. "Never flag this phrase again" also puts the matched
- * words on the never-flag list, which changes the rules: supervisors only.
+ * words on the never-flag list, which changes the rules: admins only.
  */
 export async function clearFlag(
   by: StaffMember,
@@ -246,6 +253,7 @@ export async function clearFlag(
   never: boolean,
   now: Date,
 ): Promise<ContentResult> {
+  if (!staffCan(by.role, 'readChat')) return { ok: false, reason: 'notAllowed' };
   const { thread, message } = await findMessage(threadId, messageId);
   if (!thread || !message) return { ok: false, reason: 'notFound' };
   if (never && !staffCan(by.role, 'rules')) return { ok: false, reason: 'notAllowed' };
@@ -323,9 +331,7 @@ export async function decidePlan(
   }
   if (decision !== 'keep') await planStore().save(plan);
   for (const r of open) {
-    r.status = decision === 'keep' ? 'dismissed' : 'resolved';
-    r.outcome = decision === 'keep' ? 'noRuleBroken' : 'actionTaken';
-    await reportStore().save(r);
+    await closeCase(by, r.id, decision === 'keep' ? 'noRuleBroken' : 'actionTaken', now);
   }
   return { ok: true };
 }
@@ -411,7 +417,7 @@ export type RulesResult =
   | { ok: true }
   | { ok: false; reason: 'notAllowed' | 'empty' | 'tooLong' | 'duplicate' | 'notFound' };
 
-/** Supervisors only. Changes apply to new messages. */
+/** Admins only. Changes apply to new messages. */
 export async function addTriggerWord(
   by: StaffMember,
   word: string,

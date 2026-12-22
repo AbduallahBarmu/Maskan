@@ -1,13 +1,13 @@
 import 'server-only';
 import { BAN_CONFIRM_WORD, staffCan } from '@/lib/admin-rules';
 import type { BanReason, HoldLength, HoldReason, StaffMember } from '@/types/admin';
-import type { Member } from '@/types/member';
 import { adminStore } from '../../store/admin';
 import { eventStore } from '../../store/events';
 import { planStore } from '../../store/plans';
 import { safetyStore } from '../../store/safety';
 import { memberStore } from '../../store/members';
-import { audit } from './core';
+import { audit, findMember, madeByAdmin } from './core';
+import { settleRequests } from './requests';
 
 /**
  * Holds, bans and warnings, from a report, a user record, a flagged chat or an appeal.
@@ -15,10 +15,7 @@ import { audit } from './core';
  * closes the account and removes what she posted.
  */
 
-export async function findMember(id: string): Promise<Member | undefined> {
-  const member = await memberStore().get(id);
-  return member && !member.deletedAt ? member : undefined;
-}
+export { findMember };
 
 export interface HoldInput {
   length: HoldLength;
@@ -31,7 +28,18 @@ export interface HoldInput {
 
 export type AccountResult =
   | { ok: true }
-  | { ok: false; reason: 'notFound' | 'notAllowed' | 'already' | 'confirm' | 'message' };
+  | {
+      ok: false;
+      reason:
+        | 'notFound'
+        | 'notAllowed'
+        | 'already'
+        | 'confirm'
+        | 'message'
+        | 'needsAdmin'
+        | 'adminHold'
+        | 'empty';
+    };
 
 const DAY = 86_400_000;
 
@@ -41,9 +49,17 @@ export async function putOnHold(
   input: HoldInput,
   now: Date,
 ): Promise<AccountResult> {
+  // 30 days is an admin's decision: a moderator asks for it (./requests.ts).
+  if (input.length === 'days30' && !staffCan(by.role, 'longHold')) {
+    return { ok: false, reason: 'needsAdmin' };
+  }
   const member = await findMember(memberId);
   if (!member) return { ok: false, reason: 'notFound' };
   if (member.standing === 'banned') return { ok: false, reason: 'already' };
+  // Only an admin replaces a hold that is already there.
+  if (member.standing === 'onHold' && !staffCan(by.role, 'liftAdminHold')) {
+    return { ok: false, reason: 'already' };
+  }
   if (!input.message.trim()) return { ok: false, reason: 'message' };
   await adminStore().changeStanding(memberId, 'onHold', {
     set: {
@@ -64,6 +80,7 @@ export async function putOnHold(
   });
   await audit(by.id, 'hold', member.firstName, input.caseRef ?? input.reason, now);
   if (input.signOut) await audit(by.id, 'signOutAll', member.firstName, input.caseRef, now);
+  if (input.length === 'days30') await settleRequests(by, { memberId, kinds: ['longHold'] }, now);
   return { ok: true };
 }
 
@@ -74,8 +91,8 @@ export async function putOnHold(
 export async function liftEndedHolds(now: Date): Promise<number> {
   let lifted = 0;
   for (const memberId of await adminStore().endedHolds(now)) {
-    const member = await findMember(memberId);
-    if (!member) continue;
+    const member = await memberStore().get(memberId);
+    if (!member || member.deletedAt) continue;
     // A ban made since outranks the old hold: only its record goes.
     const wasOnHold = member.standing === 'onHold';
     const standing = wasOnHold ? 'active' : (member.standing ?? 'active');
@@ -96,6 +113,11 @@ export async function liftHold(
 ): Promise<AccountResult> {
   const member = await findMember(memberId);
   if (!member || member.standing !== 'onHold') return { ok: false, reason: 'notFound' };
+  if (!reason.trim()) return { ok: false, reason: 'empty' };
+  const hold = await adminStore().decision('hold', memberId);
+  if (hold && !staffCan(by.role, 'liftAdminHold') && (await madeByAdmin(hold.by))) {
+    return { ok: false, reason: 'adminHold' };
+  }
   await adminStore().changeStanding(memberId, 'active', { end: ['hold'] });
   await audit(by.id, 'liftHold', member.firstName, reason, now);
   return { ok: true };
@@ -109,7 +131,7 @@ export interface BanInput {
   caseRef?: string;
 }
 
-/** Supervisors only. Her plans and events are cancelled and her shares stop. */
+/** Admins only. Her plans and events are cancelled and her shares stop. */
 export async function ban(
   by: StaffMember,
   memberId: string,
@@ -147,10 +169,11 @@ export async function ban(
   }
   await safetyStore().stopSharesOf(memberId, at);
   await audit(by.id, 'ban', member.firstName, input.caseRef ?? input.reason, now);
+  await settleRequests(by, { memberId, kinds: ['ban', 'longHold'] }, now);
   return { ok: true };
 }
 
-/** Supervisors only, and never the person who banned her (appeals). */
+/** Admins only, and never the person who banned her (appeals). */
 export async function reverseBan(
   by: StaffMember,
   memberId: string,

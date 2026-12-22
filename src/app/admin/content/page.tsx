@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { AdminHead, DoneNote, FilterTabs } from '@/features/admin/ui';
+import { staffCan } from '@/lib/admin-rules';
+import { getStaffViewer } from '@/server/services/admin/core';
 import { getFlagged, type ContentKind } from '@/server/services/admin/content';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,11 +19,14 @@ const kinds: Array<ContentKind | 'all'> = ['all', 'message', 'plan', 'event', 'r
 /** Found by trigger words, the safety scan, reports, and every new trip and event. */
 async function FlaggedContentContent({ searchParams }: PageProps<'/admin/content'>) {
   await connection();
+  const { staff } = await getStaffViewer();
+  // Flagged messages are for admins: a moderator does not read chats.
+  const shown = kinds.filter((k) => k !== 'message' || staffCan(staff.role, 'readChat'));
   const t = await getTranslations('admin');
   const tc = await getTranslations('messages.categories');
   const { show, done } = await searchParams;
-  const kind = kinds.includes(show as ContentKind) ? (show as ContentKind | 'all') : 'all';
-  const items = await getFlagged(kind);
+  const kind = shown.includes(show as ContentKind) ? (show as ContentKind | 'all') : 'all';
+  const items = await getFlagged(kind, staff.role);
   const doneKey = typeof done === 'string' && t.has(`content.done.${done}` as never) ? done : null;
   const when = (iso: string) =>
     new Intl.DateTimeFormat('en-GB', {
@@ -40,13 +45,18 @@ async function FlaggedContentContent({ searchParams }: PageProps<'/admin/content
 
   return (
     <>
-      <AdminHead eyebrow={t('content.eyebrow')} title={t('content.title')} />
+      <AdminHead
+        eyebrow={t(
+          staffCan(staff.role, 'readChat') ? 'content.eyebrow' : 'content.eyebrowModerator',
+        )}
+        title={t('content.title')}
+      />
       {doneKey && (
         <DoneNote>{t(`content.done.${doneKey}` as 'content.done.eventApproved')}</DoneNote>
       )}
       <FilterTabs
         label={t('content.filterLabel')}
-        tabs={kinds.map((k) => ({
+        tabs={shown.map((k) => ({
           href: k === 'all' ? '/admin/content' : `/admin/content?show=${k}`,
           label: t(`content.filter.${k}`),
           on: k === kind,

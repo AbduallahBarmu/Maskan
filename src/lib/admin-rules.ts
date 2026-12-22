@@ -19,13 +19,34 @@ export function accountRoleOf(role: StaffRole): Extract<Role, 'admin' | 'moderat
   return role === 'supervisor' ? 'admin' : 'moderator';
 }
 
-/** What a moderator may not do (design proposal: two admin roles). */
-export type SupervisorOnly = 'ban' | 'reverseBan' | 'rules' | 'deleteAccount';
+/**
+ * What each staff role may do. Moderators work the daily queues; admins (role `supervisor`)
+ * also do what is permanent, private or about the whole platform. The services check this
+ * list before they change or show anything, whatever the screen offers.
+ */
+const MODERATOR_ACTIONS = ['review', 'hold'] as const;
+export const ADMIN_ACTIONS = [
+  'longHold',
+  'liftAdminHold',
+  'ban',
+  'reverseBan',
+  'answerRequests',
+  'readChat',
+  'auditLog',
+  'search',
+  'platformNumbers',
+  'tier',
+  'rules',
+  'deleteAccount',
+] as const;
+export type StaffAction = (typeof MODERATOR_ACTIONS)[number] | (typeof ADMIN_ACTIONS)[number];
 
-export function staffCan(role: StaffRole, action: SupervisorOnly | 'review' | 'hold'): boolean {
-  if (action === 'review' || action === 'hold') return true;
-  return role === 'supervisor';
+export function staffCan(role: StaffRole, action: StaffAction): boolean {
+  return role === 'supervisor' || (MODERATOR_ACTIONS as readonly string[]).includes(action);
 }
+
+/** An ID photo or a chat a staff member chose to open closes again after this long. */
+export const LOOK_MINUTES = 30;
 
 export interface TimeLeft {
   /** Minutes left; negative once overdue. */

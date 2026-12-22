@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
+import { getStaffViewer } from '@/server/services/admin/core';
 import { ListingDecide } from '@/features/admin/ListingForms';
 import { awaitingReview, editsWaiting } from '@/lib/hosting-rules';
 import { AdminHead, Sla } from '@/features/admin/ui';
@@ -19,6 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** One listing in review: photos, the text, what we check, and the decision. */
 async function ListingReviewPageContent({ params }: PageProps<'/admin/listings/[id]'>) {
   await connection();
+  await getStaffViewer();
   const { id } = await params;
   const view = await getListingReview(id, new Date());
   if (!view) notFound();

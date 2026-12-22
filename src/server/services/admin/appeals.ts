@@ -18,8 +18,8 @@ import { audit, memberName, memberNames } from './core';
 
 /**
  * Appeals against a hold, a ban, or a rejected listing, event or plan, answered within 7 days.
- * A different person from the one who decided must answer; reversing a ban needs a
- * supervisor.
+ * A different person from the one who decided must answer; reversing a ban, or a hold
+ * an admin made, needs an admin.
  */
 
 export interface AppealView {
@@ -31,7 +31,7 @@ export interface AppealView {
   subject?: { title: string; href: string };
   evidence: number;
   /** Why this staff member may not decide it, if so. */
-  blocked?: 'sameStaff' | 'supervisor';
+  blocked?: 'sameStaff' | 'supervisor' | 'adminHold';
 }
 
 /** The listings and events appeals are about, read once per request. */
@@ -42,18 +42,22 @@ interface Subjects {
   reports: Report[];
   holds: Map<string, AccountDecision>;
   bans: Map<string, AccountDecision>;
+  /** Ids of the admins on the staff list. */
+  admins: Set<string>;
 }
 
 async function loadSubjects(): Promise<Subjects> {
-  const [hostListings, events, plans, reports, holds, bans] = await Promise.all([
+  const [hostListings, events, plans, reports, holds, bans, staff] = await Promise.all([
     getAllHostListings(),
     eventStore().all(),
     planStore().all(),
     reportStore().all(),
     adminStore().decisions('hold'),
     adminStore().decisions('ban'),
+    adminStore().staff(),
   ]);
-  return { hostListings, events, plans, reports, holds, bans };
+  const admins = new Set(staff.filter((s) => s.role === 'supervisor').map((s) => s.id));
+  return { hostListings, events, plans, reports, holds, bans, admins };
 }
 
 function originalOf(
@@ -105,6 +109,13 @@ function view(by: StaffMember, appeal: Appeal, name: string, subjects: Subjects)
   let blocked: AppealView['blocked'];
   if (original?.by === by.id) blocked = 'sameStaff';
   else if (appeal.about === 'banned' && !staffCan(by.role, 'reverseBan')) blocked = 'supervisor';
+  else if (
+    appeal.about === 'onHold' &&
+    original &&
+    subjects.admins.has(original.by) &&
+    !staffCan(by.role, 'liftAdminHold')
+  )
+    blocked = 'adminHold';
   return {
     appeal,
     name,
@@ -132,7 +143,8 @@ export type AppealResult =
   | { ok: true }
   | {
       ok: false;
-      reason: 'notFound' | 'decided' | 'sameStaff' | 'supervisor' | 'failed' | 'invalid';
+      reason:
+        'notFound' | 'decided' | 'sameStaff' | 'supervisor' | 'adminHold' | 'failed' | 'invalid';
     };
 
 /**
