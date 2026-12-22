@@ -4,8 +4,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
+import { pageHref, pageOf } from '@/lib/paging';
 import { getStaffViewer } from '@/server/services/admin/core';
-import { AdminHead, DoneNote, FilterBar, FilterSelect, Who } from '@/features/admin/ui';
+import { AdminHead, DoneNote, FilterBar, FilterSelect, TablePager, Who } from '@/features/admin/ui';
 import { getUserCities, getUsers, type UserFilter } from '@/server/services/admin/users';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -37,7 +38,7 @@ async function AdminUsersContent({ searchParams }: PageProps<'/admin/users'>) {
     joinedDays: Number(one(params.joined, JOINED)) || undefined,
     status: one(params.status, STATUSES),
   };
-  const rows = await getUsers(filter, new Date());
+  const page = pageOf(await getUsers(filter, new Date()), params.page);
   const joined = (day: string) =>
     new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(
       new Date(day),
@@ -45,7 +46,7 @@ async function AdminUsersContent({ searchParams }: PageProps<'/admin/users'>) {
 
   return (
     <>
-      <AdminHead eyebrow={t('users.eyebrow', { count: rows.length })} title={t('users.title')} />
+      <AdminHead eyebrow={t('users.eyebrow', { count: page.total })} title={t('users.title')} />
       {params.done === 'deleted' && <DoneNote>{t('users.deleted')}</DoneNote>}
       <FilterBar
         label={t('users.filters')}
@@ -88,7 +89,7 @@ async function AdminUsersContent({ searchParams }: PageProps<'/admin/users'>) {
         />
       </FilterBar>
       <section className="card" aria-label={t('users.title')}>
-        {rows.length === 0 ? (
+        {page.total === 0 ? (
           <p className="muted">{t('users.empty')}</p>
         ) : (
           <table className="tbl">
@@ -106,7 +107,7 @@ async function AdminUsersContent({ searchParams }: PageProps<'/admin/users'>) {
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ member, contact, status }) => (
+              {page.rows.map(({ member, contact, status }) => (
                 <tr key={member.id}>
                   <td data-l={t('users.col.woman')}>
                     <Who name={member.firstName} sub={contact} />
@@ -145,6 +146,26 @@ async function AdminUsersContent({ searchParams }: PageProps<'/admin/users'>) {
               ))}
             </tbody>
           </table>
+        )}
+        {page.total > 0 && (
+          <TablePager
+            name={t('users.title')}
+            page={page}
+            href={(n) =>
+              pageHref(
+                '/admin/users',
+                {
+                  q: filter.q,
+                  tier: filter.tier,
+                  role: filter.role,
+                  city: filter.city,
+                  joined: filter.joinedDays?.toString(),
+                  status: filter.status,
+                },
+                n,
+              )
+            }
+          />
         )}
       </section>
     </>

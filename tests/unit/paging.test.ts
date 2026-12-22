@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pageOf } from '@/lib/paging';
+import { pageHref, pageOf } from '@/lib/paging';
 
 const rows = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
@@ -27,5 +27,13 @@ describe('pageOf', () => {
     for (const asked of ['0', '-1', 'x', '1.5', '', ['2', '3']]) {
       expect(pageOf(rows(8), asked).page).toBe(1);
     }
+  });
+});
+
+describe('pageHref', () => {
+  it('keeps the filters that are on, safely written', () => {
+    expect(pageHref('/admin/users', { q: 'a&b', tier: undefined, city: 'Istanbul' }, 2)).toBe(
+      '/admin/users?q=a%26b&city=Istanbul&page=2',
+    );
   });
 });

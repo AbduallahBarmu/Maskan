@@ -4,8 +4,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
-import { AdminHead, FilterTabs, PriorityTag, Sla, Who } from '@/features/admin/ui';
+import { AdminHead, FilterTabs, PriorityTag, Sla, TablePager, Who } from '@/features/admin/ui';
 import { Appeals } from '@/features/admin/Appeals';
+import { pageHref, pageOf } from '@/lib/paging';
 import { getQueueCounts, getStaffNames, getStaffViewer } from '@/server/services/admin/core';
 import { getReportCounts, getReportRows, type ReportFilter } from '@/server/services/admin/reports';
 
@@ -29,7 +30,7 @@ async function AdminReportsContent({ searchParams }: PageProps<'/admin/reports'>
   const now = new Date();
   const t = await getTranslations('admin');
   const tc = await getTranslations('messages.categories');
-  const { show } = await searchParams;
+  const { show, page: asked } = await searchParams;
   const filter: ReportFilter = filters.includes(show as ReportFilter)
     ? (show as ReportFilter)
     : 'open';
@@ -41,6 +42,7 @@ async function AdminReportsContent({ searchParams }: PageProps<'/admin/reports'>
     getReportCounts(staff.id),
     getQueueCounts(),
   ]);
+  const page = pageOf(rows, asked);
   const closed = filter === 'resolved' || filter === 'dismissed';
   const count = (f: ReportFilter) =>
     f === 'open' || f === 'urgent' || f === 'mine' || f === 'investigating' ? counts[f] : undefined;
@@ -72,7 +74,7 @@ async function AdminReportsContent({ searchParams }: PageProps<'/admin/reports'>
       {appeals && <Appeals staff={staff} />}
       {!appeals && (
         <section className="card" aria-label={t(`reports.filter.${filter}`)}>
-          {rows.length === 0 ? (
+          {page.total === 0 ? (
             <div
               className="col-s"
               style={{ alignItems: 'center', textAlign: 'center', padding: 24 }}
@@ -101,7 +103,7 @@ async function AdminReportsContent({ searchParams }: PageProps<'/admin/reports'>
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
+                {page.rows.map((row) => (
                   <tr key={row.report.id}>
                     <td data-l={t('reports.col.priority')}>
                       <PriorityTag priority={row.priority} />
@@ -155,6 +157,13 @@ async function AdminReportsContent({ searchParams }: PageProps<'/admin/reports'>
                 ))}
               </tbody>
             </table>
+          )}
+          {page.total > 0 && (
+            <TablePager
+              name={t('reports.title')}
+              page={page}
+              href={(n) => pageHref('/admin/reports', { show: filter }, n)}
+            />
           )}
         </section>
       )}

@@ -28,3 +28,15 @@ export function pageOf<T>(all: T[], asked: unknown): Page<T> {
     total: all.length,
   };
 }
+
+/** The address of a page of a list, with the filters that are on. */
+export function pageHref(
+  path: string,
+  filters: Record<string, string | undefined>,
+  page: number,
+): string {
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(filters)) if (value) query.set(name, value);
+  query.set('page', String(page));
+  return `${path}?${query}`;
+}

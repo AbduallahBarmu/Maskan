@@ -522,3 +522,51 @@ test('a table shows seven rows, and arrows lead to the others', async ({ page },
   await events.getByRole('link', { name: 'Previous page of Events' }).click();
   await expect(events.getByText(/^1–7 of \d+ rows$/)).toBeVisible();
 });
+
+/** Old closed reports of its own: other tests close and send reports while this one runs. */
+async function addDismissedReports() {
+  const { db, pool } = openDb(e2eEnv.DATABASE_URL, 1);
+  try {
+    const [like] = await db.select().from(schema.reports).limit(1);
+    await db
+      .insert(schema.reports)
+      .values(
+        Array.from({ length: 9 }, (_, i) => ({
+          ...like,
+          id: `report-paging-${i + 1}`,
+          reference: `RPT-PAGING-${i + 1}`,
+          pictures: null,
+          urgent: false,
+          status: 'dismissed' as const,
+          outcome: null,
+          assignedTo: null,
+          createdAt: new Date(Date.UTC(2020, 0, 20 - i)),
+        })),
+      )
+      .onConflictDoNothing();
+  } finally {
+    await pool.end();
+  }
+}
+
+for (const { path, name, kept } of [
+  { path: '/admin/users?status=active', name: 'Users', kept: /status=active/ },
+  { path: '/admin/bookings', name: 'Bookings', kept: /page=2/ },
+  { path: '/admin/reports?show=dismissed', name: 'Reports and appeals', kept: /show=dismissed/ },
+]) {
+  test(`${name}: seven rows at a time, and the filter stays on`, async ({ page }) => {
+    if (path.startsWith('/admin/reports')) await addDismissedReports();
+    await page.goto(path);
+    const links = page.locator('main table tbody tr a');
+    await expect(links).toHaveCount(7);
+    const hrefs = () => links.evaluateAll((all) => all.map((a) => a.getAttribute('href')));
+    const first = await hrefs();
+    await page.getByRole('link', { name: `Next page of ${name}` }).click();
+    await expect(page).toHaveURL(/page=2/);
+    await expect(page).toHaveURL(kept);
+    await expect(page.getByText(/^8–\d+ of \d+ rows$/)).toBeVisible();
+    const second = await hrefs();
+    expect(second.length).toBeGreaterThan(0);
+    expect(second.filter((href) => first.includes(href))).toEqual([]);
+  });
+}
