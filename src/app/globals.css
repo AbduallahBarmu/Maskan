@@ -3877,6 +3877,14 @@ ul.wordlist {
 .acc-txt .small {
   color: var(--ink-2);
 }
+/* Messages from Maskan: words written for her keep their line breaks. */
+.acc-words {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.acc-notice {
+  align-items: start;
+}
 .acc-due {
   color: #6b4a00;
   font-weight: 700;
@@ -4163,6 +4171,9 @@ ul.wordlist {
   }
   .acc-ctl .acc-row > * {
     flex: 1;
+  }
+  .acc-notice > .acc-row {
+    grid-column: 1 / -1;
   }
   .acc-todo,
   .acc-req {

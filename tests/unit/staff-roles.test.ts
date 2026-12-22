@@ -4,6 +4,7 @@ import { reports } from '@/server/db/sample/reports';
 import { ban, liftHold, putOnHold, reverseBan, warn } from '@/server/services/admin/accounts';
 import { addTriggerWord, clearFlag, getFlagged, readChat } from '@/server/services/admin/content';
 import { decideListing } from '@/server/services/admin/listings';
+import { writeAboutCase, writeToMember } from '@/server/services/admin/letters';
 import {
   decideEvent,
   getPost,
@@ -80,6 +81,8 @@ describe('every action, for each role', () => {
     'hold until review': (by) => putOnHold(by, 'nobody', hold, now),
     'hold for 7 days': (by) => putOnHold(by, 'nobody', { ...hold, length: 'days7' }, now),
     warn: (by) => warn(by, 'nobody', 'Text', now),
+    'write to a member': (by) => writeToMember(by, 'nobody', 'Text', now),
+    'write about a case': (by) => writeAboutCase(by, 'nothing', 'reporter', 'Text', now),
     'add a note': (by) => addNote(by, 'nobody', 'Text', now),
     'sign out everywhere': (by) => signOutEverywhere(by, 'nobody', now),
     'decide a report': (by) => closeCase(by, 'nothing', 'noRuleBroken', now),
@@ -128,6 +131,7 @@ describe('staff accounts', () => {
           liftHold(by, id, 'Why', now),
           ban(by, id, banInput, now),
           warn(by, id, 'Text', now),
+          writeToMember(by, id, 'Text', now),
           addNote(by, id, 'Text', now),
           signOutEverywhere(by, id, now),
           changeTier(by, id, 'trusted', 'Why', now),

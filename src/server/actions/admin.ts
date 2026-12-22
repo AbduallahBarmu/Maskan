@@ -16,6 +16,7 @@ import type { VerificationTier } from '@/types/listing';
 import { ban, putOnHold, liftHold, warn } from '../services/admin/accounts';
 import { endSessions, forgetSignIn } from '../services/auth';
 import { decideAppeal } from '../services/admin/appeals';
+import { writeAboutCase, writeToMember } from '../services/admin/letters';
 import { decideDispute } from '../services/admin/bookings';
 import {
   addNeverFlag,
@@ -152,6 +153,25 @@ export async function answerRequestAction(_: FormState, fd: FormData): Promise<F
   if (!result.ok) return { error: result.reason === 'empty' ? 'whyRequired' : result.reason };
   refresh();
   return { done: 'answered' };
+}
+
+/** Writes to a member, from her record or from a case. She reads it in her account. */
+export async function writeAction(_: FormState, fd: FormData): Promise<FormState> {
+  const by = await who();
+  const caseId = text(fd, 'case');
+  const now = new Date();
+  let result;
+  if (caseId) {
+    const to = text(fd, 'to');
+    if (to !== 'reporter' && to !== 'account') return { error: 'whoRequired' };
+    result = await writeAboutCase(by, caseId, to, text(fd, 'text'), now);
+  } else {
+    result = await writeToMember(by, text(fd, 'memberId'), text(fd, 'text'), now);
+  }
+  if (!result.ok) return { error: result.reason === 'empty' ? 'messageRequired' : result.reason };
+  refresh();
+  revalidatePath('/account', 'layout');
+  return { done: 'written' };
 }
 
 // ----- Accounts: hold, ban, lift
@@ -463,9 +483,15 @@ export async function messageModerationAction(_: FormState, fd: FormData): Promi
   const { message } = await findMessage(threadId, messageId);
   if (!message) return { error: 'notFound' };
   if (act === 'remove') await removeMessage(by, threadId, messageId, now);
-  else if (act === 'warn')
-    await warn(by, message.senderId, 'A message broke the community guidelines.', now);
-  else if (act === 'hold') redirect(`/admin/users/${message.senderId}/hold`);
+  else if (act === 'warn') {
+    const warned = await warn(
+      by,
+      message.senderId,
+      'One of your messages broke the community guidelines.',
+      now,
+    );
+    if (!warned.ok) return { error: warned.reason };
+  } else if (act === 'hold') redirect(`/admin/users/${message.senderId}/hold`);
   else if (act === 'clear' || act === 'never') {
     const result = await clearFlag(by, threadId, messageId, act === 'never', now);
     if (!result.ok) return { error: result.reason };

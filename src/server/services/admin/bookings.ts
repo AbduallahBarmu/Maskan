@@ -6,6 +6,7 @@ import { adminStore } from '../../store/admin';
 import { listingStore } from '../../store/listings';
 import { stayStore } from '../../store/stays';
 import { getAllListings } from '../listings';
+import { notify } from '../notices';
 import { audit, memberName, memberNames } from './core';
 
 /**
@@ -147,6 +148,16 @@ export async function decideDispute(
   });
   await adminStore().saveDispute(dispute);
   const stay = await stayStore().get(dispute.stayId);
+  // Both read the same words, in their accounts.
+  const hostId = stay && (await listingStore().get(stay.listingId))?.host.hostId;
+  for (const memberId of [stay?.guestId, hostId]) {
+    if (!memberId) continue;
+    await notify(
+      memberId,
+      { kind: 'message', by: by.id, text: dispute.message, title: stay?.reference },
+      now,
+    );
+  }
   if (decision.recheckListing && stay) {
     // A live listing goes back to a person.
     const record = await listingStore().get(stay.listingId);

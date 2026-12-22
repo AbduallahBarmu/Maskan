@@ -18,6 +18,7 @@ import { planStore } from '../store/plans';
 import { memberStore } from '../store/members';
 import { stayStore } from '../store/stays';
 import { adminStore } from '../store/admin';
+import { notify } from './notices';
 import { fileStorage, type UploadTarget } from '../storage';
 import {
   keepCleanPicture,
@@ -192,6 +193,7 @@ export async function fileReport(
   if (urgent && found.subjectId) {
     const subject = await memberStore().get(found.subjectId);
     if (subject && standingOf(subject) === 'active') {
+      const message = 'Your account is on hold while we review a report.';
       await adminStore().changeStanding(subject.id, 'onHold', {
         set: {
           kind: 'hold',
@@ -199,11 +201,12 @@ export async function fileReport(
             by: 'system',
             at,
             reason: category === 'suspectedMan' ? 'suspectedMan' : 'report',
-            message: 'Your account is on hold while we review a report.',
+            message,
             caseRef: reference,
           },
         },
       });
+      await notify(subject.id, { kind: 'hold', by: 'system', text: message }, now);
       history.push({ at, kind: 'paused' });
     }
   }
@@ -280,12 +283,30 @@ export function canAct(member: Member): boolean {
   return standingOf(member) === 'active';
 }
 
+/** Her appeal against the hold or ban she is under now, if she sent one. */
 export async function getAppeal(memberId: string): Promise<Appeal | null> {
   const member = await memberStore().get(memberId);
   if (!member) return null;
   const standing = standingOf(member);
-  const all = await reportStore().appeals();
-  return all.find((a) => a.memberId === memberId && a.about === standing) ?? null;
+  if (standing === 'active') return null;
+  const hers = (await reportStore().appeals()).filter(
+    (a) => a.memberId === memberId && a.about === standing,
+  );
+  const decision = await adminStore().decision(standing === 'onHold' ? 'hold' : 'ban', memberId);
+  // An answered appeal belongs to the decision it was about: a later hold can be appealed.
+  return (
+    hers.find((a) => !a.decision) ??
+    hers.find((a) => !decision || Date.parse(a.at) >= Date.parse(decision.at)) ??
+    null
+  );
+}
+
+/** What she is told about her hold: the words written for her, and when it ends by itself. */
+export async function getHoldDetails(
+  memberId: string,
+): Promise<{ message?: string; until?: string } | null> {
+  const hold = await adminStore().decision('hold', memberId);
+  return hold ? { message: hold.message, until: hold.until } : null;
 }
 
 export const APPEAL_MAX_LENGTH = 2000;
@@ -293,7 +314,7 @@ export const APPEAL_MAX_LENGTH = 2000;
 export type AppealResult =
   { ok: true } | { ok: false; reason: 'notNeeded' | 'already' | 'empty' | 'tooLong' };
 
-/** One appeal per decision. A different moderator answers, by email. */
+/** One appeal per decision. A different moderator answers; she reads it in her account. */
 export async function appeal(member: Member, text: string, now: Date): Promise<AppealResult> {
   const standing = standingOf(member);
   if (standing === 'active') return { ok: false, reason: 'notNeeded' };

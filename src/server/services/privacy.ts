@@ -6,12 +6,14 @@ import { eventStore } from '../store/events';
 import { listingStore } from '../store/listings';
 import { memberStore } from '../store/members';
 import { messageStore } from '../store/messages';
+import { noticeStore } from '../store/notices';
 import { planStore } from '../store/plans';
 import { reportStore } from '../store/reports';
 import { reviewStore } from '../store/reviews';
 import { safetyStore } from '../store/safety';
 import { savedStore } from '../store/saved';
 import { stayStore } from '../store/stays';
+import { getNotices } from './notices';
 import { removeProfilePhoto } from './profile-photos';
 
 /**
@@ -87,6 +89,7 @@ export async function exportData(member: Member, now: Date) {
     trustedContacts: await safetyStore().contacts(member.id),
     tripShares: await safetyStore().shares(member.id),
     savedStays: await savedStore().ids(member.id),
+    messagesFromMaskan: await getNotices(member.id),
     alerts: (await alertStore().forMember(member.id)).map(({ kind, city, createdAt }) => ({
       kind,
       city,
@@ -127,6 +130,7 @@ export async function deleteAccount(member: Member, now: Date): Promise<DeleteRe
   await eventStore().deleteRsvpsOf(member.id);
   await safetyStore().stopSharesOf(member.id, at);
   await safetyStore().deleteContactsOf(member.id);
+  await noticeStore().removeOf(member.id);
   await removeProfilePhoto(member);
   for (const alert of await alertStore().forMember(member.id)) {
     await alertStore().remove(member.id, alert.kind, alert.city);

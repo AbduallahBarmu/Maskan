@@ -114,6 +114,53 @@ test('a report is held from its case page, and the chain shows it', async ({ pag
   await expect(page.getByText('The reporter was told')).toBeVisible();
 });
 
+test('a moderator writes to a member, who reads it in her account', async ({ page }, info) => {
+  desktopOnly(info.project.name);
+  await page.goto('/admin/users/member-sena');
+  const form = page.getByRole('form', { name: 'Write to a member' });
+  await form.getByRole('button', { name: 'Send' }).click();
+  await expect(form.getByText('Write a message first.')).toBeVisible();
+  await form.getByLabel('Message').fill('Please add a clearer photo of the kitchen.');
+  await form.getByRole('button', { name: 'Send' }).click();
+  await expect(form.getByText('Sent. She reads it in her account.')).toBeVisible();
+  const told = page.getByRole('region', { name: 'What Maskan told her' });
+  await expect(told.getByText(/Elif S\. .* not read yet/)).toBeVisible();
+
+  await switchToMember(page.context(), 'member-sena');
+  await page.goto('/');
+  await expect(page.getByText('1 new message from Maskan')).toBeVisible();
+  await page.goto('/account');
+  const messages = page.getByRole('region', { name: 'Messages from Maskan' });
+  await expect(messages.getByText('Please add a clearer photo of the kitchen.')).toBeVisible();
+  await expect(page.getByText('Elif')).toHaveCount(0);
+  await messages.getByRole('button', { name: /^I have read this/ }).click();
+  await expect(messages).toHaveCount(0);
+  await page.getByRole('link', { name: 'Messages from Maskan' }).click();
+  await expect(page.getByRole('heading', { name: 'Messages from Maskan' })).toBeVisible();
+  await expect(page.getByText('Please add a clearer photo of the kitchen.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^I have read this/ })).toHaveCount(0);
+
+  await switchTo(page.context(), 'moderator');
+  await page.goto('/admin/users/member-sena');
+  await expect(told.getByText(/Elif S\. .* read \d/)).toBeVisible();
+});
+
+test('a message from a case cannot name the woman who reported', async ({ page }, info) => {
+  desktopOnly(info.project.name);
+  await page.goto('/admin/reports/report-3');
+  const form = page.getByRole('form', { name: 'Write to a member' });
+  const reporter = (await page.getByText(/never shown to the reported account/).textContent())!
+    .split(' · ')[0]
+    .trim();
+  await form.getByLabel('Message').fill(`${reporter} told us about you.`);
+  await form.getByRole('button', { name: 'Send' }).click();
+  await expect(form.getByText('Choose who it goes to.')).toBeVisible();
+  await form.getByLabel('To', { exact: true }).selectOption('account');
+  await form.getByLabel('Message').fill(`${reporter} told us about you.`);
+  await form.getByRole('button', { name: 'Send' }).click();
+  await expect(form.getByText(/This names a woman who reported her/)).toBeVisible();
+});
+
 test('reading a reported chat is a choice, and it is logged', async ({ page }, info) => {
   desktopOnly(info.project.name);
   await switchTo(page.context(), 'admin');

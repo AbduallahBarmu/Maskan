@@ -100,6 +100,25 @@ export async function realMembers(): Promise<Member[]> {
   return (await memberStore().all()).filter((m) => !isStaff(m.roles));
 }
 
+/**
+ * Whether words meant for a member name a woman who reported her. The one thing staff must
+ * never tell her, so every message to an account is checked before it is sent.
+ */
+export async function namesReporter(memberId: string, text: string): Promise<boolean> {
+  const reporters = (await reportStore().all())
+    .filter((r) => r.subjectId === memberId)
+    .map((r) => r.reporterId);
+  if (reporters.length === 0) return false;
+  const found = await memberStore().getMany([memberId, ...reporters]);
+  const own = found.get(memberId)?.firstName.toLowerCase();
+  return reporters.some((id) => {
+    const name = found.get(id)?.firstName;
+    if (!name || name.toLowerCase() === own) return false;
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'iu').test(text);
+  });
+}
+
 /** Writes a staff action to the audit log, which nothing can change or delete. */
 export async function audit(
   staffId: string,

@@ -6,12 +6,15 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { LiftHoldForm } from '@/features/admin/AccountForms';
+import { LetterForm } from '@/features/admin/LetterForms';
+import { LetterList } from '@/features/admin/LetterList';
 import { RequestList } from '@/features/admin/RequestList';
 import { AdminHead, DoneNote } from '@/features/admin/ui';
 import { DeleteMember, NoteForm, SignOutAll, TierForm } from '@/features/admin/UserForms';
 import { staffCan } from '@/lib/admin-rules';
 import { banOf, holdOf } from '@/server/services/admin/accounts';
 import { getStaffNames, getStaffViewer, madeByAdmin } from '@/server/services/admin/core';
+import { getLettersTo } from '@/server/services/admin/letters';
 import { getRequests } from '@/server/services/admin/requests';
 import { getUser } from '@/server/services/admin/users';
 
@@ -40,7 +43,7 @@ async function UserRecordPageContent({ params, searchParams }: PageProps<'/admin
   const { staff } = await getStaffViewer();
   const { member, status } = record;
   const name = member.firstName;
-  const [hold, ban] = await Promise.all([holdOf(id), banOf(id)]);
+  const [hold, ban, letters] = await Promise.all([holdOf(id), banOf(id), getLettersTo(id)]);
   const isAdmin = staffCan(staff.role, 'liftAdminHold');
   const canLift = isAdmin || !hold || !(await madeByAdmin(hold.by));
   const requests = await getRequests({ memberId: id });
@@ -154,6 +157,16 @@ async function UserRecordPageContent({ params, searchParams }: PageProps<'/admin
               ))}
             </ol>
           </section>
+          <section className="card" aria-labelledby="told-title">
+            <h2 className="t2" id="told-title">
+              {t('letters.told')}
+            </h2>
+            {letters.length === 0 ? (
+              <p className="hint">{t('letters.none')}</p>
+            ) : (
+              <LetterList letters={letters.map((notice) => ({ notice }))} staffName={staffName} />
+            )}
+          </section>
           <section className="card" aria-labelledby="notes-title">
             <h2 className="t2" id="notes-title">
               {t('user.notes')}
@@ -208,6 +221,14 @@ async function UserRecordPageContent({ params, searchParams }: PageProps<'/admin
             </div>
             <SignOutAll memberId={id} />
           </section>
+          {!member.deletedAt && (
+            <section className="card" aria-labelledby="letter-title">
+              <h2 className="t2" id="letter-title">
+                {t('letters.title')}
+              </h2>
+              <LetterForm memberId={id} />
+            </section>
+          )}
           {requests.length > 0 && (
             <section className="card" aria-labelledby="requests-title">
               <h2 className="t2" id="requests-title">

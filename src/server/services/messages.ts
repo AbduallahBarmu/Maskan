@@ -14,6 +14,7 @@ import type { Message, ReportCategory, ScanFlag, Thread } from '@/types/message'
 import type { Stay } from '@/types/stay';
 import { messageStore } from '../store/messages';
 import { getMember, getPublicProfile } from './members';
+import { notify } from './notices';
 import { fileReport } from './reports';
 import { getStay, type StayView } from './stays';
 import { findTriggers, flagScore } from '@/lib/admin-rules';
@@ -208,17 +209,14 @@ async function pauseIfDangerous(memberId: string, flags: ScanFlag[], now: Date) 
   if (pauseAbove === null || flagScore(flags) <= pauseAbove) return;
   const sender = await memberStore().get(memberId);
   if (!sender || sender.standing === 'banned' || sender.standing === 'onHold') return;
+  const message = 'Your account is on hold while we look at one of your messages.';
   await adminStore().changeStanding(memberId, 'onHold', {
     set: {
       kind: 'hold',
-      decision: {
-        by: 'system',
-        at: now.toISOString(),
-        reason: 'rules',
-        message: 'Your messages are paused while we look at one of them.',
-      },
+      decision: { by: 'system', at: now.toISOString(), reason: 'rules', message },
     },
   });
+  await notify(memberId, { kind: 'hold', by: 'system', text: message }, now);
 }
 
 export type ReportResult =

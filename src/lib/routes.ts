@@ -48,6 +48,8 @@ export const routes = {
   myReport: (id: string) => `/account/reports/${id}`,
   /** On hold or closed: what it means and how to appeal. */
   accountStanding: '/account/standing',
+  /** Messages from Maskan: warnings, holds and what staff wrote to her. */
+  accountNotices: '/account/notices',
 
   // Account (Stage 1.2)
   join: '/join',

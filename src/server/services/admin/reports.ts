@@ -24,6 +24,7 @@ import { reviewStore } from '../../store/reviews';
 import { safetyStore } from '../../store/safety';
 import { stayStore } from '../../store/stays';
 import { getAllListings } from '../listings';
+import { notify } from '../notices';
 import { liftHold } from './accounts';
 import { audit, getStaffNames, logCase, memberNames } from './core';
 import { settleRequests } from './requests';
@@ -341,6 +342,16 @@ export async function closeCase(
   if (outcome === 'noRuleBroken') await liftReportHold(by, report, now);
   await settleRequests(by, { reportId: report.id, kinds: ['case'] }, now);
   await logCase(id, outcome === 'actionTaken' ? 'resolved' : 'dismissed', by.id, now);
+  await notify(
+    report.reporterId,
+    {
+      kind: outcome === 'actionTaken' ? 'reportActed' : 'reportNoRule',
+      by: by.id,
+      title: report.reference,
+      subject: { kind: 'report', id: report.id },
+    },
+    now,
+  );
   await logCase(id, 'toldReporter', undefined, now, outcome);
   await audit(
     by.id,

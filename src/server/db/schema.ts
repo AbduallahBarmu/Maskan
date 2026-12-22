@@ -4,6 +4,7 @@ import { ACCOUNT_MODES } from '../../lib/account-rules';
 import { AUDIT_ACTIONS, CASE_EVENT_KINDS, STAFF_REQUEST_KINDS } from '../../types/admin';
 import { AMENITIES, type ListingDraft } from '../../types/hosting';
 import type { ListingPresentation } from '../../types/listing';
+import { NOTICE_KINDS, NOTICE_SUBJECTS } from '../../types/notice';
 import type { ReportTarget } from '../../types/report';
 import {
   bigint,
@@ -1140,6 +1141,37 @@ export const warnings = pgTable(
     at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('warnings_member').on(t.memberId)],
+);
+
+export const noticeKind = pgEnum('notice_kind', NOTICE_KINDS);
+export const noticeSubject = pgEnum('notice_subject', NOTICE_SUBJECTS);
+
+/**
+ * "Messages from Maskan" in her account: warnings, holds, what staff wrote to her and what
+ * they did to her trips and events. `by` and `report_id` are for staff and never shown to her.
+ */
+export const notices = pgTable(
+  'notices',
+  {
+    /** Keeps the order of two written at the same moment. */
+    n: bigserial('n', { mode: 'number' }).notNull(),
+    id: text('id').primaryKey(),
+    memberId: text('member_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: noticeKind('kind').notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+    /** Staff id, or "system". */
+    by: text('by').notNull(),
+    text: text('text'),
+    title: text('title'),
+    subjectKind: noticeSubject('subject_kind'),
+    subjectId: text('subject_id'),
+    until: timestamp('until', { withTimezone: true }),
+    reportId: text('report_id').references(() => reports.id, { onDelete: 'set null' }),
+    readAt: timestamp('read_at', { withTimezone: true }),
+  },
+  (t) => [index('notices_member').on(t.memberId, t.at), index('notices_report').on(t.reportId)],
 );
 
 export const idDocument = pgEnum('id_document', ['passport', 'idCard']);

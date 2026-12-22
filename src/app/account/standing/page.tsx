@@ -5,9 +5,10 @@ import { Suspense } from 'react';
 import { Badge } from '@/components/Badge';
 import { PageSkeleton } from '@/components/PageSkeleton';
 import { SiteShell } from '@/components/SiteShell';
+import { noticeDay } from '@/features/account/Notices';
 import { AppealForm } from '@/features/safety/AppealForm';
 import { routes } from '@/lib/routes';
-import { getAppeal, standingOf } from '@/server/services/reports';
+import { getAppeal, getHoldDetails, standingOf } from '@/server/services/reports';
 import { getCurrentMember } from '@/server/services/session';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -20,7 +21,10 @@ async function Standing() {
   const member = await getCurrentMember();
   const standing = standingOf(member);
   const t = await getTranslations('report.standing');
-  const appeal = await getAppeal(member.id);
+  const [appeal, hold] = await Promise.all([
+    getAppeal(member.id),
+    standing === 'onHold' ? getHoldDetails(member.id) : null,
+  ]);
   return (
     <SiteShell activeTab="account">
       <main className="wrap main tight">
@@ -32,10 +36,20 @@ async function Standing() {
                 <Badge>{t(`${standing}.badge`)}</Badge>
               </span>
             )}
+            {hold?.message && (
+              <p>
+                <span className="strong">{t('fromMaskan')}</span> {hold.message}
+              </p>
+            )}
             <p>{t(`${standing}.body`)}</p>
+            {hold && <p>{hold.until ? t('until', { date: noticeDay(hold.until) }) : t('noEnd')}</p>}
           </section>
           {standing !== 'active' &&
-            (appeal ? <p className="card">{t('appealSent')}</p> : <AppealForm />)}
+            (appeal ? (
+              <p className="card">{t(appeal.decision === 'keep' ? 'appealKept' : 'appealSent')}</p>
+            ) : (
+              <AppealForm />
+            ))}
           {standing !== 'active' && (
             <p>
               <Link className="link" href={routes.accountPrivacy}>

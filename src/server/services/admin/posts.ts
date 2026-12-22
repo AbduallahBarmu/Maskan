@@ -11,7 +11,8 @@ import { eventStore } from '../../store/events';
 import { planStore } from '../../store/plans';
 import { reportStore } from '../../store/reports';
 import { getDecisionAppeal } from '../reports';
-import { audit, madeByAdmin, memberNames } from './core';
+import { notify } from '../notices';
+import { audit, madeByAdmin, memberNames, namesReporter } from './core';
 import { closeCase } from './reports';
 import { hiddenAmong } from './visibility';
 
@@ -56,6 +57,22 @@ function titleOf(post: Post): string {
 
 function ownerOf(post: Post): string {
   return post.kind === 'plan' ? post.plan.posterId : post.event.organizerId;
+}
+
+/** The owner reads in her account what staff did to it, with the reason if it has one. */
+function tellOwner(
+  by: StaffMember,
+  post: Post,
+  kind: 'takenDown' | 'restored' | 'linkOnly',
+  now: Date,
+  text?: string,
+) {
+  const { id } = post.kind === 'plan' ? post.plan : post.event;
+  return notify(
+    ownerOf(post),
+    { kind, by: by.id, text, title: titleOf(post), subject: { kind: post.kind, id } },
+    now,
+  );
 }
 
 function lastDay(post: Post): string {
@@ -221,7 +238,14 @@ export type PostResult =
   | { ok: true }
   | {
       ok: false;
-      reason: 'notFound' | 'notAllowed' | 'invalid' | 'changed' | 'noReports' | RestoreBlock;
+      reason:
+        | 'notFound'
+        | 'notAllowed'
+        | 'invalid'
+        | 'changed'
+        | 'noReports'
+        | 'namesReporter'
+        | RestoreBlock;
     };
 
 function save(post: Post): Promise<void> {
@@ -324,9 +348,11 @@ export async function takeDownPost(
   if (!post) return { ok: false, reason: 'notFound' };
   const why = reason.trim().slice(0, 500);
   if (!why) return { ok: false, reason: 'invalid' };
+  if (await namesReporter(ownerOf(post), why)) return { ok: false, reason: 'namesReporter' };
   await adminStore().takeDown(kind, id, { by: by.id, at: now.toISOString(), reason: why });
   refuse(post, by, why);
   await save(post);
+  await tellOwner(by, post, 'takenDown', now, why);
   await audit(by.id, kind === 'plan' ? 'planTakenDown' : 'eventTakenDown', titleOf(post), why, now);
   await closeReports(by, post, 'actionTaken', now);
   return { ok: true };
@@ -355,6 +381,7 @@ export async function restorePost(
   delete target.rejectedBy;
   await save(post);
   await adminStore().endTakedown(kind, id);
+  await tellOwner(by, post, 'restored', now);
   await audit(
     by.id,
     kind === 'plan' ? 'planRestored' : 'eventRestored',
@@ -392,8 +419,10 @@ export async function keepPost(
 export async function makePlanPrivate(by: StaffMember, id: string, now: Date): Promise<PostResult> {
   const post = await findShown('plan', id, now);
   if (!post || post.kind !== 'plan') return { ok: false, reason: 'notFound' };
+  const already = post.plan.visibility === 'link';
   post.plan.visibility = 'link';
   await save(post);
+  if (!already) await tellOwner(by, post, 'linkOnly', now);
   await audit(by.id, 'planPrivate', titleOf(post), undefined, now);
   await closeReports(by, post, 'actionTaken', now);
   return { ok: true };

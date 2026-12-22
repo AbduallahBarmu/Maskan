@@ -447,7 +447,7 @@
     "sent": {
       "badge": "Request sent",
       "title": "Waiting for {host}",
-      "deadline": "She has until tomorrow, {time}, to answer. We will email and text you.",
+      "deadline": "She has until tomorrow, {time}, to answer. Her answer shows in My stays.",
       "summary": "{dates} · {guests} · {host}",
       "status": "Requested · 24 hours left",
       "reference": "Reference {reference}",
@@ -707,7 +707,8 @@
       "privacy": "Privacy and data",
       "contacts": "Trusted contacts",
       "reviews": "Reviews",
-      "reports": "My reports"
+      "reports": "My reports",
+      "notices": "Messages from Maskan"
     },
     "edit": {
       "title": "Edit profile",
@@ -881,6 +882,33 @@
         "myStays": "My stays"
       },
       "settings": "Account and safety"
+    },
+    "notices": {
+      "title": "Messages from Maskan",
+      "intro": "Decisions about your account, trips, events and reports, and what our team writes to you. You cannot answer here.",
+      "empty": "Nothing yet. When our team decides something about your account or writes to you, it shows here.",
+      "count": "{count, plural, one {# new message from Maskan} other {# new messages from Maskan}}",
+      "readThem": "Read",
+      "all": "See all messages from Maskan",
+      "back": "Your account",
+      "open": "Open",
+      "markRead": "I have read this",
+      "new": "New · {date}",
+      "read": "{date}",
+      "until": "Until {date}",
+      "kind": {
+        "warning": "You have a warning",
+        "message": "Our team wrote to you",
+        "hold": "Your account is on hold",
+        "reopened": "Your account is open again",
+        "appealKept": "Your appeal was read by someone else. The decision stands",
+        "appealUpheld": "Your appeal was upheld. {title} is live",
+        "reportActed": "We acted on your report {title}",
+        "reportNoRule": "Your report {title} is closed. We found no broken rule",
+        "takenDown": "We took down {title}",
+        "restored": "{title} is live again",
+        "linkOnly": "Only women with the link see {title} now"
+      }
     }
   },
   "profile": {
@@ -1188,7 +1216,7 @@
       "underReviewTitle": "We are checking your listing",
       "underReviewBadge": "Under review",
       "underReviewWhen": "24 to 48 hours",
-      "underReviewBody": "A moderator reads every new listing. We will email and text you.",
+      "underReviewBody": "A moderator reads every new listing. The answer shows here.",
       "changesTitle": "{count, plural, one {One thing to fix} other {# things to fix}}",
       "fix": "Fix and send again",
       "rejectedTitle": "This listing was not approved",
@@ -1764,16 +1792,16 @@
       "requestedBody": "{name} approves each woman. We tell you when she answers.",
       "withdraw": "Withdraw request",
       "fullTitle": "This event is full",
-      "fullBody": "Join the waitlist. We text you if a place opens.",
+      "fullBody": "Join the waitlist. When a place opens, it goes to the next woman on it.",
       "joinWaitlist": "Join the waitlist",
       "waitTag": "Waitlist · You are number {n}",
-      "waitBody": "We text you if a place opens. You have 12 hours to take it.",
+      "waitBody": "When a place opens and you are next, you are going. Check here before the day, and leave the waitlist if you cannot come.",
       "leaveWaitlist": "Leave waitlist",
       "declinedTitle": "Not this time",
       "declinedBody": "The organizer could not add you.",
       "seeOthers": "See other events",
       "cancelledTag": "Cancelled · By the organizer",
-      "cancelledBody": "Everyone was told by email and text.",
+      "cancelledBody": "It is not going ahead.",
       "finishedTitle": "How was it?",
       "finishedBody": "Only women checked in can review. Organizers can review attendees too.",
       "limitedTitle": "You cannot say you are coming for now",
@@ -1781,7 +1809,7 @@
       "organizerTitle": "Your event",
       "attendees": "See attendees",
       "cancelEvent": "Cancel event",
-      "cancelConfirm": "Cancel this event? Everyone going is told by email and text.",
+      "cancelConfirm": "Cancel this event? Everyone going sees on this page that it is cancelled.",
       "keepEvent": "Keep the event",
       "reviewTitle": "We are checking your event",
       "reviewTag": "Under review",
@@ -1973,7 +2001,10 @@
       "whyRequired": "Write why.",
       "adminTakedown": "An admin took this down, so only an admin can put it back.",
       "appealed": "She appealed this. The appeal decides it.",
-      "noReports": "No open report is about this any more."
+      "noReports": "No open report is about this any more.",
+      "namesReporter": "This names a woman who reported her. Take the name out: she must never learn who reported.",
+      "tooLong": "Keep it to 1,000 characters or fewer.",
+      "whoRequired": "Choose who it goes to."
     },
     "done": {
       "saved": "Saved.",
@@ -1983,7 +2014,7 @@
       "signedOut": "She is signed out on all devices.",
       "decided": "Decision recorded.",
       "removed": "Message removed.",
-      "warned": "Warning recorded. She does not see warnings in her account yet.",
+      "warned": "Warned. She reads it in her account.",
       "cleared": "Flag cleared.",
       "appeal_lift": "Appeal upheld.",
       "appeal_warning": "Changed to a warning.",
@@ -1992,7 +2023,8 @@
       "wordRemoved": "Removed.",
       "rulesSaved": "Saved. It applies to new messages within 5 minutes.",
       "asked": "Asked. The answer will show here.",
-      "answered": "Answered. The moderator sees it on the case and the user record."
+      "answered": "Answered. The moderator sees it on the case and the user record.",
+      "written": "Sent. She reads it in her account."
     },
     "overview": {
       "metadata": "Overview",
@@ -2145,7 +2177,7 @@
       "incident": "{name} marked it a safety incident",
       "alert": "{name} alerted her trusted contacts",
       "toSupervisor": "{name} asked an admin{detail, select, ban { for a ban} longHold { for a 30-day hold} other { to look}}",
-      "messaged": "{name} wrote to the {detail}",
+      "messaged": "{name} wrote to {detail, select, reporter {the reporter} other {the reported account}}",
       "toldReporter": "The reporter was told",
       "dismissed": "{name} dismissed the report",
       "resolved": "{name} resolved the report",
@@ -2188,7 +2220,7 @@
       "askNote": "Why 30 days? The admin reads this",
       "askHint": "The account goes on hold now, until review. It becomes 30 days if an admin approves.",
       "submitAsk": "Put on hold and ask an admin",
-      "messageHint": "Kept with the hold. Her account says it is on hold, but does not show this message yet.",
+      "messageHint": "She reads this in her account. Never say who reported her.",
       "replaces": "{name} is already on hold. This replaces that hold."
     },
     "ban": {
@@ -2581,7 +2613,7 @@
       },
       "incident": "Mark as an incident. It does not count as a safe stay.",
       "recheck": "Flag the listing for a re-check",
-      "message": "Message to both (kept with the decision, not shown to them yet)",
+      "message": "Message to both (they read it in their accounts)",
       "send": "Record decision",
       "decided": "{outcome}, decided by {name}.",
       "money": "Money was paid directly to {host}. If {guest} is owed money, they agree it between them. We record the outcome."
@@ -2841,7 +2873,7 @@
         "takeDown": "Taken down. She sees why, and can appeal.",
         "restore": "Restored. It is live again.",
         "keep": "Kept. The reports about it are closed.",
-        "private": "Only women with the link see it now."
+        "private": "Only women with the link see it now. She was told."
       },
       "detail": {
         "metadata": "Trip or event",
@@ -2903,6 +2935,36 @@
       "any": "Any",
       "apply": "Show",
       "clear": "Clear"
+    },
+    "letters": {
+      "title": "Write to a member",
+      "told": "What Maskan told her",
+      "none": "Nothing yet.",
+      "to": "To",
+      "choose": "Choose who",
+      "side": {
+        "reporter": "{name}, who reported",
+        "account": "{name}, the reported account"
+      },
+      "text": "Message",
+      "hint": "She reads it in her account, signed Maskan, and cannot answer there. Never say who reported her.",
+      "send": "Send",
+      "toName": "To {name}",
+      "byUnread": "{name} · {date} · not read yet",
+      "byRead": "{name} · {date} · read {read}",
+      "kind": {
+        "warning": "Warning",
+        "message": "Message",
+        "hold": "On hold",
+        "reopened": "Account open again",
+        "appealKept": "Appeal answered: decision kept",
+        "appealUpheld": "Appeal upheld",
+        "reportActed": "Her report: we acted",
+        "reportNoRule": "Her report: no rule broken",
+        "takenDown": "Taken down",
+        "restored": "Restored",
+        "linkOnly": "Only with the link"
+      }
     }
   },
   "report": {
@@ -2999,8 +3061,8 @@
     "standing": {
       "onHold": {
         "title": "Your account is on hold",
-        "badge": "On hold · Being reviewed",
-        "body": "An urgent report is open. You cannot book, host, message, post or join until we finish. Your confirmed stays are not cancelled yet."
+        "badge": "On hold",
+        "body": "You cannot book, host, message, post or join while your account is on hold. Your confirmed stays are not cancelled."
       },
       "banned": {
         "title": "Your account is closed",
@@ -3016,14 +3078,17 @@
       "appealRequired": "Write what we should know.",
       "appealTooLong": "Keep it under 2,000 characters.",
       "sendAppeal": "Send appeal",
-      "appealSent": "Appeal received. A different moderator will answer by email.",
+      "appealSent": "Appeal received. A different moderator reads it, and the answer shows in your account.",
       "export": "You can still ask for a copy of your data.",
-      "banner": "Your account is on hold while we look at a report.",
+      "banner": "Your account is on hold.",
       "bannerClosed": "Your account is closed.",
       "bannerLink": "What this means",
       "blocked": "Your account is on hold, so you cannot do this now.",
       "appealKept": "A different moderator read your appeal. The decision stands.",
-      "appealDecisionTitle": "Appeal this decision"
+      "appealDecisionTitle": "Appeal this decision",
+      "fromMaskan": "From Maskan:",
+      "until": "The hold ends by itself on {date}.",
+      "noEnd": "The hold has no end date: our team decides when the review is done."
     },
     "pictures": "Screenshots (optional)",
     "addPictures": "Add screenshots",

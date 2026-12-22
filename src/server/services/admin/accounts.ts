@@ -6,7 +6,8 @@ import { eventStore } from '../../store/events';
 import { planStore } from '../../store/plans';
 import { safetyStore } from '../../store/safety';
 import { memberStore } from '../../store/members';
-import { audit, findMember, madeByAdmin } from './core';
+import { notify } from '../notices';
+import { audit, findMember, madeByAdmin, namesReporter } from './core';
 import { settleRequests } from './requests';
 
 /**
@@ -38,6 +39,7 @@ export type AccountResult =
         | 'message'
         | 'needsAdmin'
         | 'adminHold'
+        | 'namesReporter'
         | 'empty';
     };
 
@@ -60,7 +62,13 @@ export async function putOnHold(
   if (member.standing === 'onHold' && !staffCan(by.role, 'liftAdminHold')) {
     return { ok: false, reason: 'already' };
   }
-  if (!input.message.trim()) return { ok: false, reason: 'message' };
+  const message = input.message.trim();
+  if (!message) return { ok: false, reason: 'message' };
+  if (await namesReporter(memberId, message)) return { ok: false, reason: 'namesReporter' };
+  const until =
+    input.length === 'review'
+      ? undefined
+      : new Date(now.getTime() + (input.length === 'days7' ? 7 : 30) * DAY).toISOString();
   await adminStore().changeStanding(memberId, 'onHold', {
     set: {
       kind: 'hold',
@@ -68,16 +76,14 @@ export async function putOnHold(
         by: by.id,
         at: now.toISOString(),
         reason: input.reason,
-        until:
-          input.length === 'review'
-            ? undefined
-            : new Date(now.getTime() + (input.length === 'days7' ? 7 : 30) * DAY).toISOString(),
-        message: input.message.trim(),
+        until,
+        message,
         hideContent: input.hideContent,
         caseRef: input.caseRef,
       },
     },
   });
+  await notify(memberId, { kind: 'hold', by: by.id, text: message, until }, now);
   await audit(by.id, 'hold', member.firstName, input.caseRef ?? input.reason, now);
   if (input.signOut) await audit(by.id, 'signOutAll', member.firstName, input.caseRef, now);
   if (input.length === 'days30') await settleRequests(by, { memberId, kinds: ['longHold'] }, now);
@@ -98,6 +104,7 @@ export async function liftEndedHolds(now: Date): Promise<number> {
     const standing = wasOnHold ? 'active' : (member.standing ?? 'active');
     await adminStore().changeStanding(memberId, standing, { end: ['hold'] });
     if (wasOnHold) {
+      await notify(memberId, { kind: 'reopened', by: 'system' }, now);
       await audit('system', 'liftHold', member.firstName, 'Hold ended', now);
       lifted++;
     }
@@ -119,6 +126,7 @@ export async function liftHold(
     return { ok: false, reason: 'adminHold' };
   }
   await adminStore().changeStanding(memberId, 'active', { end: ['hold'] });
+  await notify(memberId, { kind: 'reopened', by: by.id }, now);
   await audit(by.id, 'liftHold', member.firstName, reason, now);
   return { ok: true };
 }
@@ -187,7 +195,11 @@ export async function reverseBan(
     return { ok: false, reason: 'notAllowed' };
   }
   await adminStore().changeStanding(memberId, 'active', { end: ['ban'] });
-  if (toWarning) await adminStore().warn(memberId, 'Ban changed to a warning on appeal.');
+  await notify(memberId, { kind: 'reopened', by: by.id }, now);
+  if (toWarning) {
+    await adminStore().warn(memberId, 'Ban changed to a warning on appeal.');
+    await notify(memberId, { kind: 'warning', by: by.id, text: WARNING }, now);
+  }
   await audit(
     by.id,
     'reverseBan',
@@ -198,6 +210,9 @@ export async function reverseBan(
   return { ok: true };
 }
 
+const WARNING = 'Please follow the community guidelines.';
+
+/** She reads it in her account. */
 export async function warn(
   by: StaffMember,
   memberId: string,
@@ -206,7 +221,10 @@ export async function warn(
 ): Promise<AccountResult> {
   const member = await findMember(memberId);
   if (!member) return { ok: false, reason: 'notFound' };
-  await adminStore().warn(memberId, text.trim() || 'Please follow the community guidelines.');
+  const words = text.trim() || WARNING;
+  if (await namesReporter(memberId, words)) return { ok: false, reason: 'namesReporter' };
+  await adminStore().warn(memberId, words);
+  await notify(memberId, { kind: 'warning', by: by.id, text: words }, now);
   await audit(by.id, 'warn', member.firstName, text, now);
   return { ok: true };
 }
