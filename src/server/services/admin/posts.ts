@@ -176,12 +176,15 @@ export async function getPosts(tab: PostTab, now: Date): Promise<PostRow[]> {
   ];
   const owners = posts.map(ownerOf);
   const [nameOf, hidden] = await Promise.all([memberNames(owners), hiddenAmong(owners)]);
-  return posts
-    .map((p) =>
-      rowOf(p, (p.kind === 'plan' ? plansDown : eventsDown).get(idOf(p)), reports, nameOf, now),
-    )
-    .filter((r) => TABS[tab].keep(r) && !(tab === 'live' && hidden.has(r.ownerId)))
-    .sort(TABS[tab].order);
+  return (
+    posts
+      .map((p) =>
+        rowOf(p, (p.kind === 'plan' ? plansDown : eventsDown).get(idOf(p)), reports, nameOf, now),
+      )
+      .filter((r) => TABS[tab].keep(r) && !(tab === 'live' && hidden.has(r.ownerId)))
+      // Then by id: a table's pages never repeat or skip a row.
+      .sort((a, b) => TABS[tab].order(a, b) || a.id.localeCompare(b.id))
+  );
 }
 
 async function findPost(kind: PostKind, id: string): Promise<Post | null> {

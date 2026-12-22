@@ -3127,6 +3127,13 @@
       "by": "Reviews she wrote",
       "none": "She has no published or reported reviews.",
       "open": "Open the review about {name}"
+    },
+    "pager": {
+      "rows": "{from}–{to} of {total, plural, one {# row} other {# rows}}",
+      "label": "Pages of {name}",
+      "previous": "Previous page of {name}",
+      "next": "Next page of {name}",
+      "page": "{page} / {pages}"
     }
   },
   "report": {

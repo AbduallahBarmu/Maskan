@@ -2368,6 +2368,18 @@ a.chip {
   color: var(--ink-3);
   font-size: 13px;
 }
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+.pager-off {
+  opacity: 0.4;
+  pointer-events: none;
+}
 .tbl td.act {
   text-align: end;
   white-space: nowrap;

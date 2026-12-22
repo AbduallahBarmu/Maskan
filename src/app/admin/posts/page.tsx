@@ -4,8 +4,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
-import { AdminHead, DoneNote, FilterTabs } from '@/features/admin/ui';
+import { AdminHead, DoneNote, FilterTabs, TablePager } from '@/features/admin/ui';
 import { PostStatusTag } from '@/features/admin/PostStatusTag';
+import { pageOf, type Page } from '@/lib/paging';
 import { getQueueCounts, getStaffNames, getStaffViewer } from '@/server/services/admin/core';
 import { getPosts, postHref, type PostRow, type PostTab } from '@/server/services/admin/posts';
 import type { PostKind } from '@/types/admin';
@@ -23,16 +24,27 @@ const day = (iso: string) =>
   new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(new Date(iso));
 
 /** One kind's rows under its own heading: trips and events are never mixed. */
-async function PostTable({ kind, tab, rows }: { kind: PostKind; tab: PostTab; rows: PostRow[] }) {
+async function PostTable({
+  kind,
+  tab,
+  page,
+  href,
+}: {
+  kind: PostKind;
+  tab: PostTab;
+  page: Page<PostRow>;
+  /** The address of another page of this table. */
+  href: (page: number) => string;
+}) {
   const t = await getTranslations('admin.posts');
   const ta = await getTranslations('admin');
   const staffName = await getStaffNames();
   return (
     <section className="card" aria-labelledby={`posts-${kind}`}>
       <h2 className="t2" id={`posts-${kind}`}>
-        {t('tabCount', { label: t(`kinds.${kind}`), count: rows.length })}
+        {t('tabCount', { label: t(`kinds.${kind}`), count: page.total })}
       </h2>
-      {rows.length === 0 ? (
+      {page.total === 0 ? (
         <p className="muted">{t(`empty.${kind}.${tab}`)}</p>
       ) : (
         <table className="tbl" aria-labelledby={`posts-${kind}`}>
@@ -55,7 +67,7 @@ async function PostTable({ kind, tab, rows }: { kind: PostKind; tab: PostTab; ro
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {page.rows.map((row) => (
               <tr key={row.id}>
                 <td data-l={t(`kind.${kind}`)}>
                   <b>{row.title}</b>
@@ -110,6 +122,7 @@ async function PostTable({ kind, tab, rows }: { kind: PostKind; tab: PostTab; ro
           </tbody>
         </table>
       )}
+      {page.total > 0 && <TablePager name={t(`kinds.${kind}`)} page={page} href={href} />}
     </section>
   );
 }
@@ -119,9 +132,14 @@ async function PostsContent({ searchParams }: PageProps<'/admin/posts'>) {
   await connection();
   await getStaffViewer();
   const t = await getTranslations('admin.posts');
-  const { show, done } = await searchParams;
+  const { show, done, trips, events } = await searchParams;
   const tab = tabs.find((v) => v === show) ?? 'waiting';
   const [rows, counts] = await Promise.all([getPosts(tab, new Date()), getQueueCounts()]);
+  const ofKind = (kind: PostKind) => rows.filter((r) => r.kind === kind);
+  const pages = { plan: pageOf(ofKind('plan'), trips), event: pageOf(ofKind('event'), events) };
+  // Turning one table's pages leaves the other where it is.
+  const address = (at: Record<PostKind, { page: number }>) =>
+    `/admin/posts?show=${tab}&trips=${at.plan.page}&events=${at.event.page}`;
   const doneKey = typeof done === 'string' && t.has(`done.${done}` as never) ? done : null;
 
   return (
@@ -140,7 +158,13 @@ async function PostsContent({ searchParams }: PageProps<'/admin/posts'>) {
         }))}
       />
       {kinds.map((kind) => (
-        <PostTable key={kind} kind={kind} tab={tab} rows={rows.filter((r) => r.kind === kind)} />
+        <PostTable
+          key={kind}
+          kind={kind}
+          tab={tab}
+          page={pages[kind]}
+          href={(n) => address({ ...pages, [kind]: { page: n } })}
+        />
       ))}
     </>
   );

@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { totpCode, totpStep } from '../../src/lib/totp';
+import { openDb } from '../../src/server/db/connect';
+import * as schema from '../../src/server/db/schema';
+import { e2eEnv } from './support/env';
 import { signedInAs, signedOut, switchTo, switchToMember } from './support/session';
 
 // The admin console (Stage 1.8). Signed in as Elif, the Moderator test account, unless a
@@ -483,4 +486,39 @@ test('trips and events have their own tables', async ({ page }) => {
   await expect(trips.locator(open.event)).toHaveCount(0);
   await expect(events.locator(open.event).first()).toBeVisible();
   await expect(events.locator(open.trip)).toHaveCount(0);
+});
+
+test('a table shows seven rows, and arrows lead to the others', async ({ page }, info) => {
+  desktopOnly(info.project.name);
+  // Refused long ago, so other tests' events stay on the first page.
+  const { db, pool } = openDb(e2eEnv.DATABASE_URL, 1);
+  try {
+    const [like] = await db.select().from(schema.events).limit(1);
+    await db.insert(schema.events).values(
+      Array.from({ length: 9 }, (_, i) => ({
+        ...like,
+        id: `event-paging-${i + 1}`,
+        title: `Paging ${i + 1}`,
+        organizerId: 'member-aisha',
+        state: 'rejected' as const,
+        rejectionReason: 'Test',
+        rejectedBy: 'staff-moderator',
+        createdAt: new Date(Date.UTC(2020, 0, 20 - i)),
+      })),
+    );
+  } finally {
+    await pool.end();
+  }
+  await page.goto('/admin/posts?show=refused');
+  const events = page.getByRole('region', { name: /^Events \(\d+\)$/ });
+  const rows = events.locator('tbody tr');
+  await expect(rows).toHaveCount(7);
+  await expect(events.getByText(/^1–7 of \d+ rows$/)).toBeVisible();
+  await expect(events.getByRole('link', { name: 'Previous page of Events' })).toHaveCount(0);
+  await events.getByRole('link', { name: 'Next page of Events' }).click();
+  await expect(events.getByText(/^8–\d+ of \d+ rows$/)).toBeVisible();
+  await expect(rows.last()).toContainText('Paging 9');
+  await expect(events.getByRole('link', { name: 'Next page of Events' })).toHaveCount(0);
+  await events.getByRole('link', { name: 'Previous page of Events' }).click();
+  await expect(events.getByText(/^1–7 of \d+ rows$/)).toBeVisible();
 });

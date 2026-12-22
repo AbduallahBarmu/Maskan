@@ -2,7 +2,9 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { Avatar } from '@/components/Avatar';
+import { Icon } from '@/components/Icon';
 import { formatLeft, type Priority, type TimeLeft } from '@/lib/admin-rules';
+import type { Page } from '@/lib/paging';
 
 /** A name with a small avatar and a second line, as in the design's tables. */
 export function Who({ name, sub }: { name: string; sub?: ReactNode }) {
@@ -155,5 +157,43 @@ export function DoneNote({ children }: { children: ReactNode }) {
     <p className="note teal" role="status">
       {children}
     </p>
+  );
+}
+
+/** Under a table: which rows it shows, and arrows to the others. Each page has its address. */
+export async function TablePager({
+  name,
+  page: { page, pages, from, to, total },
+  href,
+}: {
+  /** What the table lists, for screen readers. */
+  name: string;
+  page: Page<unknown>;
+  href: (page: number) => string;
+}) {
+  const t = await getTranslations('admin.pager');
+  const arrow = (n: number, label: string, icon: 'arrowLeft' | 'arrowRight') =>
+    n < 1 || n > pages ? (
+      <span className="btn btn-line btn-sm pager-off" aria-hidden="true">
+        <Icon name={icon} size={18} />
+      </span>
+    ) : (
+      <Link className="btn btn-line btn-sm" href={href(n)} scroll={false} aria-label={label}>
+        <Icon name={icon} size={18} />
+      </Link>
+    );
+  return (
+    <div className="pager">
+      <span className="muted" role="status">
+        {t('rows', { from, to, total })}
+      </span>
+      {pages > 1 && (
+        <nav className="row" aria-label={t('label', { name })}>
+          {arrow(page - 1, t('previous', { name }), 'arrowLeft')}
+          <span className="strong">{t('page', { page, pages })}</span>
+          {arrow(page + 1, t('next', { name }), 'arrowRight')}
+        </nav>
+      )}
+    </div>
   );
 }

@@ -155,8 +155,8 @@ test('a live event is taken down with a reason, and restored', async ({ page, co
   await open.click();
   await page.getByRole('button', { name: 'Approve, it goes live' }).click();
   await expect(page.getByText('Event approved. It is live.')).toBeVisible();
-  await page.goto('/admin/posts?show=live');
-  await open.click();
+  // By address: live events can fill more than one page while the other tests run.
+  await page.goto(`/admin/posts/event/${url.split('/').pop()}`);
   await page.getByRole('button', { name: 'Take it down' }).click();
   await expect(page.getByText('Choose or write a reason.')).toBeVisible();
   await page.getByLabel('Why you take it down, in words she will read').fill('The venue is mixed.');
