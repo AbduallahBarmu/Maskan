@@ -2,7 +2,7 @@ import { AdminSkeleton } from '@/features/admin/AdminSkeleton';
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
-import { findByReference, getStaffViewer } from '@/server/services/admin/core';
+import { findByReference, requireStaff } from '@/server/services/admin/core';
 
 /**
  * The top bar's search: a case number opens the case, a booking number the booking;
@@ -10,7 +10,7 @@ import { findByReference, getStaffViewer } from '@/server/services/admin/core';
  */
 async function AdminSearchContent({ searchParams }: PageProps<'/admin/search'>): Promise<null> {
   await connection();
-  await getStaffViewer();
+  await requireStaff('search');
   const { q } = await searchParams;
   const query = typeof q === 'string' ? q.trim() : '';
   const found = await findByReference(query);

@@ -7,35 +7,36 @@ import { AddWord, RemoveNever, Thresholds, WordChip } from '@/features/admin/Rul
 import { AdminHead } from '@/features/admin/ui';
 import { staffCan } from '@/lib/admin-rules';
 import { getRules } from '@/server/services/admin/content';
-import { getStaffNames, getStaffViewer } from '@/server/services/admin/core';
+import { getStaffNames, requireStaff } from '@/server/services/admin/core';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('admin.rules');
   return { title: t('title') };
 }
 
-/** Trigger words, the safety-check lines, the never-flag list, and who can do what. */
+/** Read from the same list the services check. */
+const PERMS = [
+  'review',
+  'hold',
+  'longHold',
+  'ban',
+  'readChat',
+  'auditLog',
+  'tier',
+  'rules',
+  'deleteAccount',
+] as const;
+
+/** Admins only. Trigger words, the safety-check lines, the never-flag list, and who can do what. */
 async function ModerationRulesContent() {
   await connection();
+  await requireStaff('rules');
   const t = await getTranslations('admin.rules');
-  const { staff } = await getStaffViewer();
   const [rules, staffName] = await Promise.all([getRules(), getStaffNames()]);
-  const canEdit = staffCan(staff.role, 'rules');
-  const perms: Array<['review' | 'hold' | 'ban' | 'rules', boolean, boolean]> = [
-    ['review', true, true],
-    ['hold', true, true],
-    ['ban', false, true],
-    ['rules', false, true],
-  ];
 
   return (
     <>
       <AdminHead eyebrow={t('eyebrow')} title={t('title')} />
-      {!canEdit && (
-        <p className="note">
-          <span>{t('readOnly')}</span>
-        </p>
-      )}
       <div className="g2" style={{ gap: 24, alignItems: 'start' }}>
         <section className="card" aria-labelledby="words-title">
           <h2 className="t2" id="words-title">
@@ -43,16 +44,16 @@ async function ModerationRulesContent() {
           </h2>
           <ul className="wordlist">
             {rules.triggerWords.map((w) => (
-              <WordChip key={w} word={w} list="trigger" canEdit={canEdit} />
+              <WordChip key={w} word={w} list="trigger" canEdit />
             ))}
           </ul>
-          {canEdit && <AddWord list="trigger" />}
+          <AddWord list="trigger" />
         </section>
         <section className="card" aria-labelledby="safety-title">
           <h2 className="t2" id="safety-title">
             {t('safety')}
           </h2>
-          <Thresholds review={rules.reviewAbove} pause={rules.pauseAbove} canEdit={canEdit} />
+          <Thresholds review={rules.reviewAbove} pause={rules.pauseAbove} canEdit />
         </section>
         <section className="card" aria-labelledby="never-title">
           <h2 className="t2" id="never-title">
@@ -65,11 +66,11 @@ async function ModerationRulesContent() {
                   <b>{n.phrase}</b>
                   <span className="muted">{t('addedBy', { name: staffName(n.by) })}</span>
                 </div>
-                {canEdit && <RemoveNever phrase={n.phrase} />}
+                <RemoveNever phrase={n.phrase} />
               </li>
             ))}
           </ul>
-          {canEdit && <AddWord list="never" />}
+          <AddWord list="never" />
         </section>
         <section className="card" aria-labelledby="perm-title">
           <h2 className="t2" id="perm-title">
@@ -84,11 +85,13 @@ async function ModerationRulesContent() {
               </tr>
             </thead>
             <tbody>
-              {perms.map(([key, mod, sup]) => (
+              {PERMS.map((key) => (
                 <tr key={key}>
                   <td data-l={t('can')}>{t(`perm.${key}`)}</td>
-                  <td data-l={t('moderator')}>{mod ? t('yes') : t('no')}</td>
-                  <td data-l={t('supervisor')}>{sup ? t('yes') : t('no')}</td>
+                  <td data-l={t('moderator')}>{staffCan('moderator', key) ? t('yes') : t('no')}</td>
+                  <td data-l={t('supervisor')}>
+                    {staffCan('supervisor', key) ? t('yes') : t('no')}
+                  </td>
                 </tr>
               ))}
             </tbody>

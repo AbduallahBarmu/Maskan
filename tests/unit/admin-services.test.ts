@@ -213,11 +213,11 @@ describe('members', () => {
   });
 
   it('Trusted needs a passed ID check and a reason', async () => {
-    expect(await changeTier(moderator, 'member-dina', 'trusted', 'Good stays', now)).toEqual({
+    expect(await changeTier(supervisor, 'member-dina', 'trusted', 'Good stays', now)).toEqual({
       ok: false,
       reason: 'notVerified',
     });
-    expect(await changeTier(moderator, 'member-layla', 'trusted', ' ', now)).toEqual({
+    expect(await changeTier(supervisor, 'member-layla', 'trusted', ' ', now)).toEqual({
       ok: false,
       reason: 'empty',
     });

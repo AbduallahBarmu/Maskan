@@ -1,9 +1,16 @@
 import 'server-only';
 import { notFound } from 'next/navigation';
-import { timeLeft, ID_CHECK_HOURS, LISTING_HOURS, URGENT_HOURS } from '@/lib/admin-rules';
+import {
+  staffCan,
+  timeLeft,
+  ID_CHECK_HOURS,
+  LISTING_HOURS,
+  URGENT_HOURS,
+  type StaffAction,
+} from '@/lib/admin-rules';
 import { awaitingReview } from '@/lib/hosting-rules';
 import { isStaff } from '@/lib/account-rules';
-import type { AuditAction, AuditEntry, StaffMember } from '@/types/admin';
+import type { AuditAction, AuditEntry, CaseEvent, CaseEventKind, StaffMember } from '@/types/admin';
 import type { Member } from '@/types/member';
 import { adminStore } from '../../store/admin';
 import { eventStore } from '../../store/events';
@@ -25,7 +32,6 @@ export interface StaffViewer {
   staff: StaffMember;
 }
 
-/** The signed-in staff member. Throws for anyone else, so actions are guarded too. */
 /**
  * The staff member using the console. The staff list owns her role and shift: an account
  * with a staff role that is not on the list gets "not found", never a made-up shift. Staff
@@ -36,6 +42,32 @@ export async function getStaffViewer(): Promise<StaffViewer> {
   const found = (await adminStore().staff()).find((s) => s.id === member.id);
   if (!found) notFound();
   return { member, staff: found };
+}
+
+/** As getStaffViewer, for a page or part only some roles may see: others get "not found". */
+export async function requireStaff(action: StaffAction): Promise<StaffViewer> {
+  const viewer = await getStaffViewer();
+  if (!staffCan(viewer.staff.role, action)) notFound();
+  return viewer;
+}
+
+/**
+ * The member an account action is about. Never a staff account: those are not held, banned,
+ * warned or signed out from here, whoever asks.
+ */
+export async function findMember(id: string): Promise<Member | undefined> {
+  const member = await memberStore().get(id);
+  return member && !member.deletedAt && !isStaff(member.roles) ? member : undefined;
+}
+
+/** First names for a page, by member id. */
+export function getMemberNames(ids: string[]) {
+  return memberNames(ids);
+}
+
+/** Whether an admin made a decision (not a moderator, and not Maskan by itself). */
+export async function madeByAdmin(staffId: string): Promise<boolean> {
+  return (await adminStore().staff()).find((s) => s.id === staffId)?.role === 'supervisor';
 }
 
 /** Staff names for a page, read once: `staffName(id)` then looks each one up. */
@@ -86,6 +118,23 @@ export async function audit(
   });
 }
 
+/** Adds a line to a report's action chain; the first one starts it at "received". */
+export async function logCase(
+  reportId: string,
+  kind: CaseEventKind,
+  by: string | undefined,
+  now: Date,
+  detail?: string,
+) {
+  const events: CaseEvent[] = [];
+  if (!(await adminStore().caseHistory()).has(reportId)) {
+    const received = (await reportStore().get(reportId))?.createdAt ?? now.toISOString();
+    events.push({ at: received, kind: 'received' });
+  }
+  events.push({ at: now.toISOString(), kind, by, detail });
+  await adminStore().addCaseEvents(reportId, events);
+}
+
 export interface AuditFilter {
   staffId?: string;
   action?: AuditAction;
@@ -130,6 +179,8 @@ export interface QueueCounts {
   appeals: number;
   events: number;
   plans: number;
+  /** Asked by moderators, waiting for an admin. */
+  requests: number;
 }
 
 export async function getQueueCounts(): Promise<QueueCounts> {
@@ -147,6 +198,7 @@ export async function getQueueCounts(): Promise<QueueCounts> {
     events: (await eventStore().all()).filter((e) => e.state === 'underReview').length,
     plans: (await planStore().all()).filter((p) => p.state === 'underReview' && !p.cancelled)
       .length,
+    requests: (await adminStore().requests()).filter((q) => q.status === 'waiting').length,
   };
 }
 

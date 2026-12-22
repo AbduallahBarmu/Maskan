@@ -18,10 +18,88 @@ test('the overview shows what waits for a person, urgent first', async ({ page }
   await expect(urgent.getByText('Urgent').first()).toBeVisible();
 });
 
-test('a moderator cannot ban: she holds and sends the case to a supervisor', async ({ page }) => {
-  await page.goto('/admin/users/member-selin/ban');
-  await expect(page.getByRole('heading', { name: 'Only a supervisor can ban' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Put on hold instead' })).toBeVisible();
+test('a moderator and an admin have separate consoles', async ({ page }) => {
+  const menu = page.getByRole('navigation', { name: 'Admin' });
+  const adminOnly = ['Requests', 'Audit log', 'Moderation rules'];
+  const pages = ['/admin/requests', '/admin/audit', '/admin/rules', '/admin/search?q=RPT-0003'];
+  await page.goto('/admin');
+  await expect(menu.getByRole('link', { name: /^Reports/ })).toBeVisible();
+  for (const name of adminOnly) {
+    await expect(menu.getByRole('link', { name: new RegExp(`^${name}`) })).toHaveCount(0);
+  }
+  await expect(page.getByRole('searchbox', { name: 'Search' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'On the platform' })).toHaveCount(0);
+  for (const path of [...pages, '/admin/content/chat/thread-selin']) {
+    expect((await page.goto(path))?.status(), path).toBe(404);
+  }
+  await page.goto('/admin/users/member-layla');
+  await expect(page.getByRole('heading', { name: 'Layla', level: 1 })).toBeVisible();
+  await expect(page.getByLabel('Change tier')).toHaveCount(0);
+
+  await switchTo(page.context(), 'admin');
+  await page.goto('/admin');
+  for (const name of adminOnly) {
+    await expect(menu.getByRole('link', { name: new RegExp(`^${name}`) })).toHaveCount(1);
+  }
+  await expect(page.getByRole('searchbox', { name: 'Search' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'On the platform' })).toBeVisible();
+});
+
+test('a moderator asks for a ban; the admin refuses and says why', async ({ page }, info) => {
+  desktopOnly(info.project.name);
+  await page.goto('/admin/users/member-dina/ban');
+  await expect(page.getByRole('heading', { name: 'Ask an admin to ban Dina' })).toBeVisible();
+  await page.getByRole('button', { name: 'Ask for a ban' }).click();
+  await expect(page.getByText('Choose or write a reason.')).toBeVisible();
+  await page.getByLabel('Reason', { exact: true }).selectOption('fraud');
+  await page.getByLabel('Why? The admin reads this').fill('Asked two guests to pay first');
+  await page.getByRole('button', { name: 'Ask for a ban' }).click();
+  await expect(page.getByText('Asked. The answer will show here.')).toBeVisible();
+
+  await switchTo(page.context(), 'admin');
+  await page.goto('/admin/requests');
+  const request = page.getByRole('listitem').filter({ hasText: 'Asked two guests to pay first' });
+  await request.getByText('Refuse', { exact: true }).first().click();
+  await request.getByLabel('What the moderator should know').fill('Warn her first');
+  await request.getByRole('button', { name: 'Refuse' }).click();
+  await expect(request.getByText('Refused')).toBeVisible();
+
+  await switchTo(page.context(), 'moderator');
+  await page.goto('/admin/users/member-dina');
+  await expect(page.getByText(/Warn her first/)).toBeVisible();
+});
+
+test('a 30-day hold waits for an admin; the account is on hold meanwhile', async ({
+  page,
+}, info) => {
+  desktopOnly(info.project.name);
+  await page.goto('/admin/users/member-dina/hold');
+  await page.getByRole('radio', { name: '30 days (needs an admin)' }).check();
+  await page.getByLabel('Why 30 days? The admin reads this').fill('Third warning');
+  await page.getByRole('button', { name: 'Put on hold and ask an admin' }).click();
+  await expect(
+    page.getByText('Dina is on hold until review. An admin was asked for 30 days.'),
+  ).toBeVisible();
+  const standing = page.getByRole('region', { name: 'On hold' });
+  await expect(standing.getByText('Until', { exact: true })).toHaveCount(0);
+
+  await switchTo(page.context(), 'admin');
+  await page.goto('/admin/requests');
+  await page
+    .getByRole('listitem')
+    .filter({ hasText: 'Third warning' })
+    .getByRole('link', { name: 'Review and hold' })
+    .click();
+  await expect(page.getByRole('radio', { name: '30 days' })).toBeChecked();
+  await page.getByRole('button', { name: 'Put on hold' }).click();
+  await expect(standing.getByText('Until', { exact: true })).toBeVisible();
+
+  await switchTo(page.context(), 'moderator');
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Lift hold' })).toHaveCount(0);
+  await expect(
+    page.getByText('An admin set this hold, so only an admin can lift it.'),
+  ).toBeVisible();
 });
 
 test('a report is held from its case page, and the chain shows it', async ({ page }, info) => {
@@ -38,6 +116,7 @@ test('a report is held from its case page, and the chain shows it', async ({ pag
 
 test('reading a reported chat is a choice, and it is logged', async ({ page }, info) => {
   desktopOnly(info.project.name);
+  await switchTo(page.context(), 'admin');
   await page.goto('/admin/content/chat/thread-selin');
   await expect(page.getByText(/Your name and the time are logged/)).toBeVisible();
   await expect(page.getByText(/hotel name and room number/)).toHaveCount(0);
@@ -55,7 +134,7 @@ test('an ID check is approved and she becomes verified', async ({ page }, info) 
   await page.getByRole('button', { name: 'Show ID' }).click();
   await expect(page.getByText('Logged. Maskan keeps no picture for this check.')).toBeVisible();
   await page.getByRole('button', { name: 'Approve, Nur is verified' }).click();
-  await expect(page.getByText('Nur is verified. She was told by email and text.')).toBeVisible();
+  await expect(page.getByText('Nur is verified. She sees it in her account.')).toBeVisible();
 });
 
 test('a listing is approved only with every check ticked', async ({ page }, info) => {
@@ -74,17 +153,10 @@ test('a listing is approved only with every check ticked', async ({ page }, info
   await expect(page.getByText('Approved and live.')).toBeVisible();
 });
 
-test('moderation rules: read-only for a moderator, a supervisor adds a word', async ({
-  page,
-}, info) => {
+test('moderation rules: an admin adds a word', async ({ page }, info) => {
   desktopOnly(info.project.name);
-  await page.goto('/admin/rules');
-  await expect(
-    page.getByText('Only a supervisor can change these rules. You can read them.'),
-  ).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'Add a word or phrase' })).toHaveCount(0);
   await switchTo(page.context(), 'admin');
-  await page.reload();
+  await page.goto('/admin/rules');
   await page.getByRole('textbox', { name: 'Add a word or phrase' }).fill('meet me alone');
   await page.getByRole('button', { name: 'Add' }).first().click();
   await expect(page.getByRole('button', { name: 'Remove meet me alone' })).toBeVisible();
@@ -94,7 +166,7 @@ test('an appeal is decided by someone other than who banned', async ({ page }, i
   desktopOnly(info.project.name);
   await page.goto('/admin/appeals');
   const appeal = page.getByRole('region', { name: 'Appeal from Rania' });
-  await expect(appeal.getByText('Only a supervisor can reverse a ban.')).toBeVisible();
+  await expect(appeal.getByText('Only an admin can reverse a ban.')).toBeVisible();
   await switchTo(page.context(), 'admin');
   await page.reload();
   await appeal.getByRole('button', { name: 'Change to a warning' }).click();
@@ -102,6 +174,7 @@ test('an appeal is decided by someone other than who banned', async ({ page }, i
 });
 
 test('the top search opens a case by its number', async ({ page }) => {
+  await switchTo(page.context(), 'admin');
   await page.goto('/admin');
   await page.getByRole('searchbox', { name: 'Search' }).fill('RPT-0003');
   await page.getByRole('searchbox', { name: 'Search' }).press('Enter');

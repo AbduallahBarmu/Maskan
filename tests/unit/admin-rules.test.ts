@@ -8,6 +8,7 @@ import {
   maskContact,
   priorityOf,
   staffCan,
+  ADMIN_ACTIONS,
   accountRoleOf,
   timeLeft,
 } from '@/lib/admin-rules';
@@ -21,8 +22,11 @@ describe('staff roles', () => {
     expect(accountRoleOf('moderator')).toBe('moderator');
   });
 
-  it('only a supervisor bans, reverses a ban, changes rules or deletes an account', () => {
-    for (const action of ['ban', 'reverseBan', 'rules', 'deleteAccount'] as const) {
+  it('only an admin bans, reads chats, sees the audit log and does the rest of the list', () => {
+    expect(ADMIN_ACTIONS).toEqual(
+      expect.arrayContaining(['ban', 'longHold', 'readChat', 'auditLog', 'tier', 'rules']),
+    );
+    for (const action of ADMIN_ACTIONS) {
       expect(staffCan('moderator', action)).toBe(false);
       expect(staffCan('supervisor', action)).toBe(true);
     }

@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
+import { getStaffViewer } from '@/server/services/admin/core';
 import { AdminHead, DoneNote, Who } from '@/features/admin/ui';
 import { getUsers, type UserFilter } from '@/server/services/admin/users';
 
@@ -18,6 +19,7 @@ const one = <T extends string>(value: unknown, allowed: readonly T[]): T | undef
 /** Every member, newest first. Contact details are masked; the record shows more. */
 async function AdminUsersContent({ searchParams }: PageProps<'/admin/users'>) {
   await connection();
+  await getStaffViewer();
   const t = await getTranslations('admin');
   const params = await searchParams;
   const filter: UserFilter = {

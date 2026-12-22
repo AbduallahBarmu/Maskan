@@ -9,7 +9,7 @@ import { PostDecide } from '@/features/admin/ContentForms';
 import { AdminHead } from '@/features/admin/ui';
 import { planReviewText } from '@/lib/post-review';
 import { getPlanInReview } from '@/server/services/admin/content';
-import { memberName } from '@/server/services/admin/core';
+import { memberName, getStaffViewer } from '@/server/services/admin/core';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('admin.planReview');
@@ -19,6 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Every travel plan waits for a person before other women see it. */
 async function PlanReviewContent({ params }: PageProps<'/admin/content/plan/[id]'>) {
   await connection();
+  await getStaffViewer();
   const { id } = await params;
   const plan = await getPlanInReview(id);
   if (!plan) notFound();

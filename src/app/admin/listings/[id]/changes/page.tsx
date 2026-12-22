@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
+import { getStaffViewer } from '@/server/services/admin/core';
 import { ChangesForm } from '@/features/admin/ListingForms';
 import { AdminHead } from '@/features/admin/ui';
 import { getListingReview } from '@/server/services/admin/listings';
@@ -16,6 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Suggested fixes come from what the review found: risky photos, missing answers. */
 async function ListingChangesContent({ params }: PageProps<'/admin/listings/[id]/changes'>) {
   await connection();
+  await getStaffViewer();
   const { id } = await params;
   const view = await getListingReview(id, new Date());
   if (!view || view.listing.state !== 'underReview') notFound();

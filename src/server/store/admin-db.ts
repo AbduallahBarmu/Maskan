@@ -7,6 +7,7 @@ import type {
   Dispute,
   IdCheck,
   ModerationRules,
+  StaffRequest,
 } from '@/types/admin';
 import { accountRoleOf } from '@/lib/admin-rules';
 import type { Db } from '../db/connect';
@@ -24,6 +25,7 @@ import {
   reports,
   staff,
   staffNotes,
+  staffRequests,
   takenDownPlans,
   userRoles,
   users,
@@ -292,17 +294,52 @@ export function databaseAdminStore(db: () => Db): AdminStore {
       const row = idCheckRow(check);
       await db().insert(idChecks).values(row).onConflictDoUpdate({ target: idChecks.id, set: row });
     },
-    async hasLooked(staffId, checkId, what) {
+    async lookedAt(staffId, checkId, what) {
       const [row] = await db()
         .select({ at: idLooks.at })
         .from(idLooks)
         .where(
           and(eq(idLooks.staffId, staffId), eq(idLooks.checkId, checkId), eq(idLooks.what, what)),
         );
-      return !!row;
+      return row?.at;
     },
-    async look(staffId, checkId, what) {
-      await db().insert(idLooks).values({ staffId, checkId, what }).onConflictDoNothing();
+    async look(staffId, checkId, what, at) {
+      await db()
+        .insert(idLooks)
+        .values({ staffId, checkId, what, at })
+        .onConflictDoUpdate({
+          target: [idLooks.staffId, idLooks.checkId, idLooks.what],
+          set: { at },
+        });
+    },
+
+    async requests() {
+      const rows = await db().select().from(staffRequests).orderBy(asc(staffRequests.at));
+      return rows.map((r) => ({
+        id: r.id,
+        kind: r.kind,
+        memberId: orNone(r.memberId),
+        reportId: orNone(r.reportId),
+        reason: orNone(r.reason) as StaffRequest['reason'],
+        note: r.note,
+        by: r.by,
+        at: iso(r.at),
+        status: r.status,
+        answeredBy: orNone(r.answeredBy),
+        answeredAt: isoOrNone(r.answeredAt),
+        answer: orNone(r.answer),
+      }));
+    },
+    async saveRequest(q) {
+      const row = {
+        ...q,
+        at: new Date(q.at),
+        answeredAt: q.answeredAt ? new Date(q.answeredAt) : null,
+      };
+      await db()
+        .insert(staffRequests)
+        .values(row)
+        .onConflictDoUpdate({ target: staffRequests.id, set: row });
     },
 
     async disputes() {

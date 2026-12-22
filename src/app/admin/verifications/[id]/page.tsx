@@ -55,8 +55,8 @@ async function IdCheckPageContent({ params }: PageProps<'/admin/verifications/[i
   const staffName = await getStaffNames();
   const { check, member } = view;
   const [seenId, seenSelfie] = await Promise.all([
-    hasLooked(staff.id, check.id, 'id'),
-    hasLooked(staff.id, check.id, 'selfie'),
+    hasLooked(staff.id, check.id, 'id', now),
+    hasLooked(staff.id, check.id, 'selfie', now),
   ]);
   const name = member.firstName;
   // Vendor scores, when an ID service checked first (D-6); none while a person checks all.

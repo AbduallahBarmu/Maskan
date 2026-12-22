@@ -1,5 +1,5 @@
 import 'server-only';
-import { ID_CHECK_HOURS, timeLeft, type TimeLeft } from '@/lib/admin-rules';
+import { ID_CHECK_HOURS, LOOK_MINUTES, timeLeft, type TimeLeft } from '@/lib/admin-rules';
 import type { IdCheck, IdRejectReason, StaffMember } from '@/types/admin';
 import type { Member } from '@/types/member';
 import { adminStore } from '../../store/admin';
@@ -73,13 +73,19 @@ export async function lookAtId(by: StaffMember, id: string, what: 'id' | 'selfie
   if (!v) return { ok: false as const };
   const name = (await memberStore().get(v.memberId))?.firstName ?? '';
   await audit(by.id, 'lookedAtId', name, what === 'id' ? 'ID photo' : 'Live selfie', now);
-  await adminStore().look(by.id, id, what);
+  await adminStore().look(by.id, id, what, now);
   return { ok: true as const };
 }
 
-/** Did this staff member already choose to look (so the picture stays open for her)? */
-export function hasLooked(staffId: string, id: string, what: 'id' | 'selfie'): Promise<boolean> {
-  return adminStore().hasLooked(staffId, id, what);
+/** Did this staff member choose to look in the last 30 minutes? Then the picture is open to her. */
+export async function hasLooked(
+  staffId: string,
+  id: string,
+  what: 'id' | 'selfie',
+  now: Date,
+): Promise<boolean> {
+  const at = await adminStore().lookedAt(staffId, id, what);
+  return !!at && now.getTime() - at.getTime() < LOOK_MINUTES * 60_000;
 }
 
 export type IdDecision =

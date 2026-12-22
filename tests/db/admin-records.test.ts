@@ -7,8 +7,9 @@ import { ban, putOnHold } from '@/server/services/admin/accounts';
 import { chatOpenFor, openChatFor } from '@/server/services/admin/content';
 import { getAuditLog } from '@/server/services/admin/core';
 import { assign, getCase, markIncident } from '@/server/services/admin/reports';
+import { askAdmin, answerRequest, getRequests } from '@/server/services/admin/requests';
 import { addNote, getUser } from '@/server/services/admin/users';
-import { decideIdCheck } from '@/server/services/admin/verifications';
+import { decideIdCheck, hasLooked, lookAtId } from '@/server/services/admin/verifications';
 import { contentHidden } from '@/server/services/admin/visibility';
 import { adminStore } from '@/server/store/admin';
 import type { StaffMember } from '@/types/admin';
@@ -120,6 +121,28 @@ describe('the admin console’s records in the database', () => {
     expect(await chatOpenFor(moderator.id, 'thread-selin', now)).toBe(true);
     const later = new Date(now.getTime() + 31 * 60_000);
     expect(await chatOpenFor(moderator.id, 'thread-selin', later)).toBe(false);
+  });
+
+  it('a request and its answer are kept, and a second look opens the ID again', async () => {
+    const ask = { kind: 'ban' as const, memberId: 'member-dina', reason: 'fraud' as const };
+    expect(await askAdmin(moderator, { ...ask, note: 'Asked three women for money' }, now)).toEqual(
+      { ok: true },
+    );
+    const [request] = await getRequests({ memberId: 'member-dina' });
+    expect(request).toMatchObject({ ...ask, status: 'waiting', by: 'staff-moderator' });
+    await answerRequest(supervisor, request.id, 'refused', 'Not enough yet', now);
+    expect((await getRequests({ memberId: 'member-dina' }))[0]).toMatchObject({
+      status: 'refused',
+      answeredBy: 'staff-admin',
+      answer: 'Not enough yet',
+    });
+
+    const later = new Date(now.getTime() + 31 * 60_000);
+    await lookAtId(moderator, 'idc-nur', 'selfie', now);
+    expect(await hasLooked(moderator.id, 'idc-nur', 'selfie', now)).toBe(true);
+    expect(await hasLooked(moderator.id, 'idc-nur', 'selfie', later)).toBe(false);
+    await lookAtId(moderator, 'idc-nur', 'selfie', later);
+    expect(await hasLooked(moderator.id, 'idc-nur', 'selfie', later)).toBe(true);
   });
 
   it('the audit log only grows: the database refuses any change or deletion', async () => {

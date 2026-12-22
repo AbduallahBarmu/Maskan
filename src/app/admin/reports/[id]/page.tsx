@@ -6,17 +6,14 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { Avatar } from '@/components/Avatar';
-import {
-  AlertLink,
-  DecidePanel,
-  ReadChatButton,
-  ToSupervisor,
-  WriteToThem,
-} from '@/features/admin/CaseForms';
+import { DecidePanel, ReadChatButton } from '@/features/admin/CaseForms';
+import { AskAdminForm } from '@/features/admin/RequestForms';
+import { RequestList } from '@/features/admin/RequestList';
 import { AdminHead, DoneNote, PriorityTag, Sla } from '@/features/admin/ui';
 import { staffCan } from '@/lib/admin-rules';
 import { getStaffList, getStaffNames, getStaffViewer } from '@/server/services/admin/core';
 import { findReport, getCase } from '@/server/services/admin/reports';
+import { getRequests } from '@/server/services/admin/requests';
 
 export async function generateMetadata({
   params,
@@ -50,6 +47,8 @@ async function AdminCaseContent({ params, searchParams }: PageProps<'/admin/repo
   const { staff } = await getStaffViewer();
   const [staffList, staffName] = await Promise.all([getStaffList(), getStaffNames()]);
   const { report, subject } = view;
+  const requests = await getRequests({ reportId: report.id });
+  const canAnswer = staffCan(staff.role, 'answerRequests');
   const closed = report.status === 'resolved' || report.status === 'dismissed';
   const doneKey = typeof done === 'string' && t.has(`case.done.${done}` as never) ? done : null;
 
@@ -138,7 +137,7 @@ async function AdminCaseContent({ params, searchParams }: PageProps<'/admin/repo
                 </div>
               </div>
             )}
-            {view.threadId && (
+            {view.threadId && staffCan(staff.role, 'readChat') && (
               <div className="row">
                 <ReadChatButton threadId={view.threadId} caseId={report.id} />
               </div>
@@ -241,10 +240,23 @@ async function AdminCaseContent({ params, searchParams }: PageProps<'/admin/repo
               hasAccount={
                 !!subject && subject.member.standing !== 'banned' && !subject.member.deletedAt
               }
+              canBan={staffCan(staff.role, 'ban')}
               closed={closed}
             />
-            {!staffCan(staff.role, 'ban') && !closed && <ToSupervisor id={report.id} />}
           </section>
+          {(requests.length > 0 || (!canAnswer && !closed)) && (
+            <section className="card" aria-labelledby="requests-title">
+              <h2 className="t2" id="requests-title">
+                {t('requests.onCase')}
+              </h2>
+              <RequestList requests={requests} canAnswer={canAnswer} />
+              {!canAnswer &&
+                !closed &&
+                !requests.some((q) => q.kind === 'case' && q.status === 'waiting') && (
+                  <AskAdminForm kind="case" caseId={report.id} />
+                )}
+            </section>
+          )}
           {view.reporterContacts > 0 && (
             <section className="card" aria-labelledby="share-title">
               <h2 className="t2" id="share-title">
@@ -258,16 +270,11 @@ async function AdminCaseContent({ params, searchParams }: PageProps<'/admin/repo
                       count: view.reporterContacts,
                     })}
               </p>
-              <AlertLink id={report.id} />
-              <p className="hint">{t('case.alertWhen')}</p>
+              <div className="note">
+                <span>{t('case.cannotAlert')}</span>
+              </div>
             </section>
           )}
-          <section className="card" aria-labelledby="write-title">
-            <h2 className="t2" id="write-title">
-              {t('case.write')}
-            </h2>
-            <WriteToThem id={report.id} hasAccount={!!subject} />
-          </section>
         </aside>
       </div>
     </>

@@ -1,15 +1,19 @@
 import { isPhotoSize } from '@/lib/photo-rules';
 import { readPhoto } from '@/server/services/photos';
-import { getViewer } from '@/server/services/session';
+import { isStaff } from '@/lib/account-rules';
+import { getCheckedStaff, getViewer } from '@/server/services/session';
 
 /**
  * One size of a listing photo. Storage is private: approved photos are served to anyone
- * (they never change, so browsers may keep them), pending ones only to the host and staff.
+ * (they never change, so browsers may keep them), pending ones only to the host and staff
+ * who finished their second step.
  */
 export async function GET(_request: Request, { params }: RouteContext<'/api/photos/[id]/[size]'>) {
   const { id, size } = await params;
   if (!isPhotoSize(size)) return new Response(null, { status: 404 });
-  const photo = await readPhoto(id, size, await getViewer());
+  const viewer = await getViewer();
+  const reader = viewer && isStaff(viewer.roles) ? await getCheckedStaff() : viewer;
+  const photo = await readPhoto(id, size, reader);
   if (!photo) return new Response(null, { status: 404 });
   return new Response(new Uint8Array(photo.body), {
     headers: {

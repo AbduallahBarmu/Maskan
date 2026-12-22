@@ -5,7 +5,6 @@ import { useState } from 'react';
 import {
   deleteMemberAction,
   noteAction,
-  sendDataAction,
   signOutAllAction,
   tierAction,
 } from '@/server/actions/admin';
@@ -73,7 +72,7 @@ export function SignOutAll({ memberId }: { memberId: string }) {
   );
 }
 
-/** Supervisors only, at her request: DELETE typed to confirm. */
+/** Admins only, at her request: DELETE typed to confirm. */
 export function DeleteMember({ memberId, name }: { memberId: string; name: string }) {
   const t = useTranslations('admin.user');
   const [typed, setTyped] = useState('');
@@ -97,16 +96,5 @@ export function DeleteMember({ memberId, name }: { memberId: string; name: strin
         </button>
       </ActionForm>
     </details>
-  );
-}
-
-export function SendData({ memberId }: { memberId: string }) {
-  const t = useTranslations('admin.user');
-  return (
-    <ActionForm action={sendDataAction} hidden={{ memberId }}>
-      <button type="submit" className="btn btn-line btn-full">
-        {t('export')}
-      </button>
-    </ActionForm>
   );
 }

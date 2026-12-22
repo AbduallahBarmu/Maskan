@@ -6,11 +6,13 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { LiftHoldForm } from '@/features/admin/AccountForms';
+import { RequestList } from '@/features/admin/RequestList';
 import { AdminHead, DoneNote } from '@/features/admin/ui';
-import { DeleteMember, NoteForm, SendData, SignOutAll, TierForm } from '@/features/admin/UserForms';
+import { DeleteMember, NoteForm, SignOutAll, TierForm } from '@/features/admin/UserForms';
 import { staffCan } from '@/lib/admin-rules';
 import { banOf, holdOf } from '@/server/services/admin/accounts';
-import { getStaffNames, getStaffViewer } from '@/server/services/admin/core';
+import { getStaffNames, getStaffViewer, madeByAdmin } from '@/server/services/admin/core';
+import { getRequests } from '@/server/services/admin/requests';
 import { getUser } from '@/server/services/admin/users';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -39,6 +41,9 @@ async function UserRecordPageContent({ params, searchParams }: PageProps<'/admin
   const { member, status } = record;
   const name = member.firstName;
   const [hold, ban] = await Promise.all([holdOf(id), banOf(id)]);
+  const isAdmin = staffCan(staff.role, 'liftAdminHold');
+  const canLift = isAdmin || !hold || !(await madeByAdmin(hold.by));
+  const requests = await getRequests({ memberId: id });
   const doneKey = typeof done === 'string' && t.has(`user.done.${done}` as never) ? done : null;
 
   return (
@@ -92,11 +97,13 @@ async function UserRecordPageContent({ params, searchParams }: PageProps<'/admin
                 {member.checkedOn && ` · ${day(member.checkedOn)}`}
               </dd>
             </dl>
-            <TierForm
-              memberId={id}
-              tier={member.tier}
-              verified={member.verification === 'verified'}
-            />
+            {staffCan(staff.role, 'tier') && (
+              <TierForm
+                memberId={id}
+                tier={member.tier}
+                verified={member.verification === 'verified'}
+              />
+            )}
             {record.idCheckId && (
               <Link className="btn btn-line" href={`/admin/verifications/${record.idCheckId}`}>
                 {t('user.openIdCheck')}
@@ -175,27 +182,46 @@ async function UserRecordPageContent({ params, searchParams }: PageProps<'/admin
             <h2 className="t2" id="actions-title">
               {t('user.actions')}
             </h2>
-            {member.standing === 'onHold' && <LiftHoldForm memberId={id} />}
+            {member.standing === 'onHold' &&
+              (canLift ? (
+                <LiftHoldForm memberId={id} />
+              ) : (
+                <p className="hint">{t('user.adminHold')}</p>
+              ))}
             <div className="col-s" style={{ gap: 10 }}>
-              {member.standing !== 'onHold' && member.standing !== 'banned' && (
+              {member.standing !== 'banned' && (
                 <Link className="btn btn-teal btn-full" href={`/admin/users/${id}/hold`}>
-                  {t('case.hold')}
+                  {t(
+                    member.standing !== 'onHold'
+                      ? 'case.hold'
+                      : isAdmin
+                        ? 'user.changeHold'
+                        : 'requests.ask.longHold',
+                  )}
                 </Link>
               )}
               {member.standing !== 'banned' && (
                 <Link className="btn btn-danger btn-full" href={`/admin/users/${id}/ban`}>
-                  {t('case.ban')}
+                  {t(staffCan(staff.role, 'ban') ? 'case.ban' : 'case.askBan')}
                 </Link>
               )}
             </div>
             <SignOutAll memberId={id} />
           </section>
+          {requests.length > 0 && (
+            <section className="card" aria-labelledby="requests-title">
+              <h2 className="t2" id="requests-title">
+                {t('requests.onCase')}
+              </h2>
+              <RequestList requests={requests} canAnswer={staffCan(staff.role, 'answerRequests')} />
+            </section>
+          )}
           <section className="card" aria-labelledby="data-title">
             <h2 className="t2" id="data-title">
               {t('user.data')}
             </h2>
             <p className="hint">{t('user.dataHint')}</p>
-            <SendData memberId={id} />
+            <p>{t('user.exportHow')}</p>
             {staffCan(staff.role, 'deleteAccount') ? (
               <DeleteMember memberId={id} name={name} />
             ) : (

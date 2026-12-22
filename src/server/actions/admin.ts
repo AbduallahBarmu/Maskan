@@ -11,6 +11,7 @@ import type {
   IdRejectReason,
   ModerationRules,
 } from '@/types/admin';
+import { staffCan } from '@/lib/admin-rules';
 import type { VerificationTier } from '@/types/listing';
 import { ban, putOnHold, liftHold, warn } from '../services/admin/accounts';
 import { endSessions, forgetSignIn } from '../services/auth';
@@ -34,24 +35,16 @@ import {
 import { getStaffViewer } from '../services/admin/core';
 import { decideListing, LISTING_CHECKS, type ListingCheck } from '../services/admin/listings';
 import {
-  alertContacts,
   assign,
   closeCase,
   findReport,
   markIncident,
-  messageFromCase,
   noteAccountAction,
   openCaseChat,
-  sendToSupervisor,
   setStatus,
 } from '../services/admin/reports';
-import {
-  addNote,
-  changeTier,
-  deleteForMember,
-  exportForMember,
-  signOutEverywhere,
-} from '../services/admin/users';
+import { addNote, changeTier, deleteForMember, signOutEverywhere } from '../services/admin/users';
+import { answerRequest, askAdmin } from '../services/admin/requests';
 import { decideIdCheck, lookAtId } from '../services/admin/verifications';
 
 /**
@@ -99,7 +92,8 @@ export async function decideCaseAction(_: FormState, fd: FormData): Promise<Form
   if (act === 'hold') redirect(`/admin/users/${subject}/hold?case=${id}`);
   if (act === 'ban') redirect(`/admin/users/${subject}/ban?case=${id}`);
   if (act === 'warn') {
-    await warn(by, subject!, 'Please follow the community guidelines.', now);
+    const warned = await warn(by, subject!, 'Please follow the community guidelines.', now);
+    if (!warned.ok) return { error: warned.reason };
     await noteAccountAction(id, 'warned', by.id, now);
   }
   if (act === 'removeMessage') {
@@ -112,45 +106,46 @@ export async function decideCaseAction(_: FormState, fd: FormData): Promise<Form
     if (!closed.ok) return { error: closed.reason };
   }
   refresh();
-  return { done: 'saved' };
+  return { done: act === 'warn' ? 'warned' : 'saved' };
 }
 
-/** Neither message says who reported. Either box can be left empty, not both. */
-export async function caseMessageAction(_: FormState, fd: FormData): Promise<FormState> {
+/** Asks an admin to look at a case, or to ban: what a moderator may not decide alone. */
+export async function askAdminAction(_: FormState, fd: FormData): Promise<FormState> {
   const by = await who();
-  const id = text(fd, 'id');
-  const toReporter = text(fd, 'toReporter').trim();
-  const toReported = text(fd, 'toReported').trim();
-  if (!toReporter && !toReported) return { error: 'messageRequired' };
-  const now = new Date();
-  for (const [to, body] of [
-    ['reporter', toReporter],
-    ['reported', toReported],
-  ] as const) {
-    if (!body) continue;
-    const result = await messageFromCase(by, id, to, body, now);
-    if (!result.ok) return { error: result.reason === 'empty' ? 'noAccount' : result.reason };
+  const kind = text(fd, 'kind');
+  if (kind !== 'case' && kind !== 'ban' && kind !== 'longHold') return { error: 'invalid' };
+  const reason = text(fd, 'reason');
+  if (kind === 'ban' && !BAN_REASONS.includes(reason as BanReason)) {
+    return { error: 'reasonRequired' };
   }
+  if (kind === 'longHold' && !HOLD_REASONS.includes(reason as HoldReason)) {
+    return { error: 'reasonRequired' };
+  }
+  const result = await askAdmin(
+    by,
+    {
+      kind,
+      memberId: text(fd, 'memberId') || undefined,
+      reportId: text(fd, 'case') || undefined,
+      reason: kind === 'case' ? undefined : (reason as BanReason | HoldReason),
+      note: text(fd, 'note'),
+    },
+    new Date(),
+  );
+  if (!result.ok) return { error: result.reason === 'empty' ? 'whyRequired' : result.reason };
   refresh();
-  return { done: 'messageSent' };
+  return { done: 'asked' };
 }
 
-export async function toSupervisorAction(_: FormState, fd: FormData): Promise<FormState> {
+/** An admin refuses a request, or marks a case as handled. */
+export async function answerRequestAction(_: FormState, fd: FormData): Promise<FormState> {
   const by = await who();
-  const id = text(fd, 'id');
-  const result = await sendToSupervisor(by, id, new Date());
-  if (!result.ok) return { error: result.reason };
+  const status = text(fd, 'status');
+  if (status !== 'handled' && status !== 'refused') return { error: 'invalid' };
+  const result = await answerRequest(by, text(fd, 'id'), status, text(fd, 'answer'), new Date());
+  if (!result.ok) return { error: result.reason === 'empty' ? 'whyRequired' : result.reason };
   refresh();
-  redirect(`/admin/reports/${id}?done=toSupervisor`);
-}
-
-export async function alertContactsAction(_: FormState, fd: FormData): Promise<FormState> {
-  const by = await who();
-  const id = text(fd, 'id');
-  const result = await alertContacts(by, id, on(fd, 'tellHer'), new Date());
-  if (!result.ok) return { error: result.reason === 'empty' ? 'noContacts' : result.reason };
-  refresh();
-  redirect(`/admin/reports/${id}?done=alerted`);
+  return { done: 'answered' };
 }
 
 // ----- Accounts: hold, ban, lift
@@ -172,11 +167,14 @@ export async function holdAction(_: FormState, fd: FormData): Promise<FormState>
   if (!HOLD_LENGTHS.includes(length) || !HOLD_REASONS.includes(reason)) return { error: 'invalid' };
   const now = new Date();
   const report = caseId ? await findReport(caseId) : undefined;
+  // 30 days is an admin's decision: a moderator holds the account now and asks for it.
+  const asks = length === 'days30' && !staffCan(by.role, 'longHold');
+  if (asks && !text(fd, 'note').trim()) return { error: 'whyRequired' };
   const result = await putOnHold(
     by,
     memberId,
     {
-      length,
+      length: asks ? 'review' : length,
       reason,
       message: text(fd, 'message'),
       signOut: on(fd, 'signOut'),
@@ -187,12 +185,19 @@ export async function holdAction(_: FormState, fd: FormData): Promise<FormState>
   );
   if (!result.ok) return { error: result.reason === 'message' ? 'messageRequired' : result.reason };
   if (on(fd, 'signOut')) await endSessions(memberId);
+  if (asks) {
+    await askAdmin(
+      by,
+      { kind: 'longHold', memberId, reportId: report?.id, reason, note: text(fd, 'note') },
+      now,
+    );
+  }
   if (report) {
     await noteAccountAction(report.id, 'hold', by.id, now);
     await closeCase(by, report.id, 'actionTaken', now);
   }
   refresh();
-  redirect(backTo(memberId, caseId, 'held'));
+  redirect(backTo(memberId, caseId, asks ? 'heldAsked' : 'held'));
 }
 
 export async function banAction(_: FormState, fd: FormData): Promise<FormState> {
@@ -228,7 +233,7 @@ export async function banAction(_: FormState, fd: FormData): Promise<FormState> 
 export async function liftHoldAction(_: FormState, fd: FormData): Promise<FormState> {
   const by = await who();
   const result = await liftHold(by, text(fd, 'memberId'), text(fd, 'reason'), new Date());
-  if (!result.ok) return { error: result.reason };
+  if (!result.ok) return { error: result.reason === 'empty' ? 'reasonRequired' : result.reason };
   refresh();
   return { done: 'lifted' };
 }
@@ -390,18 +395,6 @@ export async function signOutAllAction(_: FormState, fd: FormData): Promise<Form
   return { done: 'signedOut' };
 }
 
-/**
- * Her data goes to her, never to the desk: logged here, and emailed to her once Maskan
- * sends email (D-5). Until then she downloads it from her account.
- */
-export async function sendDataAction(_: FormState, fd: FormData): Promise<FormState> {
-  const by = await who();
-  const data = await exportForMember(by, text(fd, 'memberId'), new Date());
-  if (!data) return { error: 'notFound' };
-  refresh();
-  return { done: 'dataSent' };
-}
-
 export async function deleteMemberAction(_: FormState, fd: FormData): Promise<FormState> {
   const by = await who();
   if (text(fd, 'confirm').trim() !== 'DELETE') return { error: 'typeDelete' };
@@ -446,6 +439,7 @@ export async function readChatAction(_: FormState, fd: FormData): Promise<FormSt
   const reportId = text(fd, 'case');
   const now = new Date();
   const view = await readChat(by, threadId, now);
+  if (!staffCan(by.role, 'readChat')) return { error: 'notAllowed' };
   if (!view) return { error: 'notFound' };
   await openChatFor(by.id, threadId, now);
   if (reportId) await openCaseChat(by, reportId, now);
@@ -455,6 +449,7 @@ export async function readChatAction(_: FormState, fd: FormData): Promise<FormSt
 
 export async function messageModerationAction(_: FormState, fd: FormData): Promise<FormState> {
   const by = await who();
+  if (!staffCan(by.role, 'readChat')) return { error: 'notAllowed' };
   const threadId = text(fd, 'threadId');
   const messageId = text(fd, 'messageId');
   const act = text(fd, 'act');
@@ -498,7 +493,7 @@ export async function appealAction(_: FormState, fd: FormData): Promise<FormStat
   return { done: `appeal_${decision}` };
 }
 
-// ----- Moderation rules (supervisors)
+// ----- Moderation rules (admins)
 
 export async function ruleWordAction(_: FormState, fd: FormData): Promise<FormState> {
   const by = await who();

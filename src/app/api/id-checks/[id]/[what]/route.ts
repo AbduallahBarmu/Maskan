@@ -1,6 +1,5 @@
-import { can } from '@/lib/permissions';
 import { hasLooked } from '@/server/services/admin/verifications';
-import { getViewer } from '@/server/services/session';
+import { getCheckedStaff } from '@/server/services/session';
 import { readIdPicture } from '@/server/services/verification';
 
 /**
@@ -12,10 +11,9 @@ export async function GET(
   { params }: RouteContext<'/api/id-checks/[id]/[what]'>,
 ) {
   const { id, what } = await params;
-  const viewer = await getViewer();
   if (what !== 'id' && what !== 'selfie') return notFound();
-  if (!viewer || !can(viewer.roles, 'staff')) return notFound();
-  if (!(await hasLooked(viewer.id, id, what))) return notFound();
+  const staff = await getCheckedStaff();
+  if (!staff || !(await hasLooked(staff.id, id, what, new Date()))) return notFound();
   const picture = await readIdPicture(id, what);
   if (!picture) return notFound();
   return new Response(new Uint8Array(picture), {

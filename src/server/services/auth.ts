@@ -1,5 +1,5 @@
 import 'server-only';
-import { createHash } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import { hashPassword, verifyPassword } from 'better-auth/crypto';
 import {
@@ -26,7 +26,9 @@ import {
 import { deliverCode, newCode } from '../auth/deliver';
 import { getDb } from '../db/client';
 import {
+  accountDecisions,
   accounts,
+  blockedContacts,
   profiles,
   sessions,
   signInCodes,
@@ -49,6 +51,24 @@ type CodePurpose = 'signUp' | 'signIn' | 'reset' | 'deleteAccount';
 const CREDENTIAL = 'credential';
 
 const db = getDb;
+
+/** The blocked list keeps a keyed hash, so it cannot be read back as emails and numbers. */
+function blockHash(contact: string): string {
+  const secret = process.env.BETTER_AUTH_SECRET;
+  if (!secret) throw new Error('BETTER_AUTH_SECRET is not set.');
+  return createHmac('sha256', secret)
+    .update(`blocked:${normaliseContact(contact)}`)
+    .digest('hex');
+}
+
+/** Whether a banned member used this contact, and it may not sign up again. */
+async function contactBlocked(contact: string): Promise<boolean> {
+  const [row] = await db()
+    .select({ hash: blockedContacts.hash })
+    .from(blockedContacts)
+    .where(eq(blockedContacts.hash, blockHash(contact)));
+  return !!row;
+}
 
 const hashCode = (code: string) => createHash('sha256').update(code).digest('hex');
 
@@ -238,6 +258,7 @@ async function createAccount(
 ): Promise<string | null> {
   // Someone else finished signing up with this contact first.
   if (await memberStore().findByContact(row.contact)) return null;
+  if (await contactBlocked(row.contact)) return null;
   const email = contactKind(row.contact) === 'email';
   return db().transaction(async (tx) => {
     const [user] = await tx
@@ -272,8 +293,13 @@ export type SignUpResult = { ok: true; code: CodeSent } | { ok: false; errors: S
 /** Checks the form and sends a code. The account is created once the code is confirmed. */
 export async function startSignUp(input: SignUpInput, now: Date): Promise<SignUpResult> {
   const errors = validateSignUp(input);
-  if (!errors.contact && (await memberStore().findByContact(input.contact)))
+  // A blocked contact gets the same answer as one in use: it does not say someone was banned.
+  if (
+    !errors.contact &&
+    ((await memberStore().findByContact(input.contact)) || (await contactBlocked(input.contact)))
+  ) {
     errors.contact = 'taken';
+  }
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   const draft = {
     name: input.displayName.trim(),
@@ -386,12 +412,25 @@ export async function endSessions(userId: string): Promise<void> {
 
 /**
  * Her account is deleted: no sessions, no password, and her email or phone number is
- * free to sign up again. What the law asks us to keep stays (plan 4.2).
+ * free to sign up again, unless she was banned with "block her email and phone" ticked.
+ * What the law asks us to keep stays (plan 4.2).
  */
 export async function forgetSignIn(userId: string): Promise<void> {
   await db().transaction(async (tx) => {
     await tx.delete(sessions).where(eq(sessions.userId, userId));
     await tx.delete(accounts).where(eq(accounts.userId, userId));
+    const [ban] = await tx
+      .select({ block: accountDecisions.blockIdentity })
+      .from(accountDecisions)
+      .where(and(eq(accountDecisions.memberId, userId), eq(accountDecisions.kind, 'ban')));
+    if (ban?.block) {
+      const [user] = await tx
+        .select({ email: users.email, phone: users.phone })
+        .from(users)
+        .where(eq(users.id, userId));
+      const hashes = [user?.email, user?.phone].flatMap((c) => (c ? [{ hash: blockHash(c) }] : []));
+      if (hashes.length > 0) await tx.insert(blockedContacts).values(hashes).onConflictDoNothing();
+    }
     await tx.update(users).set({ email: null, phone: null }).where(eq(users.id, userId));
   });
 }

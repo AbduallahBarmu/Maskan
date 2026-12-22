@@ -9,7 +9,7 @@ import { PostDecide } from '@/features/admin/ContentForms';
 import { AdminHead } from '@/features/admin/ui';
 import { eventReviewText } from '@/lib/post-review';
 import { getEventInReview } from '@/server/services/admin/content';
-import { memberName } from '@/server/services/admin/core';
+import { memberName, getStaffViewer } from '@/server/services/admin/core';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('admin.event');
@@ -19,6 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Every event waits for a person (D-18). */
 async function EventReviewContent({ params }: PageProps<'/admin/content/event/[id]'>) {
   await connection();
+  await getStaffViewer();
   const { id } = await params;
   const event = await getEventInReview(id);
   if (!event) notFound();

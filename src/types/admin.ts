@@ -32,6 +32,7 @@ export const AUDIT_ACTIONS = [
   'alertContacts',
   'messaged',
   'toSupervisor',
+  'answeredRequest',
   'approvedId',
   'rejectedId',
   'askedSelfie',
@@ -88,6 +89,8 @@ export const CASE_EVENT_KINDS = [
   'incident',
   'alert',
   'toSupervisor',
+  'answered',
+  'liftedHold',
   'messaged',
   'toldReporter',
   'dismissed',
@@ -177,6 +180,30 @@ export interface Dispute {
   recheckListing?: boolean;
   message?: string;
   decidedBy?: string;
+}
+
+/** What a moderator asks an admin for: a 30-day hold, a ban, or a look at a case. */
+export const STAFF_REQUEST_KINDS = ['longHold', 'ban', 'case'] as const;
+export type StaffRequestKind = (typeof STAFF_REQUEST_KINDS)[number];
+/** `approved` also means handled, for a case. */
+export type StaffRequestStatus = 'waiting' | 'approved' | 'refused';
+
+export interface StaffRequest {
+  id: string;
+  kind: StaffRequestKind;
+  /** The account it is about; none for a case about no one. */
+  memberId?: string;
+  reportId?: string;
+  /** For a hold or a ban: the reason the moderator chose. */
+  reason?: HoldReason | BanReason;
+  /** Why, in the moderator's words. */
+  note: string;
+  by: string;
+  at: string;
+  status: StaffRequestStatus;
+  answeredBy?: string;
+  answeredAt?: string;
+  answer?: string;
 }
 
 export type AppealDecision = 'lift' | 'warning' | 'keep';

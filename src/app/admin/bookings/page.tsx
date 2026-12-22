@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
+import { getStaffViewer } from '@/server/services/admin/core';
 import { AdminHead, FilterTabs } from '@/features/admin/ui';
 import { getBookings, type BookingFilter } from '@/server/services/admin/bookings';
 
@@ -17,6 +18,7 @@ const filters: BookingFilter[] = ['all', 'disputes', 'incidents', 'cancelled'];
 /** Every stay. Open disputes first. Payment is never on Maskan. */
 async function AdminBookingsContent({ searchParams }: PageProps<'/admin/bookings'>) {
   await connection();
+  await getStaffViewer();
   const t = await getTranslations('admin.bookings');
   const ta = await getTranslations('admin');
   const { show } = await searchParams;

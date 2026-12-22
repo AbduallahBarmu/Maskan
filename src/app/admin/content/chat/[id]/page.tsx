@@ -9,7 +9,7 @@ import { MessageActions, OpenChat } from '@/features/admin/ContentForms';
 import { AdminHead } from '@/features/admin/ui';
 import { flagScore, staffCan } from '@/lib/admin-rules';
 import { chatOpenFor, chatView } from '@/server/services/admin/content';
-import { getStaffViewer } from '@/server/services/admin/core';
+import { requireStaff } from '@/server/services/admin/core';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('admin.chat');
@@ -22,12 +22,12 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 async function FlaggedChatContent({ params, searchParams }: PageProps<'/admin/content/chat/[id]'>) {
   await connection();
+  const { staff } = await requireStaff('readChat');
   const { id } = await params;
   const { message: focus, case: caseId } = await searchParams;
   const view = await chatView(id);
   if (!view) notFound();
   const t = await getTranslations('admin.chat');
-  const { staff } = await getStaffViewer();
   const title = Object.values(view.names).join(' and ');
   const open = await chatOpenFor(staff.id, id, new Date());
   if (!open) {

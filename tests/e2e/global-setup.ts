@@ -50,6 +50,8 @@ export default async function globalSetup() {
     // For the second-step tests (admin.spec.ts): a staff session before its check, and one
     // started 13 hours ago.
     cookies['staff-moderator:unchecked'] = await session('staff-moderator', { checked: false });
+    // Never checked by any test: private files stay closed to it (exit-check.spec.ts).
+    cookies['staff-admin:unchecked'] = await session('staff-admin', { checked: false });
     cookies['staff-admin:expired'] = await session('staff-admin', {
       checked: true,
       startedAt: new Date(Date.now() - 13 * 3_600_000),

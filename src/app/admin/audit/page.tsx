@@ -4,7 +4,12 @@ import type { Metadata } from 'next';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { AdminHead } from '@/features/admin/ui';
-import { getAuditLog, getStaffList, getStaffNames } from '@/server/services/admin/core';
+import {
+  getAuditLog,
+  getStaffList,
+  getStaffNames,
+  requireStaff,
+} from '@/server/services/admin/core';
 import type { AuditAction } from '@/types/admin';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,6 +22,8 @@ const actions: AuditAction[] = [
   'lookedAtId',
   'hold',
   'ban',
+  'toSupervisor',
+  'answeredRequest',
   'approvedListing',
   'approvedId',
   'rules',
@@ -25,6 +32,7 @@ const actions: AuditAction[] = [
 /** Every staff action, newest first. No one can edit or delete an entry. */
 async function AuditLogContent({ searchParams }: PageProps<'/admin/audit'>) {
   await connection();
+  await requireStaff('auditLog');
   const t = await getTranslations('admin.audit');
   const p = await searchParams;
   const [staffList, staffName] = await Promise.all([getStaffList(), getStaffNames()]);

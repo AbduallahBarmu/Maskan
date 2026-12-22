@@ -8,7 +8,7 @@ import {
   type Priority,
   type TimeLeft,
 } from '@/lib/admin-rules';
-import type { CaseEvent, CaseEventKind, StaffMember } from '@/types/admin';
+import type { CaseEvent, StaffMember } from '@/types/admin';
 import type { Member } from '@/types/member';
 import type { Report, ReportCategory, ReportStatus } from '@/types/report';
 import { adminStore } from '../../store/admin';
@@ -24,7 +24,9 @@ import { reviewStore } from '../../store/reviews';
 import { safetyStore } from '../../store/safety';
 import { stayStore } from '../../store/stays';
 import { getAllListings } from '../listings';
-import { audit, getStaffNames, memberName, memberNames } from './core';
+import { liftHold } from './accounts';
+import { audit, getStaffNames, logCase, memberNames } from './core';
+import { settleRequests } from './requests';
 
 /** Reports as the safety desk sees them: urgent first, then oldest (Stage 1.8). */
 
@@ -236,23 +238,7 @@ export function findReport(id: string): Promise<Report | undefined> {
   return reportStore().get(id);
 }
 
-export async function logCase(
-  reportId: string,
-  kind: CaseEventKind,
-  by: string | undefined,
-  now: Date,
-  detail?: string,
-) {
-  const events: CaseEvent[] = [];
-  if (!(await adminStore().caseHistory()).has(reportId)) {
-    const received = (await findReport(reportId))?.createdAt ?? now.toISOString();
-    events.push({ at: received, kind: 'received' });
-  }
-  events.push({ at: now.toISOString(), kind, by, detail });
-  await adminStore().addCaseEvents(reportId, events);
-}
-
-export type CaseResult = { ok: true } | { ok: false; reason: 'notFound' | 'closed' | 'empty' };
+export type CaseResult = { ok: true } | { ok: false; reason: 'notFound' | 'closed' };
 
 /** Opening the reported chat is logged: the reporter can ask who read it. */
 export async function openCaseChat(by: StaffMember, id: string, now: Date): Promise<string | null> {
@@ -289,6 +275,9 @@ export async function assign(
 ): Promise<CaseResult> {
   const report = await findReport(id);
   if (!report) return { ok: false, reason: 'notFound' };
+  if (!(await adminStore().staff()).some((s) => s.id === staffId)) {
+    return { ok: false, reason: 'notFound' };
+  }
   if ((await adminStore().assignments()).get(id) === staffId) return { ok: true };
   await adminStore().assign(id, staffId);
   await logCase(id, 'assigned', by.id, now, staffId);
@@ -304,6 +293,31 @@ export async function markIncident(by: StaffMember, id: string, now: Date): Prom
   await logCase(id, 'incident', by.id, now);
   await audit(by.id, 'incident', report.reference, undefined, now);
   return { ok: true };
+}
+
+/**
+ * An urgent report holds the account by itself. Dismissed, that hold ends too, unless
+ * another urgent report about her is still open: the hold then belongs to that one. A hold
+ * a person decided stays.
+ */
+async function liftReportHold(by: StaffMember, report: Report, now: Date) {
+  const memberId = report.subjectId;
+  if (!memberId) return;
+  const hold = await adminStore().decision('hold', memberId);
+  if (hold?.by !== 'system' || hold.caseRef !== report.reference) return;
+  const other = (await reportStore().all()).find(
+    (r) =>
+      r.id !== report.id &&
+      r.subjectId === memberId &&
+      r.urgent &&
+      (r.status === 'open' || r.status === 'investigating'),
+  );
+  if (other) {
+    await adminStore().setDecision('hold', memberId, { ...hold, caseRef: other.reference });
+    return;
+  }
+  const lifted = await liftHold(by, memberId, `${report.reference} dismissed`, now);
+  if (lifted.ok) await logCase(report.id, 'liftedHold', by.id, now);
 }
 
 /**
@@ -324,6 +338,8 @@ export async function closeCase(
   report.outcome = outcome;
   await reportStore().save(report);
   await releaseHeldRequests(report.id, now);
+  if (outcome === 'noRuleBroken') await liftReportHold(by, report, now);
+  await settleRequests(by, { reportId: report.id, kinds: ['case'] }, now);
   await logCase(id, outcome === 'actionTaken' ? 'resolved' : 'dismissed', by.id, now);
   await logCase(id, 'toldReporter', undefined, now, outcome);
   await audit(
@@ -334,61 +350,6 @@ export async function closeCase(
     now,
   );
   return { ok: true };
-}
-
-/** A message to the reporter or the reported account. Neither says who reported. */
-export async function messageFromCase(
-  by: StaffMember,
-  id: string,
-  to: 'reporter' | 'reported',
-  text: string,
-  now: Date,
-): Promise<CaseResult> {
-  const report = await findReport(id);
-  if (!report) return { ok: false, reason: 'notFound' };
-  if (!text.trim()) return { ok: false, reason: 'empty' };
-  await logCase(id, 'messaged', by.id, now, to);
-  await audit(
-    by.id,
-    'messaged',
-    await memberName(to === 'reporter' ? report.reporterId : report.subjectId),
-    report.reference,
-    now,
-  );
-  return { ok: true };
-}
-
-/** A moderator cannot ban: she holds the account and sends the case to a supervisor. */
-export async function sendToSupervisor(
-  by: StaffMember,
-  id: string,
-  now: Date,
-): Promise<CaseResult> {
-  const report = await findReport(id);
-  if (!report) return { ok: false, reason: 'notFound' };
-  await logCase(id, 'toSupervisor', by.id, now);
-  await audit(by.id, 'toSupervisor', report.reference, undefined, now);
-  return { ok: true };
-}
-
-/**
- * Alerts the reporter's trusted contacts: she may be in danger and is not answering.
- * They get her first name, her last city and how to reach the safety team; never the
- * address. TODO(Phase 6): sent by text and email.
- */
-export async function alertContacts(
-  by: StaffMember,
-  id: string,
-  tellHer: boolean,
-  now: Date,
-): Promise<CaseResult & { count?: number }> {
-  const report = await findReport(id);
-  if (!report) return { ok: false, reason: 'notFound' };
-  const count = (await safetyStore().contacts(report.reporterId)).length;
-  if (count === 0) return { ok: false, reason: 'empty' };
-  await logCase(id, 'alert', by.id, now, tellHer ? 'told' : undefined);
-  await audit(by.id, 'alertContacts', await memberName(report.reporterId), report.reference, now);
-  return { ok: true, count };
 }
 
 /** Called after a hold or ban from a case, so its chain shows it. */

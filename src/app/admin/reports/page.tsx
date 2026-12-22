@@ -138,7 +138,6 @@ async function AdminReportsContent({ searchParams }: PageProps<'/admin/reports'>
             </tbody>
           </table>
         )}
-        <p className="hint">{t('reports.supervisorNote')}</p>
       </section>
     </>
   );

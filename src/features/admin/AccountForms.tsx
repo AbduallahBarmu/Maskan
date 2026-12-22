@@ -3,59 +3,52 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import {
-  alertContactsAction,
-  banAction,
-  holdAction,
-  liftHoldAction,
-  toSupervisorAction,
-} from '@/server/actions/admin';
+import { banAction, holdAction, liftHoldAction } from '@/server/actions/admin';
 import { ActionForm } from './ActionForm';
-
-export function AlertForm({ id, name, back }: { id: string; name: string; back: string }) {
-  const t = useTranslations('admin.alert');
-  return (
-    <ActionForm action={alertContactsAction} hidden={{ id }} label={t('title', { name })}>
-      <label className="chk">
-        <input type="checkbox" name="tellHer" defaultChecked />
-        <span>{t('tellHer', { name })}</span>
-      </label>
-      <p className="hint">{t('logged')}</p>
-      <div className="row">
-        <button type="submit" className="btn btn-danger">
-          {t('send')}
-        </button>
-        <Link className="btn btn-ghost" href={back}>
-          {t('back')}
-        </Link>
-      </div>
-    </ActionForm>
-  );
-}
 
 export function HoldForm({
   memberId,
   caseId,
   back,
   defaultReason,
+  defaultLength = 'review',
+  canLong,
 }: {
   memberId: string;
   caseId?: string;
   back: string;
   defaultReason: 'report' | 'suspectedMan' | 'fraud' | 'rules';
+  defaultLength?: 'review' | 'days30';
+  /** Admins hold for 30 days; a moderator holds now and asks an admin for it. */
+  canLong: boolean;
 }) {
   const t = useTranslations('admin.hold');
+  const [length, setLength] = useState<string>(defaultLength);
+  const asks = length === 'days30' && !canLong;
   return (
     <ActionForm action={holdAction} hidden={{ memberId, case: caseId }} label={t('form')}>
       <fieldset className="fld" style={{ border: 0, padding: 0 }}>
         <legend className="lbl">{t('length')}</legend>
         {(['review', 'days7', 'days30'] as const).map((l) => (
           <label key={l} className="chk">
-            <input type="radio" name="length" value={l} defaultChecked={l === 'review'} />
-            <span>{t(`lengths.${l}`)}</span>
+            <input
+              type="radio"
+              name="length"
+              value={l}
+              checked={length === l}
+              onChange={() => setLength(l)}
+            />
+            <span>{t(l === 'days30' && !canLong ? 'lengths.askDays30' : `lengths.${l}`)}</span>
           </label>
         ))}
       </fieldset>
+      {asks && (
+        <div className="fld">
+          <label htmlFor="hold-note">{t('askNote')}</label>
+          <textarea id="hold-note" name="note" maxLength={1000} />
+          <p className="hint">{t('askHint')}</p>
+        </div>
+      )}
       <div className="fld">
         <label htmlFor="hold-reason">{t('reason')}</label>
         <select id="hold-reason" name="reason" defaultValue={defaultReason}>
@@ -74,6 +67,7 @@ export function HoldForm({
           maxLength={1000}
           defaultValue={t('messageDefault')}
         />
+        <p className="hint">{t('messageHint')}</p>
       </div>
       <label className="chk">
         <input type="checkbox" name="signOut" defaultChecked />
@@ -85,7 +79,7 @@ export function HoldForm({
       </label>
       <div className="row">
         <button type="submit" className="btn btn-teal">
-          {t('submit')}
+          {t(asks ? 'submitAsk' : 'submit')}
         </button>
         <Link className="btn btn-ghost" href={back}>
           {t('back')}
@@ -100,10 +94,13 @@ export function BanForm({
   memberId,
   caseId,
   back,
+  defaultReason = '',
 }: {
   memberId: string;
   caseId?: string;
   back: string;
+  /** The reason the moderator gave when she asked for the ban. */
+  defaultReason?: string;
 }) {
   const t = useTranslations('admin.ban');
   const [typed, setTyped] = useState('');
@@ -111,7 +108,7 @@ export function BanForm({
     <ActionForm action={banAction} hidden={{ memberId, case: caseId }} label={t('form')}>
       <div className="fld">
         <label htmlFor="ban-reason">{t('reason')}</label>
-        <select id="ban-reason" name="reason" defaultValue="">
+        <select id="ban-reason" name="reason" defaultValue={defaultReason}>
           <option value="" disabled>
             {t('choose')}
           </option>
@@ -126,6 +123,7 @@ export function BanForm({
         <input type="checkbox" name="blockIdentity" defaultChecked />
         <span>{t('block')}</span>
       </label>
+      <p className="hint">{t('blockHint')}</p>
       <div className="fld">
         <label htmlFor="ban-confirm">{t('type')}</label>
         <input
@@ -145,41 +143,6 @@ export function BanForm({
         </Link>
       </div>
     </ActionForm>
-  );
-}
-
-/** A moderator who opens Ban: hold now, and send the case to a supervisor. */
-export function BanDenied({
-  memberId,
-  caseId,
-  back,
-}: {
-  memberId: string;
-  caseId?: string;
-  back: string;
-}) {
-  const t = useTranslations('admin.ban');
-  return (
-    <div className="col">
-      <div className="row">
-        <Link
-          className="btn btn-teal"
-          href={`/admin/users/${memberId}/hold${caseId ? `?case=${caseId}` : ''}`}
-        >
-          {t('holdInstead')}
-        </Link>
-        {caseId && (
-          <ActionForm action={toSupervisorAction} hidden={{ id: caseId }}>
-            <button type="submit" className="btn btn-line">
-              {t('toSupervisor')}
-            </button>
-          </ActionForm>
-        )}
-        <Link className="btn btn-ghost" href={back}>
-          {t('back')}
-        </Link>
-      </div>
-    </div>
   );
 }
 
