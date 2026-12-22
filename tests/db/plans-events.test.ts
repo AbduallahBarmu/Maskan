@@ -48,6 +48,7 @@ describe('the database plan store', () => {
       description: 'Tea fields.',
       visibility: 'all',
       places: 2,
+      state: 'underReview',
       members: [],
       createdAt: '2026-12-01T10:00:00.000Z',
     };
@@ -58,6 +59,9 @@ describe('the database plan store', () => {
       ...plan,
       places: 3,
       cancelled: true,
+      state: 'rejected',
+      rejectionReason: 'Not a real trip.',
+      rejectedBy: 'staff-moderator',
       members: [
         {
           memberId: 'member-noor',

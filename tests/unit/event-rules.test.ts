@@ -4,7 +4,6 @@ import {
   canRsvp,
   eventReminderDue,
   matchesEvent,
-  needsReview,
   nextOnWaitlist,
   placesLeft,
   rsvpOutcome,
@@ -100,16 +99,10 @@ describe('RSVP', () => {
 });
 
 describe('organizers', () => {
-  it('reviews her first 2 events', () => {
-    expect(needsReview(0)).toBe(true);
-    expect(needsReview(1)).toBe(true);
-    expect(needsReview(2)).toBe(false);
-  });
-
   it('opens check-in on the day of a live event', () => {
-    expect(canCheckIn(event({ date: today }), today)).toBe(true);
-    expect(canCheckIn(event(), today)).toBe(false);
-    expect(canCheckIn(event({ date: today, state: 'cancelled' }), today)).toBe(false);
+    expect(canCheckIn(event({ date: today }), [], today)).toBe(true);
+    expect(canCheckIn(event(), [], today)).toBe(false);
+    expect(canCheckIn(event({ date: today, state: 'cancelled' }), [], today)).toBe(false);
   });
 });
 
@@ -134,15 +127,15 @@ describe('the day-before event reminder', () => {
   const tz = 'Europe/Istanbul';
   const live = event({ date: '2027-02-10', state: 'live' });
   it('is due from 10:00 the day before, by the city clock, until the day begins', () => {
-    expect(eventReminderDue(live, new Date('2027-02-09T06:59:00Z'), tz)).toBe(false);
-    expect(eventReminderDue(live, new Date('2027-02-09T07:00:00Z'), tz)).toBe(true);
-    expect(eventReminderDue(live, new Date('2027-02-09T20:59:00Z'), tz)).toBe(true);
-    expect(eventReminderDue(live, new Date('2027-02-09T21:00:00Z'), tz)).toBe(false);
+    expect(eventReminderDue(live, [], new Date('2027-02-09T06:59:00Z'), tz)).toBe(false);
+    expect(eventReminderDue(live, [], new Date('2027-02-09T07:00:00Z'), tz)).toBe(true);
+    expect(eventReminderDue(live, [], new Date('2027-02-09T20:59:00Z'), tz)).toBe(true);
+    expect(eventReminderDue(live, [], new Date('2027-02-09T21:00:00Z'), tz)).toBe(false);
   });
   it('is never due for an event that is not live', () => {
     const at = new Date('2027-02-09T12:00:00Z');
     for (const state of ['underReview', 'cancelled', 'rejected', 'finished'] as const) {
-      expect(eventReminderDue({ ...live, state }, at, tz)).toBe(false);
+      expect(eventReminderDue({ ...live, state }, [], at, tz)).toBe(false);
     }
   });
 });

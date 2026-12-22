@@ -134,6 +134,13 @@
       "when": 1797620909056,
       "tag": "0018_staff_second_step",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797947481769,
+      "tag": "0019_review_travel_plans",
+      "breakpoints": true
     }
   ]
 }

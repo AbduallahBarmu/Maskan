@@ -25,6 +25,7 @@ export const plans: TravelPlan[] = [
     description: 'Tourism by bus. I would love company for Cappadocia and halal food walks.',
     visibility: 'all',
     places: 4,
+    state: 'live',
     members: [
       {
         memberId: layla,
@@ -56,6 +57,7 @@ export const plans: TravelPlan[] = [
     description: 'ʿUmrah after a few weeks in Istanbul. Happy to meet sisters in each city.',
     visibility: 'all',
     places: 3,
+    state: 'live',
     members: [],
     createdAt: daysAgo(4),
   },
@@ -72,6 +74,7 @@ export const plans: TravelPlan[] = [
     description: 'Coming for a Turkish course. Looking for other students on the same flight.',
     visibility: 'all',
     places: 3,
+    state: 'live',
     members: [
       {
         memberId: 'member-sara',
@@ -110,6 +113,7 @@ export const plans: TravelPlan[] = [
     description: 'A weekend in Konya to visit Mevlana. Two places, both taken now.',
     visibility: 'all',
     places: 2,
+    state: 'live',
     members: [
       {
         memberId: 'member-sena',
@@ -142,6 +146,7 @@ export const plans: TravelPlan[] = [
     description: 'A long weekend by the sea in Izmir.',
     visibility: 'all',
     places: 2,
+    state: 'live',
     members: [
       {
         memberId: layla,
@@ -166,6 +171,7 @@ export const plans: TravelPlan[] = [
     description: 'Three days in Bursa for the silk market.',
     visibility: 'all',
     places: 2,
+    state: 'live',
     members: [
       {
         memberId: layla,
@@ -191,6 +197,7 @@ export const plans: TravelPlan[] = [
     description: 'Work trip, happy to share the bus. Message me on WhatsApp to plan.',
     visibility: 'all',
     places: 2,
+    state: 'live',
     members: [],
     createdAt: daysAgo(3),
   },

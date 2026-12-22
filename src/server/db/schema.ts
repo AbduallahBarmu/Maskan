@@ -618,6 +618,8 @@ export const planMemberStatus = pgEnum('plan_member_status', [
 export const planRole = pgEnum('plan_role', ['member', 'cohost']);
 
 /** A travel plan: cities in order and dates, never an address or a hotel (plan 6.4). */
+export const planState = pgEnum('plan_state', ['underReview', 'rejected', 'live']);
+
 export const travelPlans = pgTable(
   'travel_plans',
   {
@@ -637,6 +639,9 @@ export const travelPlans = pgTable(
     /** Places for companions, not counting her. */
     places: integer('places').notNull(),
     cancelled: boolean('cancelled').notNull().default(false),
+    state: planState('state').notNull().default('underReview'),
+    rejectionReason: text('rejection_reason'),
+    rejectedBy: text('rejected_by').references(() => users.id),
     createdAt: createdAt(),
   },
   (t) => [
@@ -1002,10 +1007,10 @@ export const reports = pgTable(
   ],
 );
 
-export const appealAbout = pgEnum('appeal_about', ['onHold', 'banned', 'listing', 'event']);
+export const appealAbout = pgEnum('appeal_about', ['onHold', 'banned', 'listing', 'event', 'plan']);
 export const appealDecision = pgEnum('appeal_decision', ['lift', 'warning', 'keep']);
 
-/** She appeals her hold or ban, or a rejected listing or event. */
+/** She appeals her hold or ban, or a rejected listing, event or plan. */
 export const appeals = pgTable(
   'appeals',
   {
@@ -1014,7 +1019,7 @@ export const appeals = pgTable(
       .notNull()
       .references(() => users.id),
     about: appealAbout('about').notNull(),
-    /** The listing or event, for those appeals. */
+    /** The listing, event or plan, for those appeals. */
     subjectId: text('subject_id'),
     text: text('text').notNull(),
     at: timestamp('at', { withTimezone: true }).notNull(),

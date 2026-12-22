@@ -7,6 +7,7 @@ import {
   messageModerationAction,
   planAction,
   readChatAction,
+  reviewPlanAction,
 } from '@/server/actions/admin';
 import { ActionForm } from './ActionForm';
 
@@ -82,18 +83,34 @@ export function PlanDecide({ id }: { id: string }) {
   );
 }
 
-export function EventDecide({ id }: { id: string }) {
-  const t = useTranslations('admin.event');
+/**
+ * Approve or refuse a new trip or event. `seen` is the text on the page: if the owner
+ * changed it since, the decision is refused and the moderator reads it again.
+ */
+export function PostDecide({
+  kind,
+  id,
+  seen,
+}: {
+  kind: 'event' | 'plan';
+  id: string;
+  seen: string;
+}) {
+  const t = useTranslations(kind === 'event' ? 'admin.event' : 'admin.planReview');
   return (
-    <ActionForm action={decideEventAction} hidden={{ id }} label={t('decide')}>
+    <ActionForm
+      action={kind === 'event' ? decideEventAction : reviewPlanAction}
+      hidden={{ id, seen }}
+      label={t('decide')}
+    >
       <button type="submit" name="kind" value="approve" className="btn btn-teal btn-full">
         {t('approve')}
       </button>
       <details>
         <summary className="link">{t('reject')}</summary>
         <div className="fld">
-          <label htmlFor="event-reason">{t('reason')}</label>
-          <textarea id="event-reason" name="reason" maxLength={500} />
+          <label htmlFor="post-reason">{t('reason')}</label>
+          <textarea id="post-reason" name="reason" maxLength={500} />
         </div>
         <button type="submit" name="kind" value="reject" className="btn btn-danger">
           {t('rejectSubmit')}

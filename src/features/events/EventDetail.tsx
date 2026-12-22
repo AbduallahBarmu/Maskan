@@ -55,6 +55,18 @@ export async function EventDetail({ params }: { params: Promise<{ id: string }> 
         <WriteReviewsLink memberId={viewer?.id ?? ''} kind="event" subjectId={event.id} now={now} />
       </>
     );
+  } else if (event.state === 'rejected' && !view.isOrganizer) {
+    panel = (
+      <>
+        <h2 className="t2">{t('detail.notGoingAheadTitle')}</h2>
+        <p>{t('detail.notGoingAheadBody')}</p>
+        <div>
+          <Link className="btn btn-teal" href={routes.events}>
+            {t('detail.seeOthers')}
+          </Link>
+        </div>
+      </>
+    );
   } else if (view.isOrganizer) {
     panel =
       event.state === 'underReview' ? (
@@ -63,10 +75,22 @@ export async function EventDetail({ params }: { params: Promise<{ id: string }> 
           <span>
             <span className="tag tag-gold">{t('detail.reviewTag')}</span>
           </span>
-          <div>
+          <p>{t(view.going > 0 ? 'detail.reviewAgainBody' : 'detail.reviewBody')}</p>
+          <div className="row">
+            {view.going > 0 && (
+              <Link className="btn btn-teal" href={routes.eventAttendees(event.id)}>
+                {t('detail.attendees')}
+              </Link>
+            )}
+            {view.threadId && (
+              <Link className="btn btn-line" href={routes.thread(view.threadId)}>
+                {t('detail.chat')}
+              </Link>
+            )}
             <Link className="btn btn-line" href={routes.editEvent(event.id)}>
               {t('detail.edit')}
             </Link>
+            <CancelEvent eventId={event.id} />
           </div>
         </>
       ) : event.state === 'rejected' ? (

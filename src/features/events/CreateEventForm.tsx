@@ -7,7 +7,6 @@ import { useTranslations } from 'next-intl';
 import { ChoiceChips } from '@/components/ChoiceChips';
 import { Note } from '@/components/Note';
 import { TextField } from '@/components/TextField';
-import { Toast } from '@/components/Toast';
 import { validateEvent, type EventErrors } from '@/lib/event-rules';
 import { routes } from '@/lib/routes';
 import { createEventAction, editEventAction } from '@/server/actions/events';
@@ -19,11 +18,9 @@ const languageOptions = ['Arabic', 'English', 'Turkish', 'French', 'Urdu'];
 /** Creates an event, or with `editing` changes one she organizes and goes back to it. */
 export function CreateEventForm({
   today,
-  reviewed,
   editing,
 }: {
   today: string;
-  reviewed: boolean;
   editing?: { id: string; input: EventInput };
 }) {
   const t = useTranslations('events');
@@ -44,9 +41,7 @@ export function CreateEventForm({
   const [errors, setErrors] = useState<EventErrors>({});
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [created, setCreated] = useState<{ id: string; state: 'underReview' | 'live' } | null>(
-    null,
-  );
+  const [created, setCreated] = useState<{ id: string } | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -97,7 +92,7 @@ export function CreateEventForm({
         return;
       }
       const result = await createEventAction(input);
-      if (result.ok) setCreated({ id: result.id, state: result.state });
+      if (result.ok) setCreated({ id: result.id });
       else if (result.reason === 'invalid') setErrors(result.errors);
       else setFailed(true);
     } catch {
@@ -108,19 +103,15 @@ export function CreateEventForm({
   }
 
   if (created) {
-    const review = created.state === 'underReview';
     return (
       <div className="narrow col">
         <h1 className="d2" ref={heading} tabIndex={-1} style={{ outline: 'none' }}>
-          {review ? t('detail.reviewTitle') : t('detail.liveTitle')}
+          {t('detail.reviewTitle')}
         </h1>
-        {review ? (
-          <span>
-            <span className="tag tag-gold">{t('detail.reviewTag')}</span>
-          </span>
-        ) : (
-          <Toast message={t('detail.liveToast')} />
-        )}
+        <span>
+          <span className="tag tag-gold">{t('detail.reviewTag')}</span>
+        </span>
+        <p>{t('detail.reviewBody')}</p>
         <div className="row">
           <Link className="btn btn-teal" href={routes.event(created.id)}>
             {t('view')}
@@ -260,7 +251,7 @@ export function CreateEventForm({
             </div>
           )}
         </div>
-        {reviewed && <Note icon="shield">{t('form.reviewNote')}</Note>}
+        <Note icon="shield">{t(editing ? 'form.editReviewNote' : 'form.reviewNote')}</Note>
         {failed && (
           <div className="err" role="alert">
             {t('detail.failed')}
@@ -268,7 +259,7 @@ export function CreateEventForm({
         )}
         <div>
           <button type="submit" className="btn btn-teal" disabled={busy}>
-            {editing ? t('form.save') : reviewed ? t('form.send') : t('form.publish')}
+            {t(editing ? 'form.save' : 'form.send')}
           </button>
         </div>
       </section>

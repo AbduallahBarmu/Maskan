@@ -22,6 +22,7 @@ import {
   clearFlag,
   decideEvent,
   decidePlan,
+  reviewPlan,
   findMessage,
   openChatFor,
   readChat,
@@ -321,11 +322,35 @@ export async function decideListingAction(_: FormState, fd: FormData): Promise<F
 export async function decideEventAction(_: FormState, fd: FormData): Promise<FormState> {
   const by = await who();
   const approve = text(fd, 'kind') === 'approve';
-  const result = await decideEvent(by, text(fd, 'id'), approve, text(fd, 'reason'), new Date());
+  const result = await decideEvent(
+    by,
+    text(fd, 'id'),
+    approve,
+    text(fd, 'reason'),
+    new Date(),
+    text(fd, 'seen'),
+  );
   if (!result.ok) return { error: result.reason === 'invalid' ? 'reasonRequired' : result.reason };
   refresh();
   revalidatePath('/events', 'layout');
   redirect(`/admin/content?done=${approve ? 'eventApproved' : 'eventRejected'}`);
+}
+
+export async function reviewPlanAction(_: FormState, fd: FormData): Promise<FormState> {
+  const by = await who();
+  const approve = text(fd, 'kind') === 'approve';
+  const result = await reviewPlan(
+    by,
+    text(fd, 'id'),
+    approve,
+    text(fd, 'reason'),
+    new Date(),
+    text(fd, 'seen'),
+  );
+  if (!result.ok) return { error: result.reason === 'invalid' ? 'reasonRequired' : result.reason };
+  refresh();
+  revalidatePath('/plans', 'layout');
+  redirect(`/admin/content?done=${approve ? 'planApproved' : 'planRejected'}`);
 }
 
 // ----- Users

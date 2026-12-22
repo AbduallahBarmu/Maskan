@@ -37,6 +37,7 @@ const member = (memberId: string, over: Partial<PlanMember> = {}): PlanMember =>
 });
 
 const plan = (over: Partial<TravelPlan> = {}): TravelPlan => ({
+  state: 'live',
   id: 'p',
   posterId: 'poster',
   route: ['Istanbul', 'Cappadocia', 'Bursa'],

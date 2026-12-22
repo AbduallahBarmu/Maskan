@@ -44,7 +44,7 @@ export interface Report {
 export type Standing = 'active' | 'onHold' | 'banned';
 
 /** What she appeals: her hold or ban, or a rejected listing or event. */
-export type AppealAbout = Exclude<Standing, 'active'> | 'listing' | 'event';
+export type AppealAbout = Exclude<Standing, 'active'> | 'listing' | 'event' | 'plan';
 
 export interface Appeal {
   id: string;

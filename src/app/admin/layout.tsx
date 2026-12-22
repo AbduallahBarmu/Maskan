@@ -20,7 +20,7 @@ async function Side() {
           verifications: { n: c.idChecks },
           listings: { n: c.listings },
           bookings: { n: c.disputes },
-          content: { n: c.flagged + c.events },
+          content: { n: c.flagged + c.events + c.plans },
           appeals: { n: c.appeals },
         }}
       />

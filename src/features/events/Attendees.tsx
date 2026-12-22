@@ -16,7 +16,11 @@ export async function Attendees({ params }: { params: Promise<{ id: string }> })
   const { id } = await params;
   const member = await getCurrentMember();
   const view = await getEvent(member.id, id, new Date());
-  if (!view?.isOrganizer || (view.event.state !== 'live' && view.event.state !== 'finished')) {
+  const reviewing = view?.event.state === 'underReview' && view.going > 0;
+  if (
+    !view?.isOrganizer ||
+    (view.event.state !== 'live' && view.event.state !== 'finished' && !reviewing)
+  ) {
     notFound();
   }
   const finished = view.event.state === 'finished';
@@ -48,13 +52,19 @@ export async function Attendees({ params }: { params: Promise<{ id: string }> })
             <h2 className="t2" id="rsvp-requests">
               {t('requests')}
             </h2>
+            {reviewing && <p className="hint">{t('reviewing')}</p>}
             {requests.map(({ rsvp, profile }) => (
               <div key={rsvp.memberId} className="li">
                 <div className="row" style={{ flex: 1, minWidth: 180, flexWrap: 'nowrap' }}>
                   <Avatar name={profile.firstName} photo={profile.photo} verified />
                   <span className="strong">{profile.firstName}</span>
                 </div>
-                <AnswerRsvp eventId={id} memberId={rsvp.memberId} name={profile.firstName} />
+                <AnswerRsvp
+                  eventId={id}
+                  memberId={rsvp.memberId}
+                  name={profile.firstName}
+                  canAccept={!reviewing}
+                />
               </div>
             ))}
           </section>

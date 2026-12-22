@@ -40,6 +40,17 @@ async function AdminPlansContent({ searchParams }: PageProps<'/admin/plans'>) {
           <p>{selected.plan.description}</p>
           {selected.plan.cancelled ? (
             <p className="muted">{t(selected.takenDown ? 'takenDown' : 'cancelled')}</p>
+          ) : selected.plan.state === 'rejected' ? (
+            <p>{t('rejectedFor', { reason: selected.plan.rejectionReason ?? '' })}</p>
+          ) : selected.plan.state === 'underReview' ? (
+            <div>
+              <Link
+                className="btn btn-sm btn-teal"
+                href={`/admin/content/plan/${selected.plan.id}`}
+              >
+                {t('reviewPlan')}
+              </Link>
+            </div>
           ) : (
             <PlanDecide id={selected.plan.id} />
           )}
@@ -74,6 +85,10 @@ async function AdminPlansContent({ searchParams }: PageProps<'/admin/plans'>) {
                     <span className="tag tag-red">{t('takenDown')}</span>
                   ) : plan.cancelled ? (
                     <span className="tag tag-grey">{t('cancelled')}</span>
+                  ) : plan.state === 'underReview' ? (
+                    <span className="tag tag-amber">{t('underReview')}</span>
+                  ) : plan.state === 'rejected' ? (
+                    <span className="tag tag-red">{t('rejected')}</span>
                   ) : (
                     t(`visibility.${plan.visibility}`)
                   )}

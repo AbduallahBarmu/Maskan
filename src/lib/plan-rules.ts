@@ -94,6 +94,14 @@ export function joinState(plan: TravelPlan, memberId: string, now: Date): JoinSt
   return 'open';
 }
 
+/** Until a moderator approves it, a plan is only for its poster and the women already in it. */
+export function maySeePlan(plan: TravelPlan, memberId: string, now: Date): boolean {
+  if (plan.state === 'live' || plan.posterId === memberId) return true;
+  const mine = plan.members.find((m) => m.memberId === memberId);
+  if (mine?.status === 'accepted') return true;
+  return plan.state === 'underReview' && mine?.status === 'requested' && !isExpired(mine, now);
+}
+
 /** She can approve members: the poster, or a co-host she chose. */
 export function canManage(plan: TravelPlan, memberId: string): boolean {
   return (
@@ -113,7 +121,8 @@ export interface PlanFilters {
 
 /** The feed: live plans on her route, starting on or after her date. */
 export function matchesPlan(plan: TravelPlan, filters: PlanFilters, today: string): boolean {
-  if (plan.cancelled || isArchived(plan, today) || plan.visibility === 'link') return false;
+  if (plan.state !== 'live' || plan.cancelled || isArchived(plan, today)) return false;
+  if (plan.visibility === 'link') return false;
   const has = (cities: string[], city?: string) =>
     !city?.trim() || cities.some((c) => c.toLowerCase().includes(city.trim().toLowerCase()));
   // From matches any city she leaves from; To any city she goes to.

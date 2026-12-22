@@ -24,7 +24,7 @@ test('she edits her plan and the plan shows the change', async ({ page }, info) 
   await page.getByLabel('End date').fill(futureDay(31));
   await page.getByRole('radio', { name: 'Tourism' }).click();
   await page.getByRole('radio', { name: 'Bus' }).click();
-  await page.getByRole('button', { name: 'Publish plan' }).click();
+  await page.getByRole('button', { name: 'Send for review' }).click();
   await page.getByRole('link', { name: 'Manage plan' }).click();
 
   await page.getByRole('link', { name: 'Edit plan' }).click();

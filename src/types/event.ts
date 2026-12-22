@@ -1,6 +1,6 @@
 export type EventCategory = 'walk' | 'study' | 'craft' | 'social';
 
-/** First events wait for a moderator; then they go live, are cancelled or finish. */
+/** Every event waits for a moderator; then they go live, are cancelled or finish. */
 export type EventState = 'underReview' | 'rejected' | 'live' | 'cancelled' | 'finished';
 
 export interface MaskanEvent {

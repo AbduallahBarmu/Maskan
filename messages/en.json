@@ -744,7 +744,8 @@
         "organizing": "You organize this",
         "underReview": "Under review",
         "rejected": "Not approved"
-      }
+      },
+      "refusedReason": "Reason: {reason}"
     },
     "signOut": "Sign out",
     "saved": {
@@ -1617,12 +1618,21 @@
       "reportPlan": "Report this plan",
       "failed": "That did not go through. Check your connection and try again.",
       "notVerified": "Verify your identity first.",
-      "edit": "Edit plan"
+      "edit": "Edit plan",
+      "reviewTitle": "We are checking your plan",
+      "reviewTag": "Under review",
+      "reviewBody": "A moderator reads every plan first. Until she approves it, only you can see it.",
+      "reviewAgainBody": "You changed it, so a moderator checks it again. Women already in it still see it. Nobody new can join until it is approved.",
+      "rejectedTitle": "This plan was not approved",
+      "notGoingAheadTitle": "This plan is not going ahead",
+      "notGoingAheadBody": "A moderator did not approve it.",
+      "reasonLabel": "Reason:"
     },
     "manage": {
       "title": "Your group",
       "requests": "Requests",
       "noRequests": "No requests waiting.",
+      "reviewing": "You can accept women once a moderator approves your changes.",
       "accept": "Accept",
       "decline": "Decline",
       "ask": "Ask",
@@ -1661,7 +1671,9 @@
         "cities": "Women in those cities",
         "link": "Only with my link"
       },
-      "publish": "Publish plan",
+      "publish": "Send for review",
+      "reviewNote": "A moderator checks every plan before other women can see it.",
+      "editReviewNote": "If you change the route or the description, a moderator checks the plan again. Until then, nobody new can join.",
       "errors": {
         "required": "Fill this in.",
         "choose": "Choose one.",
@@ -1672,9 +1684,6 @@
         "range": "Between 1 and 10.",
         "belowAccepted": "More women are already with you. Remove someone first."
       },
-      "liveTitle": "Your plan is live",
-      "liveToast": "Plan published.",
-      "liveBody": "Verified women can see it now. It archives by itself after {date}.",
       "manage": "Manage plan",
       "back": "Back to plans",
       "editTitle": "Edit your plan",
@@ -1773,11 +1782,14 @@
       "cancelConfirm": "Cancel this event? Everyone going is told by email and text.",
       "keepEvent": "Keep the event",
       "reviewTitle": "We are checking your event",
-      "reviewTag": "Under review · First 2 events only",
+      "reviewTag": "Under review",
+      "reviewBody": "A moderator reads every event first. Until she approves it, only you can see it.",
+      "reviewAgainBody": "You changed it, so a moderator checks it again. Women already in it still see it. Nobody new can join until it is approved.",
       "rejectedTitle": "This event was not approved",
+      "notGoingAheadTitle": "This event is not going ahead",
+      "notGoingAheadBody": "A moderator did not approve it.",
       "reasonLabel": "Reason:",
       "liveTitle": "Your event is live",
-      "liveToast": "Published.",
       "failed": "That did not go through. Check your connection and try again.",
       "notVerified": "Verify your identity first.",
       "signInTitle": "Sign in to say you are coming",
@@ -1794,6 +1806,7 @@
       "titleBefore": "{count} going",
       "checkInOpens": "Check-in opens on the day of the event.",
       "requests": "Requests",
+      "reviewing": "You can accept women once a moderator approves your changes.",
       "accept": "Accept",
       "decline": "Decline",
       "arrived": "Arrived",
@@ -1834,8 +1847,8 @@
       "description": "Description",
       "venue": "I confirm the venue is women only for the whole event",
       "send": "Send for review",
-      "publish": "Publish event",
-      "reviewNote": "Your first 2 events are checked by a moderator before they go live.",
+      "reviewNote": "A moderator checks every event before other women can see it.",
+      "editReviewNote": "If you change the title, description, area or meeting point, a moderator checks the event again. Until then, nobody new can join.",
       "errors": {
         "required": "Fill this in.",
         "past": "Choose a date after today.",
@@ -1951,7 +1964,8 @@
       "word_empty": "Write a word or phrase.",
       "word_tooLong": "Keep it to 40 characters or fewer.",
       "word_duplicate": "That is already on the list.",
-      "word_notFound": "That is not on the list any more."
+      "word_notFound": "That is not on the list any more.",
+      "changed": "She changed it while you were reading. Reload the page and read it again."
     },
     "done": {
       "saved": "Saved.",
@@ -2583,7 +2597,7 @@
     },
     "content": {
       "title": "Flagged content",
-      "eyebrow": "Found by trigger words, the safety check and reports",
+      "eyebrow": "New trips and events, and what trigger words, the safety check and reports found",
       "filterLabel": "Show content",
       "filter": {
         "all": "All",
@@ -2607,7 +2621,7 @@
       },
       "why": {
         "reported": "Reported",
-        "firstEvent": "Organizer's first events",
+        "newPost": "Waiting for approval",
         "threat": "Threat",
         "payment": "Payment outside Maskan",
         "offPlatform": "Moving off Maskan",
@@ -2616,7 +2630,9 @@
       "empty": "Nothing flagged. New flags appear here.",
       "done": {
         "eventApproved": "Event approved. It is live.",
-        "eventRejected": "Event rejected. The organizer sees why."
+        "eventRejected": "Event rejected. The organizer sees why.",
+        "planApproved": "Travel plan approved. It is live.",
+        "planRejected": "Travel plan rejected. She sees why."
       }
     },
     "chat": {
@@ -2643,15 +2659,30 @@
     "event": {
       "metadata": "Event review",
       "back": "← Flagged content",
-      "eyebrow": "First events by {name}",
+      "eyebrow": "Event by {name}",
       "when": "When",
-      "where": "City",
+      "where": "Where",
+      "meetingPoint": "Meeting point (private)",
       "places": "Places",
       "decide": "Decide",
       "approve": "Approve, it goes live",
       "reject": "Reject",
       "reason": "Why, in words she will read",
       "rejectSubmit": "Reject event"
+    },
+    "planReview": {
+      "metadata": "Travel plan review",
+      "back": "← Flagged content",
+      "eyebrow": "Travel plan by {name}",
+      "when": "When",
+      "purpose": "Purpose",
+      "places": "Places",
+      "noDescription": "She wrote no description.",
+      "decide": "Decide",
+      "approve": "Approve, it goes live",
+      "reject": "Reject",
+      "reason": "Why, in words she will read",
+      "rejectSubmit": "Reject plan"
     },
     "plans": {
       "title": "Travel plans",
@@ -2675,6 +2706,10 @@
       "keep": "Keep it, no rule broken",
       "takenDown": "Taken down",
       "cancelled": "Cancelled",
+      "underReview": "Under review",
+      "rejected": "Not approved",
+      "rejectedFor": "Not approved: {reason}",
+      "reviewPlan": "Review this plan",
       "review": "Review",
       "openRoute": "Open {route}"
     },
@@ -2711,7 +2746,8 @@
       "originalRejected": "{what} rejected for \"{reason}\", by {name}",
       "what": {
         "listing": "Listing",
-        "event": "Event"
+        "event": "Event",
+        "plan": "Travel plan"
       }
     },
     "audit": {
@@ -2763,6 +2799,8 @@
         "rejectedListing": "Rejected listing",
         "approvedEvent": "Approved event",
         "rejectedEvent": "Rejected event",
+        "approvedPlan": "Approved travel plan",
+        "rejectedPlan": "Rejected travel plan",
         "tier": "Changed a tier",
         "note": "Added a note",
         "signOutAll": "Signed out everywhere",

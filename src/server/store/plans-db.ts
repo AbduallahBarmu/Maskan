@@ -82,6 +82,9 @@ function toRow(plan: TravelPlan) {
     visibility: plan.visibility,
     places: plan.places,
     cancelled: plan.cancelled ?? false,
+    state: plan.state,
+    rejectionReason: plan.rejectionReason ?? null,
+    rejectedBy: plan.rejectedBy ?? null,
     createdAt: new Date(plan.createdAt),
   };
 }
@@ -113,6 +116,9 @@ function toPlan(row: PlanRow, members: MemberRow[]): TravelPlan {
     visibility: row.visibility,
     places: row.places,
     ...(row.cancelled ? { cancelled: true } : {}),
+    state: row.state,
+    ...(row.rejectionReason ? { rejectionReason: row.rejectionReason } : {}),
+    ...(row.rejectedBy ? { rejectedBy: row.rejectedBy } : {}),
     members: members.map((m) => ({
       memberId: m.memberId,
       status: m.status,

@@ -22,10 +22,9 @@ export async function remindEvents(now: Date = new Date()): Promise<number> {
   let posted = 0;
   for (const event of await eventStore().all()) {
     const timeZone = isStayCity(event.city) ? timeZoneOf(event.city) : defaultTimeZone;
-    if (!eventReminderDue(event, now, timeZone)) continue;
-    const going = (await eventStore().rsvps(event.id))
-      .filter((r) => r.status === 'going')
-      .map((r) => r.memberId);
+    const rsvps = await eventStore().rsvps(event.id);
+    if (!eventReminderDue(event, rsvps, now, timeZone)) continue;
+    const going = rsvps.filter((r) => r.status === 'going').map((r) => r.memberId);
     if (going.length === 0) continue;
     const id = stableId(event.id, 'event-reminder');
     const existing = await messageStore().get(groupThreadId('event', event.id));

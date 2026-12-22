@@ -9,9 +9,13 @@ const MAX = 2000;
 
 /**
  * One appeal per decision; a different moderator answers. Without `about` it appeals her
- * hold or ban; with it, a rejected listing (host listing id) or event.
+ * hold or ban; with it, a rejected listing (host listing id), event or plan.
  */
-export function AppealForm({ about }: { about?: { kind: 'listing' | 'event'; id: string } }) {
+export function AppealForm({
+  about,
+}: {
+  about?: { kind: 'listing' | 'event' | 'plan'; id: string };
+}) {
   const t = useTranslations('report.standing');
   const tr = useTranslations('report');
   const [text, setText] = useState('');

@@ -13,12 +13,14 @@ export function AppealForm({ appealId, about }: { appealId: string; about: Appea
     onHold: 'lift',
     listing: 'approve',
     event: 'approve',
+    plan: 'approve',
   } as const;
   const keep = {
     banned: 'keepBan',
     onHold: 'keepHold',
     listing: 'keepRejection',
     event: 'keepRejection',
+    plan: 'keepRejection',
   } as const;
   return (
     <ActionForm action={appealAction} hidden={{ appealId }} label={t('decide')}>

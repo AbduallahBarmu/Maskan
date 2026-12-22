@@ -5,8 +5,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
-import { EventDecide } from '@/features/admin/ContentForms';
+import { PostDecide } from '@/features/admin/ContentForms';
 import { AdminHead } from '@/features/admin/ui';
+import { eventReviewText } from '@/lib/post-review';
 import { getEventInReview } from '@/server/services/admin/content';
 import { memberName } from '@/server/services/admin/core';
 
@@ -15,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('metadata') };
 }
 
-/** An organizer's first 2 events wait for a person (D-18). */
+/** Every event waits for a person (D-18). */
 async function EventReviewContent({ params }: PageProps<'/admin/content/event/[id]'>) {
   await connection();
   const { id } = await params;
@@ -39,7 +40,11 @@ async function EventReviewContent({ params }: PageProps<'/admin/content/event/[i
               {event.date} · {event.startTime}
             </dd>
             <dt>{t('where')}</dt>
-            <dd>{event.city}</dd>
+            <dd>
+              {event.area}, {event.city}
+            </dd>
+            <dt>{t('meetingPoint')}</dt>
+            <dd>{event.meetingPoint}</dd>
             <dt>{t('places')}</dt>
             <dd>{event.capacity}</dd>
           </dl>
@@ -48,7 +53,7 @@ async function EventReviewContent({ params }: PageProps<'/admin/content/event/[i
         <aside className="col">
           <section className="card">
             <h2 className="t2">{t('decide')}</h2>
-            <EventDecide id={event.id} />
+            <PostDecide kind="event" id={event.id} seen={eventReviewText(event)} />
           </section>
         </aside>
       </div>

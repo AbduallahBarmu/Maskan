@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { switchTo } from './support/session';
 
 /** Events are shared by every test and both projects: tests that change a sample event run once. */
 const desktopOnly = (name: string) =>
@@ -53,7 +54,7 @@ test('a full event puts her on the waitlist', async ({ page }, info) => {
 test('she creates an event, then cancels it', async ({ page }) => {
   await page.goto('/events/new');
   await page.getByLabel('Date').fill(new Date().toISOString().slice(0, 10));
-  await page.getByRole('button', { name: 'Publish event' }).click();
+  await page.getByRole('button', { name: 'Send for review' }).click();
   await expect(page.getByText('Choose a date after today.')).toBeVisible();
   await expect(page.getByText('Say how many can come.')).toBeVisible();
   await expect(page.getByText('Confirm the venue is women only.')).toBeVisible();
@@ -66,8 +67,8 @@ test('she creates an event, then cancels it', async ({ page }) => {
   await page.getByLabel('Exact meeting point (private)').fill('Room 2, women’s centre');
   await page.getByLabel('Places').fill('8');
   await page.getByLabel(/I confirm the venue is women only/).check();
-  await page.getByRole('button', { name: 'Publish event' }).click();
-  await expect(page.getByRole('heading', { name: 'Your event is live' })).toBeVisible();
+  await page.getByRole('button', { name: 'Send for review' }).click();
+  await expect(page.getByRole('heading', { name: 'We are checking your event' })).toBeVisible();
 
   await page.getByRole('link', { name: 'View event' }).click();
   await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
@@ -90,4 +91,44 @@ test('the organizer approves, checks in and finishes her event', async ({ page }
   await expect(page.getByText(/Event finished/)).toBeVisible();
   await page.goto('/events/study-circle');
   await expect(page.getByRole('heading', { name: 'How was it?' })).toBeVisible();
+});
+
+test('a moderator reads the meeting point and refuses an event with a reason', async ({
+  page,
+  context,
+}, info) => {
+  desktopOnly(info.project.name);
+  const title = `Evening walk ${Math.random().toString(36).slice(2, 7)}`;
+  await page.goto('/events/new');
+  await page.getByLabel('Title').fill(title);
+  await page.getByLabel('Date').fill(futureDay(12));
+  await page.getByLabel('Start time').fill('18:30');
+  await page.getByLabel('Area (public)').fill('Fatih');
+  await page.getByLabel('Exact meeting point (private)').fill('Behind the old gate');
+  await page.getByLabel('Places').fill('8');
+  await page.getByLabel(/I confirm the venue is women only/).check();
+  await page.getByRole('button', { name: 'Send for review' }).click();
+  await page.getByRole('link', { name: 'View event' }).click();
+  await expect(page).toHaveURL(/\/events\/event-/);
+  const url = page.url();
+
+  await switchTo(context, 'moderator');
+  await page.goto('/admin/content?show=event');
+  await page
+    .getByRole('row')
+    .filter({ hasText: title })
+    .getByRole('link', { name: 'Open' })
+    .click();
+  await expect(page.getByText('Behind the old gate')).toBeVisible();
+  await page.getByText('Reject', { exact: true }).click();
+  await page.getByLabel('Why, in words she will read').fill('Choose a public place.');
+  await page.getByRole('button', { name: 'Reject event' }).click();
+  await expect(page.getByText('Event rejected. The organizer sees why.')).toBeVisible();
+
+  await switchTo(context, 'guest');
+  await page.goto(url);
+  await expect(page.getByRole('heading', { name: 'This event was not approved' })).toBeVisible();
+  await expect(page.getByText('Choose a public place.')).toBeVisible();
+  await page.goto('/account');
+  await expect(page.getByText('Reason: Choose a public place.')).toBeVisible();
 });

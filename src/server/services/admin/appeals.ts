@@ -5,9 +5,11 @@ import type { AccountDecision, AppealDecision, StaffMember } from '@/types/admin
 import type { Appeal } from '@/types/report';
 import { adminStore } from '../../store/admin';
 import type { MaskanEvent } from '@/types/event';
+import type { TravelPlan } from '@/types/plan';
 import type { HostListing } from '@/types/hosting';
 import type { Report } from '@/types/report';
 import { eventStore } from '../../store/events';
+import { planStore } from '../../store/plans';
 import { reportStore } from '../../store/reports';
 import { listingStore } from '../../store/listings';
 import { getAllHostListings } from '../listings';
@@ -15,7 +17,7 @@ import { liftHold, reverseBan } from './accounts';
 import { audit, memberName, memberNames } from './core';
 
 /**
- * Appeals against a hold, a ban, or a rejected listing or event, answered within 7 days.
+ * Appeals against a hold, a ban, or a rejected listing, event or plan, answered within 7 days.
  * A different person from the one who decided must answer; reversing a ban needs a
  * supervisor.
  */
@@ -25,7 +27,7 @@ export interface AppealView {
   name: string;
   /** Who made the decision she appeals, and why. */
   original?: { by: string; reason: string };
-  /** The rejected listing or event, for those appeals. */
+  /** The rejected listing, event or plan, for those appeals. */
   subject?: { title: string; href: string };
   evidence: number;
   /** Why this staff member may not decide it, if so. */
@@ -36,25 +38,27 @@ export interface AppealView {
 interface Subjects {
   hostListings: HostListing[];
   events: MaskanEvent[];
+  plans: TravelPlan[];
   reports: Report[];
   holds: Map<string, AccountDecision>;
   bans: Map<string, AccountDecision>;
 }
 
 async function loadSubjects(): Promise<Subjects> {
-  const [hostListings, events, reports, holds, bans] = await Promise.all([
+  const [hostListings, events, plans, reports, holds, bans] = await Promise.all([
     getAllHostListings(),
     eventStore().all(),
+    planStore().all(),
     reportStore().all(),
     adminStore().decisions('hold'),
     adminStore().decisions('ban'),
   ]);
-  return { hostListings, events, reports, holds, bans };
+  return { hostListings, events, plans, reports, holds, bans };
 }
 
 function originalOf(
   appeal: Appeal,
-  { hostListings, events, holds, bans }: Subjects,
+  { hostListings, events, plans, holds, bans }: Subjects,
 ): AppealView['original'] {
   switch (appeal.about) {
     case 'banned':
@@ -70,10 +74,17 @@ function originalOf(
       const e = events.find((x) => x.id === appeal.subjectId);
       return e?.rejectedBy ? { by: e.rejectedBy, reason: e.rejectionReason ?? '' } : undefined;
     }
+    case 'plan': {
+      const p = plans.find((x) => x.id === appeal.subjectId);
+      return p?.rejectedBy ? { by: p.rejectedBy, reason: p.rejectionReason ?? '' } : undefined;
+    }
   }
 }
 
-function subjectOf(appeal: Appeal, { hostListings, events }: Subjects): AppealView['subject'] {
+function subjectOf(
+  appeal: Appeal,
+  { hostListings, events, plans }: Subjects,
+): AppealView['subject'] {
   if (appeal.about === 'listing') {
     const l = hostListings.find((x) => x.id === appeal.subjectId);
     return l && { title: l.draft.title, href: `/admin/listings/${l.id}` };
@@ -81,6 +92,10 @@ function subjectOf(appeal: Appeal, { hostListings, events }: Subjects): AppealVi
   if (appeal.about === 'event') {
     const e = events.find((x) => x.id === appeal.subjectId);
     return e && { title: e.title, href: `/admin/content/event/${e.id}` };
+  }
+  if (appeal.about === 'plan') {
+    const p = plans.find((x) => x.id === appeal.subjectId);
+    return p && { title: p.route.join(' → '), href: `/admin/plans?open=${p.id}` };
   }
   return undefined;
 }
@@ -121,7 +136,7 @@ export type AppealResult =
     };
 
 /**
- * Upholding ("lift") lifts the hold, reverses the ban, or puts the listing or event live.
+ * Upholding ("lift") lifts the hold, reverses the ban, or puts the listing, event or plan live.
  * A warning only applies to a ban.
  */
 export async function decideAppeal(
@@ -137,12 +152,18 @@ export async function decideAppeal(
   const v = view(by, appeal, await memberName(appeal.memberId), await loadSubjects());
   if (v.blocked) return { ok: false, reason: v.blocked };
   if (decision !== 'keep') {
-    if (appeal.about === 'listing' || appeal.about === 'event') {
+    if (appeal.about === 'listing' || appeal.about === 'event' || appeal.about === 'plan') {
       if (appeal.about === 'listing') {
         const listing = (await listingStore().get(appeal.subjectId ?? ''))?.host;
         if (!listing || listing.state !== 'rejected') return { ok: false, reason: 'failed' };
         await removeDroppedPhotos(await listingStore().publish(listing.id, now));
         await listingStore().update(listing.id, { rejectionReason: null });
+      } else if (appeal.about === 'plan') {
+        const plan = await planStore().get(appeal.subjectId ?? '');
+        if (!plan || plan.state !== 'rejected') return { ok: false, reason: 'failed' };
+        plan.state = 'live';
+        delete plan.rejectionReason;
+        await planStore().save(plan);
       } else {
         const event = await eventStore().get(appeal.subjectId ?? '');
         if (!event || event.state !== 'rejected') return { ok: false, reason: 'failed' };

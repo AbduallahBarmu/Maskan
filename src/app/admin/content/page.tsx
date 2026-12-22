@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const kinds: Array<ContentKind | 'all'> = ['all', 'message', 'plan', 'event', 'review'];
 
-/** Found by trigger words, the safety scan, reports, and an organizer's first events. */
+/** Found by trigger words, the safety scan, reports, and every new trip and event. */
 async function FlaggedContentContent({ searchParams }: PageProps<'/admin/content'>) {
   await connection();
   const t = await getTranslations('admin');

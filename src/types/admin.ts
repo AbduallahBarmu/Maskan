@@ -40,6 +40,8 @@ export const AUDIT_ACTIONS = [
   'rejectedListing',
   'approvedEvent',
   'rejectedEvent',
+  'approvedPlan',
+  'rejectedPlan',
   'tier',
   'note',
   'signOutAll',
