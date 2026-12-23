@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { pageHref, pageOf } from '@/lib/paging';
-import { getStaffViewer } from '@/server/services/admin/core';
+import { requireStaff } from '@/server/services/admin/core';
 import { AdminHead, DoneNote, FilterBar, FilterSelect, TablePager, Who } from '@/features/admin/ui';
 import { getUserCities, getUsers, type UserFilter } from '@/server/services/admin/users';
 
@@ -26,7 +26,7 @@ const one = <T extends string>(value: unknown, allowed: readonly T[]): T | undef
 /** Every member, newest first. Contact details are masked; the record shows more. */
 async function AdminUsersContent({ searchParams }: PageProps<'/admin/users'>) {
   await connection();
-  await getStaffViewer();
+  await requireStaff('members');
   const t = await getTranslations('admin');
   const params = await searchParams;
   const cities = await getUserCities();

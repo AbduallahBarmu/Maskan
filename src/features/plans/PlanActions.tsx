@@ -35,7 +35,10 @@ export function AskToJoin({
     setError(null);
     try {
       const result = await askToJoinAction(planId, message);
-      if (!result.ok) setError(result.reason === 'notVerified' ? t('notVerified') : t('failed'));
+      if (!result.ok) {
+        const known = result.reason === 'notVerified' || result.reason === 'turnedOff';
+        setError(t(known ? (result.reason as 'notVerified') : 'failed'));
+      }
     } catch {
       setError(t('failed'));
     } finally {

@@ -1,5 +1,5 @@
 import 'server-only';
-import { BAN_CONFIRM_WORD, staffCan } from '@/lib/admin-rules';
+import { BAN_CONFIRM_WORD } from '@/lib/admin-rules';
 import type { BanReason, HoldLength, HoldReason, StaffMember } from '@/types/admin';
 import { adminStore } from '../../store/admin';
 import { eventStore } from '../../store/events';
@@ -7,7 +7,7 @@ import { planStore } from '../../store/plans';
 import { safetyStore } from '../../store/safety';
 import { memberStore } from '../../store/members';
 import { notify } from '../notices';
-import { audit, findMember, madeByAdmin, namesReporter } from './core';
+import { audit, findMember, madeByAdmin, namesReporter, may } from './core';
 import { settleRequests } from './requests';
 
 /**
@@ -51,15 +51,16 @@ export async function putOnHold(
   input: HoldInput,
   now: Date,
 ): Promise<AccountResult> {
+  if (!(await may(by, 'hold'))) return { ok: false, reason: 'notAllowed' };
   // 30 days is an admin's decision: a moderator asks for it (./requests.ts).
-  if (input.length === 'days30' && !staffCan(by.role, 'longHold')) {
+  if (input.length === 'days30' && !(await may(by, 'longHold'))) {
     return { ok: false, reason: 'needsAdmin' };
   }
   const member = await findMember(memberId);
   if (!member) return { ok: false, reason: 'notFound' };
   if (member.standing === 'banned') return { ok: false, reason: 'already' };
   // Only an admin replaces a hold that is already there.
-  if (member.standing === 'onHold' && !staffCan(by.role, 'liftAdminHold')) {
+  if (member.standing === 'onHold' && !(await may(by, 'liftAdminHold'))) {
     return { ok: false, reason: 'already' };
   }
   const message = input.message.trim();
@@ -84,8 +85,15 @@ export async function putOnHold(
     },
   });
   await notify(memberId, { kind: 'hold', by: by.id, text: message, until }, now);
-  await audit(by.id, 'hold', member.firstName, input.caseRef ?? input.reason, now);
-  if (input.signOut) await audit(by.id, 'signOutAll', member.firstName, input.caseRef, now);
+  await audit(by.id, 'hold', member.firstName, input.caseRef ?? input.reason, now, {
+    kind: 'member',
+    id: memberId,
+  });
+  if (input.signOut)
+    await audit(by.id, 'signOutAll', member.firstName, input.caseRef, now, {
+      kind: 'member',
+      id: memberId,
+    });
   if (input.length === 'days30') await settleRequests(by, { memberId, kinds: ['longHold'] }, now);
   return { ok: true };
 }
@@ -105,7 +113,10 @@ export async function liftEndedHolds(now: Date): Promise<number> {
     await adminStore().changeStanding(memberId, standing, { end: ['hold'] });
     if (wasOnHold) {
       await notify(memberId, { kind: 'reopened', by: 'system' }, now);
-      await audit('system', 'liftHold', member.firstName, 'Hold ended', now);
+      await audit('system', 'liftHold', member.firstName, 'Hold ended', now, {
+        kind: 'member',
+        id: memberId,
+      });
       lifted++;
     }
   }
@@ -118,16 +129,27 @@ export async function liftHold(
   reason: string,
   now: Date,
 ): Promise<AccountResult> {
+  if (!(await may(by, 'hold'))) return { ok: false, reason: 'notAllowed' };
+  return endHold(by, memberId, reason, now);
+}
+
+/** Ends a hold as part of a decision already checked: a dismissed report, an appeal. */
+export async function endHold(
+  by: StaffMember,
+  memberId: string,
+  reason: string,
+  now: Date,
+): Promise<AccountResult> {
   const member = await findMember(memberId);
   if (!member || member.standing !== 'onHold') return { ok: false, reason: 'notFound' };
   if (!reason.trim()) return { ok: false, reason: 'empty' };
   const hold = await adminStore().decision('hold', memberId);
-  if (hold && !staffCan(by.role, 'liftAdminHold') && (await madeByAdmin(hold.by))) {
+  if (hold && !(await may(by, 'liftAdminHold')) && (await madeByAdmin(hold.by))) {
     return { ok: false, reason: 'adminHold' };
   }
   await adminStore().changeStanding(memberId, 'active', { end: ['hold'] });
   await notify(memberId, { kind: 'reopened', by: by.id }, now);
-  await audit(by.id, 'liftHold', member.firstName, reason, now);
+  await audit(by.id, 'liftHold', member.firstName, reason, now, { kind: 'member', id: memberId });
   return { ok: true };
 }
 
@@ -146,7 +168,7 @@ export async function ban(
   input: BanInput,
   now: Date,
 ): Promise<AccountResult> {
-  if (!staffCan(by.role, 'ban')) return { ok: false, reason: 'notAllowed' };
+  if (!(await may(by, 'ban'))) return { ok: false, reason: 'notAllowed' };
   if (input.confirm.trim() !== BAN_CONFIRM_WORD) return { ok: false, reason: 'confirm' };
   const member = await findMember(memberId);
   if (!member) return { ok: false, reason: 'notFound' };
@@ -176,7 +198,10 @@ export async function ban(
     }
   }
   await safetyStore().stopSharesOf(memberId, at);
-  await audit(by.id, 'ban', member.firstName, input.caseRef ?? input.reason, now);
+  await audit(by.id, 'ban', member.firstName, input.caseRef ?? input.reason, now, {
+    kind: 'member',
+    id: memberId,
+  });
   await settleRequests(by, { memberId, kinds: ['ban', 'longHold'] }, now);
   return { ok: true };
 }
@@ -188,7 +213,7 @@ export async function reverseBan(
   toWarning: boolean,
   now: Date,
 ): Promise<AccountResult> {
-  if (!staffCan(by.role, 'reverseBan')) return { ok: false, reason: 'notAllowed' };
+  if (!(await may(by, 'reverseBan'))) return { ok: false, reason: 'notAllowed' };
   const member = await findMember(memberId);
   if (!member || member.standing !== 'banned') return { ok: false, reason: 'notFound' };
   if ((await adminStore().decision('ban', memberId))?.by === by.id) {
@@ -206,6 +231,7 @@ export async function reverseBan(
     member.firstName,
     toWarning ? 'Changed to a warning' : undefined,
     now,
+    { kind: 'member', id: memberId },
   );
   return { ok: true };
 }
@@ -219,13 +245,14 @@ export async function warn(
   text: string,
   now: Date,
 ): Promise<AccountResult> {
+  if (!(await may(by, 'contact'))) return { ok: false, reason: 'notAllowed' };
   const member = await findMember(memberId);
   if (!member) return { ok: false, reason: 'notFound' };
   const words = text.trim() || WARNING;
   if (await namesReporter(memberId, words)) return { ok: false, reason: 'namesReporter' };
   await adminStore().warn(memberId, words);
   await notify(memberId, { kind: 'warning', by: by.id, text: words }, now);
-  await audit(by.id, 'warn', member.firstName, text, now);
+  await audit(by.id, 'warn', member.firstName, text, now, { kind: 'member', id: memberId });
   return { ok: true };
 }
 

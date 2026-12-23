@@ -1,6 +1,6 @@
 import 'server-only';
 import { isStaff, type Role } from '@/lib/account-rules';
-import { maskContact, staffCan } from '@/lib/admin-rules';
+import { maskContact } from '@/lib/admin-rules';
 import { addDays, isoDay } from '@/lib/stay-rules';
 import type { AdminNote, StaffMember } from '@/types/admin';
 import type { VerificationTier } from '@/types/listing';
@@ -12,7 +12,7 @@ import { messageStore } from '../../store/messages';
 import { reportStore } from '../../store/reports';
 import { stayStore } from '../../store/stays';
 import { deleteAccount } from '../privacy';
-import { audit, findMember } from './core';
+import { audit, findMember, may } from './core';
 
 /** Members as the desk sees them: contact masked, never an ID photo (Stage 1.8). */
 
@@ -130,6 +130,30 @@ export async function getUser(
   };
 }
 
+/**
+ * Opens her record for a staff member, and logs it: once for each half hour she looks, so
+ * a refresh or a saved note does not fill the log.
+ */
+export async function openRecord(
+  by: StaffMember,
+  id: string,
+  staffName: (id: string) => string,
+  now: Date,
+): Promise<UserRecord | null> {
+  if (!(await may(by, 'members'))) return null;
+  const record = await getUser(id, staffName);
+  if (!record) return null;
+  await adminStore().appendAudit({
+    id: `aud-open-${by.id}-${id}-${Math.floor(now.getTime() / 1_800_000)}`,
+    at: now.toISOString(),
+    staffId: by.id,
+    action: 'openedRecord',
+    about: record.member.firstName,
+    link: { kind: 'member', id },
+  });
+  return record;
+}
+
 export type UserResult =
   | { ok: true }
   | { ok: false; reason: 'notFound' | 'empty' | 'notAllowed' | 'notVerified' | 'upcomingStays' };
@@ -140,6 +164,7 @@ export async function addNote(
   text: string,
   now: Date,
 ): Promise<UserResult> {
+  if (!(await may(by, 'members'))) return { ok: false, reason: 'notAllowed' };
   const member = await findMember(id);
   if (!member) return { ok: false, reason: 'notFound' };
   if (!text.trim()) return { ok: false, reason: 'empty' };
@@ -149,7 +174,7 @@ export async function addNote(
     at: now.toISOString(),
     text: text.trim().slice(0, 1000),
   });
-  await audit(by.id, 'note', member.firstName, undefined, now);
+  await audit(by.id, 'note', member.firstName, undefined, now, { kind: 'member', id });
   return { ok: true };
 }
 
@@ -161,7 +186,7 @@ export async function changeTier(
   reason: string,
   now: Date,
 ): Promise<UserResult> {
-  if (!staffCan(by.role, 'tier')) return { ok: false, reason: 'notAllowed' };
+  if (!(await may(by, 'tier'))) return { ok: false, reason: 'notAllowed' };
   const member = await findMember(id);
   if (!member) return { ok: false, reason: 'notFound' };
   if (member.verification !== 'verified') return { ok: false, reason: 'notVerified' };
@@ -174,6 +199,7 @@ export async function changeTier(
     member.firstName,
     `${tier === 'trusted' ? 'Trusted' : 'Verified'}: ${reason}`,
     now,
+    { kind: 'member', id },
   );
   return { ok: true };
 }
@@ -184,20 +210,24 @@ export async function signOutEverywhere(
   id: string,
   now: Date,
 ): Promise<UserResult> {
+  if (!(await may(by, 'hold'))) return { ok: false, reason: 'notAllowed' };
   const member = await findMember(id);
   if (!member) return { ok: false, reason: 'notFound' };
-  await audit(by.id, 'signOutAll', member.firstName, undefined, now);
+  await audit(by.id, 'signOutAll', member.firstName, undefined, now, { kind: 'member', id });
   return { ok: true };
 }
 
 /** Admins only, at her request. Refused while a stay is still to come, as for her. */
 export async function deleteForMember(by: StaffMember, id: string, now: Date): Promise<UserResult> {
-  if (!staffCan(by.role, 'deleteAccount')) return { ok: false, reason: 'notAllowed' };
+  if (!(await may(by, 'deleteAccount'))) return { ok: false, reason: 'notAllowed' };
   const member = await memberStore().get(id);
   if (!member || isStaff(member.roles) || member.deletedAt)
     return { ok: false, reason: 'notFound' };
   const result = await deleteAccount(member, now);
   if (!result.ok) return { ok: false, reason: 'upcomingStays' };
-  await audit(by.id, 'deletedAccount', member.firstName, 'Her request', now);
+  await audit(by.id, 'deletedAccount', member.firstName, 'Her request', now, {
+    kind: 'member',
+    id,
+  });
   return { ok: true };
 }

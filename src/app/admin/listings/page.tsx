@@ -6,7 +6,7 @@ import { editsWaiting } from '@/lib/hosting-rules';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { pageHref, pageOf } from '@/lib/paging';
-import { getStaffViewer } from '@/server/services/admin/core';
+import { requireStaff } from '@/server/services/admin/core';
 import { AdminHead, DoneNote, FilterTabs, Sla, TablePager, Who } from '@/features/admin/ui';
 import { getListingQueue, type ListingFilter } from '@/server/services/admin/listings';
 
@@ -20,7 +20,7 @@ const filters: ListingFilter[] = ['waiting', 'live', 'changes', 'rejected'];
 /** New listings go live only after a person checks them; 48 hours, oldest first. */
 async function AdminListingsContent({ searchParams }: PageProps<'/admin/listings'>) {
   await connection();
-  await getStaffViewer();
+  await requireStaff('listings');
   const now = new Date();
   const t = await getTranslations('admin');
   const { show, done, page: asked } = await searchParams;

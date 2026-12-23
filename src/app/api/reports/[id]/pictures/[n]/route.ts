@@ -1,5 +1,5 @@
 import { readScreenshot } from '@/server/services/reports';
-import { getCheckedStaff } from '@/server/services/session';
+import { checkedStaffWho } from '@/server/services/admin/core';
 
 /**
  * A screenshot attached to a report, for staff working the case. Never cached; anyone
@@ -11,7 +11,7 @@ export async function GET(
 ) {
   const { id, n } = await params;
   const index = Number(n);
-  if (!(await getCheckedStaff()) || !Number.isInteger(index) || index < 0) {
+  if (!(await checkedStaffWho('reports')) || !Number.isInteger(index) || index < 0) {
     return new Response(null, { status: 404 });
   }
   const picture = await readScreenshot(id, index);

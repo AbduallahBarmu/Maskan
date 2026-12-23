@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
-import { AdminHead, TablePager } from '@/features/admin/ui';
+import { AdminHead, Sla, TablePager } from '@/features/admin/ui';
 import { pageHref, pageOf } from '@/lib/paging';
 import { getFlagged } from '@/server/services/admin/content';
 import { requireStaff } from '@/server/services/admin/core';
@@ -21,7 +21,7 @@ async function FlaggedContent({ searchParams }: PageProps<'/admin/flagged'>) {
   const t = await getTranslations('admin.flagged');
   const ta = await getTranslations('admin');
   const { page: asked } = await searchParams;
-  const page = pageOf(await getFlagged(staff.role), asked);
+  const page = pageOf(await getFlagged(staff, new Date()), asked);
   const when = (iso: string) =>
     new Intl.DateTimeFormat('en-GB', {
       day: 'numeric',
@@ -44,6 +44,7 @@ async function FlaggedContent({ searchParams }: PageProps<'/admin/flagged'>) {
                 <th scope="col">{t('col.why')}</th>
                 <th scope="col">{t('col.score')}</th>
                 <th scope="col">{t('col.when')}</th>
+                <th scope="col">{ta('work.col.left')}</th>
                 <th scope="col">
                   <span className="sr-only">{ta('open')}</span>
                 </th>
@@ -69,6 +70,9 @@ async function FlaggedContent({ searchParams }: PageProps<'/admin/flagged'>) {
                   </td>
                   <td data-l={t('col.score')}>{item.score.toFixed(2)}</td>
                   <td data-l={t('col.when')}>{when(item.at)}</td>
+                  <td data-l={ta('work.col.left')}>
+                    <Sla left={item.left} />
+                  </td>
                   <td className="act">
                     <Link
                       className="btn btn-sm btn-line"

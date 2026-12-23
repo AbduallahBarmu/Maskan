@@ -338,6 +338,84 @@ body {
   line-height: 20px;
   text-align: center;
 }
+.nav a.bell {
+  justify-content: center;
+  width: 44px;
+  padding: 0;
+}
+.bell .unread {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+}
+.acc-todos > li:not(:last-child) > .acc-todo {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 16px;
+}
+/* Important news on Home. */
+.card.newsb {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+}
+.newsb-body {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+@media (max-width: 639px) {
+  .card.newsb {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+  .card.newsb > .row {
+    grid-column: 1 / -1;
+  }
+}
+/* Beside the form the preview is narrow. */
+.card.lateb {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  border-color: var(--danger);
+}
+/* This week beside last week. */
+.cmp {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.cmp th,
+.cmp td {
+  padding: 10px 0 10px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: end;
+}
+.cmp th[scope='row'] {
+  padding-inline-start: 0;
+  font-weight: 500;
+  text-align: start;
+}
+.cmp thead th {
+  white-space: nowrap;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+.cmp td:nth-child(2) {
+  font-weight: 700;
+}
+.case .card.newsb {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+}
+.case .card.newsb > .row {
+  grid-column: 1 / -1;
+}
 .tabbar .unread {
   position: absolute;
   top: 4px;
@@ -560,6 +638,60 @@ body {
   margin: 1px 0 0;
   accent-color: var(--teal);
   flex: none;
+}
+
+/* A setting that is on or off (the Roles page). */
+.swt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 52px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.swt:last-child {
+  border-bottom: 0;
+}
+.swt small {
+  display: block;
+  font-size: 13px;
+}
+.swt input {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 46px;
+  height: 26px;
+  margin: 0;
+  border: 2px solid var(--ink-3);
+  border-radius: 13px;
+  background: var(--paper);
+  cursor: pointer;
+}
+.swt input::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ink-3);
+}
+.swt input:checked {
+  border-color: var(--teal);
+  background: var(--teal);
+}
+.swt input:checked::after {
+  left: 23px;
+  background: var(--paper);
+}
+@media (forced-colors: active) {
+  .swt input {
+    appearance: auto;
+  }
 }
 
 /* chips, tags, badges */
@@ -2813,6 +2945,9 @@ ul.wordlist {
 }
 .adm details[open] > summary {
   margin-bottom: 12px;
+}
+.adm p.note {
+  padding: 14px 16px;
 }
 .adm blockquote.note {
   font-style: italic;

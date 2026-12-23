@@ -5,7 +5,9 @@ import type { Role } from '@/lib/account-rules';
 import { can } from '@/lib/permissions';
 import { routes } from '@/lib/routes';
 import { UnreadCount } from '@/features/messages/UnreadCount';
+import { Bell } from '@/features/news/Bell';
 import { getUnreadTotal } from '@/server/services/messages';
+import { getBell } from '@/server/services/news';
 import { getViewer } from '@/server/services/session';
 import { Brand } from './Brand';
 import { Icon, type IconName } from './Icon';
@@ -53,6 +55,12 @@ async function unreadNow(): Promise<number> {
   return viewer ? getUnreadTotal(viewer.id, new Date()) : 0;
 }
 
+/** What she has not read from Maskan, for the bell (it then checks for itself). */
+async function bellNow(): Promise<number> {
+  const viewer = await getViewer();
+  return viewer ? (await getBell(viewer, new Date())).total : 0;
+}
+
 /** The pages everyone can browse, in the middle of the header for visitors and staff. */
 const browseTabs: Array<{ id: MemberTab; href: string; icon: IconName }> = [
   { id: 'stays', href: routes.search, icon: 'search' },
@@ -93,7 +101,7 @@ async function MainNav({
 /**
  * The header: brand on the left, the main menu in the middle, her account actions on
  * the right. Visitors browse Stays, Trips and Events and can sign in or join; members get
- * their five tabs (Home is the main page); staff browse and open the admin console.
+ * their five tabs (Home is the main page) and the bell; staff browse and open the admin console.
  * Reads the session, so it renders inside a Suspense boundary.
  */
 async function HeaderNav({ variant, activeTab }: Pick<SiteShellProps, 'variant' | 'activeTab'>) {
@@ -128,12 +136,18 @@ async function HeaderNav({ variant, activeTab }: Pick<SiteShellProps, 'variant' 
   }
   // Members have no Events tab: events open from Trips, so Trips stays lit there. Hosting
   // is part of the account.
+  const [unread, bell] = await Promise.all([unreadNow(), bellNow()]);
   return (
-    <MainNav
-      items={tabs}
-      activeTab={activeTab === 'events' ? 'trips' : activeTab}
-      unread={await unreadNow()}
-    />
+    <>
+      <MainNav
+        items={tabs}
+        activeTab={activeTab === 'events' ? 'trips' : activeTab}
+        unread={unread}
+      />
+      <div className="nav end">
+        <Bell key={bell} initial={bell} />
+      </div>
+    </>
   );
 }
 

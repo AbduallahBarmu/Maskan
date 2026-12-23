@@ -16,6 +16,7 @@ import { withStats } from '@/server/services/host-stats';
 import { getSearchableListings } from '@/server/services/listings';
 import { getViewer } from '@/server/services/session';
 import { NoticesBanner } from '@/features/account/Notices';
+import { NewsBanner } from '@/features/news/NewsBanner';
 import { StandingBanner } from '@/features/safety/StandingBanner';
 import { forVisitor } from '@/lib/listings';
 import { routes } from '@/lib/routes';
@@ -49,13 +50,14 @@ function ListingsSkeleton() {
   ));
 }
 
-/** A member on hold sees it first, and anyone with something unread from Maskan. */
+/** A member on hold sees it first, then what is unread from Maskan, then important news. */
 async function MemberStanding() {
   const me = await getViewer();
   return me ? (
     <>
       <StandingBanner member={me} />
       <NoticesBanner memberId={me.id} />
+      <NewsBanner member={me} />
     </>
   ) : null;
 }

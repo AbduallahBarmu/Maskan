@@ -3,11 +3,14 @@ import type { ReportCategory } from '@/types/report';
 import type { ScanFlag } from '@/types/message';
 import type { StaffRole } from '@/types/admin';
 
-/** Hours to answer: urgent reports 4, other reports and ID checks 24, new listings 48. */
+/** Hours to answer: urgent reports 4, other reports, ID checks and flagged messages 24, new
+    listings and disputes 48. */
 export const URGENT_HOURS = 4;
 export const REPORT_HOURS = 24;
 export const ID_CHECK_HOURS = 24;
 export const LISTING_HOURS = 48;
+export const FLAGGED_HOURS = 24;
+export const DISPUTE_HOURS = 48;
 /** Appeals are answered within this many days. */
 export const APPEAL_DAYS = 7;
 /** A ban is typed out in full before it happens. */
@@ -15,38 +18,9 @@ export const BAN_CONFIRM_WORD = 'BAN';
 
 const HOUR = 3_600_000;
 
-/** The account role that goes with a place on the staff list: supervisors are admins. */
+/** The account role that goes with a place on the staff list: owners are admins too. */
 export function accountRoleOf(role: StaffRole): Extract<Role, 'admin' | 'moderator'> {
-  return role === 'supervisor' ? 'admin' : 'moderator';
-}
-
-/**
- * What each staff role may do. Moderators work the daily queues; admins (role `supervisor`)
- * also do what is permanent, private or about the whole platform. The services check this
- * list before they change or show anything, whatever the screen offers.
- */
-const MODERATOR_ACTIONS = ['review', 'hold'] as const;
-export const ADMIN_ACTIONS = [
-  'longHold',
-  'liftAdminHold',
-  'undoAdminTakedown',
-  'ban',
-  'reverseBan',
-  'answerRequests',
-  'readChat',
-  'auditLog',
-  'search',
-  'platformNumbers',
-  'tier',
-  'rules',
-  'deleteAccount',
-  'staff',
-  'stepIn',
-] as const;
-export type StaffAction = (typeof MODERATOR_ACTIONS)[number] | (typeof ADMIN_ACTIONS)[number];
-
-export function staffCan(role: StaffRole, action: StaffAction): boolean {
-  return role === 'supervisor' || (MODERATOR_ACTIONS as readonly string[]).includes(action);
+  return role === 'moderator' ? 'moderator' : 'admin';
 }
 
 /** An ID photo or a chat a staff member chose to open closes again after this long. */

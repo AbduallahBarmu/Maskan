@@ -1,5 +1,5 @@
 import { hasLooked } from '@/server/services/admin/verifications';
-import { getCheckedStaff } from '@/server/services/session';
+import { checkedStaffWho } from '@/server/services/admin/core';
 import { readIdPicture } from '@/server/services/verification';
 
 /**
@@ -12,7 +12,7 @@ export async function GET(
 ) {
   const { id, what } = await params;
   if (what !== 'id' && what !== 'selfie') return notFound();
-  const staff = await getCheckedStaff();
+  const staff = await checkedStaffWho('idChecks');
   if (!staff || !(await hasLooked(staff.id, id, what, new Date()))) return notFound();
   const picture = await readIdPicture(id, what);
   if (!picture) return notFound();

@@ -11,6 +11,8 @@ export function DecidePanel({
   incident,
   canRemoveMessage,
   hasAccount,
+  canHold,
+  canWarn,
   canBan,
   closed,
 }: {
@@ -19,7 +21,9 @@ export function DecidePanel({
   incident: boolean;
   canRemoveMessage: boolean;
   hasAccount: boolean;
-  /** Admins ban; a moderator asks for it on the same page. */
+  canHold: boolean;
+  canWarn: boolean;
+  /** Without it she asks an admin for a ban, on the same page. */
   canBan: boolean;
   closed: boolean;
 }) {
@@ -47,9 +51,11 @@ export function DecidePanel({
       <div className="col-s" style={{ gap: 10 }}>
         {hasAccount && (
           <>
-            <button type="submit" name="act" value="hold" className="btn btn-teal btn-full">
-              {t('hold')}
-            </button>
+            {canHold && (
+              <button type="submit" name="act" value="hold" className="btn btn-teal btn-full">
+                {t('hold')}
+              </button>
+            )}
             <button type="submit" name="act" value="ban" className="btn btn-danger btn-full">
               {t(canBan ? 'ban' : 'askBan')}
             </button>
@@ -60,7 +66,7 @@ export function DecidePanel({
             {t('removeMessage')}
           </button>
         )}
-        {hasAccount && (
+        {hasAccount && canWarn && (
           <button type="submit" name="act" value="warn" className="btn btn-line btn-full">
             {t('warn')}
           </button>

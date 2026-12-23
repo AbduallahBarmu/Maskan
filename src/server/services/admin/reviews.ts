@@ -1,5 +1,4 @@
 import 'server-only';
-import { staffCan } from '@/lib/admin-rules';
 import type { StaffMember, Takedown } from '@/types/admin';
 import type { Report } from '@/types/report';
 import { reportStore } from '../../store/reports';
@@ -7,10 +6,10 @@ import { reviewStore } from '../../store/reviews';
 import { notify } from '../notices';
 import { getDecisionAppeal } from '../reports';
 import { getReviewViews, type ReviewView } from '../reviews';
-import { audit, madeByAdmin, namesReporter } from './core';
+import { audit, madeByAdmin, namesReporter, may } from './core';
 import { isLive, workedByOther } from './ownership';
 import type { RestoreBlock } from './posts';
-import { closeCase } from './reports';
+import { endCase } from './reports';
 
 /**
  * Reviews staff may act on: published, reported or removed ones. One that still waits for
@@ -52,7 +51,7 @@ async function staffViews(
     const locked =
       removed &&
       removal &&
-      !staffCan(by.role, 'undoAdminTakedown') &&
+      !(await may(by, 'undoAdminTakedown')) &&
       (await madeByAdmin(removal.by));
     const appealed = removed && (await getDecisionAppeal(view.review.authorId, 'review', id));
     found.push({
@@ -83,7 +82,14 @@ export type StaffReviewResult =
   | { ok: true }
   | {
       ok: false;
-      reason: 'notFound' | 'invalid' | 'namesReporter' | 'owned' | 'noReports' | RestoreBlock;
+      reason:
+        | 'notFound'
+        | 'notAllowed'
+        | 'invalid'
+        | 'namesReporter'
+        | 'owned'
+        | 'noReports'
+        | RestoreBlock;
     };
 
 async function closeReports(
@@ -92,7 +98,7 @@ async function closeReports(
   outcome: 'actionTaken' | 'noRuleBroken',
   now: Date,
 ) {
-  for (const r of view.reports) await closeCase(by, r.id, outcome, now);
+  for (const r of view.reports) await endCase(by, r.id, outcome, now);
 }
 
 export const reviewLabel = (view: ReviewView) =>
@@ -105,6 +111,7 @@ export async function removeReview(
   reason: string,
   now: Date,
 ): Promise<StaffReviewResult> {
+  if (!(await may(by, 'reviews'))) return { ok: false, reason: 'notAllowed' };
   const view = await getStaffReview(by, id, now);
   if (!view || view.status === 'removed') return { ok: false, reason: 'notFound' };
   if (
@@ -137,7 +144,7 @@ export async function removeReview(
     },
     now,
   );
-  await audit(by.id, 'reviewRemoved', reviewLabel(view), why, now);
+  await audit(by.id, 'reviewRemoved', reviewLabel(view), why, now, { kind: 'review', id });
   await closeReports(by, view, 'actionTaken', now);
   return { ok: true };
 }
@@ -157,6 +164,7 @@ export async function restoreReview(
   reason: string,
   now: Date,
 ): Promise<StaffReviewResult> {
+  if (!(await may(by, 'reviews'))) return { ok: false, reason: 'notAllowed' };
   const view = await getStaffReview(by, id, now);
   if (!view || view.status !== 'removed') return { ok: false, reason: 'notFound' };
   if (view.restoreBlocked) return { ok: false, reason: view.restoreBlocked };
@@ -167,7 +175,7 @@ export async function restoreReview(
     { kind: 'reviewRestored', by: by.id, title: view.aboutName },
     now,
   );
-  await audit(by.id, 'reviewRestored', reviewLabel(view), reason, now);
+  await audit(by.id, 'reviewRestored', reviewLabel(view), reason, now, { kind: 'review', id });
   return { ok: true };
 }
 
@@ -177,6 +185,7 @@ export async function keepReview(
   id: string,
   now: Date,
 ): Promise<StaffReviewResult> {
+  if (!(await may(by, 'reviews'))) return { ok: false, reason: 'notAllowed' };
   const view = await getStaffReview(by, id, now);
   if (!view || view.status === 'removed') return { ok: false, reason: 'notFound' };
   if (view.reports.length === 0) return { ok: false, reason: 'noReports' };
@@ -188,7 +197,10 @@ export async function keepReview(
   ) {
     return { ok: false, reason: 'owned' };
   }
-  await audit(by.id, 'reviewKept', reviewLabel(view), 'No rule broken', now);
+  await audit(by.id, 'reviewKept', reviewLabel(view), 'No rule broken', now, {
+    kind: 'review',
+    id,
+  });
   await closeReports(by, view, 'noRuleBroken', now);
   return { ok: true };
 }

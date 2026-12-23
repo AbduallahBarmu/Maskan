@@ -15,10 +15,12 @@ import type { HostListing, ListingDraft } from '@/types/hosting';
 import type { PublicProfile } from '@/types/member';
 import type { DeclineReason, HostCancelReason, Stay } from '@/types/stay';
 import { listingStore } from '../store/listings';
+import { memberStore } from '../store/members';
 import { NightsTaken, stayStore } from '../store/stays';
 import { getListings } from './listings';
 import { getPublicProfile } from './members';
 import type { StayView } from './stays';
+import { memberMay } from './member-permissions';
 
 /**
  * The host side: her listings, the requests she answers and her calendar, kept in the
@@ -200,7 +202,8 @@ export async function createDraft(hostId: string): Promise<HostListing> {
 }
 
 export type DraftSave =
-  { ok: true; listing: HostListing } | { ok: false; reason: 'notFound' | 'notAllowed' };
+  | { ok: true; listing: HostListing }
+  | { ok: false; reason: 'notFound' | 'notAllowed' | 'turnedOff' };
 
 /**
  * Saves the draft as it is, valid or not, so "Save draft and leave" never loses work.
@@ -228,6 +231,12 @@ export async function saveDraft(
   return { ok: true, listing: { ...listing, draft: saved, stepsDone } };
 }
 
+/** Whether she may send a listing nobody has seen yet. What she already sent goes on. */
+async function maySubmitNew(hostId: string): Promise<boolean> {
+  const host = await memberStore().get(hostId);
+  return !!host && (await memberMay(host, 'publishListings'));
+}
+
 export async function submitForReview(hostId: string, id: string, now: Date): Promise<DraftSave> {
   const listing = await getHostListing(hostId, id);
   if (!listing) return { ok: false, reason: 'notFound' };
@@ -246,6 +255,9 @@ export async function submitForReview(hostId: string, id: string, now: Date): Pr
   const editable =
     listing.state === 'draft' || listing.state === 'changesNeeded' || listing.state === 'rejected';
   if (!editable || !canSubmit(listing.draft)) return { ok: false, reason: 'notAllowed' };
+  if (listing.state === 'draft' && !(await maySubmitNew(hostId))) {
+    return { ok: false, reason: 'turnedOff' };
+  }
   await listingStore().update(id, {
     state: 'underReview',
     stepsDone: LISTING_STEPS,

@@ -1,13 +1,16 @@
 import { AdminSkeleton } from '@/features/admin/AdminSkeleton';
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
-import { AdminHead, TablePager } from '@/features/admin/ui';
+import { AdminHead, FilterBar, TablePager } from '@/features/admin/ui';
+import { auditFilter } from '@/features/admin/audit-filter';
+import { AUDIT_GROUPS, auditHref, type AuditGroup } from '@/lib/audit';
 import { pageHref, pageOf } from '@/lib/paging';
 import {
   getAuditLog,
-  getStaffList,
+  getEveryStaff,
   getStaffNames,
   requireStaff,
 } from '@/server/services/admin/core';
@@ -18,49 +21,29 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('title') };
 }
 
-const actions: AuditAction[] = [
-  'openedChat',
-  'lookedAtId',
-  'hold',
-  'ban',
-  'toSupervisor',
-  'answeredRequest',
-  'approvedListing',
-  'approvedId',
-  'rules',
-];
-
 /** Every staff action, newest first. No one can edit or delete an entry. */
 async function AuditLogContent({ searchParams }: PageProps<'/admin/audit'>) {
   await connection();
-  await requireStaff('auditLog');
+  const { can } = await requireStaff('auditLog');
   const t = await getTranslations('admin.audit');
   const p = await searchParams;
-  const [staffList, staffName] = await Promise.all([getStaffList(), getStaffNames()]);
-  const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
-  const days = Number(p.days) || undefined;
-  const filter = {
-    staffId: str(p.staff),
-    action: actions.includes(p.action as AuditAction) ? (p.action as AuditAction) : undefined,
-    days: days && [1, 7, 30].includes(days) ? days : undefined,
-    about: str(p.about),
+  const [staffList, staffName] = await Promise.all([getEveryStaff(), getStaffNames()]);
+  const filter = auditFilter(p);
+  const page = pageOf(await getAuditLog(filter), p.page);
+  const chosen = {
+    staff: filter.staffId,
+    action: filter.action,
+    from: filter.from,
+    to: filter.to,
+    about: filter.about,
   };
-  const page = pageOf(await getAuditLog(filter, new Date()), p.page);
-  const href = (n: number) =>
-    pageHref(
-      '/admin/audit',
-      {
-        staff: filter.staffId,
-        action: filter.action,
-        days: filter.days?.toString(),
-        about: filter.about,
-      },
-      n,
-    );
+  const href = (n: number) => pageHref('/admin/audit', chosen, n);
+  const groups = Object.entries(AUDIT_GROUPS) as Array<[AuditGroup, readonly AuditAction[]]>;
   const when = (iso: string) =>
     new Intl.DateTimeFormat('en-GB', {
       day: 'numeric',
       month: 'short',
+      year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
       timeZone: 'Europe/Istanbul',
@@ -69,51 +52,50 @@ async function AuditLogContent({ searchParams }: PageProps<'/admin/audit'>) {
   return (
     <>
       <AdminHead eyebrow={t('eyebrow')} title={t('title')} />
-      <form
-        className="row"
-        style={{ gap: 12, alignItems: 'end' }}
-        role="search"
-        aria-label={t('filters')}
+      <FilterBar
+        label={t('filters')}
+        action="/admin/audit"
+        active={Object.values(chosen).some(Boolean)}
       >
         <div className="fld">
           <label htmlFor="audit-staff">{t('staff')}</label>
-          <select id="audit-staff" name="staff" defaultValue={str(p.staff) ?? ''}>
+          <select id="audit-staff" name="staff" defaultValue={filter.staffId ?? ''}>
             <option value="">{t('anyone')}</option>
             {staffList.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name}
+                {s.leftAt ? t('left', { name: s.name }) : s.name}
               </option>
             ))}
           </select>
         </div>
         <div className="fld">
           <label htmlFor="audit-action">{t('action')}</label>
-          <select id="audit-action" name="action" defaultValue={str(p.action) ?? ''}>
+          <select id="audit-action" name="action" defaultValue={filter.action ?? ''}>
             <option value="">{t('any')}</option>
-            {actions.map((a) => (
-              <option key={a} value={a}>
-                {t(`actions.${a}`)}
-              </option>
+            {groups.map(([group, actions]) => (
+              <optgroup key={group} label={t(`groups.${group}`)}>
+                {actions.map((a) => (
+                  <option key={a} value={a}>
+                    {t(`actions.${a}`)}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </div>
         <div className="fld">
-          <label htmlFor="audit-days">{t('when')}</label>
-          <select id="audit-days" name="days" defaultValue={days ? String(days) : ''}>
-            <option value="">{t('always')}</option>
-            <option value="1">{t('today')}</option>
-            <option value="7">{t('last7')}</option>
-            <option value="30">{t('last30')}</option>
-          </select>
+          <label htmlFor="audit-from">{t('from')}</label>
+          <input id="audit-from" name="from" type="date" defaultValue={filter.from} />
+        </div>
+        <div className="fld">
+          <label htmlFor="audit-to">{t('to')}</label>
+          <input id="audit-to" name="to" type="date" defaultValue={filter.to} />
         </div>
         <div className="fld">
           <label htmlFor="audit-about">{t('about')}</label>
-          <input id="audit-about" name="about" defaultValue={str(p.about)} />
+          <input id="audit-about" name="about" defaultValue={filter.about} />
         </div>
-        <button type="submit" className="btn btn-line">
-          {t('apply')}
-        </button>
-      </form>
+      </FilterBar>
       <section className="card" aria-label={t('title')}>
         {page.total === 0 ? (
           <p className="muted">{t('empty')}</p>
@@ -134,7 +116,15 @@ async function AuditLogContent({ searchParams }: PageProps<'/admin/audit'>) {
                   <td data-l={t('col.time')}>{when(e.at)}</td>
                   <td data-l={t('col.staff')}>{staffName(e.staffId)}</td>
                   <td data-l={t('col.action')}>{t(`actions.${e.action}`)}</td>
-                  <td data-l={t('col.about')}>{e.about}</td>
+                  <td data-l={t('col.about')}>
+                    {e.link ? (
+                      <Link className="link" href={auditHref(e.link)}>
+                        {e.about || t('open')}
+                      </Link>
+                    ) : (
+                      e.about
+                    )}
+                  </td>
                   <td data-l={t('col.reason')}>{e.reason ?? '—'}</td>
                 </tr>
               ))}
@@ -143,6 +133,16 @@ async function AuditLogContent({ searchParams }: PageProps<'/admin/audit'>) {
         )}
         {page.total > 0 && <TablePager name={t('title')} page={page} href={href} />}
         <p className="hint">{t('locked')}</p>
+        {can('exportAudit') && page.total > 0 && (
+          <form action="/api/audit" method="post">
+            {Object.entries(chosen).map(([name, value]) =>
+              value ? <input key={name} type="hidden" name={name} value={value} /> : null,
+            )}
+            <button type="submit" className="btn btn-line btn-sm">
+              {t('download', { count: page.total })}
+            </button>
+          </form>
+        )}
       </section>
     </>
   );

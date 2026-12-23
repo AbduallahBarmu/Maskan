@@ -1,8 +1,9 @@
 /**
- * The admin console (Stage 1.8). Staff are moderators or supervisors (two admin
- * roles). Everything a staff member does is written to the audit log.
+ * The admin console (Stage 1.8). Staff are moderators, admins (stored as `supervisor`) or
+ * owners, who alone decide what the others may do. Everything a staff member does is
+ * written to the audit log.
  */
-export type StaffRole = 'moderator' | 'supervisor';
+export type StaffRole = 'moderator' | 'supervisor' | 'owner';
 
 export interface StaffMember {
   /** The account id she signs in with (src/server/db/sample/members.ts). */
@@ -12,6 +13,8 @@ export interface StaffMember {
   role: StaffRole;
   /** Her usual end of day, 24-hour "HH:MM". Who is on duty comes from her shifts. */
   dutyUntil: string;
+  /** When she left the staff. Kept so that what she decided still shows her name. */
+  leftAt?: string;
 }
 
 /** Hours a staff member is on duty. */
@@ -75,6 +78,15 @@ export const AUDIT_ACTIONS = [
   'shiftAdded',
   'shiftRemoved',
   'rules',
+  'signedIn',
+  'openedRecord',
+  'staffAdded',
+  'staffChanged',
+  'staffRemoved',
+  'permissionsChanged',
+  'auditExported',
+  'announced',
+  'withdrewNews',
   // Written by timed jobs, not by a person (staffId SYSTEM_ACTOR).
   'expiredRequest',
   'remindedArrival',
@@ -92,6 +104,23 @@ export interface Takedown {
   reason: string;
 }
 
+/** What an entry is about, so the log can open it. */
+export const AUDIT_LINK_KINDS = [
+  'member',
+  'report',
+  'listing',
+  'plan',
+  'event',
+  'review',
+  'stay',
+  'chat',
+  'announcement',
+] as const;
+export interface AuditLink {
+  kind: (typeof AUDIT_LINK_KINDS)[number];
+  id: string;
+}
+
 export interface AuditEntry {
   id: string;
   at: string;
@@ -101,6 +130,8 @@ export interface AuditEntry {
   about: string;
   /** Why, or the case it belongs to. */
   reason?: string;
+  /** None for entries from before Dec 2026, and for what has no page. */
+  link?: AuditLink;
 }
 
 /** Steps in a report's action chain. The database's `case_event_kind` list is made from it. */

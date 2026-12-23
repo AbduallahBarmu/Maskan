@@ -80,7 +80,9 @@
       "join": "Join Maskan"
     },
     "admin": "My dashboard",
-    "unread": "{count, plural, one {# unread message} other {# unread messages}}"
+    "unread": "{count, plural, one {# unread message} other {# unread messages}}",
+    "bell": "Notifications",
+    "bellUnread": "Notifications, {count} unread"
   },
   "common": {
     "homeType": {
@@ -915,6 +917,19 @@
         "appealKept": "Someone else read your appeal about your review of {title}. The decision stands",
         "appealUpheld": "Your appeal was upheld. Your review of {title} is back"
       }
+    },
+    "news": {
+      "tabs": "Messages from Maskan",
+      "tab": {
+        "you": "{count, plural, =0 {For you} other {For you (#)}}",
+        "news": "{count, plural, =0 {News} other {News (#)}}"
+      },
+      "intro": "What is new on Maskan, for all members or for guests, hosts or organizers.",
+      "empty": "No news now. When we have something to tell members, it shows here.",
+      "banner": "News from Maskan",
+      "read": "Read",
+      "close": "Close",
+      "closeLabel": "Close: {title}"
     }
   },
   "profile": {
@@ -1662,7 +1677,8 @@
       "notGoingAheadTitle": "This plan is not going ahead",
       "notGoingAheadBody": "A moderator did not approve it.",
       "reasonLabel": "Reason:",
-      "takenDownTitle": "This plan was taken down"
+      "takenDownTitle": "This plan was taken down",
+      "turnedOff": "Maskan has paused this for now. What you already have goes on as before."
     },
     "manage": {
       "title": "Your group",
@@ -1836,7 +1852,8 @@
       "stillComingTitle": "The time or place changed",
       "stillComingBody": "Are you still coming?",
       "stillComingYes": "Yes, I am still coming",
-      "takenDownTitle": "This event was taken down"
+      "takenDownTitle": "This event was taken down",
+      "turnedOff": "Maskan has paused this for now. What you already have goes on as before."
     },
     "attendees": {
       "title": "Check in, {count} going",
@@ -1914,7 +1931,8 @@
     "open": "Open",
     "roles": {
       "moderator": "Moderator",
-      "supervisor": "Admin"
+      "supervisor": "Admin",
+      "owner": "Owner"
     },
     "memberRoles": {
       "traveler": "Traveler",
@@ -1957,7 +1975,9 @@
       "posts": "Trips and events",
       "flagged": "Flagged messages",
       "adminOnly": "Admin only",
-      "staff": "Staff"
+      "staff": "Staff",
+      "roles": "Roles",
+      "announcements": "Announcements"
     },
     "shell": {
       "nav": "Admin",
@@ -2021,7 +2041,30 @@
       "shift_invalid": "Choose a day, a start and a different end.",
       "shift_tooLong": "A shift is 12 hours at most.",
       "shift_past": "That time is already over.",
-      "shift_overlap": "She already has a shift in that time. Nothing was added."
+      "shift_overlap": "She already has a shift in that time. Nothing was added.",
+      "staff_role": "Choose a role.",
+      "staff_notAllowed": "Only an owner can do this.",
+      "staff_notFound": "She is not on the staff any more. Reload the page.",
+      "staff_name": "Write the name colleagues see, 40 characters at most.",
+      "staff_noAccount": "No account signs in with this email or phone. She signs up first.",
+      "staff_alreadyStaff": "She is on the staff already.",
+      "staff_notActive": "Her account is on hold or closed, so she cannot join the staff.",
+      "staff_notVerified": "Her ID is not checked yet. She does that first, like every member.",
+      "staff_stillActive": "She still has a stay, listing, trip or event to come. She finishes or cancels it first.",
+      "staff_self": "You cannot change or remove yourself. Another owner does that.",
+      "staff_lastOwner": "Maskan always needs one owner. Make someone else an owner first.",
+      "role_notAllowed": "Only an owner can change this.",
+      "role_invalid": "That setting cannot be changed for this role.",
+      "role_nothing": "Nothing is changed yet.",
+      "role_changed": "Someone changed these settings since you opened the page. Reload it and look again.",
+      "news_title": "Write a title, 80 characters at most.",
+      "news_body": "Write the message, 1,000 characters at most.",
+      "news_start": "Choose the day and the time it starts.",
+      "news_past": "That moment has passed. Choose a later one.",
+      "news_end": "The last day is before it starts.",
+      "news_notAllowed": "Only an admin can announce news.",
+      "news_notFound": "We could not find that announcement any more.",
+      "news_closed": "It has already ended or was withdrawn."
     },
     "done": {
       "saved": "Saved.",
@@ -2046,7 +2089,10 @@
       "released": "Given back. Anyone can take it.",
       "handedOver": "Handed over.",
       "shiftAdded": "Added.",
-      "shiftRemoved": "Removed."
+      "shiftRemoved": "Removed.",
+      "staffAdded": "Added. She sets up her authenticator the first time she opens the console.",
+      "staffChanged": "Role changed. It applies from her next click.",
+      "withdrawn": "Withdrawn. No member sees it any more."
     },
     "overview": {
       "metadata": "My work",
@@ -2064,21 +2110,35 @@
       "listings": "Listings in review",
       "oldest": "Oldest: {h} h of {of} h",
       "flagged": "Flagged messages",
-      "flaggedToday": "{count, plural, =0 {None new today} one {# new today} other {# new today}}",
       "week": "Reports this week",
       "weekHint": "Red bars are urgent categories with a 4 hour target.",
       "platform": "On the platform",
       "numbers": {
-        "verified": "Women verified this week",
-        "live": "Live listings",
-        "stays": "Stays completed this week",
-        "incidents": "Safety incidents this week",
+        "joined": "Women who joined",
+        "verified": "Women verified",
+        "stays": "Stays completed",
+        "reports": "Reports sent",
+        "incidents": "Safety incidents",
         "firstAnswer": "Average first answer to urgent reports",
-        "noAnswer": "No answers yet"
+        "noAnswer": "None"
       },
       "sample": "Sample numbers from the test data.",
       "posts": "Trips and events waiting",
-      "postsHint": "New ones wait for approval"
+      "postsHint": "New ones wait for approval",
+      "late": "{count, plural, one {# thing is past its deadline} other {# things are past their deadline}}",
+      "lateLabel": "Late work",
+      "lateShow": "Show late work",
+      "thisWeek": "This week",
+      "lastWeek": "Last week",
+      "weeks": "This week is the last 7 days; last week is the 7 days before.",
+      "liveNow": "{count, plural, one {# listing is live now} other {# listings are live now}}",
+      "duty": {
+        "title": "On duty now",
+        "nobody": "Nobody is on duty now. Urgent reports still need an answer within 4 hours.",
+        "until": "until {time}",
+        "next": "Next: {name}, {time}",
+        "noNext": "No more shifts are planned."
+      }
     },
     "reports": {
       "title": "Reports and appeals",
@@ -2722,19 +2782,13 @@
     },
     "audit": {
       "title": "Audit log",
-      "eyebrow": "Every staff action, kept for 5 years",
+      "eyebrow": "Every staff action. Nothing is deleted",
       "filters": "Filter the log",
       "staff": "Staff",
       "anyone": "Anyone",
       "action": "Action",
       "any": "Any",
-      "when": "When",
-      "always": "Any time",
-      "today": "Today",
-      "last7": "Last 7 days",
-      "last30": "Last 30 days",
       "about": "Case or user",
-      "apply": "Show",
       "col": {
         "time": "Time",
         "staff": "Staff",
@@ -2743,7 +2797,7 @@
         "reason": "Reason"
       },
       "empty": "No entries match.",
-      "locked": "No one can edit or delete these entries, admins included.",
+      "locked": "No one can edit or delete these entries, owners included.",
       "actions": {
         "openedChat": "Opened a chat",
         "lookedAtId": "Looked at an ID",
@@ -2796,7 +2850,31 @@
         "reviewKept": "Kept a review",
         "reviewRestored": "Restored a review",
         "shiftAdded": "Added a shift",
-        "shiftRemoved": "Removed a shift"
+        "shiftRemoved": "Removed a shift",
+        "signedIn": "Signed in to the console",
+        "openedRecord": "Opened a member's record",
+        "staffAdded": "Added to the staff",
+        "staffChanged": "Changed a staff role",
+        "staffRemoved": "Removed from the staff",
+        "permissionsChanged": "Changed what a role can do",
+        "auditExported": "Downloaded the audit log",
+        "announced": "Announced news",
+        "withdrewNews": "Withdrew news"
+      },
+      "from": "From",
+      "to": "To",
+      "left": "{name} (left)",
+      "open": "Open",
+      "page": "Page",
+      "download": "{count, plural, one {Download # entry} other {Download # entries}}",
+      "groups": {
+        "access": "Sign-ins and private information",
+        "staff": "Staff and permissions",
+        "cases": "Reports, disputes and appeals",
+        "accounts": "Accounts and ID checks",
+        "content": "Listings, trips, events and reviews",
+        "messages": "Messages and rules",
+        "system": "Done by Maskan itself"
       }
     },
     "rules": {
@@ -2824,18 +2902,9 @@
       "supervisor": "Admin",
       "yes": "Yes",
       "no": "No",
-      "perm": {
-        "review": "Review IDs, listings, flags",
-        "hold": "Put an account on hold",
-        "ban": "Ban, reverse a ban",
-        "rules": "Change these rules",
-        "longHold": "Hold for 30 days",
-        "readChat": "Read a reported or flagged chat",
-        "auditLog": "See the audit log",
-        "tier": "Change a tier",
-        "deleteAccount": "Delete an account"
-      },
-      "remove": "Remove"
+      "remove": "Remove",
+      "whoHint": "As it is set now. An owner can always do everything.",
+      "whoChange": "Change what roles can do"
     },
     "requests": {
       "title": "Requests",
@@ -3028,18 +3097,21 @@
       "tab": {
         "todo": "To do ({count})",
         "mine": "Your cases ({count})",
-        "others": "With a colleague ({count})"
+        "others": "With a colleague ({count})",
+        "late": "Late ({count})"
       },
       "title": {
         "todo": "To do",
         "mine": "Your cases",
-        "others": "With a colleague"
+        "others": "With a colleague",
+        "late": "Late"
       },
       "order": "Urgent reports first, then the closest deadline. What has no deadline comes last.",
       "empty": {
         "todo": "Nothing is waiting. New work appears here.",
         "mine": "You have no open cases. Take one from To do, or act on it and it becomes yours.",
-        "others": "No colleague has an open case."
+        "others": "No colleague has an open case.",
+        "late": "Nothing is late."
       },
       "col": {
         "what": "What",
@@ -3092,7 +3164,21 @@
         "month": "Same weekday for 4 weeks"
       },
       "submit": "Add shift",
-      "joinHow": "To add someone to the team or change a role, run npm run staff:add. It is not done here."
+      "join": "Add someone to the staff",
+      "contact": "Her sign-in email or phone",
+      "name": "Name colleagues see, like “Elif S.”",
+      "role": "Role",
+      "joinHint": "She needs a Maskan account with a checked ID, and nothing still to come as a guest, host or organizer. Staff do not use the member side.",
+      "joinSubmit": "Add to the staff",
+      "manage": "Change {name}",
+      "changeLabel": "Role of {name}",
+      "changeSubmit": "Save role",
+      "leave": "Remove from the staff",
+      "leaveLabel": "Remove {name}",
+      "leaveBody": "{name} is signed out at once and her open cases go back to the team. Her name stays on what she decided.",
+      "leaveSubmit": "Yes, remove {name}",
+      "leaveKeep": "Keep her",
+      "left": "She is off the staff and signed out."
     },
     "reviews": {
       "metadata": "Review",
@@ -3133,6 +3219,156 @@
       "previous": "Previous page of {name}",
       "next": "Next page of {name}",
       "page": "{page} / {pages}"
+    },
+    "roleNames": {
+      "supervisor": "Admin",
+      "moderator": "Moderator",
+      "traveler": "Guest",
+      "host": "Host",
+      "organizer": "Organizer"
+    },
+    "perms": {
+      "reports": "Work on reports",
+      "appeals": "Answer appeals",
+      "idChecks": "Check IDs",
+      "listings": "Approve or refuse listings",
+      "posts": "Approve or take down trips and events",
+      "reviews": "Remove or restore reviews",
+      "bookings": "See bookings and decide disputes",
+      "undoAdminTakedown": "Undo an admin's removal",
+      "stepIn": "Act on a colleague's case",
+      "members": "See members and open their records",
+      "contact": "Write to members and warn them",
+      "hold": "Put an account on hold for up to 7 days, or sign it out",
+      "longHold": "Put an account on hold for 30 days",
+      "liftAdminHold": "Lift or replace an admin's hold",
+      "ban": "Ban an account",
+      "reverseBan": "Reverse a ban",
+      "tier": "Change a member’s tier",
+      "deleteAccount": "Delete an account at her request",
+      "readChat": "Read a reported or flagged chat",
+      "answerRequests": "Answer moderators’ requests",
+      "rules": "Change the moderation rules",
+      "search": "Search the whole platform",
+      "platformNumbers": "See the platform’s numbers",
+      "staff": "Plan shifts and manage moderators",
+      "auditLog": "See the audit log",
+      "permissions": "Choose what each role can do",
+      "manageAdmins": "Add, change or remove admins and owners",
+      "exportAudit": "Download the audit log",
+      "requestStays": "Ask to stay in a home",
+      "publishListings": "Publish a new listing",
+      "postTrips": "Post a trip",
+      "joinTrips": "Ask to join a trip",
+      "createEvents": "Create an event",
+      "joinEvents": "Join an event",
+      "writeReviews": "Write a review",
+      "announce": "Announce news to members"
+    },
+    "rolePage": {
+      "title": "Roles",
+      "eyebrow": "What each role can do",
+      "tabs": "Role",
+      "saved": "Saved. It applies to every {role} from her next click.",
+      "introStaff": "{count, plural, =0 {Nobody} one {# person} other {# people}} on the staff {count, plural, one {has} =0 {has} other {have}} this role. An owner can always do everything.",
+      "introMember": "{count, plural, =0 {No members have} one {# member has} other {# members have}} this role. A woman with two roles can do what either of them allows.",
+      "groups": {
+        "queues": "Daily work",
+        "members": "Members",
+        "platform": "The platform",
+        "start": "What she can start"
+      },
+      "recommendedOn": "Recommended: on",
+      "recommendedOff": "Recommended: off",
+      "changes": "Your changes",
+      "noChanges": "Nothing is changed yet. Use the switches, then check here before you save.",
+      "turnOn": "Turn on: {what}",
+      "turnOff": "Turn off: {what}",
+      "affects": "{count, plural, =0 {nobody now} one {# person} other {# people}}",
+      "whenStaff": "Applies to everyone with this role from their next click. It is written to the audit log.",
+      "whenMember": "Applies to everyone with this role from their next click. Stays, trips and events that already exist go on. It is written to the audit log.",
+      "save": "Save changes",
+      "undo": "Undo my changes",
+      "lockedStaff": "Never for this role",
+      "lockedStaffWhy": "These are locked to keep members safe and private. No setting can turn them on.",
+      "lockedMember": "Always on",
+      "lockedMemberWhy": "These keep her safe and in control of her data. No setting can turn them off.",
+      "always": {
+        "report": "Report someone",
+        "block": "Block someone",
+        "appeal": "Appeal a decision",
+        "downloadData": "Download her data",
+        "deleteAccount": "Delete her account"
+      }
+    },
+    "news": {
+      "heading": "Announcements",
+      "eyebrow": "News from Maskan to members",
+      "new": "Write an announcement",
+      "empty": "No announcements yet. What you write here shows under the bell in each member’s header.",
+      "open": "Open: {title}",
+      "col": {
+        "title": "Title",
+        "audience": "For",
+        "starts": "Starts",
+        "ends": "Last day",
+        "state": "State"
+      },
+      "noEnd": "No end",
+      "onHome": "On Home",
+      "state": {
+        "scheduled": "Scheduled",
+        "live": "Live",
+        "ended": "Ended",
+        "withdrawn": "Withdrawn"
+      },
+      "audiences": {
+        "everyone": "Everyone",
+        "traveler": "Guests",
+        "host": "Hosts",
+        "organizer": "Organizers"
+      },
+      "audienceSize": "{who} ({count})",
+      "write": "Write an announcement",
+      "title": "Title",
+      "body": "Message",
+      "bodyHint": "{left} characters left. Members cannot answer it.",
+      "audience": "Who is it for?",
+      "important": "Show on Home",
+      "importantHint": "For important news only. It stays there until she reads or closes it.",
+      "later": "Schedule it",
+      "laterHint": "Off: it goes out as soon as you publish.",
+      "day": "Day",
+      "time": "Time in Istanbul",
+      "lastDay": "Last day (optional)",
+      "lastDayHint": "It leaves the news after this day. Leave it empty for no end.",
+      "publish": "{count, plural, =0 {Publish now} one {Publish now to # woman} other {Publish now to # women}}",
+      "schedule": "{count, plural, =0 {Schedule} one {Schedule for # woman} other {Schedule for # women}}",
+      "preview": {
+        "heading": "Preview",
+        "news": "Under the bell, on the News tab:",
+        "home": "On Home:",
+        "title": "Your title",
+        "body": "Your message",
+        "when": "New · today"
+      },
+      "added": {
+        "live": "It is out. Members see it under the bell now.",
+        "scheduled": "Scheduled. It goes out on {when}."
+      },
+      "facts": "About it",
+      "yes": "Yes",
+      "no": "No",
+      "by": "Written by",
+      "readBy": "Read by",
+      "readCount": "{read} of {people}",
+      "withdrawnBy": "Withdrawn by",
+      "withdrawnWhen": "{name}, {when}",
+      "withdraw": "Withdraw it",
+      "withdrawBody": "It leaves every member’s news at once and cannot be put back. Who already read it has read it. It stays in this list.",
+      "withdrawSubmit": "Yes, withdraw it",
+      "withdrawKeep": "Keep it",
+      "back": "All announcements"
     }
   },
   "report": {
@@ -3256,7 +3492,9 @@
       "appealDecisionTitle": "Appeal this decision",
       "fromMaskan": "From Maskan:",
       "until": "The hold ends by itself on {date}.",
-      "noEnd": "The hold has no end date: our team decides when the review is done."
+      "noEnd": "The hold has no end date: our team decides when the review is done.",
+      "turnedOff": "This is paused for now",
+      "turnedOffBody": "Maskan has turned this off for accounts like yours. What you already have goes on as before."
     },
     "pictures": "Screenshots (optional)",
     "addPictures": "Add screenshots",

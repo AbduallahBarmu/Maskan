@@ -1,5 +1,4 @@
 import 'server-only';
-import { staffCan } from '@/lib/admin-rules';
 import { eventReviewText, planReviewText } from '@/lib/post-review';
 import { isoDay } from '@/lib/stay-rules';
 import type { PostKind, StaffMember, Takedown } from '@/types/admin';
@@ -12,9 +11,9 @@ import { planStore } from '../../store/plans';
 import { reportStore } from '../../store/reports';
 import { getDecisionAppeal } from '../reports';
 import { notify } from '../notices';
-import { audit, madeByAdmin, memberNames, namesReporter } from './core';
+import { audit, madeByAdmin, memberNames, namesReporter, may } from './core';
 import { workedByOther } from './ownership';
-import { closeCase } from './reports';
+import { endCase } from './reports';
 import { hiddenAmong } from './visibility';
 
 /**
@@ -204,7 +203,7 @@ async function restoreBlock(
   post: Post,
   takedown: Takedown,
 ): Promise<RestoreBlock | undefined> {
-  if (!staffCan(by.role, 'undoAdminTakedown') && (await madeByAdmin(takedown.by))) {
+  if (!(await may(by, 'undoAdminTakedown')) && (await madeByAdmin(takedown.by))) {
     return 'adminTakedown';
   }
   return (await getDecisionAppeal(ownerOf(post), post.kind, idOf(post))) ? 'appealed' : undefined;
@@ -281,7 +280,7 @@ async function closeReports(
   now: Date,
 ) {
   for (const r of openReports(await reportStore().all(), post.kind, idOf(post))) {
-    await closeCase(by, r.id, outcome, now);
+    await endCase(by, r.id, outcome, now);
   }
 }
 
@@ -298,6 +297,7 @@ async function review(
   now: Date,
   seen?: string,
 ): Promise<PostResult> {
+  if (!(await may(by, 'posts'))) return { ok: false, reason: 'notAllowed' };
   const post = await findPost(kind, id);
   if (!post || statusOf(post, undefined, isoDay(now)) !== 'waiting') {
     return { ok: false, reason: 'notFound' };
@@ -315,7 +315,7 @@ async function review(
     : kind === 'plan'
       ? 'rejectedPlan'
       : 'rejectedEvent';
-  await audit(by.id, action, titleOf(post), approve ? undefined : reason, now);
+  await audit(by.id, action, titleOf(post), approve ? undefined : reason, now, { kind, id });
   return { ok: true };
 }
 
@@ -358,6 +358,7 @@ export async function takeDownPost(
   reason: string,
   now: Date,
 ): Promise<PostResult> {
+  if (!(await may(by, 'posts'))) return { ok: false, reason: 'notAllowed' };
   const post = await findShown(kind, id, now);
   if (!post) return { ok: false, reason: 'notFound' };
   if (await reportsWithOther(by, post)) return { ok: false, reason: 'owned' };
@@ -368,7 +369,14 @@ export async function takeDownPost(
   refuse(post, by, why);
   await save(post);
   await tellOwner(by, post, 'takenDown', now, why);
-  await audit(by.id, kind === 'plan' ? 'planTakenDown' : 'eventTakenDown', titleOf(post), why, now);
+  await audit(
+    by.id,
+    kind === 'plan' ? 'planTakenDown' : 'eventTakenDown',
+    titleOf(post),
+    why,
+    now,
+    { kind, id },
+  );
   await closeReports(by, post, 'actionTaken', now);
   return { ok: true };
 }
@@ -381,6 +389,7 @@ export async function restorePost(
   reason: string,
   now: Date,
 ): Promise<PostResult> {
+  if (!(await may(by, 'posts'))) return { ok: false, reason: 'notAllowed' };
   const post = await findPost(kind, id);
   const takedown = (await adminStore().takenDown(kind)).get(id);
   if (!post || !takedown || statusOf(post, takedown, isoDay(now)) !== 'takenDown') {
@@ -403,6 +412,7 @@ export async function restorePost(
     titleOf(post),
     reason,
     now,
+    { kind, id },
   );
   return { ok: true };
 }
@@ -414,6 +424,7 @@ export async function keepPost(
   id: string,
   now: Date,
 ): Promise<PostResult> {
+  if (!(await may(by, 'posts'))) return { ok: false, reason: 'notAllowed' };
   const post = await findPost(kind, id);
   if (!post) return { ok: false, reason: 'notFound' };
   if (openReports(await reportStore().all(), kind, id).length === 0) {
@@ -426,6 +437,7 @@ export async function keepPost(
     titleOf(post),
     'No rule broken',
     now,
+    { kind, id },
   );
   await closeReports(by, post, 'noRuleBroken', now);
   return { ok: true };
@@ -433,6 +445,7 @@ export async function keepPost(
 
 /** A trip shown only to women with its link, instead of taking it down. */
 export async function makePlanPrivate(by: StaffMember, id: string, now: Date): Promise<PostResult> {
+  if (!(await may(by, 'posts'))) return { ok: false, reason: 'notAllowed' };
   const post = await findShown('plan', id, now);
   if (!post || post.kind !== 'plan') return { ok: false, reason: 'notFound' };
   if (await reportsWithOther(by, post)) return { ok: false, reason: 'owned' };
@@ -440,7 +453,7 @@ export async function makePlanPrivate(by: StaffMember, id: string, now: Date): P
   post.plan.visibility = 'link';
   await save(post);
   if (!already) await tellOwner(by, post, 'linkOnly', now);
-  await audit(by.id, 'planPrivate', titleOf(post), undefined, now);
+  await audit(by.id, 'planPrivate', titleOf(post), undefined, now, { kind: 'plan', id });
   await closeReports(by, post, 'actionTaken', now);
   return { ok: true };
 }

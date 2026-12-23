@@ -8,8 +8,7 @@ import { getTranslations } from 'next-intl/server';
 import { BanForm } from '@/features/admin/AccountForms';
 import { AskAdminForm } from '@/features/admin/RequestForms';
 import { AdminHead } from '@/features/admin/ui';
-import { staffCan } from '@/lib/admin-rules';
-import { findMember, getStaffViewer } from '@/server/services/admin/core';
+import { findMember, requireStaff } from '@/server/services/admin/core';
 import { findReport } from '@/server/services/admin/reports';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -27,12 +26,12 @@ async function BanPageContent({ params, searchParams }: PageProps<'/admin/users/
   const member = await findMember(id);
   if (!member) notFound();
   const t = await getTranslations('admin.ban');
-  const { staff } = await getStaffViewer();
+  const { can } = await requireStaff('ban', 'reports', 'members');
   const report = typeof caseParam === 'string' ? await findReport(caseParam) : undefined;
   const back = report ? `/admin/reports/${report.id}` : `/admin/users/${id}`;
   const name = member.firstName;
 
-  if (!staffCan(staff.role, 'ban')) {
+  if (!can('ban')) {
     return (
       <>
         <AdminHead eyebrow={report?.reference} title={t('deniedTitle', { name })} />

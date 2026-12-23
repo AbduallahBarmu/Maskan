@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { pageHref, pageOf } from '@/lib/paging';
-import { getStaffViewer } from '@/server/services/admin/core';
+import { requireStaff } from '@/server/services/admin/core';
 import { AdminHead, DoneNote, FilterTabs, Sla, TablePager, Who } from '@/features/admin/ui';
 import { getIdCheck, getIdChecks, type IdFilter } from '@/server/services/admin/verifications';
 
@@ -19,7 +19,7 @@ const filters: IdFilter[] = ['waiting', 'approved', 'rejected'];
 /** Only ID checks the system could not decide come to a person, oldest first. */
 async function VerificationsContent({ searchParams }: PageProps<'/admin/verifications'>) {
   await connection();
-  await getStaffViewer();
+  await requireStaff('idChecks');
   const now = new Date();
   const t = await getTranslations('admin');
   const { show, done, id, page: asked } = await searchParams;

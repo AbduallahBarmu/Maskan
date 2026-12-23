@@ -5,7 +5,7 @@ import { noticeStore } from '../../store/notices';
 import { reportStore } from '../../store/reports';
 import { NOTICE_MAX_LENGTH, notify } from '../notices';
 import { claimCase, workedByOther, type OwnerResult } from './ownership';
-import { audit, findMember, logCase, memberNames, namesReporter } from './core';
+import { audit, findMember, logCase, memberNames, namesReporter, may } from './core';
 
 /**
  * Staff write to a member: she reads it in her account, signed "Maskan". From a case it goes
@@ -24,6 +24,7 @@ export async function writeToMember(
   now: Date,
   report?: { id: string; reference: string },
 ): Promise<LetterResult> {
+  if (!(await may(by, 'contact'))) return { ok: false, reason: 'notAllowed' };
   const member = await findMember(memberId);
   if (!member) return { ok: false, reason: 'notFound' };
   const words = text.trim();
@@ -31,7 +32,10 @@ export async function writeToMember(
   if (words.length > NOTICE_MAX_LENGTH) return { ok: false, reason: 'tooLong' };
   if (await namesReporter(memberId, words)) return { ok: false, reason: 'namesReporter' };
   await notify(memberId, { kind: 'message', by: by.id, text: words, reportId: report?.id }, now);
-  await audit(by.id, 'messaged', member.firstName, report?.reference, now);
+  await audit(by.id, 'messaged', member.firstName, report?.reference, now, {
+    kind: 'member',
+    id: memberId,
+  });
   return { ok: true };
 }
 

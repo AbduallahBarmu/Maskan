@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { pageHref, pageOf } from '@/lib/paging';
-import { getStaffViewer } from '@/server/services/admin/core';
+import { requireStaff } from '@/server/services/admin/core';
 import { AdminHead, TablePager, Who } from '@/features/admin/ui';
 import { getHostPerformance } from '@/server/services/admin/listings';
 
@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** How hosts answer and how guests rate them, over 90 days. Complaints first. */
 async function HostPerformancePageContent({ searchParams }: PageProps<'/admin/listings/hosts'>) {
   await connection();
-  await getStaffViewer();
+  await requireStaff('listings');
   const t = await getTranslations('admin.hosts');
   const ta = await getTranslations('admin');
   const { page: asked } = await searchParams;

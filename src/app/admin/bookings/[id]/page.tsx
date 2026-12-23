@@ -7,11 +7,11 @@ import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { ReadChatButton } from '@/features/admin/CaseForms';
 import { DisputeForm } from '@/features/admin/DisputeForm';
-import { AdminHead } from '@/features/admin/ui';
-import { staffCan } from '@/lib/admin-rules';
+import { AdminHead, Sla } from '@/features/admin/ui';
+import { DISPUTE_HOURS, timeLeft } from '@/lib/admin-rules';
 import { threadIdForStay } from '@/server/services/messages';
 import { getBooking } from '@/server/services/admin/bookings';
-import { getStaffNames, getStaffViewer } from '@/server/services/admin/core';
+import { getStaffNames, requireStaff } from '@/server/services/admin/core';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('admin.bookings');
@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** One stay, and its dispute if there is one. */
 async function BookingPageContent({ params }: PageProps<'/admin/bookings/[id]'>) {
   await connection();
-  const { staff } = await getStaffViewer();
+  const { can } = await requireStaff('bookings');
   const { id } = await params;
   const row = await getBooking(id);
   const staffName = await getStaffNames();
@@ -90,7 +90,7 @@ async function BookingPageContent({ params }: PageProps<'/admin/bookings/[id]'>)
                   <span>“{dispute.hostSays}”</span>
                 </blockquote>
               </div>
-              {staffCan(staff.role, 'readChat') && (
+              {can('readChat') && (
                 <div className="row">
                   <ReadChatButton threadId={threadIdForStay(stay)} />
                 </div>
@@ -105,7 +105,13 @@ async function BookingPageContent({ params }: PageProps<'/admin/bookings/[id]'>)
                 {t('dispute.decide')}
               </h2>
               {dispute.status === 'open' ? (
-                <DisputeForm id={dispute.id} />
+                <>
+                  <p>
+                    {t('work.col.left')}:{' '}
+                    <Sla left={timeLeft(dispute.openedAt, DISPUTE_HOURS, new Date())} />
+                  </p>
+                  <DisputeForm id={dispute.id} />
+                </>
               ) : (
                 <p>
                   {t('dispute.decided', {

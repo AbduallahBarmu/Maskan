@@ -167,7 +167,7 @@ export const members: Member[] = [
     checkedOn: '2026-11-01',
     birthDate: '1990-02-14',
     city: 'Istanbul',
-    bio: 'Maskan admin.',
+    bio: 'Maskan owner.',
     languages: ['Arabic', 'English', 'Turkish'],
     memberSince: '2026-11-01',
     completedStays: 0,
@@ -185,6 +185,22 @@ export const members: Member[] = [
     city: 'Istanbul',
     bio: 'Maskan moderator.',
     languages: ['English', 'Turkish'],
+    memberSince: '2026-11-01',
+    completedStays: 0,
+  },
+  {
+    // Staff: an admin. Runs the platform; only an owner changes roles or other admins.
+    id: 'staff-mariam',
+    firstName: 'Mariam',
+    contact: 'mariam@maskan.com',
+    roles: ['admin'],
+    tier: 'verified',
+    verification: 'verified',
+    checkedOn: '2026-11-01',
+    birthDate: '1988-05-21',
+    city: 'Istanbul',
+    bio: 'Maskan admin.',
+    languages: ['Arabic', 'English'],
     memberSince: '2026-11-01',
     completedStays: 0,
   },
@@ -276,7 +292,8 @@ export const TEST_ACCOUNTS = {
   guest: 'member-layla',
   host: 'member-maryam',
   both: 'member-sena',
-  admin: 'staff-admin',
+  owner: 'staff-admin',
+  admin: 'staff-mariam',
   moderator: 'staff-moderator',
 } as const;
 
@@ -291,6 +308,7 @@ export const samplePasswords: Record<string, string> = {
   'layla@maskan.com': 'salam-istanbul', // Guest
   'maryam@maskan.com': 'maskan-host', // Host
   'sena@maskan.com': 'maskan-both', // Both
-  'admin@maskan.com': 'maskan-admin', // Admin (supervisor)
+  'admin@maskan.com': 'maskan-admin', // Owner
+  'mariam@maskan.com': 'maskan-mariam', // Admin
   'moderator@maskan.com': 'maskan-moderator', // Moderator
 };

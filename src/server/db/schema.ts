@@ -1,7 +1,14 @@
 import { sql } from 'drizzle-orm';
 import { locales } from '../../i18n/locales';
 import { ACCOUNT_MODES } from '../../lib/account-rules';
-import { AUDIT_ACTIONS, CASE_EVENT_KINDS, STAFF_REQUEST_KINDS } from '../../types/admin';
+import type { Audience } from '../../types/announcement';
+import type { PermissionChange } from '../../lib/role-permissions';
+import {
+  AUDIT_ACTIONS,
+  CASE_EVENT_KINDS,
+  STAFF_REQUEST_KINDS,
+  type AuditLink,
+} from '../../types/admin';
 import { AMENITIES, type ListingDraft } from '../../types/hosting';
 import type { ListingPresentation } from '../../types/listing';
 import { NOTICE_KINDS, NOTICE_SUBJECTS } from '../../types/notice';
@@ -1045,7 +1052,7 @@ export const appeals = pgTable(
 
 // ----- Admin console (Stage 1.8): its own records -------------------------------------
 
-export const staffRole = pgEnum('staff_role', ['moderator', 'supervisor']);
+export const staffRole = pgEnum('staff_role', ['moderator', 'supervisor', 'owner']);
 
 /**
  * Who works the safety desk. The id is her account when she has one; a rota entry
@@ -1058,7 +1065,23 @@ export const staff = pgTable('staff', {
   role: staffRole('role').notNull(),
   /** Her usual end of day, "HH:MM". Who is on duty comes from `staff_shifts`. */
   dutyUntil: text('duty_until').notNull(),
+  /** When she left the staff. The row stays, so old decisions still show her name. */
+  leftAt: timestamp('left_at', { withTimezone: true }),
 });
+
+/**
+ * What an owner changed on the Roles page. Only what differs from the recommended setting
+ * (src/lib/role-permissions.ts) has a row, so a new permission needs no data.
+ */
+export const rolePermissions = pgTable(
+  'role_permissions',
+  {
+    role: text('role').$type<PermissionChange['role']>().notNull(),
+    permission: text('permission').$type<PermissionChange['permission']>().notNull(),
+    allowed: boolean('allowed').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.role, t.permission] })],
+);
 
 /** Hours each staff member is on duty, planned by an admin. One person's never overlap. */
 export const staffShifts = pgTable(
@@ -1201,6 +1224,45 @@ export const notices = pgTable(
     readAt: timestamp('read_at', { withTimezone: true }),
   },
   (t) => [index('notices_member').on(t.memberId, t.at), index('notices_report').on(t.reportId)],
+);
+
+/** News from Maskan to many members at once. A withdrawn one stays, for the staff's record. */
+export const announcements = pgTable(
+  'announcements',
+  {
+    id: text('id').primaryKey(),
+    title: text('title').notNull(),
+    body: text('body').notNull(),
+    audience: text('audience').$type<Audience>().notNull(),
+    /** Also on Home until she closes it. */
+    important: boolean('important').notNull(),
+    /** Staff id. Never shown to members. */
+    by: text('by').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }),
+    withdrawnAt: timestamp('withdrawn_at', { withTimezone: true }),
+    withdrawnBy: text('withdrawn_by'),
+  },
+  (t) => [index('announcements_starts').on(t.startsAt)],
+);
+
+/** Which news she opened or closed. */
+export const announcementReads = pgTable(
+  'announcement_reads',
+  {
+    announcementId: text('announcement_id')
+      .notNull()
+      .references(() => announcements.id, { onDelete: 'cascade' }),
+    memberId: text('member_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    readAt: timestamp('read_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.announcementId, t.memberId] }),
+    index('announcement_reads_member').on(t.memberId),
+  ],
 );
 
 export const idDocument = pgEnum('id_document', ['passport', 'idCard']);
@@ -1383,6 +1445,9 @@ export const auditLog = pgTable(
     /** Who or what it was about, as written at the time. */
     about: text('about').notNull(),
     reason: text('reason'),
+    /** What it was about, to open it. None for older entries: nothing here is rewritten. */
+    linkKind: text('link_kind').$type<AuditLink['kind']>(),
+    linkId: text('link_id'),
   },
   (t) => [index('audit_log_at').on(t.at)],
 );

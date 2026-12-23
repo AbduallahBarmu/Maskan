@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
 import type {
   AppealDecision,
   BanReason,
@@ -10,10 +11,13 @@ import type {
   HoldReason,
   IdRejectReason,
   ModerationRules,
+  StaffRole,
 } from '@/types/admin';
-import { staffCan } from '@/lib/admin-rules';
+import { isPermissionRole, type Permission } from '@/lib/role-permissions';
 import { SHIFT_REPEATS, type ShiftRepeat } from '@/lib/shift-rules';
 import type { VerificationTier } from '@/types/listing';
+import { AUDIENCES } from '@/types/announcement';
+import { announce, withdrawAnnouncement } from '../services/admin/announcements';
 import { ban, putOnHold, liftHold, warn } from '../services/admin/accounts';
 import { endSessions, forgetSignIn } from '../services/auth';
 import { decideAppeal } from '../services/admin/appeals';
@@ -31,7 +35,7 @@ import {
   removeTriggerWord,
   setThresholds,
 } from '../services/admin/content';
-import { getStaffViewer } from '../services/admin/core';
+import { getStaffViewer, may } from '../services/admin/core';
 import {
   decideEvent,
   keepPost,
@@ -44,7 +48,14 @@ import {
 import { decideListing, LISTING_CHECKS, type ListingCheck } from '../services/admin/listings';
 import { assign, claimCase } from '../services/admin/ownership';
 import { keepReview, removeReview, restoreReview } from '../services/admin/reviews';
-import { addShifts, removeShift } from '../services/admin/staff';
+import { saveRoleSettings } from '../services/admin/roles';
+import {
+  addShifts,
+  addStaff,
+  changeStaffRole,
+  removeShift,
+  removeStaff,
+} from '../services/admin/staff';
 import {
   closeCase,
   findReport,
@@ -95,6 +106,7 @@ async function who() {
 
 export async function decideCaseAction(_: FormState, fd: FormData): Promise<FormState> {
   const by = await who();
+  if (!(await may(by, 'reports'))) return { error: 'notAllowed' };
   const id = text(fd, 'id');
   const report = await findReport(id);
   if (!report) return { error: 'notFound' };
@@ -217,6 +229,7 @@ export async function holdAction(_: FormState, fd: FormData): Promise<FormState>
   const caseId = text(fd, 'case');
   const length = text(fd, 'length') as HoldLength;
   const reason = text(fd, 'reason') as HoldReason;
+  if (!(await may(by, 'hold'))) return { error: 'notAllowed' };
   if (!HOLD_LENGTHS.includes(length) || !HOLD_REASONS.includes(reason)) return { error: 'invalid' };
   const now = new Date();
   const report = caseId ? await findReport(caseId) : undefined;
@@ -225,7 +238,7 @@ export async function holdAction(_: FormState, fd: FormData): Promise<FormState>
     if (!claimed.ok) return { error: claimed.reason };
   }
   // 30 days is an admin's decision: a moderator holds the account now and asks for it.
-  const asks = length === 'days30' && !staffCan(by.role, 'longHold');
+  const asks = length === 'days30' && !(await may(by, 'longHold'));
   if (asks && !text(fd, 'note').trim()) return { error: 'whyRequired' };
   const result = await putOnHold(
     by,
@@ -262,6 +275,7 @@ export async function banAction(_: FormState, fd: FormData): Promise<FormState> 
   const memberId = text(fd, 'memberId');
   const caseId = text(fd, 'case');
   const reason = text(fd, 'reason') as BanReason;
+  if (!(await may(by, 'ban'))) return { error: 'notAllowed' };
   if (!BAN_REASONS.includes(reason)) return { error: 'reasonRequired' };
   const now = new Date();
   const report = caseId ? await findReport(caseId) : undefined;
@@ -500,7 +514,7 @@ export async function readChatAction(_: FormState, fd: FormData): Promise<FormSt
   const reportId = text(fd, 'case');
   const now = new Date();
   const view = await readChat(by, threadId, now);
-  if (!staffCan(by.role, 'readChat')) return { error: 'notAllowed' };
+  if (!(await may(by, 'readChat'))) return { error: 'notAllowed' };
   if (!view) return { error: 'notFound' };
   await openChatFor(by.id, threadId, now);
   if (reportId) await openCaseChat(by, reportId, now);
@@ -510,7 +524,7 @@ export async function readChatAction(_: FormState, fd: FormData): Promise<FormSt
 
 export async function messageModerationAction(_: FormState, fd: FormData): Promise<FormState> {
   const by = await who();
-  if (!staffCan(by.role, 'readChat')) return { error: 'notAllowed' };
+  if (!(await may(by, 'readChat'))) return { error: 'notAllowed' };
   const threadId = text(fd, 'threadId');
   const messageId = text(fd, 'messageId');
   const act = text(fd, 'act');
@@ -600,6 +614,97 @@ export async function removeShiftAction(_: FormState, fd: FormData): Promise<For
   if (!result.ok) return { error: result.reason };
   refresh();
   return { done: 'shiftRemoved' };
+}
+
+const STAFF_ROLES: StaffRole[] = ['moderator', 'supervisor', 'owner'];
+
+export async function addStaffAction(_: FormState, fd: FormData): Promise<FormState> {
+  const by = await who();
+  const role = text(fd, 'role') as StaffRole;
+  if (!STAFF_ROLES.includes(role)) return { error: 'staff_role' };
+  const input = { contact: text(fd, 'contact'), name: text(fd, 'name'), role };
+  const result = await addStaff(by, input, new Date());
+  if (!result.ok) return { error: `staff_${result.reason}` };
+  refresh();
+  return { done: 'staffAdded' };
+}
+
+export async function changeStaffAction(_: FormState, fd: FormData): Promise<FormState> {
+  const by = await who();
+  const role = text(fd, 'role') as StaffRole;
+  if (!STAFF_ROLES.includes(role)) return { error: 'staff_role' };
+  const result = await changeStaffRole(by, text(fd, 'id'), role, new Date());
+  if (!result.ok) return { error: `staff_${result.reason}` };
+  refresh();
+  return { done: 'staffChanged' };
+}
+
+export async function removeStaffAction(_: FormState, fd: FormData): Promise<FormState> {
+  const by = await who();
+  const result = await removeStaff(by, text(fd, 'id'), new Date());
+  if (!result.ok) return { error: `staff_${result.reason}` };
+  refresh();
+  redirect('/admin/staff?done=removed');
+}
+
+// ----- Announcements
+
+export async function announceAction(_: FormState, fd: FormData): Promise<FormState> {
+  const by = await who();
+  const audience = AUDIENCES.find((a) => a === text(fd, 'audience'));
+  if (!audience) return { error: 'invalid' };
+  const later = fd.get('later') === 'on';
+  const [day, time] = [text(fd, 'day'), text(fd, 'time')];
+  // She chose a later moment and did not say when: that is not "now".
+  if (later && (!day || !time)) return { error: 'news_start' };
+  const result = await announce(
+    by,
+    {
+      title: text(fd, 'title'),
+      body: text(fd, 'body'),
+      audience,
+      important: fd.get('important') === 'on',
+      day: later ? day : '',
+      time: later ? time : '',
+      lastDay: text(fd, 'lastDay'),
+    },
+    new Date(),
+  );
+  if (!result.ok) return { error: `news_${result.reason}` };
+  refresh();
+  redirect(`/admin/announcements/${result.id}?done=added`);
+}
+
+export async function withdrawNewsAction(_: FormState, fd: FormData): Promise<FormState> {
+  const by = await who();
+  const result = await withdrawAnnouncement(by, text(fd, 'id'), new Date());
+  if (!result.ok) return { error: `news_${result.reason}` };
+  refresh();
+  return { done: 'withdrawn' };
+}
+
+// ----- Roles (owners)
+
+/** Each changed switch is sent as "permission:before:after". */
+export async function saveRoleAction(_: FormState, fd: FormData): Promise<FormState> {
+  const by = await who();
+  const role = text(fd, 'role');
+  if (!isPermissionRole(role)) return { error: 'invalid' };
+  const wanted = fd.getAll('set').map((value) => {
+    const [permission, was, allowed] = String(value).split(':');
+    return { permission: permission as Permission, was: was === 'on', allowed: allowed === 'on' };
+  });
+  const [tr, tp] = await Promise.all([
+    getTranslations('admin.roleNames'),
+    getTranslations('admin.perms'),
+  ]);
+  const result = await saveRoleSettings(by, role, wanted, new Date(), {
+    role: tr(role),
+    permission: (permission) => tp(permission),
+  });
+  if (!result.ok) return { error: `role_${result.reason}` };
+  refresh();
+  redirect(`/admin/roles?role=${role}&done=saved`);
 }
 
 // ----- Appeals

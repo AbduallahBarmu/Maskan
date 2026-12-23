@@ -11,7 +11,8 @@ import { getListing, isRemoved } from '@/server/services/listings';
 import { today } from '@/server/clock';
 import { toPublicProfile } from '@/server/services/members';
 import { getCurrentMember } from '@/server/services/session';
-import { HeldNotice } from '@/features/safety/StandingBanner';
+import { HeldNotice, TurnedOffNotice } from '@/features/safety/StandingBanner';
+import { memberMay } from '@/server/services/member-permissions';
 import { canAct } from '@/server/services/reports';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -27,6 +28,7 @@ async function Request({ params }: { params: Promise<{ id: string }> }) {
   if (!found || (await isRemoved(id))) notFound();
   const me = await getCurrentMember('traveler');
   if (!canAct(me)) return <HeldNotice />;
+  if (!(await memberMay(me, 'requestStays'))) return <TurnedOffNotice />;
   await connection();
   const [listing] = await withStats([found], new Date());
   const member = toPublicProfile(me, await today());

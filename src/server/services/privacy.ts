@@ -1,11 +1,14 @@
 import 'server-only';
 import { isoDay } from '@/lib/stay-rules';
 import type { Member } from '@/types/member';
+import type { TravelPlan } from '@/types/plan';
+import type { Stay } from '@/types/stay';
 import { alertStore } from '../store/alerts';
 import { eventStore } from '../store/events';
 import { listingStore } from '../store/listings';
 import { memberStore } from '../store/members';
 import { messageStore } from '../store/messages';
+import { announcementStore } from '../store/announcements';
 import { noticeStore } from '../store/notices';
 import { planStore } from '../store/plans';
 import { reportStore } from '../store/reports';
@@ -36,6 +39,31 @@ const withoutStaff = <T extends { rejectedBy?: string }>(post: T) => ({
   rejectedBy: undefined,
 });
 
+/**
+ * Her stay without what the host told only Maskan: why she declined or cancelled, and that
+ * she reported her.
+ */
+const asGuest = (stay: Stay) => ({
+  ...stay,
+  declineReason: undefined,
+  hostCancelReason: undefined,
+  heldForReport: undefined,
+});
+
+/**
+ * A trip she posted or asked to join. What other women wrote to join, and who they are, is
+ * theirs; why a trip was refused is for the woman who posted it.
+ */
+const planFor =
+  (memberId: string) =>
+  ({ members, rejectionReason, ...plan }: TravelPlan) => ({
+    ...withoutStaff(plan),
+    ...(plan.posterId === memberId && { rejectionReason }),
+    members: members.filter((m) => m.memberId === memberId),
+    companionCount: members.filter((m) => m.memberId !== memberId && m.status === 'accepted')
+      .length,
+  });
+
 /** Everything Maskan holds about her, as she would see it. Others' private data stays out. */
 export async function exportData(member: Member, now: Date) {
   const hostListingIds = await listingIdsOf(member.id);
@@ -52,7 +80,7 @@ export async function exportData(member: Member, now: Date) {
       verification: member.verification,
       memberSince: member.memberSince,
     },
-    stays: stays.filter((s) => s.guestId === member.id),
+    stays: stays.filter((s) => s.guestId === member.id).map(asGuest),
     staysHosted: stays
       .filter((s) => hostListingIds.includes(s.listingId))
       .map(({ id, reference, listingId, checkIn, checkOut, guests, status }) => ({
@@ -64,7 +92,7 @@ export async function exportData(member: Member, now: Date) {
         guests,
         status,
       })),
-    plans: (await planStore().forMember(member.id)).map(withoutStaff),
+    plans: (await planStore().forMember(member.id)).map(planFor(member.id)),
     events: {
       organised: (await eventStore().all())
         .filter((e) => e.organizerId === member.id)
@@ -102,12 +130,22 @@ export async function exportData(member: Member, now: Date) {
     tripShares: await safetyStore().shares(member.id),
     savedStays: await savedStore().ids(member.id),
     messagesFromMaskan: await getNotices(member.id),
+    newsRead: await newsReadBy(member.id),
     alerts: (await alertStore().forMember(member.id)).map(({ kind, city, createdAt }) => ({
       kind,
       city,
       createdAt,
     })),
   };
+}
+
+/** The news she opened, by title, and when. */
+async function newsReadBy(memberId: string): Promise<Array<{ title: string; readAt: string }>> {
+  const reads = await announcementStore().readsOf(memberId);
+  return (await announcementStore().all()).flatMap(({ id, title }) => {
+    const readAt = reads.get(id);
+    return readAt ? [{ title, readAt }] : [];
+  });
 }
 
 export type DeleteResult = { ok: true } | { ok: false; reason: 'upcomingStays'; count: number };
@@ -143,6 +181,7 @@ export async function deleteAccount(member: Member, now: Date): Promise<DeleteRe
   await safetyStore().stopSharesOf(member.id, at);
   await safetyStore().deleteContactsOf(member.id);
   await noticeStore().removeOf(member.id);
+  await announcementStore().removeReadsOf(member.id);
   await removeProfilePhoto(member);
   for (const alert of await alertStore().forMember(member.id)) {
     await alertStore().remove(member.id, alert.kind, alert.city);

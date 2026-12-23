@@ -11,6 +11,8 @@ import { ReviewForm } from '@/features/reviews/ReviewForm';
 import { formatDayMonth } from '@/lib/listings';
 import { editHoursLeft } from '@/lib/review-rules';
 import { routes } from '@/lib/routes';
+import { TurnedOffNotice } from '@/features/safety/StandingBanner';
+import { memberMay } from '@/server/services/member-permissions';
 import { getSlot, isFutureStay } from '@/server/services/reviews';
 import { getCurrentMember } from '@/server/services/session';
 import type { ReviewSubjectKind } from '@/types/review';
@@ -125,6 +127,8 @@ async function WriteReview({ params }: PageProps<'/account/reviews/[kind]/[id]/[
           </Link>
         </section>
       );
+    } else if (!mine && !(await memberMay(member, 'writeReviews'))) {
+      body = <TurnedOffNotice />;
     } else {
       body = (
         <ReviewForm

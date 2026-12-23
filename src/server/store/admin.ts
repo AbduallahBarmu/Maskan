@@ -13,13 +13,19 @@ import type {
   Takedown,
 } from '@/types/admin';
 import { accountRoleOf } from '@/lib/admin-rules';
+import type { Permission, PermissionChange, PermissionRole } from '@/lib/role-permissions';
 import { shiftsOverlap } from '@/lib/shift-rules';
 import type { Standing } from '@/types/report';
 import { getDb } from '../db/client';
 import { databaseAdminStore } from './admin-db';
 import { memberStore } from './members';
+import { reportStore } from './reports';
 
 export type DecisionKind = 'hold' | 'ban';
+
+export type StaffRemoval =
+  | { ok: true; /** The open reports she was working on. */ cases: string[] }
+  | { ok: false; reason: 'notFound' | 'lastOwner' };
 
 /** What else changes with her standing: records ended, and one record set. */
 export interface StandingChange {
@@ -33,12 +39,30 @@ export interface StandingChange {
  * database (./admin-db.ts); unit tests keep the sample records in memory.
  */
 export interface AdminStore {
+  /** Who is on the staff now. */
   staff(): Promise<StaffMember[]>;
+  /** Everyone who is or was on the staff, for the names on old decisions. */
+  everyStaff(): Promise<StaffMember[]>;
   /**
    * Adds her to the staff list, or changes her role and shift, and gives her account the
    * matching role, in one transaction: the staff list owns who is staff and with what role.
+   * False, and nothing changes, when it would leave Maskan without an owner.
    */
-  saveStaff(member: StaffMember): Promise<void>;
+  saveStaff(member: StaffMember): Promise<boolean>;
+  /**
+   * Takes her off the staff in one transaction: her role, sessions, second step and shifts
+   * go, and her open cases belong to nobody again. Her name stays on what she decided.
+   */
+  removeStaff(id: string, now: Date): Promise<StaffRemoval>;
+
+  /** The permissions an owner changed; all others are as recommended. */
+  permissionChanges(): Promise<PermissionChange[]>;
+  /** Sets a role's permissions; null puts one back to the recommended setting. */
+  savePermissions(
+    role: PermissionRole,
+    settings: Array<{ permission: Permission; allowed: boolean | null }>,
+  ): Promise<void>;
+
   /** Shifts that end after `since`, earliest first. */
   shifts(since: Date): Promise<Shift[]>;
   /** Adds them all, or none (false) when one overlaps another of the same person. */
@@ -147,15 +171,24 @@ export function memoryAdminStore(records: AdminRecords): AdminStore {
   const looks = new Map<string, Date>();
   const requests: StaffRequest[] = [];
   const reads = new Map<string, Date>();
+  let permissions: PermissionChange[] = [];
   const takedowns: Record<PostKind, Map<string, Takedown>> = { plan: new Map(), event: new Map() };
   const pick = (kind: DecisionKind) => (kind === 'hold' ? r.holds : r.bans);
+  const lastOwner = (id: string) => {
+    const owners = r.staff.filter((s) => s.role === 'owner' && !s.leftAt);
+    return owners.length === 1 && owners[0].id === id;
+  };
   return {
     async staff() {
+      return r.staff.filter((s) => !s.leftAt);
+    },
+    async everyStaff() {
       return r.staff;
     },
     async saveStaff(member) {
       const found = await memberStore().get(member.id);
       if (!found) throw new Error(`No account ${member.id}`);
+      if (member.role !== 'owner' && lastOwner(member.id)) return false;
       const roles = found.roles.filter((role) => role !== 'admin' && role !== 'moderator');
       await memberStore().update(member.id, {
         roles: [...roles, accountRoleOf(member.role)],
@@ -163,6 +196,37 @@ export function memoryAdminStore(records: AdminRecords): AdminStore {
       const i = r.staff.findIndex((s) => s.id === member.id);
       if (i >= 0) r.staff[i] = member;
       else r.staff.push(member);
+      return true;
+    },
+    async removeStaff(id, now) {
+      const person = r.staff.find((s) => s.id === id && !s.leftAt);
+      if (!person) return { ok: false, reason: 'notFound' };
+      if (lastOwner(id)) return { ok: false, reason: 'lastOwner' };
+      person.leftAt = now.toISOString();
+      const account = await memberStore().get(id);
+      if (account) {
+        await memberStore().update(id, {
+          roles: account.roles.filter((role) => role !== 'admin' && role !== 'moderator'),
+        });
+      }
+      r.shifts = r.shifts.filter((s) => s.staffId !== id || Date.parse(s.end) <= now.getTime());
+      const cases: string[] = [];
+      for (const report of await reportStore().all()) {
+        const live = report.status === 'open' || report.status === 'investigating';
+        if (!live || r.assignments[report.id] !== id) continue;
+        delete r.assignments[report.id];
+        cases.push(report.id);
+      }
+      return { ok: true, cases };
+    },
+    async permissionChanges() {
+      return [...permissions];
+    },
+    async savePermissions(role, settings) {
+      for (const { permission, allowed } of settings) {
+        permissions = permissions.filter((c) => c.role !== role || c.permission !== permission);
+        if (allowed !== null) permissions.push({ role, permission, allowed });
+      }
     },
     async shifts(since) {
       return r.shifts
