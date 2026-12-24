@@ -119,7 +119,12 @@ test('the day before arrival she gets the reminder', async ({ page }) => {
 test('Home is the main page, without the invitation to join', async ({ page }) => {
   await page.goto('/home');
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { name: 'Sisters who open their homes' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Stay, travel and belong' })).toBeVisible();
+  // Stays and how trust works have their own pages, not sections here.
+  await expect(page.getByRole('heading', { name: 'Sisters who open their homes' })).toHaveCount(0);
+  await expect(
+    page.getByRole('heading', { name: 'Every woman here has been checked' }),
+  ).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Every woman is welcome' })).toHaveCount(0);
 });
 

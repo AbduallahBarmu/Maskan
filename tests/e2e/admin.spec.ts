@@ -24,6 +24,31 @@ test('my work shows what waits for a person, urgent first', async ({ page }) => 
   await expect(page.getByRole('heading', { name: 'With a colleague' })).toBeVisible();
 });
 
+test('my work: numbers lead to their queue, groups in order, and a whole row opens', async ({
+  page,
+}) => {
+  for (const account of ['moderator', 'owner'] as const) {
+    await switchTo(page.context(), account);
+    await page.goto('/admin');
+    const queues = page.getByRole('navigation', { name: 'Queues' });
+    await expect(queues.getByRole('link'), account).toHaveCount(4);
+    await expect(queues.getByRole('link', { name: /^Urgent reports/ })).toHaveAttribute(
+      'href',
+      '/admin/reports?show=urgent',
+    );
+    const groups = await page
+      .getByRole('rowheader')
+      .filter({ hasText: /\(\d+\)$/ })
+      .allTextContents();
+    const names = groups.map((g) => g.replace(/ \(\d+\)$/, ''));
+    expect(names).toEqual(['Urgent', 'Late', 'Next'].filter((g) => names.includes(g)));
+    expect(names[0]).toBe('Urgent');
+  }
+  const row = page.getByRole('row').filter({ hasText: 'RPT-0003' });
+  await row.click({ position: { x: 60, y: 20 } });
+  await expect(page).toHaveURL(/\/admin\/reports\/report-3$/);
+});
+
 test('staff open Maskan, and "My dashboard" brings them back', async ({ page }) => {
   for (const account of ['moderator', 'admin'] as const) {
     await switchTo(page.context(), account);
@@ -586,7 +611,7 @@ test('every other staff table says which rows it shows, seven at most', async ({
     await expect(counter, path).toBeVisible();
     const shown = Number((await counter.textContent())!.match(/–(\d+)/)![1]);
     expect(shown, path).toBeLessThanOrEqual(7);
-    await expect(page.locator('main table.tbl tbody tr'), path).toHaveCount(shown);
+    await expect(page.locator('main table.tbl tbody tr:not(.grp)'), path).toHaveCount(shown);
   }
 });
 

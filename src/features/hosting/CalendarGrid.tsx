@@ -72,7 +72,7 @@ export function CalendarGrid({
                   position: 'sticky',
                   insetInlineStart: 0,
                   zIndex: 1,
-                  background: 'var(--paper)',
+                  background: 'var(--surface)',
                 }}
               >
                 {row.title}
@@ -92,8 +92,8 @@ export function CalendarGrid({
                         aria-label={label}
                         style={{
                           ...cell,
-                          background: 'var(--teal-tint)',
-                          borderColor: 'var(--teal)',
+                          background: 'var(--accent-tint)',
+                          borderColor: 'var(--primary)',
                         }}
                       >
                         {day.guest}
@@ -108,7 +108,7 @@ export function CalendarGrid({
                         style={{
                           ...cell,
                           ...(day.state === 'closed'
-                            ? { background: 'var(--ivory-2)', color: 'var(--ink-3)' }
+                            ? { background: 'var(--bg-2)', color: 'var(--ink-3)' }
                             : {}),
                         }}
                         onClick={() =>

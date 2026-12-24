@@ -141,7 +141,7 @@ export function RequestForm({
         <div className="panel ivory narrow">
           <Pattern fade />
           <div className="col" style={{ gap: 16 }}>
-            <span style={{ color: 'var(--teal)' }}>
+            <span style={{ color: 'var(--accent-ink)' }}>
               <Icon name="shield" size={44} />
             </span>
             <h1 className="h3">{t('gate.title')}</h1>
@@ -167,7 +167,7 @@ export function RequestForm({
         <div className="panel ivory narrow">
           <Pattern fade />
           <div className="col" style={{ gap: 16 }}>
-            <span style={{ color: 'var(--teal)' }}>
+            <span style={{ color: 'var(--accent-ink)' }}>
               <Icon name="shield" size={44} />
             </span>
             <h1 className="h3">{t('trustedGate.title', { host })}</h1>

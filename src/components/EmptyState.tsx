@@ -28,7 +28,7 @@ export function EmptyState({
     <div className="panel ivory narrow center">
       <Pattern fade />
       <div className="col center" style={{ gap: 14 }}>
-        <span style={{ color: 'var(--gold)' }}>
+        <span style={{ color: 'var(--accent-ink)' }}>
           <Icon name={icon} size={44} />
         </span>
         <Heading className="h3">{title}</Heading>

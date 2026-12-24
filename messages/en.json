@@ -215,36 +215,6 @@
         "cta": "See events"
       }
     },
-    "listingsEyebrow": "Istanbul",
-    "listingsTitle": "Sisters who open their homes",
-    "seeAll": "See all stays",
-    "trust": {
-      "eyebrow": "How trust works",
-      "title": "Every woman here has been checked",
-      "body": "Not just hosts. Every guest, companion and organizer passes the same check before she can book, host or message.",
-      "steps": {
-        "check": {
-          "title": "Check once",
-          "body": "Your ID and a live selfie. Hosts and guests never see them."
-        },
-        "choose": {
-          "title": "Choose with care",
-          "body": "See who she is, her reviews and her house rules before you ask."
-        },
-        "support": {
-          "title": "Stay supported",
-          "body": "Report at any time. Urgent reports get an answer within 4 hours."
-        },
-        "family": {
-          "title": "Keep family informed",
-          "body": "Share your city, dates and arrival with up to 3 people you trust."
-        }
-      },
-      "verifiedDetail": "ID and selfie matched",
-      "trusted": "Trusted",
-      "trustedDetail": "3 good stays, no upheld report",
-      "more": "Read how trust works"
-    },
     "hosts": {
       "photoAlt": "A host smiling in her living room",
       "eyebrow": "For hosts",
@@ -1958,8 +1928,8 @@
     "time": {
       "hm": "{h} h {m} min",
       "m": "{m} min",
-      "overdue": "Overdue",
-      "d": "{count, plural, one {# day} other {# days}}"
+      "d": "{count, plural, one {# day} other {# days}}",
+      "late": "{time} late"
     },
     "nav": {
       "overview": "My work",
@@ -1974,10 +1944,14 @@
       "requests": "Requests",
       "posts": "Trips and events",
       "flagged": "Flagged messages",
-      "adminOnly": "Admin only",
       "staff": "Staff",
       "roles": "Roles",
-      "announcements": "Announcements"
+      "announcements": "Announcements",
+      "group": {
+        "queues": "Queues",
+        "lookUp": "Look up",
+        "manage": "Manage"
+      }
     },
     "shell": {
       "nav": "Admin",
@@ -2103,15 +2077,12 @@
         "evening": "Good evening, {name}"
       },
       "urgent": "Urgent reports",
-      "urgentOldest": "Oldest has {h} h {m} min of 4 h left",
-      "urgentOverdue": "The oldest is past 4 hours",
-      "none": "Nothing waiting",
-      "idChecks": "ID checks waiting",
-      "listings": "Listings in review",
-      "oldest": "Oldest: {h} h of {of} h",
+      "none": "All clear",
+      "idChecks": "ID checks",
+      "listings": "Listings",
       "flagged": "Flagged messages",
       "week": "Reports this week",
-      "weekHint": "Red bars are urgent categories with a 4 hour target.",
+      "weekHint": "Gold bars are urgent types, answered within 4 hours.",
       "platform": "On the platform",
       "numbers": {
         "joined": "Women who joined",
@@ -2123,11 +2094,8 @@
         "noAnswer": "None"
       },
       "sample": "Sample numbers from the test data.",
-      "posts": "Trips and events waiting",
-      "postsHint": "New ones wait for approval",
-      "late": "{count, plural, one {# thing is past its deadline} other {# things are past their deadline}}",
-      "lateLabel": "Late work",
-      "lateShow": "Show late work",
+      "posts": "Trips and events",
+      "postsHint": "Waiting for approval",
       "thisWeek": "This week",
       "lastWeek": "Last week",
       "weeks": "This week is the last 7 days; last week is the 7 days before.",
@@ -2138,7 +2106,10 @@
         "until": "until {time}",
         "next": "Next: {name}, {time}",
         "noNext": "No more shifts are planned."
-      }
+      },
+      "left": "{time} left",
+      "queues": "Queues",
+      "weekNone": "No reports this week."
     },
     "reports": {
       "title": "Reports and appeals",
@@ -2727,7 +2698,7 @@
       "maskan": "Maskan",
       "flaggedScore": "flagged {score}",
       "removed": "Removed by Maskan",
-      "sides": "Right side, teal: {right}. Left side: {left}.",
+      "sides": "Right side, brown: {right}. Left side: {left}.",
       "act": "Act on this message",
       "remove": "Remove message",
       "warn": "Warn the sender",
@@ -3106,7 +3077,6 @@
         "others": "With a colleague",
         "late": "Late"
       },
-      "order": "Urgent reports first, then the closest deadline. What has no deadline comes last.",
       "empty": {
         "todo": "Nothing is waiting. New work appears here.",
         "mine": "You have no open cases. Take one from To do, or act on it and it becomes yours.",
@@ -3135,7 +3105,13 @@
       "offDuty": "{name}, off duty",
       "you": "You",
       "nobody": "Nobody yet",
-      "open": "Open {what}: {about}"
+      "open": "Open {what}: {about}",
+      "group": {
+        "urgent": "Urgent ({count})",
+        "late": "Late ({count})",
+        "next": "Next ({count})"
+      },
+      "reportOf": "{about} · {reference}"
     },
     "staff": {
       "title": "Staff",

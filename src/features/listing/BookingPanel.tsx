@@ -45,7 +45,7 @@ export function BookingPanel({
     <aside className="book">
       <div className="card lift">
         <div className="row" style={{ alignItems: 'baseline', gap: 8 }}>
-          <span className="price" style={{ fontSize: 38 }}>
+          <span className="price" style={{ fontSize: 32 }}>
             {price.amount}
           </span>
           <span className="meta">{price.unit}</span>

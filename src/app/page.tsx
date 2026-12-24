@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { connection } from 'next/server';
 import { Suspense, type ReactNode } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { Avatar } from '@/components/Avatar';
@@ -9,16 +8,11 @@ import { Icon, type IconName } from '@/components/Icon';
 import { Pattern } from '@/components/Pattern';
 import { Photo } from '@/components/Photo';
 import { SiteShell } from '@/components/SiteShell';
-import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { Covenant } from '@/features/landing/Covenant';
-import { ListingCard } from '@/features/listings/ListingCard';
-import { withStats } from '@/server/services/host-stats';
-import { getSearchableListings } from '@/server/services/listings';
 import { getViewer } from '@/server/services/session';
 import { NoticesBanner } from '@/features/account/Notices';
 import { NewsBanner } from '@/features/news/NewsBanner';
 import { StandingBanner } from '@/features/safety/StandingBanner';
-import { forVisitor } from '@/lib/listings';
 import { routes } from '@/lib/routes';
 
 const ways = [
@@ -27,28 +21,12 @@ const ways = [
   { id: 'belong', photo: '/images/belong-meal.jpg', href: routes.events },
 ] as const;
 
-const trustSteps = ['check', 'choose', 'support', 'family'] as const;
-
 const hostPerks = [
   { id: 'price', icon: 'coin' },
   { id: 'verified', icon: 'users' },
   { id: 'address', icon: 'lock' },
   { id: 'prayer', icon: 'moon' },
 ] as const satisfies ReadonlyArray<{ id: string; icon: IconName }>;
-
-/** Listings read at request time: a host's ban or hold must hide her rooms at once. */
-async function Listings() {
-  await connection();
-  const [found, viewer] = await Promise.all([getSearchableListings(), getViewer()]);
-  const listings = await withStats(viewer ? found : found.map(forVisitor), new Date());
-  return listings.map((listing) => <ListingCard key={listing.id} listing={listing} />);
-}
-
-function ListingsSkeleton() {
-  return [0, 1, 2, 3].map((i) => (
-    <div key={i} className="ph skel" style={{ minHeight: 280, borderRadius: 18 }} />
-  ));
-}
 
 /** A member on hold sees it first, then what is unread from Maskan, then important news. */
 async function MemberStanding() {
@@ -147,57 +125,6 @@ export default async function LandingPage() {
                 </Link>
               </article>
             ))}
-          </div>
-        </section>
-
-        <section className="col" style={{ gap: 28 }}>
-          <div className="between">
-            <div className="col-s">
-              <span className="eyebrow">{t('listingsEyebrow')}</span>
-              <h2 className="h2">{t('listingsTitle')}</h2>
-            </div>
-            <Link className="btn btn-line" href={routes.search}>
-              {t('seeAll')}
-              <Icon name="arrowRight" />
-            </Link>
-          </div>
-          <div className="g4">
-            <Suspense fallback={<ListingsSkeleton />}>
-              <Listings />
-            </Suspense>
-          </div>
-        </section>
-
-        <section className="panel dark" id="trust">
-          <Pattern tone="gold" />
-          <div className="col" style={{ gap: 40 }}>
-            <div className="col" style={{ gap: 12, maxWidth: 640 }}>
-              <span className="eyebrow">{t('trust.eyebrow')}</span>
-              <h2 className="h2">{t('trust.title')}</h2>
-              <p>{t('trust.body')}</p>
-            </div>
-            <div className="g4">
-              {trustSteps.map((step, i) => (
-                <div key={step} className="step">
-                  <b>{i + 1}</b>
-                  <h3>{t(`trust.steps.${step}.title`)}</h3>
-                  <p>{t(`trust.steps.${step}.body`)}</p>
-                </div>
-              ))}
-            </div>
-            <div className="row" style={{ gap: '16px 28px' }}>
-              <VerifiedBadge label={tc('verified')} detail={t('trust.verifiedDetail')} />
-              <VerifiedBadge
-                tier="trusted"
-                label={t('trust.trusted')}
-                detail={t('trust.trustedDetail')}
-              />
-            </div>
-            <div>
-              <Link className="btn btn-gold" href={routes.trust}>
-                {t('trust.more')}
-              </Link>
-            </div>
           </div>
         </section>
 

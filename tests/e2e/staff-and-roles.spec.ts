@@ -63,6 +63,8 @@ test('an owner turns a permission off and on again', async ({ page }, info) => {
   await changes.getByRole('button', { name: 'Save changes' }).click();
   await expect(review).toBeChecked();
   await expect(page.getByText('Recommended: on')).toHaveCount(0);
+  // The button goes once the save is done; leaving earlier would cancel it.
+  await expect(changes.getByRole('button', { name: 'Save changes' })).toHaveCount(0);
 
   await page.goto('/admin/audit?action=permissionsChanged');
   await expect(page.getByText('Write a review: on → off')).toBeVisible();
