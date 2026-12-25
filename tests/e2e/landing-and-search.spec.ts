@@ -244,7 +244,9 @@ test.describe('signed out', () => {
     }
   });
 
-  test('visitors see the community section, the divider, then our covenant', async ({ page }) => {
+  test('visitors see the community section, then our covenant, with no divider', async ({
+    page,
+  }) => {
     await page.goto('/');
     // The page arrives in parts: read the order once both are in place.
     await expect(page.locator('#welcome')).toBeVisible();
@@ -252,14 +254,12 @@ test.describe('signed out', () => {
     const order = await page.evaluate(() => {
       const welcome = document.querySelector('#welcome');
       const covenant = document.querySelector('.covenant');
-      const divider = covenant?.previousElementSibling;
       return {
-        divider: divider?.classList.contains('gdiv') ?? false,
         welcomeFirst: Boolean(welcome && covenant && welcome.compareDocumentPosition(covenant) & 4),
-        welcomeBeforeDivider: welcome?.nextElementSibling === divider,
+        nextToEachOther: welcome?.nextElementSibling === covenant,
       };
     });
-    expect(order).toEqual({ divider: true, welcomeFirst: true, welcomeBeforeDivider: true });
+    expect(order).toEqual({ welcomeFirst: true, nextToEachOther: true });
   });
 });
 

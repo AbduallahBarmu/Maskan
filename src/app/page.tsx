@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { Avatar } from '@/components/Avatar';
-import { GoldDivider } from '@/components/GoldDivider';
 import { Icon, type IconName } from '@/components/Icon';
 import { PalmLeaves } from '@/components/PalmLeaves';
 import { Photo } from '@/components/Photo';
@@ -205,7 +204,6 @@ export default async function LandingPage() {
           </VisitorsOnly>
         </Suspense>
 
-        <GoldDivider />
         <Covenant />
       </main>
     </SiteShell>

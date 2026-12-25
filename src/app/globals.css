@@ -956,23 +956,6 @@ a.chip {
   border: 0;
   margin: 0;
 }
-.gdiv {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  color: var(--accent);
-}
-.gdiv::before,
-.gdiv::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--accent), transparent);
-}
-.gdiv.short {
-  width: 200px;
-  margin-inline: auto;
-}
 
 /* photos */
 .ph {
@@ -1346,10 +1329,9 @@ a.chip {
   background: color-mix(in srgb, var(--dark) 30%, transparent);
 }
 
-/* Our covenant, at the foot of the main page */
-/* The star divider belongs to the covenant: keep them close. */
-.main.home > .gdiv + .covenant {
-  margin-top: calc(48px - var(--home-gap));
+/* Our covenant, at the foot of the main page, with room before the footer. */
+.covenant {
+  margin-bottom: 64px;
 }
 .covenant .h2 {
   font-size: clamp(30px, 3.6vw, 46px);
@@ -2210,6 +2192,9 @@ a.chip {
   }
   .main.home {
     --home-gap: 64px;
+  }
+  .covenant {
+    margin-bottom: 32px;
   }
   .hero .h1 {
     font-size: 40px;
