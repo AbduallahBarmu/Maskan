@@ -628,6 +628,14 @@ body {
   padding: 0 18px;
   font-size: 14px;
 }
+/* A long button label that may wrap on a narrow phone instead of running past its card. */
+.btn.btn-wrap {
+  white-space: normal;
+  text-align: start;
+  justify-content: flex-start;
+  line-height: 1.35;
+  padding-block: 10px;
+}
 .btn-full {
   display: flex;
   width: 100%;
