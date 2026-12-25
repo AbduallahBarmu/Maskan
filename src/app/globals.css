@@ -32,6 +32,8 @@
   --accent-tint: #d8d1bd;
   /* A lighter olive for small count badges, so dark text on them keeps 4.5:1. */
   --accent-badge: #a39a7b;
+  /* Cards and panels that stand out as white on the cream page (Stays). */
+  --card: #fffdfa;
   /* Gold: the moon, the shared letter and the marks in the logo. The bright one is for dark areas, also the urgent bars there. */
   --gold: #9c7420;
   --gold-bright: #c9a84c;
@@ -1384,19 +1386,23 @@ a.chip {
   content: '· ';
 }
 
-/* Stays: a white header band, filters in a sidebar, cards in a grid. Edge to edge. */
+/* Stays: the title on cream, filters in a white card on the left, white cards in a grid.
+   Nearly edge to edge, so four cards a row keep a good size. */
+.srch {
+  width: 100%;
+  max-width: 1760px;
+  margin-inline: auto;
+}
 .shead {
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: 32px 52px 24px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
+  padding: 40px 48px 0;
 }
 .shead-top {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
 }
@@ -1410,11 +1416,11 @@ a.chip {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
-  padding: 0 16px;
+  min-height: 44px;
+  padding: 0 18px;
   border-radius: 999px;
   border: 1px solid var(--line-strong);
-  background: var(--surface);
+  background: var(--card);
   color: var(--ink);
   font: 400 15px/1 var(--sans);
   white-space: nowrap;
@@ -1426,57 +1432,52 @@ a.chip {
 .pill svg {
   color: var(--ink-2);
 }
-.pill.on {
-  background: var(--button);
-  border-color: var(--button);
-  color: var(--on-dark);
-}
-.pill.on svg {
-  color: var(--on-dark);
-}
-.pill span {
-  display: inline-flex;
-}
-.pill-moon svg {
-  color: var(--accent-ink);
-  fill: currentColor;
-}
-.pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+/* All filters opens the sheet on phones; wide screens always show the sidebar. */
+.sfilters {
+  display: none;
 }
 .sbody {
   display: grid;
-  grid-template-columns: clamp(260px, 16%, 340px) minmax(0, 1fr);
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
   align-items: start;
-}
-.sbody.wide {
-  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  padding: 28px 48px 112px;
 }
 .fside {
-  /* Full height, in the page: it never scrolls on its own or runs under the footer. */
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-  padding: 40px 28px 72px;
-  border-inline-end: 1px solid var(--line);
-}
-/* The count and buttons stay in view at the bottom of the screen while she scrolls. */
-.fside .factions {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  margin-inline: -28px;
-  padding: 12px 28px 16px;
-  background: var(--bg);
-  border-top: 1px solid var(--line);
+  padding: 24px;
+  border-radius: var(--r-lg);
+  background: var(--card);
+  box-shadow: var(--sh-sm);
 }
 .fpanel {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 20px;
+}
+.fhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ftitle {
+  font: 400 24px/1.2 var(--display);
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+.freset {
+  min-height: 44px;
+  margin-inline-start: auto;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: 400 15px/1 var(--sans);
+  cursor: pointer;
+}
+.freset:hover {
+  color: var(--dark);
+  text-decoration: underline;
 }
 .fgroup {
   display: flex;
@@ -1484,7 +1485,7 @@ a.chip {
   gap: 4px;
   min-width: 0;
   margin: 0;
-  padding: 0 0 22px;
+  padding: 0 0 20px;
   border: 0;
   border-bottom: 1px solid var(--line);
 }
@@ -1494,22 +1495,59 @@ a.chip {
   font: 500 16px/1.3 var(--sans);
   color: var(--ink);
 }
-.fside .chk,
-.sheet .fpanel .chk {
+/* Cities as chips: one choice, real radio buttons underneath. */
+.fcities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fcity span {
+  display: inline-flex;
   align-items: center;
-  min-height: 38px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font: 400 15px/1 var(--sans);
+  cursor: pointer;
+}
+.fcity span:hover {
+  border-color: var(--primary);
+}
+.fcity input:checked + span {
+  border-color: var(--button);
+  background: var(--button);
+  color: var(--on-dark);
+}
+.fcity input:focus-visible + span {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+/* White fields on the white card, with the usual edge. */
+.fpanel .fld input {
+  background: var(--card);
+}
+/* Checkboxes two to a row, as in the design. */
+.fchecks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+.fpanel .chk {
+  align-items: center;
+  min-height: 40px;
   padding-top: 0;
-  gap: 12px;
+  gap: 10px;
   font-size: 15px;
+  line-height: 1.25;
   color: var(--ink-2);
 }
-.fside .chk input {
+.fpanel .chk input {
   width: 18px;
   height: 18px;
-}
-.fpanel .chk svg {
-  flex: none;
-  color: var(--accent-ink);
+  accent-color: var(--dark);
 }
 .fpanel .fld {
   margin-top: 10px;
@@ -1523,10 +1561,9 @@ a.chip {
   display: grid;
   gap: 10px;
 }
-.fprice {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+.fprice-text {
+  font-size: 15px;
+  color: var(--ink-2);
 }
 .money {
   display: flex;
@@ -1566,9 +1603,9 @@ a.chip {
 .range2::after {
   content: '';
   position: absolute;
-  top: 10px;
-  height: 4px;
-  border-radius: 4px;
+  top: 9px;
+  height: 6px;
+  border-radius: 6px;
 }
 .range2::before {
   inset-inline: 0;
@@ -1577,7 +1614,7 @@ a.chip {
 .range2::after {
   inset-inline-start: var(--from);
   width: calc(var(--to) - var(--from));
-  background: var(--primary);
+  background: var(--dark);
 }
 .range2 input {
   position: absolute;
@@ -1595,18 +1632,17 @@ a.chip {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--surface);
-  border: 2px solid var(--primary);
-  box-shadow: var(--sh-sm);
+  background: var(--card);
+  border: 3px solid var(--dark);
   pointer-events: auto;
   cursor: pointer;
 }
 .range2 input::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  background: var(--surface);
-  border: 2px solid var(--primary);
+  background: var(--card);
+  border: 3px solid var(--dark);
   pointer-events: auto;
   cursor: pointer;
 }
@@ -1614,10 +1650,15 @@ a.chip {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
+.range2 input:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.fside .factions {
+  padding-top: 4px;
+}
 .rmain {
   min-width: 0;
-  /* Room below the cards before the footer. */
-  padding: 32px 46px 112px;
 }
 .rmain[aria-busy='true'] {
   opacity: 0.6;
@@ -1625,40 +1666,65 @@ a.chip {
 }
 .rgrid {
   display: grid;
-  /* Three to a row, as in the design; on very wide screens they stop growing at ~440px. */
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
-  max-width: 1368px;
+  /* Four to a row; three on laptops, two on small laptops and tablets, one on phones. */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
 }
+@media (max-width: 1439px) {
+  .rgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* A white card; the whole card is one link to the stay, the heart sits on top of it. */
 .rcard {
+  position: relative;
+  min-width: 0;
+  border-radius: var(--r-lg);
+  background: var(--card);
+  box-shadow: var(--sh-sm);
+  transition:
+    box-shadow 0.18s,
+    transform 0.18s;
+}
+.rcard:has(a.rlink:hover) {
+  box-shadow: var(--sh-md);
+  transform: translateY(-2px);
+}
+.rlink {
   display: flex;
   flex-direction: column;
-  background: var(--surface);
-  border-radius: var(--r-lg);
-  box-shadow: var(--sh-md);
-  overflow: hidden;
-  min-width: 0;
+  height: 100%;
+  padding: 10px;
+  border-radius: inherit;
 }
-.rphoto {
-  position: relative;
+.mh a.rlink,
+.mh a.rlink:hover {
+  color: var(--ink);
+  text-decoration: none;
+}
+.mh a.rlink:focus-visible {
+  outline-offset: 3px;
+  border-radius: var(--r-lg);
 }
 .rphoto > .ph {
-  aspect-ratio: 16/10;
+  aspect-ratio: 4/3;
+  border-radius: var(--r);
 }
 .rph-empty {
   background: linear-gradient(135deg, var(--bg-3), var(--accent-tint));
 }
 .heart {
   position: absolute;
-  top: 12px;
-  inset-inline-end: 12px;
+  top: 20px;
+  inset-inline-end: 20px;
+  z-index: 1;
   display: grid;
   place-items: center;
   width: 40px;
   height: 40px;
   border: 0;
   border-radius: 50%;
-  background: var(--surface);
+  background: var(--card);
   color: var(--ink);
   box-shadow: var(--sh-sm);
   cursor: pointer;
@@ -1671,12 +1737,13 @@ a.chip {
 }
 .heart-err {
   position: absolute;
-  top: 58px;
-  inset-inline-end: 12px;
+  top: 68px;
+  inset-inline-end: 20px;
+  z-index: 1;
   max-width: 70%;
   padding: 6px 10px;
   border-radius: var(--r-sm);
-  background: var(--surface);
+  background: var(--card);
   color: var(--error);
   font-size: 13px;
   box-shadow: var(--sh-sm);
@@ -1686,81 +1753,54 @@ a.chip {
   flex: 1;
   flex-direction: column;
   gap: 10px;
-  padding: 16px 16px 14px;
+  padding: 12px 4px 2px;
   min-width: 0;
 }
 .rhead {
   display: flex;
-  align-items: flex-start;
+  align-self: stretch;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
-}
-.rname {
-  font: 500 18px/1.15 var(--display);
-  letter-spacing: 0.01em;
-  color: var(--ink);
 }
 .rloc {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   font-size: 14px;
   color: var(--ink-2);
+}
+.rloc span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .rloc svg {
   flex: none;
   color: var(--accent-ink);
 }
 .rrate {
-  display: flex;
+  display: inline-flex;
   flex: none;
-  flex-direction: column;
-  align-items: flex-end;
+  align-items: center;
+  gap: 4px;
   font-size: 14px;
-  line-height: 1.4;
+  font-weight: 600;
+  color: var(--ink);
 }
 .rrate .star {
   color: var(--accent-ink);
 }
-.rrate small {
-  font-size: 13px;
-  color: var(--ink-3);
-}
-.rtags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.rtags span {
-  display: inline-flex;
-  align-items: center;
-  min-height: 28px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: var(--accent-tint);
-  color: var(--dark);
-  font-size: 13px;
-  font-weight: 400;
-}
-.rhost {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--ink-3);
-}
 .rfoot {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   margin-top: auto;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
 }
 .rprice {
-  font: 500 17px/1 var(--display);
+  font: 400 20px/1 var(--display);
   letter-spacing: 0.01em;
   color: var(--ink);
 }
@@ -1768,13 +1808,7 @@ a.chip {
   font: 400 14px/1 var(--sans);
   color: var(--ink-3);
 }
-.rfoot .btn-line {
-  border-radius: 999px;
-}
-.mh a.ttl {
-  color: var(--ink);
-  text-decoration: none;
-}
+
 .keys {
   display: flex;
   flex-wrap: wrap;
@@ -2018,12 +2052,14 @@ a.chip {
     grid-template-columns: minmax(0, 1fr) 340px;
     gap: 32px;
   }
+  .shead {
+    padding-inline: 40px;
+  }
+  .sbody {
+    padding: 24px 40px 96px;
+  }
   .rgrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-width: 880px;
-  }
-  .rmain {
-    padding: 28px 32px 96px;
   }
   .h1 {
     font-size: 45px;
@@ -2046,8 +2082,8 @@ a.chip {
   .fside {
     display: none;
   }
-  .shead {
-    padding: 24px 32px 20px;
+  .sfilters {
+    display: inline-flex;
   }
   .stitle {
     font-size: 29px;
@@ -2142,21 +2178,13 @@ a.chip {
   }
 
   .shead {
-    padding: 20px 20px 16px;
+    padding: 24px 20px 0;
+  }
+  .sbody {
+    padding: 20px 20px 72px;
   }
   .rgrid {
     grid-template-columns: minmax(0, 1fr);
-    max-width: none;
-  }
-  .rmain {
-    padding: 20px 20px 72px;
-  }
-  .pills {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin-inline: -20px;
-    padding-inline: 20px;
   }
   .gallery {
     grid-template-columns: repeat(2, minmax(0, 1fr));

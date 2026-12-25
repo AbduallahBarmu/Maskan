@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useState, type CSSProperties } from 'react';
 import { previewStaysAction } from '@/server/actions/search';
+import type { QuickFilter } from '@/lib/listings';
 import {
   emptyFilters,
   SEARCH_CITIES,
@@ -22,14 +23,34 @@ export interface FiltersPanelProps {
   initial: SearchFilters;
   initialPlace: SearchPlace;
   onApply: (filters: SearchFilters, place: SearchPlace) => void;
+  /** Id for the "Filter by" heading, so the sidebar can be named by it. */
+  headingId?: string;
+  /** The filters sheet has its own title: there the heading is left out, Reset all stays. */
+  showHeading?: boolean;
+}
+
+/** Yes-or-no filters in the panel, by group. Labels: `search.filters`. */
+const hostingFilters = ['free', 'paid'] as const satisfies readonly QuickFilter[];
+const transportFilters = ['masjid', 'metro'] as const satisfies readonly QuickFilter[];
+
+/**
+ * Free and Paid both ticked means either: the search treats every yes-or-no filter as
+ * "must match", so both are left out instead of finding nothing.
+ */
+function forSearch(filters: SearchFilters): SearchFilters {
+  if (!filters.quick.has('free') || !filters.quick.has('paid')) return filters;
+  const quick = new Set(filters.quick);
+  quick.delete('free');
+  quick.delete('paid');
+  return { ...filters, quick };
 }
 
 const sameCity = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 /**
- * Where, dates, price and stay type, in the sidebar on wide screens and in the filters
- * sheet on phones. Edits a draft; nothing changes until she presses Apply filters, or
- * Clear all.
+ * Where, dates, free or paid, stay type, price and transport, in the sidebar on wide
+ * screens and in the filters sheet on phones. Edits a draft; nothing changes until she
+ * presses Apply filters, or Reset all.
  */
 export function FiltersPanel({
   priceCeiling,
@@ -37,6 +58,8 @@ export function FiltersPanel({
   initial,
   initialPlace,
   onApply,
+  headingId,
+  showHeading = true,
 }: FiltersPanelProps) {
   const t = useTranslations('search.filters');
   const tc = useTranslations('common');
@@ -57,7 +80,7 @@ export function FiltersPanel({
 
   // The full range means any price, so stays in other currencies still show.
   const price = !range || (range.min <= bounds.min && range.max >= bounds.max) ? null : range;
-  const next: SearchFilters = { ...draft, price };
+  const next: SearchFilters = forSearch({ ...draft, price });
   const halfDates = !place.checkIn !== !place.checkOut;
   const badDates = halfDates || (!!place.checkIn && place.checkOut <= place.checkIn);
   const query = writeSearch(next, place).toString();
@@ -82,24 +105,56 @@ export function FiltersPanel({
   }, [query, badDates, unchanged]);
   const count = unchanged ? matching : preview.count;
 
+  const reset = () => {
+    const cleared = { ...place, checkIn: '', checkOut: '' };
+    setDraft(emptyFilters);
+    setPlace(cleared);
+    setRange(null);
+    onApply(emptyFilters, cleared);
+  };
+
+  /** One yes-or-no filter as a checkbox. */
+  const quickBox = (filter: QuickFilter) => (
+    <label key={filter} className="chk">
+      <input
+        type="checkbox"
+        checked={draft.quick.has(filter)}
+        onChange={() => setDraft({ ...draft, quick: toggle(draft.quick, filter) })}
+      />
+      <span>{t(filter as 'free' | 'paid' | 'masjid' | 'metro')}</span>
+    </label>
+  );
+
   return (
     <div className="fpanel">
-      <div className="fgroup">
-        <label className="flbl" htmlFor={`${id}-city`}>
-          {t('where')}
-        </label>
-        <div className="fld">
-          <select
-            id={`${id}-city`}
-            value={cities.find((city) => sameCity(city, place.city)) ?? place.city}
-            onChange={(e) => setPlace({ ...place, city: e.target.value })}
-          >
-            {cities.map((city) => (
-              <option key={city}>{city}</option>
-            ))}
-          </select>
-        </div>
+      <div className="fhead">
+        {showHeading && (
+          <h2 className="ftitle" id={headingId}>
+            {t('filterBy')}
+          </h2>
+        )}
+        <button type="button" className="freset" onClick={reset}>
+          {t('resetAll')}
+        </button>
       </div>
+
+      <fieldset className="fgroup">
+        <legend className="flbl">{t('where')}</legend>
+        <div className="fcities">
+          {cities.map((city) => (
+            <label key={city} className="fcity">
+              <input
+                type="radio"
+                name={`${id}-city`}
+                className="sr-only"
+                checked={sameCity(city, place.city)}
+                onChange={() => setPlace({ ...place, city })}
+              />
+              <span>{city}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
 
       <fieldset className="fgroup">
         <legend className="flbl">{t('dates')}</legend>
@@ -135,9 +190,30 @@ export function FiltersPanel({
       </fieldset>
 
       <fieldset className="fgroup">
+        <legend className="flbl">{t('hosting')}</legend>
+        <div className="fchecks">{hostingFilters.map(quickBox)}</div>
+      </fieldset>
+
+      <fieldset className="fgroup">
+        <legend className="flbl">{t('stayType')}</legend>
+        <div className="fchecks">
+          {stayTypes.map((type) => (
+            <label key={type} className="chk">
+              <input
+                type="checkbox"
+                checked={draft.stayTypes.has(type)}
+                onChange={() => setDraft({ ...draft, stayTypes: toggle(draft.stayTypes, type) })}
+              />
+              <span>{t(`stayTypes.${type}`)}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="fgroup">
         <legend className="flbl">{t('price')}</legend>
         {bounds.max > 0 ? (
-          <PriceSlider bounds={bounds} value={shown} onChange={setRange} idPrefix={id} />
+          <PriceSlider bounds={bounds} value={shown} onChange={setRange} />
         ) : (
           <p className="small">{t('priceNone')}</p>
         )}
@@ -145,17 +221,8 @@ export function FiltersPanel({
       </fieldset>
 
       <fieldset className="fgroup">
-        <legend className="flbl">{t('stayType')}</legend>
-        {stayTypes.map((type) => (
-          <label key={type} className="chk">
-            <input
-              type="checkbox"
-              checked={draft.stayTypes.has(type)}
-              onChange={() => setDraft({ ...draft, stayTypes: toggle(draft.stayTypes, type) })}
-            />
-            <span>{t(`stayTypes.${type}`)}</span>
-          </label>
-        ))}
+        <legend className="flbl">{t('transport')}</legend>
+        <div className="fchecks">{transportFilters.map(quickBox)}</div>
       </fieldset>
 
       <div className="col-s factions" style={{ gap: 6 }}>
@@ -170,35 +237,20 @@ export function FiltersPanel({
         >
           {t('apply')}
         </button>
-        <button
-          type="button"
-          className="btn btn-ghost btn-full"
-          onClick={() => {
-            const cleared = { ...place, checkIn: '', checkOut: '' };
-            setDraft(emptyFilters);
-            setPlace(cleared);
-            setRange(null);
-            onApply(emptyFilters, cleared);
-          }}
-        >
-          {t('clearAll')}
-        </button>
       </div>
     </div>
   );
 }
 
-/** Lowest and highest dollar price: two number fields over a two-handle slider. */
+/** Lowest and highest dollar price on one two-handle slider, with the range above it. */
 function PriceSlider({
   bounds,
   value,
   onChange,
-  idPrefix,
 }: {
   bounds: PriceRange;
   value: PriceRange;
   onChange: (range: PriceRange) => void;
-  idPrefix: string;
 }) {
   const t = useTranslations('search.filters');
   const clamp = (n: number) => Math.min(bounds.max, Math.max(bounds.min, Math.round(n)));
@@ -210,34 +262,9 @@ function PriceSlider({
 
   return (
     <div className="col" style={{ gap: 14 }}>
-      <div className="fprice">
-        <span className="money">
-          <span aria-hidden="true">$</span>
-          <input
-            id={`${idPrefix}-min`}
-            type="number"
-            inputMode="numeric"
-            min={bounds.min}
-            max={bounds.max}
-            value={value.min}
-            aria-label={t('priceMin')}
-            onChange={(e) => setMin(Number(e.target.value))}
-          />
-        </span>
-        <span className="money">
-          <span aria-hidden="true">$</span>
-          <input
-            id={`${idPrefix}-max`}
-            type="number"
-            inputMode="numeric"
-            min={bounds.min}
-            max={bounds.max}
-            value={value.max}
-            aria-label={t('priceMax')}
-            onChange={(e) => setMax(Number(e.target.value))}
-          />
-        </span>
-      </div>
+      <p className="fprice-text" aria-hidden="true">
+        {t('priceRange', { min: value.min, max: value.max })}
+      </p>
       <div className="range2" style={{ '--from': `${from}%`, '--to': `${to}%` } as CSSProperties}>
         <input
           type="range"
@@ -245,6 +272,7 @@ function PriceSlider({
           max={bounds.max}
           value={value.min}
           aria-label={t('priceMin')}
+          aria-valuetext={`$${value.min}`}
           onChange={(e) => setMin(Number(e.target.value))}
         />
         <input
@@ -253,6 +281,7 @@ function PriceSlider({
           max={bounds.max}
           value={value.max}
           aria-label={t('priceMax')}
+          aria-valuetext={`$${value.max}`}
           onChange={(e) => setMax(Number(e.target.value))}
         />
       </div>
