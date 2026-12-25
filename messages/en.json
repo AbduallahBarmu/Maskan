@@ -262,16 +262,10 @@
   "search": {
     "title": "Hosts in {city}",
     "allFilters": "All filters",
-    "quickFilters": "Quick filters",
     "empty": {
       "title": "No stays match these dates yet",
       "body": "Try nearby dates, a wider area or fewer filters. We can tell you when a new stay matches.",
-      "clear": "Clear filters",
-      "notify": "Tell me when one is added",
-      "notifyDone": "We will tell you",
-      "notifyStatus": "We will tell you when a stay in {city} is added. You see it on your account.",
-      "postPlan": "Post a travel plan",
-      "notifyFailed": "That did not go through. Try again."
+      "clear": "Clear filters"
     },
     "loading": {
       "eyebrow": "Stays",
@@ -287,7 +281,6 @@
       "saveFailed": "We could not save this. Try again.",
       "view": "View",
       "noReviews": "New",
-      "reviewCount": "({count})",
       "tags": {
         "hijabi": "Hijabi host",
         "womenOnly": "Women-only home",
@@ -301,19 +294,26 @@
         "night": "/ night",
         "week": "/ week",
         "month": "/ month"
-      }
+      },
+      "open": "View: {title}, hosted by {name}"
     },
     "filters": {
+      "filterBy": "Filter by",
+      "resetAll": "Reset all",
       "where": "Where",
       "dates": "Dates",
       "anyDates": "Any dates: choose them to see only stays free on every night.",
+      "hosting": "Hosting",
+      "free": "Free hosting",
+      "paid": "Paid",
       "datesBoth": "Choose both check in and check out, or neither.",
       "datesOrder": "Check out must be after check in.",
-      "price": "Price per night",
+      "price": "Price range",
       "priceMin": "Lowest price, in US dollars",
       "priceMax": "Highest price, in US dollars",
       "priceHint": "In US dollars. Monthly prices count as a 30th per night. Stays priced in other currencies are left out while you narrow the price.",
       "priceNone": "No stays here are priced in US dollars.",
+      "priceRange": "${min} – ${max} / night",
       "stayType": "Stay type",
       "stayTypes": {
         "private": "Private room",
@@ -323,20 +323,9 @@
       },
       "apply": "Apply filters",
       "matches": "{count, plural, =0 {No stays match} one {# stay matches} other {# stays match}}",
-      "clearAll": "Clear all"
-    },
-    "filtersTitle": "Filters",
-    "pills": {
-      "womenOnly": "Women-only home",
-      "hijabi": "Hijabi host",
-      "free": "Free hosting",
-      "masjid": "Near mosque",
-      "metro": "Near the metro",
-      "familyFriendly": "Family-friendly",
-      "longTerm": "Long-term stay OK",
-      "paid": "Paid",
-      "arabic": "Speaks Arabic",
-      "noPets": "No pets"
+      "transport": "Transportation",
+      "masjid": "Near a mosque",
+      "metro": "Near tram or metro"
     }
   },
   "listing": {

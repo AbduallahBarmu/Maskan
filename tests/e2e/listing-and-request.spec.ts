@@ -52,7 +52,7 @@ test.describe('a visitor without an account (D-15)', () => {
 
     // Search cards carry no host face either.
     await page.goto('/search');
-    await expect(page.locator('.rhost img')).toHaveCount(0);
+    await expect(page.locator('.rcard .av img')).toHaveCount(0);
   });
 });
 

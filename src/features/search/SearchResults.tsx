@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useRef, useState, useTransition } from 'react';
@@ -9,23 +8,16 @@ import { EmptyState } from '@/components/EmptyState';
 import { Icon } from '@/components/Icon';
 import { ResultCard, ResultCardSkeleton } from '@/features/listings/ResultCard';
 import { routes } from '@/lib/routes';
-import { tellMeAction } from '@/server/actions/alerts';
 import type { Listing } from '@/types/listing';
 import { FiltersPanel } from './FiltersPanel';
 import {
   emptyFilters,
   filterKey,
-  pillOn,
-  pills,
   readSearch,
-  togglePill,
   writeSearch,
   type SearchFilters,
   type SearchPlace,
 } from './filters';
-
-/** Narrow screens show the filters in a sheet instead of the sidebar (see globals.css). */
-const NARROW = '(max-width: 959px)';
 
 export interface SearchResultsProps {
   /** The stays that match the address, found by the database. */
@@ -34,18 +26,10 @@ export interface SearchResultsProps {
   priceCeiling: number;
   /** Stays the signed-in member saved; empty for visitors. */
   savedIds: string[];
-  /** Cities she asked to be told about ("Tell me when one is added"). */
-  alertCities: string[];
   signedIn: boolean;
 }
 
-export function SearchResults({
-  listings,
-  priceCeiling,
-  savedIds,
-  alertCities,
-  signedIn,
-}: SearchResultsProps) {
+export function SearchResults({ listings, priceCeiling, savedIds, signedIn }: SearchResultsProps) {
   const params = useSearchParams();
   const router = useRouter();
   const [loading, startLoading] = useTransition();
@@ -55,14 +39,10 @@ export function SearchResults({
   const { filters, place } = loading ? requested.current : fromAddress;
   const city = place.city;
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [askedNow, setAskedNow] = useState<string[]>([]);
-  const [notifyFailed, setNotifyFailed] = useState(false);
   const t = useTranslations('search');
   const tc = useTranslations('common');
 
   const results = listings;
-  const notifyRequested = alertCities.includes(city) || askedNow.includes(city);
   const saved = new Set(savedIds);
 
   /** Every filter goes in the address: the server searches, and links keep the search. */
@@ -78,71 +58,41 @@ export function SearchResults({
     setSheetOpen(false);
   };
 
-  function onAllFilters() {
-    if (window.matchMedia(NARROW).matches) setSheetOpen(true);
-    else setSidebarOpen((open) => !open);
-  }
-
   return (
     <div className="srch">
       <header className="shead">
         <div className="shead-top">
-          <div className="row" style={{ gap: '4px 14px', alignItems: 'baseline' }}>
+          <div className="col-s" style={{ gap: 6 }}>
             <h1 className="stitle">{t('title', { city })}</h1>
-            <span className="meta count">{tc('stayCount', { count: results.length })}</span>
+            <p className="meta">{tc('stayCount', { count: results.length })}</p>
           </div>
-          <div className="row" style={{ gap: 12 }}>
-            <button
-              type="button"
-              className="pill"
-              aria-controls="search-filters"
-              aria-expanded={sidebarOpen}
-              onClick={onAllFilters}
-            >
-              <Icon name="filter" />
-              {t('allFilters')}
-            </button>
-          </div>
-        </div>
-
-        <div className="pills" role="group" aria-label={t('quickFilters')}>
-          {pills.map((pill) => {
-            const on = pillOn(filters, pill);
-            return (
-              <button
-                key={pill.id}
-                type="button"
-                className={on ? 'pill on' : 'pill'}
-                aria-pressed={on}
-                onClick={() => apply(togglePill(filters, pill))}
-              >
-                <span className={pill.id === 'hijabi' ? 'pill-moon' : undefined}>
-                  <Icon name={pill.icon} size={18} />
-                </span>
-                {t(`pills.${pill.id}`)}
-              </button>
-            );
-          })}
+          {/* Phones only: wide screens always show the filters beside the stays. */}
+          <button
+            type="button"
+            className="pill sfilters"
+            aria-haspopup="dialog"
+            aria-expanded={sheetOpen}
+            onClick={() => setSheetOpen(true)}
+          >
+            <Icon name="filter" />
+            {t('allFilters')}
+          </button>
         </div>
       </header>
 
-      <div className={sidebarOpen ? 'sbody' : 'sbody wide'}>
-        {sidebarOpen && (
-          <aside className="fside" id="search-filters" aria-labelledby="filters-side-title">
-            <h2 className="eyebrow" id="filters-side-title">
-              {t('filtersTitle')}
-            </h2>
-            {/* A new key when the applied filters change (a pill, Clear filters) resets the draft. */}
-            <FiltersPanel
-              key={`${filterKey(filters)}|${place.city}|${place.checkIn}|${place.checkOut}`}
-              priceCeiling={priceCeiling}
-              matching={results.length}
-              initial={filters}
-              initialPlace={place}
-              onApply={apply}
-            />
-          </aside>
-        )}
+      <div className="sbody">
+        <aside className="fside" id="search-filters" aria-labelledby="filters-side-title">
+          {/* A new key when the applied filters change (Reset all, Clear filters) resets the draft. */}
+          <FiltersPanel
+            headingId="filters-side-title"
+            key={`${filterKey(filters)}|${place.city}|${place.checkIn}|${place.checkOut}`}
+            priceCeiling={priceCeiling}
+            matching={results.length}
+            initial={filters}
+            initialPlace={place}
+            onApply={apply}
+          />
+        </aside>
 
         <div className="rmain" aria-busy={loading}>
           {results.length > 0 ? (
@@ -162,52 +112,9 @@ export function SearchResults({
               title={t('empty.title')}
               body={t('empty.body')}
               actions={
-                <>
-                  <button
-                    type="button"
-                    className="btn btn-teal"
-                    onClick={() => apply(emptyFilters)}
-                  >
-                    {t('empty.clear')}
-                  </button>
-                  {signedIn ? (
-                    <button
-                      type="button"
-                      className="btn btn-line"
-                      onClick={() => {
-                        setNotifyFailed(false);
-                        tellMeAction('stay', city)
-                          .then((result) => {
-                            if (result.ok) setAskedNow((list) => [...list, city]);
-                            else setNotifyFailed(true);
-                          })
-                          .catch(() => setNotifyFailed(true));
-                      }}
-                      disabled={notifyRequested}
-                    >
-                      {notifyRequested ? t('empty.notifyDone') : t('empty.notify')}
-                    </button>
-                  ) : (
-                    <Link
-                      className="btn btn-line"
-                      href={`${routes.signIn}?${new URLSearchParams({
-                        next: `${routes.search}?${params.toString()}`,
-                      })}`}
-                    >
-                      {t('empty.notify')}
-                    </Link>
-                  )}
-                  <Link className="btn btn-ghost" href={routes.plans}>
-                    {t('empty.postPlan')}
-                  </Link>
-                </>
-              }
-              status={
-                notifyFailed
-                  ? t('empty.notifyFailed')
-                  : notifyRequested
-                    ? t('empty.notifyStatus', { city })
-                    : ''
+                <button type="button" className="btn btn-teal" onClick={() => apply(emptyFilters)}>
+                  {t('empty.clear')}
+                </button>
               }
             />
           )}
@@ -227,6 +134,7 @@ export function SearchResults({
             initial={filters}
             initialPlace={place}
             onApply={applyFromSheet}
+            showHeading={false}
           />
         )}
       </BottomSheet>
@@ -249,7 +157,15 @@ export function SearchResultsSkeleton() {
         </p>
       </header>
       <div className="sbody">
-        <div className="fside" aria-hidden="true" />
+        <div className="fside" aria-hidden="true">
+          <div className="fpanel skel-panel">
+            <div className="skel" style={{ height: 22, width: '45%' }} />
+            <div className="skel" style={{ height: 46 }} />
+            <div className="skel" style={{ height: 46 }} />
+            <div className="skel" style={{ width: '70%' }} />
+            <div className="skel" style={{ width: '60%' }} />
+          </div>
+        </div>
         <div className="rmain">
           <div className="rgrid">
             {[0, 1, 2].map((i) => (
