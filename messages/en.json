@@ -184,7 +184,10 @@
   "landing": {
     "eyebrow": "For women only · every member verified",
     "title": "Stay with sisters <em>who feel like home</em>",
+    "tagline": "A sanctuary on every route",
     "lead": "A trusted hosting network for Muslim women travelers, verified hosts, halal-friendly homes, and safe spaces",
+    "findStay": "Find a stay",
+    "join": "Join Maskan",
     "trustline": {
       "id": "ID and live selfie for everyone",
       "address": "Exact address only after you are accepted",
@@ -195,6 +198,7 @@
     "heroHostMeta": "ID checked by our team",
     "waysEyebrow": "Three ways to use Maskan",
     "waysTitle": "Stay, travel and belong",
+    "waysTagline": "Where the road softens into home",
     "ways": {
       "stay": {
         "eyebrow": "Stay",
@@ -217,6 +221,7 @@
     },
     "hosts": {
       "photoAlt": "A host smiling in her living room",
+      "caption": "Hosted with care",
       "eyebrow": "For hosts",
       "title": "Open your home, on your terms",
       "lead": "Host for reward or for income. You read every request and choose who stays.",
