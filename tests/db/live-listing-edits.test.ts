@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { resetDb } from '@/server/db/connect';
 import { seed } from '@/server/db/seed';
-import { decideListing, LISTING_CHECKS } from '@/server/services/admin/listings';
+import { decideListing, getListingQueue, LISTING_CHECKS } from '@/server/services/admin/listings';
 import { saveDraft, submitForReview } from '@/server/services/hosting';
+import { searchStays } from '@/server/services/listings';
 import { listingStore } from '@/server/store/listings';
 import type { StaffMember } from '@/types/admin';
 import type { ListingDraft } from '@/types/hosting';
@@ -35,6 +36,51 @@ const ready = (draft: ListingDraft): ListingDraft => ({
   free: draft.free ?? true,
   why: draft.why ?? 'reward',
   cancellation: draft.cancellation ?? 'flexible',
+});
+
+describe('approving a new listing, in the database', () => {
+  it('one approval takes it out of Waiting and makes it live', async () => {
+    const id = 'hl-hatice-roof';
+    const { draft } = (await listingStore().get(id))!.host;
+    expect((await listingStore().get(id))!.host.state).toBe('underReview');
+    // As a host's upload leaves it: an address, and the photos stored, waiting for review.
+    await listingStore().update(id, {
+      draft: {
+        ...draft,
+        address: {
+          city: 'Istanbul',
+          country: 'Türkiye',
+          neighbourhood: 'Sultanahmet',
+          street: 'Roof Street 1',
+        },
+      },
+    });
+    for (const photo of draft.photos) {
+      await listingStore().addPhoto(id, { id: photo, storageKey: `/sample/${photo}` });
+    }
+
+    expect(
+      (await decideListing(moderator, id, { kind: 'approve', checks: [...LISTING_CHECKS] }, now))
+        .ok,
+    ).toBe(true);
+    const after = await listingStore().get(id);
+    expect(after!.host.state).toBe('live');
+    const stays = await searchStays(
+      { city: 'Istanbul', quick: [], stayTypes: [], price: null },
+      now,
+    );
+    expect(stays.map((l) => l.id)).toContain(id);
+    // Not read as changes to a live listing waiting for a second approval.
+    expect(after!.host.submittedAt).toBeUndefined();
+    const ids = async (filter: 'waiting' | 'live') =>
+      (await getListingQueue(filter, now)).map((v) => v.listing.id);
+    expect(await ids('waiting')).not.toContain(id);
+    expect(await ids('live')).toContain(id);
+    // A second press finds nothing left to decide.
+    expect(
+      await decideListing(moderator, id, { kind: 'approve', checks: [...LISTING_CHECKS] }, now),
+    ).toEqual({ ok: false, reason: 'decided' });
+  });
 });
 
 describe('changes to a live listing, in the database', () => {

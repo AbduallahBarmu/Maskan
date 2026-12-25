@@ -125,7 +125,11 @@ export async function decideListing(
     if (LISTING_CHECKS.some((c) => !decision.checks.includes(c)))
       return { ok: false, reason: 'checks' };
     await removeDroppedPhotos(await listingStore().publish(id, now));
-    if (edits) await listingStore().update(id, { state: stateBefore, submittedAt: null });
+    // Decided: out of the queue. Left set, a live listing reads as changes waiting.
+    await listingStore().update(
+      id,
+      edits ? { state: stateBefore, submittedAt: null } : { submittedAt: null },
+    );
     await audit(by.id, 'approvedListing', title, edits ? 'Changes' : undefined, now, {
       kind: 'listing',
       id,
