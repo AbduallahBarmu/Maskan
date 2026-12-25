@@ -5,7 +5,7 @@ test('the hero has no search form and Home still leads to every stay', async ({ 
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Stay with sisters');
   await expect(page.getByRole('search')).toHaveCount(0);
-  await page.getByRole('link', { name: 'See all' }).click();
+  await page.getByRole('link', { name: 'Find a stay' }).first().click();
   await expect(page).toHaveURL(/\/search$/);
   await expect(page.getByRole('heading', { name: 'Hosts in Istanbul' })).toBeVisible();
   await expect(page.locator('.rcard')).toHaveCount(4);
@@ -195,8 +195,24 @@ test.describe('signed out', () => {
     await expect(page).toHaveURL(/\/sign-in\?next=%2Fsearch/);
   });
 
+  test('the browser tab and the phone home screen get the moon icon', async ({ page }) => {
+    await page.goto('/');
+    const icons = await page
+      .locator('link[rel="icon"], link[rel="apple-touch-icon"]')
+      .evaluateAll((links) => links.map((l) => (l as HTMLLinkElement).href));
+    expect(icons).toHaveLength(3);
+    for (const href of icons) {
+      const file = await page.request.get(href);
+      expect(file.status(), href).toBe(200);
+      expect(file.headers()['content-type'], href).toMatch(/^image\//);
+    }
+  });
+
   test('visitors see the community section, the divider, then our covenant', async ({ page }) => {
     await page.goto('/');
+    // The page arrives in parts: read the order once both are in place.
+    await expect(page.locator('#welcome')).toBeVisible();
+    await expect(page.locator('.covenant')).toBeVisible();
     const order = await page.evaluate(() => {
       const welcome = document.querySelector('#welcome');
       const covenant = document.querySelector('.covenant');

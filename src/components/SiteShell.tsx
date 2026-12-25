@@ -11,7 +11,7 @@ import { getBell } from '@/server/services/news';
 import { getViewer } from '@/server/services/session';
 import { Brand } from './Brand';
 import { Icon, type IconName } from './Icon';
-import { Pattern } from './Pattern';
+import { PalmLeaves } from './PalmLeaves';
 
 export type MemberTab = 'home' | 'stays' | 'trips' | 'events' | 'messages' | 'account';
 
@@ -198,7 +198,7 @@ export async function SiteShell({
 
       {!fill && (
         <footer className="foot">
-          <Pattern tone="gold" />
+          <PalmLeaves />
           <div className="wrap">
             <div className="col">
               <Brand label={t('homeLabel')} />

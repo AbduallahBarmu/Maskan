@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 import { Avatar } from '@/components/Avatar';
+import { Logo } from '@/components/Brand';
 import { Pattern } from '@/components/Pattern';
 import { AdminNav, type NavKey } from '@/features/admin/AdminNav';
 import { shiftTime } from '@/features/admin/shift-time';
@@ -84,7 +85,9 @@ async function Search() {
   const t = await getTranslations('admin.shell');
   return (
     <form className="fld" action="/admin/search" role="search">
-      <label htmlFor="admin-q">{t('search')}</label>
+      <label className="sr-only" htmlFor="admin-q">
+        {t('search')}
+      </label>
       <input id="admin-q" name="q" type="search" placeholder={t('searchHint')} />
     </form>
   );
@@ -114,19 +117,11 @@ export default async function AdminLayout({ children }: LayoutProps<'/admin'>) {
       <nav className="side" aria-label={t('shell.nav')}>
         <Pattern tone="gold" />
         <Link className="brand" href="/admin">
-          <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
-            <path fill="currentColor" d="M21 4.5a12 12 0 1 0 6.5 20.3A10 10 0 1 1 21 4.5z" />
-            <path
-              fill="currentColor"
-              d="M24 9l1 2.3 2.4.2-1.8 1.6.6 2.4-2.2-1.3-2.1 1.3.5-2.4-1.8-1.6 2.4-.2z"
-            />
-          </svg>
-          <div>
-            Maskan
-            <Suspense fallback={<small>&nbsp;</small>}>
-              <Role />
-            </Suspense>
-          </div>
+          <Logo />
+          <span className="sr-only">Maskan</span>
+          <Suspense fallback={<small>&nbsp;</small>}>
+            <Role />
+          </Suspense>
         </Link>
         <Suspense fallback={null}>
           <Side />

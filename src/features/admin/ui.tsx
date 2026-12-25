@@ -19,22 +19,19 @@ export function Who({ name, sub }: { name: string; sub?: ReactNode }) {
   );
 }
 
-/** "1 h 48 min" in the colour of how close it is to the limit. */
+/** The time left: green, amber past half of it, red only once it is late. */
 export async function Sla({ left }: { left: TimeLeft }) {
-  const t = await getTranslations('admin');
-  const parts = formatLeft(left.minutes);
-  const tone = left.tone === 'ok' ? 'sla ok' : left.tone === 'mid' ? 'sla mid' : 'sla';
-  return (
-    <span className={tone}>
-      {parts
-        ? parts.h >= 48
-          ? t('time.d', { count: Math.floor(parts.h / 24) })
-          : parts.h > 0
-            ? t('time.hm', { h: parts.h, m: parts.m })
-            : t('time.m', { m: parts.m })
-        : t('time.overdue')}
-    </span>
-  );
+  const tone = left.minutes <= 0 ? 'sla' : left.tone === 'ok' ? 'sla ok' : 'sla mid';
+  return <span className={tone}>{await leftText(left)}</span>;
+}
+
+/** "1 h 48 min", or how late it is: "5 days late". */
+export async function leftText({ minutes }: TimeLeft): Promise<string> {
+  const t = await getTranslations('admin.time');
+  const { h, m } = formatLeft(minutes);
+  const time =
+    h >= 48 ? t('d', { count: Math.floor(h / 24) }) : h > 0 ? t('hm', { h, m }) : t('m', { m });
+  return minutes > 0 ? time : t('late', { time });
 }
 
 export async function PriorityTag({ priority }: { priority: Priority }) {

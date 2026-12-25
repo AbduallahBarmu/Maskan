@@ -68,6 +68,15 @@ function until(due: string, since: string, now: Date): TimeLeft {
   return { minutes: Math.floor((Date.parse(due) - now.getTime()) / 60_000), tone: 'late' };
 }
 
+export const WORK_GROUPS = ['urgent', 'late', 'next'] as const;
+export type WorkGroup = (typeof WORK_GROUPS)[number];
+
+/** The list's headings, in its own order: an urgent report comes before late ordinary work. */
+export function groupOf(item: WorkItem): WorkGroup {
+  if (item.urgent) return 'urgent';
+  return item.left && item.left.minutes <= 0 ? 'late' : 'next';
+}
+
 export function byDeadline(a: WorkItem, b: WorkItem): number {
   return (
     Number(b.urgent) - Number(a.urgent) ||

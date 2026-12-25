@@ -3,7 +3,7 @@ import { DISPUTE_HOURS, FLAGGED_HOURS } from '@/lib/admin-rules';
 import { getFlagged } from '@/server/services/admin/content';
 import { getDutyBoard, getPlatformNumbers } from '@/server/services/admin/overview';
 import { inside } from '@/server/services/admin/reports';
-import { getWork } from '@/server/services/admin/work';
+import { getWork, groupOf, WORK_GROUPS } from '@/server/services/admin/work';
 import { adminStore } from '@/server/store/admin';
 import { reportStore } from '@/server/store/reports';
 import type { StaffMember } from '@/types/admin';
@@ -44,6 +44,15 @@ describe('deadlines for disputes and flagged messages', () => {
     const all = [...month.tabs.todo, ...month.tabs.others];
     const dated = new Set(all.filter((i) => i.left).map((i) => `${i.kind}:${i.id}`));
     expect(month.tabs.late).toHaveLength(dated.size);
+  });
+
+  it('an urgent report is never under late ordinary work, and no group is split', async () => {
+    for (const days of [0, 2, 30]) {
+      const { tabs } = await getWork(admin, new Date(now.getTime() + days * DAY));
+      const order = tabs.todo.map((item) => WORK_GROUPS.indexOf(groupOf(item)));
+      expect(order, `${days} days on`).toEqual([...order].sort((a, b) => a - b));
+      expect(groupOf(tabs.todo[0])).toBe('urgent');
+    }
   });
 });
 

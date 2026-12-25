@@ -227,7 +227,7 @@ export function VerifyFlow({ initial }: { initial: CheckState }) {
             ) : (
               <button
                 type="button"
-                className="btn btn-ghost"
+                className="btn btn-ghost btn-wrap"
                 style={{ alignSelf: 'flex-start', paddingInline: 0 }}
                 onClick={() => setWomanReviewer(true)}
               >

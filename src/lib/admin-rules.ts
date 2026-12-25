@@ -40,10 +40,10 @@ export function timeLeft(from: string, hours: number, now: Date): TimeLeft {
   return { minutes, tone: share > 0.5 ? 'ok' : share > 0.25 ? 'mid' : 'late' };
 }
 
-/** "1 h 48 min", "17 h", "Overdue". */
-export function formatLeft(minutes: number): { h: number; m: number } | null {
-  if (minutes <= 0) return null;
-  return { h: Math.floor(minutes / 60), m: minutes % 60 };
+/** Hours and minutes to a deadline, or since it passed. */
+export function formatLeft(minutes: number): { h: number; m: number } {
+  const all = Math.abs(minutes);
+  return { h: Math.floor(all / 60), m: all % 60 };
 }
 
 export type Priority = 'urgent' | 'high' | 'normal';

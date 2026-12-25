@@ -99,36 +99,54 @@ export function AdminNav({
     count: counts[key]?.n,
     urgent: counts[key]?.urgent,
   });
-  const shown = (items: Item[]) => items.filter((i) => open.includes(i.key));
-  const daily = shown([
-    item('overview', '/admin'),
-    item('reports', '/admin/reports'),
-    item('verifications', '/admin/verifications'),
-    item('listings', '/admin/listings'),
-    item('posts', '/admin/posts'),
-    item('users', '/admin/users'),
-    item('bookings', '/admin/bookings'),
-  ]);
-  const adminOnly = shown([
-    item('requests', '/admin/requests'),
-    item('flagged', '/admin/flagged'),
-    item('announcements', '/admin/announcements'),
-    item('audit', '/admin/audit'),
-    item('rules', '/admin/rules'),
-    item('staff', '/admin/staff'),
-    item('roles', '/admin/roles'),
-  ]);
-  const groups: Array<{ label?: 'adminOnly'; items: Item[] }> = [
-    { items: daily },
-    ...(adminOnly.length > 0 ? [{ label: 'adminOnly' as const, items: adminOnly }] : []),
-  ];
+  const groups = [
+    { items: [item('overview', '/admin')] },
+    {
+      label: 'queues' as const,
+      items: [
+        item('reports', '/admin/reports'),
+        item('verifications', '/admin/verifications'),
+        item('listings', '/admin/listings'),
+        item('posts', '/admin/posts'),
+        item('flagged', '/admin/flagged'),
+        item('requests', '/admin/requests'),
+      ],
+    },
+    {
+      label: 'lookUp' as const,
+      items: [
+        item('users', '/admin/users'),
+        item('bookings', '/admin/bookings'),
+        item('audit', '/admin/audit'),
+      ],
+    },
+    {
+      label: 'manage' as const,
+      items: [
+        item('announcements', '/admin/announcements'),
+        item('rules', '/admin/rules'),
+        item('staff', '/admin/staff'),
+        item('roles', '/admin/roles'),
+      ],
+    },
+  ]
+    .map((group) => ({ ...group, items: group.items.filter((i) => open.includes(i.key)) }))
+    .filter((group) => group.items.length > 0);
   const isOn = (href: string) => (href === '/admin' ? path === href : path.startsWith(href));
   return (
     <div className="side-nav scroll-x">
-      {groups.map((group, i) => (
-        <div key={group.label ?? 'main'} style={{ display: 'contents' }}>
-          {i > 0 && <div className="side-gap" aria-hidden="true" />}
-          {group.label && <div className="side-lbl">{t(group.label)}</div>}
+      {groups.map((group) => (
+        <div
+          key={group.label ?? 'main'}
+          className="side-group"
+          role={group.label && 'group'}
+          aria-labelledby={group.label && `menu-${group.label}`}
+        >
+          {group.label && (
+            <div className="side-lbl" id={`menu-${group.label}`}>
+              {t(`group.${group.label}`)}
+            </div>
+          )}
           {group.items.map(({ key, href, count, urgent }) => (
             <Link
               key={key}

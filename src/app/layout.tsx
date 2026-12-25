@@ -1,26 +1,27 @@
 import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
-import { Amiri, Cormorant_Garamond, Manrope } from 'next/font/google';
+import { Cormorant_Garamond, Inter_Tight, Marcellus } from 'next/font/google';
 import './globals.css';
 
+const inter = Inter_Tight({
+  variable: '--font-inter',
+  subsets: ['latin', 'latin-ext'],
+});
+
+/** Headlines in capitals (.h1, .h2). */
+const marcellus = Marcellus({
+  variable: '--font-marcellus',
+  weight: '400',
+  subsets: ['latin', 'latin-ext'],
+});
+
+/** Short italic lines under headlines (.script). */
 const cormorant = Cormorant_Garamond({
   variable: '--font-cormorant',
+  weight: ['400', '500'],
+  style: 'italic',
   subsets: ['latin', 'latin-ext'],
-  weight: ['500', '600', '700'],
-  style: ['normal', 'italic'],
-});
-
-const manrope = Manrope({
-  variable: '--font-manrope',
-  subsets: ['latin', 'latin-ext'],
-  weight: ['400', '500', '600', '700', '800'],
-});
-
-const amiri = Amiri({
-  variable: '--font-amiri',
-  subsets: ['arabic', 'latin'],
-  weight: ['400', '700'],
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -33,8 +34,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" className={`${cormorant.variable} ${manrope.variable} ${amiri.variable}`}>
-      <body>
+    <html lang="en" className={`${inter.variable} ${marcellus.variable} ${cormorant.variable}`}>
+      {/* Browser extensions (a color picker, for one) add attributes to <body> before the
+          page loads; this keeps that from showing as an error. It covers <body>'s own
+          attributes only, not the page inside it. */}
+      <body suppressHydrationWarning>
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>
     </html>

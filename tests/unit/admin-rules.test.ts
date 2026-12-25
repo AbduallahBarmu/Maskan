@@ -30,9 +30,9 @@ describe('clocks', () => {
     expect(timeLeft(ago(300), 4, now).minutes).toBeLessThan(0);
   });
 
-  it('formats as hours and minutes, or nothing once overdue', () => {
+  it('formats as hours and minutes, left or late', () => {
     expect(formatLeft(108)).toEqual({ h: 1, m: 48 });
-    expect(formatLeft(-5)).toBeNull();
+    expect(formatLeft(-125)).toEqual({ h: 2, m: 5 });
   });
 });
 
