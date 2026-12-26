@@ -76,9 +76,17 @@ test('free or paid and transport narrow results, and the empty state clears them
   await filters.getByLabel('Free hosting').check();
   await filters.getByLabel('Near tram or metro').check();
   await filters.getByRole('button', { name: 'Apply filters' }).click();
-  await expect(page.getByRole('heading', { name: 'No stays match these dates yet' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No stays match your search' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page.locator('.rcard')).toHaveCount(4);
+});
+
+test('Clear filters clears the dates too, and keeps the city', async ({ page }) => {
+  await page.goto(`/search?city=Istanbul&in=${sampleDay(45)}&out=${sampleDay(49)}&type=shared`);
+  await expect(page.locator('.rcard')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page).toHaveURL(/\/search\?city=Istanbul$/);
   await expect(page.locator('.rcard')).toHaveCount(4);
 });
 
@@ -266,9 +274,7 @@ test.describe('signed out', () => {
 test('with nothing found, the only way on is Clear filters', async ({ page }) => {
   await page.goto('/search?city=Cairo');
   const empty = page.locator('.rmain');
-  await expect(
-    empty.getByRole('heading', { name: 'No stays match these dates yet' }),
-  ).toBeVisible();
+  await expect(empty.getByRole('heading', { name: 'No stays match your search' })).toBeVisible();
   await expect(empty.getByRole('button', { name: 'Clear filters' })).toBeVisible();
   await expect(empty.getByText('Tell me when one is added')).toHaveCount(0);
   await expect(empty.getByText('Post a travel plan')).toHaveCount(0);

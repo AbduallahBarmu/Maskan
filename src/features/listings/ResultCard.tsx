@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Avatar } from '@/components/Avatar';
-import { Icon } from '@/components/Icon';
 import { Pattern } from '@/components/Pattern';
 import { Photo } from '@/components/Photo';
 import { priceParts } from '@/lib/listings';
@@ -18,7 +17,7 @@ export interface ResultCardProps {
 }
 
 /**
- * Search result: photo, area, rating, the host's picture or initial, and the price. The
+ * Search result: photo with the host's picture or initial on its edge, area, price and rating. The
  * whole card opens the stay; the heart sits outside that link, so it saves on its own.
  * Everything else about the stay is on its page.
  */
@@ -53,15 +52,20 @@ export function ResultCard({
               <Pattern fade />
             </div>
           )}
+          <Avatar name={host.firstName} photo={host.photo} />
         </div>
 
         <div className="body">
-          <div className="rhead">
-            <span className="rloc">
-              <Icon name="pin" size={16} />
-              <span>
-                {listing.neighbourhood}, {listing.city}
-              </span>
+          <span className="rplace">
+            <b>{listing.neighbourhood}</b>
+            <span>{listing.city}</span>
+          </span>
+          <span className="rfoot">
+            <span className="rprice">
+              {price.amount}{' '}
+              {listing.price.amount !== null && (
+                <small>{t(`search.card.per.${listing.price.period}`)}</small>
+              )}
             </span>
             <span className="rrate">
               {rating && rating.average !== null ? (
@@ -75,17 +79,7 @@ export function ResultCard({
                 t('search.card.noReviews')
               )}
             </span>
-          </div>
-
-          <div className="rfoot">
-            <Avatar name={host.firstName} photo={host.photo} size="sm" />
-            <span className="rprice">
-              {price.amount}{' '}
-              {listing.price.amount !== null && (
-                <small>{t(`search.card.per.${listing.price.period}`)}</small>
-              )}
-            </span>
-          </div>
+          </span>
         </div>
       </Link>
 
@@ -108,13 +102,10 @@ export function ResultCardSkeleton() {
           <div className="ph skel" />
         </div>
         <div className="body">
-          <div className="rhead">
-            <div className="skel" style={{ width: '55%' }} />
-            <div className="skel" style={{ width: 40 }} />
-          </div>
+          <div className="skel" style={{ height: 24, width: '55%' }} />
           <div className="rfoot">
-            <div className="skel" style={{ width: 36, height: 36, borderRadius: '50%' }} />
-            <div className="skel" style={{ width: 80, height: 20 }} />
+            <div className="skel" style={{ width: 90, height: 22 }} />
+            <div className="skel" style={{ width: 40 }} />
           </div>
         </div>
       </div>

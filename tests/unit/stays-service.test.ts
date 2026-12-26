@@ -5,7 +5,15 @@ import { sampleListingRecords } from '@/server/db/sample';
 import { members } from '@/server/db/sample/members';
 import { addresses } from '@/server/db/sample/stays';
 import { memoryListingStore, setListingStore } from '@/server/store/listings';
-import { answerQuestion, book, cancel, getStay, getStays, withdraw } from '@/server/services/stays';
+import {
+  answerQuestion,
+  book,
+  cancel,
+  getStay,
+  getStays,
+  getTakenNights,
+  withdraw,
+} from '@/server/services/stays';
 
 const layla = members.find((m) => m.id === 'member-layla')!;
 const now = new Date();
@@ -162,5 +170,18 @@ describe('changing a stay', () => {
 
   it('expires the old unanswered request', async () => {
     expect((await getStay(layla.id, 'stay-1009', now))?.status).toBe('expired');
+  });
+});
+
+describe('the public calendar', () => {
+  it('shows confirmed nights as taken, not requests, and says nothing about who', async () => {
+    const dates = { checkIn: day(300), checkOut: day(303) };
+    const booked = { ...input, ...dates, listingId: 'guesthouse-sultanahmet', message: '' };
+    expect((await book(layla, booked, now)).ok).toBe(true);
+    expect((await book(layla, { ...input, ...dates }, now)).ok).toBe(true);
+    // Booked at once: taken. Only asked for: still free. And just the dates, not who or why.
+    expect(await getTakenNights('guesthouse-sultanahmet', now)).toContainEqual(dates);
+    const asked = await getTakenNights('room-near-university', now);
+    expect(asked.some((r) => r.checkIn < dates.checkOut && r.checkOut > dates.checkIn)).toBe(false);
   });
 });

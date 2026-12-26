@@ -25,7 +25,7 @@ export interface FiltersPanelProps {
   onApply: (filters: SearchFilters, place: SearchPlace) => void;
   /** Id for the "Filter by" heading, so the sidebar can be named by it. */
   headingId?: string;
-  /** The filters sheet has its own title: there the heading is left out, Reset all stays. */
+  /** The filters sheet has its own title: there the heading is left out, and Reset all goes to the foot. */
   showHeading?: boolean;
 }
 
@@ -127,16 +127,16 @@ export function FiltersPanel({
 
   return (
     <div className="fpanel">
-      <div className="fhead">
-        {showHeading && (
+      {showHeading && (
+        <div className="fhead">
           <h2 className="ftitle" id={headingId}>
             {t('filterBy')}
           </h2>
-        )}
-        <button type="button" className="freset" onClick={reset}>
-          {t('resetAll')}
-        </button>
-      </div>
+          <button type="button" className="freset" onClick={reset}>
+            {t('resetAll')}
+          </button>
+        </div>
+      )}
 
       <fieldset className="fgroup">
         <legend className="flbl">{t('where')}</legend>
@@ -237,6 +237,11 @@ export function FiltersPanel({
         >
           {t('apply')}
         </button>
+        {!showHeading && (
+          <button type="button" className="btn btn-ghost btn-full" onClick={reset}>
+            {t('resetAll')}
+          </button>
+        )}
       </div>
     </div>
   );

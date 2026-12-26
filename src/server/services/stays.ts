@@ -13,10 +13,12 @@ import {
   canCancel,
   canWithdraw,
   currentStatus,
+  isoDay,
   nextFreeDates,
   overlaps,
   restartedDeadline,
 } from '@/lib/stay-rules';
+import { mergeTaken, type DateRange } from '@/lib/stay-dates';
 import type { Listing } from '@/types/listing';
 import type { Member } from '@/types/member';
 import type { Stay, StayStatus } from '@/types/stay';
@@ -95,6 +97,15 @@ async function takenDates(listingId: string, now: Date) {
     ...(await stayStore().heldNights(listingId)),
     ...stays.filter((stay) => currentStatus(stay, now) === 'confirmed'),
   ];
+}
+
+/**
+ * Nights nobody can book, for the listing's public calendar: booked, held or closed by the
+ * host, joined together so it never says which.
+ */
+export async function getTakenNights(listingId: string, now: Date): Promise<DateRange[]> {
+  const taken = await Promise.all([takenDates(listingId, now), getClosedNights(listingId)]);
+  return mergeTaken(taken.flat(), isoDay(now));
 }
 
 export type BookResult =

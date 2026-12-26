@@ -4,17 +4,13 @@ import { SiteShell } from '@/components/SiteShell';
 export function ListingPageSkeleton() {
   return (
     <SiteShell activeTab="stays">
-      <main className="wrap main tight" aria-busy="true">
+      <main className="wrap main tight lp" aria-busy="true">
         <div className="col" style={{ gap: 14 }}>
           <div className="skel" style={{ width: 140 }} />
           <div className="skel" style={{ width: 220 }} />
           <div className="skel" style={{ height: 44, width: '50%' }} />
         </div>
-        <div className="gallery" aria-hidden="true">
-          <div className="ph skel" />
-          <div className="ph skel" />
-          <div className="ph skel" />
-        </div>
+        <div className="pc-skel skel" aria-hidden="true" />
         <div className="split">
           <div className="col">
             <div className="skel" style={{ height: 80 }} />
