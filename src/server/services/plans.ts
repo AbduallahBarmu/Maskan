@@ -53,7 +53,7 @@ export interface PlanView {
   state: JoinState;
   taken: number;
   canManage: boolean;
-  /** Accepted companions, and for managers the requests too. */
+  /** For the group only: accepted companions, and for managers the requests too. */
   members: PlanMemberView[];
   /** Set once she is in the group. */
   threadId?: string;
@@ -87,15 +87,18 @@ async function view(
   const poster = await getPublicProfile(plan.posterId, now);
   if (!poster) return null;
   const manage = canManage(plan, viewerId);
-  const members: PlanMemberView[] = [];
-  for (const m of plan.members) {
-    if (m.status !== 'accepted' && !(manage && m.status === 'requested')) continue;
-    const profile = await getPublicProfile(m.memberId, now);
-    if (profile) members.push({ ...m, profile, expired: isExpired(m, now) });
-  }
-  const state = joinState(plan, viewerId, now);
   const accepted = plan.members.filter((m) => m.status === 'accepted').map((m) => m.memberId);
   const inGroup = plan.posterId === viewerId || accepted.includes(viewerId);
+  const members: PlanMemberView[] = [];
+  for (const m of plan.members) {
+    if (!(inGroup && m.status === 'accepted') && !(manage && m.status === 'requested')) continue;
+    const profile = await getPublicProfile(m.memberId, now);
+    if (!profile) continue;
+    // What she wrote when she asked is for those who answer requests.
+    const message = manage || m.memberId === viewerId ? m.message : '';
+    members.push({ ...m, message, profile, expired: isExpired(m, now) });
+  }
+  const state = joinState(plan, viewerId, now);
   // The group chat opens once anyone is accepted.
   const threadId =
     inGroup && accepted.length > 0

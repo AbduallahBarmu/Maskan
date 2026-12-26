@@ -6,6 +6,7 @@ import { SiteShell } from '@/components/SiteShell';
 import { listingCopy, priceParts } from '@/lib/listings';
 import { routes } from '@/lib/routes';
 import { today } from '@/server/clock';
+import { getViewer } from '@/server/services/session';
 import { getHostReplies } from '@/server/services/host-stats';
 import { countHostCancellations } from '@/server/services/hosting';
 import { getListings } from '@/server/services/listings';
@@ -26,6 +27,7 @@ export async function MemberProfile({ params }: { params: Promise<{ id: string }
   const { id } = await params;
   const profile = await getPublicProfile(id, await today());
   if (!profile) notFound();
+  const own = (await getViewer())?.id === profile.id;
 
   const t = await getTranslations('profile');
   const tc = await getTranslations('common');
@@ -143,17 +145,22 @@ export async function MemberProfile({ params }: { params: Promise<{ id: string }
             <ReviewsSection about={profile.id} />
           </Suspense>
 
-          <div className="row">
-            <Link className="btn btn-line" href={routes.report({ kind: 'member', id: profile.id })}>
-              {tc('report')}
-            </Link>
-            <Link
-              className="btn btn-ghost"
-              href={routes.report({ kind: 'member', id: profile.id })}
-            >
-              {tc('block')}
-            </Link>
-          </div>
+          {!own && (
+            <div className="row">
+              <Link
+                className="btn btn-line"
+                href={routes.report({ kind: 'member', id: profile.id })}
+              >
+                {tc('report')}
+              </Link>
+              <Link
+                className="btn btn-ghost"
+                href={routes.report({ kind: 'member', id: profile.id })}
+              >
+                {tc('block')}
+              </Link>
+            </div>
+          )}
         </div>
       </main>
     </SiteShell>

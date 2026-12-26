@@ -18,6 +18,7 @@ import {
   type EventChange,
   type RsvpResult,
 } from '../services/events';
+import { startEventPicture, type PictureUpload } from '../services/event-pictures';
 import { getActingMember, getCurrentMember } from '../services/session';
 
 /** Each service checks she may act on the event; the member is always read on the server. */
@@ -51,6 +52,15 @@ export async function answerRsvpAction(
   const result = await answerRsvp(me.id, id, memberId, answer, new Date());
   if (result.ok) refresh(id);
   return result;
+}
+
+/** Step 1 of a new picture: where her browser sends it. It is kept when she saves the event. */
+export async function startEventPictureAction(file: {
+  type: string;
+  size: number;
+}): Promise<PictureUpload> {
+  const member = await getActingMember();
+  return startEventPicture(member, { type: String(file.type), size: Number(file.size) });
 }
 
 export async function createEventAction(input: EventInput): Promise<CreateResult> {

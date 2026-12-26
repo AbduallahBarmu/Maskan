@@ -28,13 +28,17 @@ export function pictureProblem(file: PhotoInfo): FileProblem | null {
 
 /**
  * Cleans the upload at `incoming` into a JPEG at `kept`, at most `side` pixels wide or high,
- * square-cropped when `square`. The upload is removed either way. False when it was missing
+ * square-cropped when `square`, or cropped to exactly `crop`. The upload is removed either way. False when it was missing
  * or not a picture sharp can read.
  */
 export async function keepCleanPicture(
   incoming: string,
   kept: string,
-  { side = 2000, square = false }: { side?: number; square?: boolean } = {},
+  {
+    side = 2000,
+    square = false,
+    crop = square ? { width: side, height: side } : undefined,
+  }: { side?: number; square?: boolean; crop?: { width: number; height: number } } = {},
 ): Promise<boolean> {
   const storage = fileStorage();
   try {
@@ -43,8 +47,8 @@ export async function keepCleanPicture(
     const clean = await sharp(original)
       .rotate()
       .resize(
-        square
-          ? { width: side, height: side, fit: 'cover' }
+        crop
+          ? { ...crop, fit: 'cover' }
           : { width: side, height: side, fit: 'inside', withoutEnlargement: true },
       )
       .jpeg({ quality: 88 })

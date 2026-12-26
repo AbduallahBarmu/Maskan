@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
+import { FormSkeleton } from '@/components/FormGroup';
 import { CreateEventForm } from '@/features/events/CreateEventForm';
 import { HeldNotice } from '@/features/safety/StandingBanner';
 import { isoDay } from '@/lib/stay-rules';
@@ -28,7 +29,7 @@ async function EditEvent({ params }: { params: Promise<{ id: string }> }) {
 
 export default function EditEventPage({ params }: PageProps<'/events/[id]/edit'>) {
   return (
-    <Suspense fallback={<div className="narrow skel" style={{ height: 480 }} />}>
+    <Suspense fallback={<FormSkeleton />}>
       <EditEvent params={params} />
     </Suspense>
   );

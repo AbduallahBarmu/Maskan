@@ -1,4 +1,4 @@
-import type { EventInput } from '@/types/event';
+import type { EventInput, MaskanEvent } from '@/types/event';
 import type { PlanInput } from '@/types/plan';
 
 /**
@@ -10,9 +10,12 @@ export function planReviewText(plan: Pick<PlanInput, 'route' | 'description'>): 
 }
 
 export function eventReviewText(
-  event: Pick<EventInput, 'title' | 'description' | 'area' | 'meetingPoint'>,
+  event: Pick<EventInput, 'title' | 'description' | 'area' | 'meetingPoint'> &
+    Pick<MaskanEvent, 'cardImage' | 'bannerImage'>,
 ): string {
-  return JSON.stringify(
-    [event.title, event.description, event.area, event.meetingPoint].map((s) => s.trim()),
-  );
+  return JSON.stringify([
+    ...[event.title, event.description, event.area, event.meetingPoint].map((s) => s.trim()),
+    event.cardImage ?? null,
+    event.bannerImage ?? null,
+  ]);
 }

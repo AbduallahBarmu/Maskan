@@ -36,7 +36,10 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
   if (!found || (await isRemoved(id))) notFound();
   // A visitor without an account sees the room, area, price and rules, never the host's
   // face or who wrote the reviews (D-15).
-  const visitor = !(await getViewer());
+  const viewer = await getViewer();
+  const visitor = !viewer;
+  // Nobody reports herself: her own listing has no report links.
+  const own = viewer?.id === found.host.memberId;
   const [listing] = await withStats([visitor ? forVisitor(found) : found], new Date());
   const stats = listing.stats!;
 
@@ -185,12 +188,14 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
                   <Link className="link" href={routes.member(host.memberId)}>
                     {t('viewProfile')}
                   </Link>
-                  <Link
-                    className="quiet link"
-                    href={routes.report({ kind: 'member', id: host.memberId })}
-                  >
-                    {t('reportHost')}
-                  </Link>
+                  {!own && (
+                    <Link
+                      className="quiet link"
+                      href={routes.report({ kind: 'member', id: host.memberId })}
+                    >
+                      {t('reportHost')}
+                    </Link>
+                  )}
                 </div>
               )}
             </section>
@@ -247,15 +252,17 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
               </Note>
             </section>
 
-            <div>
-              <Link
-                className="quiet link"
-                href={routes.report({ kind: 'listing', id: listing.id })}
-              >
-                <Icon name="flag" size={16} />
-                {tc('reportListing')}
-              </Link>
-            </div>
+            {!own && (
+              <div>
+                <Link
+                  className="quiet link"
+                  href={routes.report({ kind: 'listing', id: listing.id })}
+                >
+                  <Icon name="flag" size={16} />
+                  {tc('reportListing')}
+                </Link>
+              </div>
+            )}
           </div>
 
           <BookingPanel

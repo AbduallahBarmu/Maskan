@@ -12,6 +12,7 @@ import {
   removeMemberAction,
   setCohostAction,
 } from '@/server/actions/plans';
+import { MemberMenu } from './MemberMenu';
 
 /** "Ask to join" opens a short message; sending it shows "Request sent". */
 export function AskToJoin({
@@ -151,27 +152,26 @@ export function MemberControls({
 }) {
   const t = useTranslations('plans.manage');
   const failed = useTranslations('plans.detail')('failed');
+  if (!isPoster && cohost) return null;
   return (
-    <div className="row" style={{ gap: 8 }}>
+    <MemberMenu label={t('manageMember', { name })}>
       {isPoster && (
         <ActionButton
-          className="btn btn-line btn-sm"
+          className="btn btn-ghost btn-sm"
           label={cohost ? t('unmakeCohost') : t('makeCohost')}
           ariaLabel={`${cohost ? t('unmakeCohost') : t('makeCohost')}: ${name}`}
           failedLabel={failed}
           action={() => setCohostAction(planId, memberId, !cohost)}
         />
       )}
-      {(isPoster || !cohost) && (
-        <ActionButton
-          className="btn btn-ghost btn-sm"
-          label={t('remove')}
-          ariaLabel={`${t('remove')}: ${name}`}
-          failedLabel={failed}
-          action={() => removeMemberAction(planId, memberId)}
-        />
-      )}
-    </div>
+      <ActionButton
+        className="btn btn-ghost btn-sm"
+        label={t('remove')}
+        ariaLabel={`${t('remove')}: ${name}`}
+        failedLabel={failed}
+        action={() => removeMemberAction(planId, memberId)}
+      />
+    </MemberMenu>
   );
 }
 

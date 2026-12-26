@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
+import { FormSkeleton } from '@/components/FormGroup';
 import { PostPlanForm } from '@/features/plans/PostPlanForm';
 import { HeldNotice } from '@/features/safety/StandingBanner';
 import { isoDay } from '@/lib/stay-rules';
@@ -29,7 +30,7 @@ async function EditPlan({ params }: { params: Promise<{ id: string }> }) {
 
 export default function EditPlanPage({ params }: PageProps<'/plans/[id]/edit'>) {
   return (
-    <Suspense fallback={<div className="narrow skel" style={{ height: 480 }} />}>
+    <Suspense fallback={<FormSkeleton />}>
       <EditPlan params={params} />
     </Suspense>
   );

@@ -6,7 +6,7 @@ import { routes } from '@/lib/routes';
 import { hasAlert } from '@/server/services/alerts';
 import { getEvents } from '@/server/services/events';
 import { getMemberViewer } from '@/server/services/session';
-import { EventCard } from './EventCard';
+import { EventCard, EventCardSkeleton } from './EventCard';
 import { TellMe } from './EventActions';
 
 type Search = Record<string, string | string[] | undefined>;
@@ -38,11 +38,11 @@ export async function EventsList({ searchParams }: { searchParams: Promise<Searc
       <div className="between">
         <h1 className="d2">{t('title')}</h1>
         <div className="row">
+          <Link className="btn btn-ghost" href={routes.plans}>
+            {t('plans')}
+          </Link>
           <Link className="btn btn-teal" href={routes.createEvent}>
             {t('create')}
-          </Link>
-          <Link className="btn btn-line" href={routes.plans}>
-            {t('plans')}
           </Link>
         </div>
       </div>
@@ -62,7 +62,7 @@ export async function EventsList({ searchParams }: { searchParams: Promise<Searc
       </nav>
 
       {list.length === 0 ? (
-        <section className="card">
+        <section className="tnote tempty">
           <h2 className="t2">{t('emptyTitle')}</h2>
           <p>{t('emptyBody')}</p>
           <div className="row">
@@ -78,7 +78,7 @@ export async function EventsList({ searchParams }: { searchParams: Promise<Searc
           </div>
         </section>
       ) : (
-        <div className="g2">
+        <div className="posters">
           {list.map((v) => (
             <EventCard key={v.event.id} view={v} />
           ))}
@@ -93,10 +93,13 @@ export async function EventsSkeleton() {
   return (
     <div className="col-l">
       <h1 className="d2">{t('title')}</h1>
-      <div className="card" role="status">
-        <span className="muted">{t('loading')}</span>
-        <div className="skel" />
-        <div className="skel" style={{ width: '65%' }} />
+      <span className="sr-only" role="status">
+        {t('loading')}
+      </span>
+      <div className="posters">
+        <EventCardSkeleton />
+        <EventCardSkeleton />
+        <EventCardSkeleton />
       </div>
     </div>
   );

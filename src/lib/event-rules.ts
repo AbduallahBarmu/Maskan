@@ -7,7 +7,15 @@ export const EVENT_MAX_CAPACITY = 200;
 
 export type EventErrors = Partial<
   Record<
-    'title' | 'date' | 'startTime' | 'area' | 'meetingPoint' | 'capacity' | 'price' | 'venue',
+    | 'title'
+    | 'date'
+    | 'startTime'
+    | 'area'
+    | 'meetingPoint'
+    | 'capacity'
+    | 'price'
+    | 'venue'
+    | 'pictures',
     'required' | 'past' | 'range' | 'belowGoing'
   >
 >;
@@ -45,6 +53,18 @@ export function eventReminderDue(
   if (!isRunning(event, rsvps)) return false;
   const from = zonedTime(addDays(event.date, -1), REMINDER_HOUR, timeZone);
   return now >= from && localDay(now, timeZone) < event.date;
+}
+
+/** Where the event's own picture is served from; with only one, it is used in both places. */
+export function eventPicture(
+  event: Pick<MaskanEvent, 'id' | 'cardImage' | 'bannerImage'>,
+  place: 'card' | 'banner',
+): string | undefined {
+  const id =
+    place === 'card'
+      ? (event.cardImage ?? event.bannerImage)
+      : (event.bannerImage ?? event.cardImage);
+  return id && `/api/event-pictures/${event.id}/${id}`;
 }
 
 export function goingCount(rsvps: Rsvp[]): number {

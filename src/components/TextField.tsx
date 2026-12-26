@@ -1,4 +1,5 @@
 import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react';
+import { Icon, type IconName } from './Icon';
 
 interface Common {
   id: string;
@@ -6,6 +7,8 @@ interface Common {
   /** Help under the field. Replaced by the error when there is one. */
   hint?: ReactNode;
   error?: ReactNode;
+  /** Drawn inside the field, at its start. */
+  icon?: IconName;
 }
 
 type InputProps = Common & { multiline?: false } & InputHTMLAttributes<HTMLInputElement>;
@@ -13,7 +16,7 @@ type AreaProps = Common & { multiline: true } & TextareaHTMLAttributes<HTMLTextA
 
 /** Label, input and one line of help or error, wired up for screen readers. */
 export function TextField(props: InputProps | AreaProps) {
-  const { id, label, hint, error } = props;
+  const { id, label, hint, error, icon } = props;
   const noteId = hint || error ? `${id}-n` : undefined;
   const a11y = {
     id,
@@ -26,6 +29,11 @@ export function TextField(props: InputProps | AreaProps) {
       <label htmlFor={id}>{label}</label>
       {props.multiline ? (
         <textarea {...controlProps(props)} {...a11y} />
+      ) : icon ? (
+        <span className="fld-ic">
+          <Icon name={icon} size={20} />
+          <input {...controlProps(props)} {...a11y} />
+        </span>
       ) : (
         <input {...controlProps(props)} {...a11y} />
       )}
@@ -46,7 +54,7 @@ export function TextField(props: InputProps | AreaProps) {
 
 /** The props that belong on the input or textarea itself. */
 function controlProps<P extends Common & { multiline?: boolean }>(props: P) {
-  const { id, label, hint, error, multiline, ...rest } = props;
-  void [id, label, hint, error, multiline];
+  const { id, label, hint, error, icon, multiline, ...rest } = props;
+  void [id, label, hint, error, icon, multiline];
   return rest;
 }

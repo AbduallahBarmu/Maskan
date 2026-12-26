@@ -3,17 +3,19 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { Avatar } from '@/components/Avatar';
-import { Icon } from '@/components/Icon';
+import { Icon, type IconName } from '@/components/Icon';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { formatDayMonth } from '@/lib/listings';
 import { isArchived } from '@/lib/plan-rules';
 import { routes } from '@/lib/routes';
 import { isoDay } from '@/lib/stay-rules';
 import { getPlan, posterFacts } from '@/server/services/plans';
+import { maySeeProfilePhotos } from '@/server/services/profile-photos';
 import { getMemberViewer } from '@/server/services/session';
 import { SignInPrompt } from '@/components/SignInPrompt';
 import { VerifyFirst } from '@/components/VerifyFirst';
 import { canRequestToBook } from '@/lib/booking-rules';
+import { purposeIcons, transportIcons } from './icons';
 import { AnswerRequest, AskToJoin, CancelPlan, LeavePlan, MemberControls } from './PlanActions';
 import { TripShareCard } from '@/features/safety/TripShareCard';
 import { DecisionAppeal } from '@/features/safety/DecisionAppeal';
@@ -43,8 +45,18 @@ export async function PlanDetail({ params }: { params: Promise<{ id: string }> }
   const rejected = plan.state === 'rejected' && !ended;
   const reviewing = plan.state === 'underReview' && !ended;
   const managing = view.canManage && !ended && !rejected;
+  // Women who joined see who else is coming; only those who manage it can change the group.
+  const inGroup = managing || (state === 'accepted' && !rejected);
   // Her own plan once it ended shows the same as everyone sees.
   const shown = state === 'own' && ended ? (plan.cancelled ? 'cancelled' : 'archived') : state;
+
+  const tripFacts: Array<[IconName, string]> = [
+    [transportIcons[plan.transport], t(`transports.${plan.transport}`)],
+    [purposeIcons[plan.purpose], t(`purposes.${plan.purpose}`)],
+    ...(plan.companions ? [['users', t('companions')] as [IconName, string]] : []),
+    ...(plan.meetups ? [['chat', t('meetups')] as [IconName, string]] : []),
+    ['lock', t('detail.citiesOnly')],
+  ];
 
   let answer: React.ReactNode;
   // Under review or refused: where it stands for the poster, and for the women in it.
@@ -199,170 +211,201 @@ export async function PlanDetail({ params }: { params: Promise<{ id: string }> }
       break;
   }
 
+  const showPhotos = maySeeProfilePhotos(viewer);
+  // The women who help her come first.
+  const group = [...companions].sort(
+    (a, b) => Number(b.role === 'cohost') - Number(a.role === 'cohost'),
+  );
+  const left = Math.max(0, plan.places - view.taken);
+
   return (
     <div className="col-l">
       <Link className="quiet link" href={routes.plans}>
         <Icon name="arrowLeft" size={16} />
         {t('detail.back')}
       </Link>
-      <div className="split">
-        <div className="col">
-          <span className="cap">{t('detail.datesCities', { dates })}</span>
-          <h1 className="d2">{plan.route.join(' → ')}</h1>
-          <section className="card">
-            <div className="li">
-              <div className="row" style={{ flex: 1, minWidth: 200, flexWrap: 'nowrap' }}>
-                <Avatar name={name} photo={poster.photo} verified />
-                <div className="col-s" style={{ gap: 0 }}>
-                  <span className="strong">{name}</span>
-                  <span className="muted">
-                    {t('detail.posterLine', {
-                      age: tc(`ageRange.${poster.ageRange}`),
-                      languages: poster.languages.join(', '),
-                    })}
-                  </span>
-                </div>
-              </div>
-              <VerifiedBadge
-                label={tc('verified')}
-                detail={
-                  poster.checkedOn
-                    ? tc('checked', { date: formatDayMonth(poster.checkedOn) })
-                    : undefined
-                }
-              />
-            </div>
-            {facts.length > 0 && <p className="small">{facts.join(' · ')}</p>}
-            <div>
-              <Link className="btn btn-line btn-sm" href={routes.member(poster.id)}>
-                {t('detail.viewProfile')}
-              </Link>
-            </div>
-          </section>
-          <section className="card">
-            <h2 className="t2">{t('detail.thePlan')}</h2>
-            <p>
-              {plan.description ||
-                t('detail.purposeBy', {
-                  purpose: t(`purposes.${plan.purpose}`),
-                  transport: plan.transport,
-                })}
-            </p>
-            <ul className="facts" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}>
-              {plan.companions && (
-                <li className="fact">
-                  <i>
-                    <Icon name="users" size={18} />
-                  </i>
-                  <span>{t('companions')}</span>
-                </li>
-              )}
-              {plan.meetups && (
-                <li className="fact">
-                  <i>
-                    <Icon name="map" size={18} />
-                  </i>
-                  <span>{t('meetups')}</span>
-                </li>
-              )}
-              <li className="fact">
-                <i>
-                  <Icon name="lock" size={18} />
-                </i>
-                <span>{t('detail.citiesOnly')}</span>
+
+      <div className="tp">
+        <div className="tp-main">
+          <p className="tp-dates">{dates}</p>
+          <h1>
+            <span className="sr-only">{plan.route.join(' → ')}</span>
+            <span className="tk-route tp-route" aria-hidden="true">
+              {plan.route.map((city, i) => (
+                <span key={i} className="tk-stop">
+                  {city}
+                </span>
+              ))}
+            </span>
+          </h1>
+          <ul className="tp-facts">
+            {tripFacts.map(([icon, text]) => (
+              <li key={text}>
+                <Icon name={icon} size={20} />
+                {text}
               </li>
-            </ul>
-          </section>
-          <Link className="quiet link" href={routes.report({ kind: 'plan', id: plan.id })}>
-            {t('detail.reportPlan')}
-          </Link>
+            ))}
+          </ul>
+          {plan.description && <p className="tp-text">{plan.description}</p>}
+          <div className="tp-poster">
+            <Avatar name={name} photo={showPhotos ? poster.photo : undefined} verified />
+            <div className="tk-who">
+              <span className="strong">{name}</span>
+              <span>
+                {t('detail.posterLine', {
+                  age: tc(`ageRange.${poster.ageRange}`),
+                  languages: poster.languages.join(', '),
+                })}
+              </span>
+              {facts.map((fact) => (
+                <span key={fact}>{fact}</span>
+              ))}
+            </div>
+            <VerifiedBadge
+              label={tc('verified')}
+              detail={
+                poster.checkedOn
+                  ? tc('checked', { date: formatDayMonth(poster.checkedOn) })
+                  : undefined
+              }
+            />
+            <Link className="btn btn-line btn-sm" href={routes.member(poster.id)}>
+              {t('detail.viewProfile')}
+            </Link>
+          </div>
         </div>
 
-        <aside className="col">
-          <section className="card">
+        <aside className="tp-stub">
+          <div className="tp-places">
+            <span className="tk-people" aria-hidden="true">
+              {Array.from({ length: plan.places }, (_, i) => (
+                <span key={i} className={i < view.taken ? 'on' : undefined}>
+                  <Icon name="user" size={24} />
+                </span>
+              ))}
+            </span>
             <span className="strong">
               {t('detail.places', { taken: view.taken, places: plan.places })}
             </span>
-            {review}
-            {!(rejected && state !== 'own') && answer}
-          </section>
-
-          {managing && (
-            <section className="card" aria-labelledby="group-title">
-              <h2 className="t2" id="group-title">
-                {t('manage.title')}
-              </h2>
-              <h3 className="lbl">{t('manage.requests')}</h3>
-              {requests.length === 0 && <p className="muted">{t('manage.noRequests')}</p>}
-              {reviewing && requests.length > 0 && <p className="hint">{t('manage.reviewing')}</p>}
-              {view.taken >= plan.places && requests.length > 0 && (
-                <p className="hint">{t('manage.full')}</p>
-              )}
-              {requests.map((r) => (
-                <div key={r.memberId} className="li">
-                  <div className="row" style={{ flex: 1, minWidth: 180, flexWrap: 'nowrap' }}>
-                    <Avatar name={r.profile.firstName} photo={r.profile.photo} verified />
-                    <div className="col-s" style={{ gap: 0 }}>
-                      <span className="strong">{r.profile.firstName}</span>
-                      <span className="muted">{r.message ? `“${r.message}”` : ''}</span>
-                    </div>
-                  </div>
-                  {r.expired ? (
-                    <span className="tag">{t('manage.closed')}</span>
-                  ) : (
-                    <AnswerRequest
-                      planId={plan.id}
-                      memberId={r.memberId}
-                      name={r.profile.firstName}
-                      canAccept={!reviewing}
-                    />
-                  )}
-                </div>
-              ))}
-              <h3 className="lbl">{t('manage.companions')}</h3>
-              {companions.length === 0 && <p className="muted">{t('manage.noCompanions')}</p>}
-              {companions.map((c) => (
-                <div key={c.memberId} className="li">
-                  <div className="row" style={{ flex: 1, minWidth: 180, flexWrap: 'nowrap' }}>
-                    <Avatar name={c.profile.firstName} photo={c.profile.photo} verified />
-                    <div className="col-s" style={{ gap: 0 }}>
-                      <span className="strong">{c.profile.firstName}</span>
-                      <span className="muted">
-                        {c.role === 'cohost' ? t('manage.cohost') : t('manage.member')}
-                      </span>
-                    </div>
-                  </div>
-                  {c.memberId !== viewerId && (
-                    <MemberControls
-                      planId={plan.id}
-                      memberId={c.memberId}
-                      name={c.profile.firstName}
-                      cohost={c.role === 'cohost'}
-                      isPoster={plan.posterId === viewerId}
-                    />
-                  )}
-                </div>
-              ))}
-              <div className="row">
-                {view.threadId && (
-                  <Link className="btn btn-line" href={routes.thread(view.threadId)}>
-                    {t('manage.groupChat')}
-                  </Link>
-                )}
-                {plan.posterId === viewerId && (
-                  <Link className="btn btn-line" href={routes.editPlan(plan.id)}>
-                    {t('detail.edit')}
-                  </Link>
-                )}
-                {plan.posterId === viewerId && <CancelPlan planId={plan.id} />}
-              </div>
-            </section>
-          )}
-          {viewer && !ended && (
-            <TripShareCard memberId={viewer.id} kind="plan" subjectId={plan.id} now={now} />
+          </div>
+          {review}
+          {!(rejected && state !== 'own') && answer}
+          {managing && plan.posterId === viewerId && (
+            <div className="row" style={{ gap: 8 }}>
+              <Link className="btn btn-line" href={routes.editPlan(plan.id)}>
+                {t('detail.edit')}
+              </Link>
+              <CancelPlan planId={plan.id} />
+            </div>
           )}
         </aside>
       </div>
+
+      <div className="tp-below">
+        {inGroup && (
+          <section className="tp-group" aria-labelledby="group-title">
+            <div className="between">
+              <h2 className="t2" id="group-title">
+                {t('manage.title')}
+              </h2>
+              {/* A woman who joined has it on the ticket. */}
+              {state === 'own' && view.threadId && (
+                <Link className="btn btn-line btn-sm" href={routes.thread(view.threadId)}>
+                  <Icon name="chat" />
+                  {t('manage.groupChat')}
+                </Link>
+              )}
+            </div>
+
+            {managing && (
+              <>
+                <h3 className="lbl">{t('manage.requests')}</h3>
+                {requests.length === 0 && <p className="muted">{t('manage.noRequests')}</p>}
+                {reviewing && requests.length > 0 && (
+                  <p className="hint">{t('manage.reviewing')}</p>
+                )}
+                {left === 0 && requests.length > 0 && <p className="hint">{t('manage.full')}</p>}
+                {requests.length > 0 && (
+                  <ul className="tp-asks">
+                    {requests.map((r) => (
+                      <li key={r.memberId}>
+                        <Avatar
+                          name={r.profile.firstName}
+                          photo={showPhotos ? r.profile.photo : undefined}
+                          verified
+                        />
+                        <div className="tk-who">
+                          <Link className="tp-name" href={routes.member(r.memberId)}>
+                            {r.profile.firstName}
+                          </Link>
+                          {r.message && <span>{`“${r.message}”`}</span>}
+                        </div>
+                        {r.expired ? (
+                          <span className="tag">{t('manage.closed')}</span>
+                        ) : (
+                          <AnswerRequest
+                            planId={plan.id}
+                            memberId={r.memberId}
+                            name={r.profile.firstName}
+                            canAccept={!reviewing}
+                          />
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
+
+            <h3 className="lbl">{t('manage.companions')}</h3>
+            {group.length === 0 ? (
+              <p className="muted">{t('manage.noCompanions')}</p>
+            ) : (
+              <ul className="tp-people">
+                {group.map((c) => (
+                  <li key={c.memberId}>
+                    <Avatar
+                      name={c.profile.firstName}
+                      photo={showPhotos ? c.profile.photo : undefined}
+                      verified
+                    />
+                    <div className="tk-who">
+                      <Link className="tp-name" href={routes.member(c.memberId)}>
+                        {c.profile.firstName}
+                      </Link>
+                      <span>
+                        {c.memberId === viewerId
+                          ? t('manage.you')
+                          : c.role === 'cohost'
+                            ? t('manage.cohost')
+                            : t('manage.member')}
+                      </span>
+                    </div>
+                    {managing && c.memberId !== viewerId && (
+                      <MemberControls
+                        planId={plan.id}
+                        memberId={c.memberId}
+                        name={c.profile.firstName}
+                        cohost={c.role === 'cohost'}
+                        isPoster={plan.posterId === viewerId}
+                      />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+        {viewer && !ended && (
+          <TripShareCard memberId={viewer.id} kind="plan" subjectId={plan.id} now={now} />
+        )}
+      </div>
+
+      {plan.posterId !== viewerId && (
+        <Link className="quiet link" href={routes.report({ kind: 'plan', id: plan.id })}>
+          {t('detail.reportPlan')}
+        </Link>
+      )}
     </div>
   );
 }

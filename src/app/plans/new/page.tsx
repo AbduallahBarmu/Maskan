@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
+import { FormSkeleton } from '@/components/FormGroup';
 import { PostPlanForm } from '@/features/plans/PostPlanForm';
 import { canRequestToBook } from '@/lib/booking-rules';
 import { routes } from '@/lib/routes';
@@ -41,7 +42,7 @@ async function PostPlan() {
 
 export default function PostPlanPage() {
   return (
-    <Suspense fallback={<div className="narrow skel" style={{ height: 480 }} />}>
+    <Suspense fallback={<FormSkeleton />}>
       <PostPlan />
     </Suspense>
   );
