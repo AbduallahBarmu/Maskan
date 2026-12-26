@@ -66,6 +66,11 @@ export async function removeProfilePhoto(member: Member): Promise<void> {
   if (old) await fileStorage().remove([storageKey(member.id, old)]);
 }
 
+/** Who may see other members' uploaded photos: verified women and staff. */
+export function maySeeProfilePhotos(viewer: Member | null): boolean {
+  return viewer !== null && (can(viewer.roles, 'staff') || viewer.tier !== 'pending');
+}
+
 /**
  * Her photo for whoever asks, or null: verified women, she herself and staff see it, and
  * only at its current address.
@@ -76,7 +81,7 @@ export async function readProfilePhoto(
   viewer: Member | null,
 ): Promise<Buffer | null> {
   if (!viewer || !UUID.test(id)) return null;
-  const allowed = viewer.id === memberId || can(viewer.roles, 'staff') || viewer.tier !== 'pending';
+  const allowed = viewer.id === memberId || maySeeProfilePhotos(viewer);
   if (!allowed) return null;
   const member = await memberStore().get(memberId);
   if (!member || member.deletedAt || uploadedId(member) !== id) return null;

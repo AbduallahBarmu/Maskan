@@ -5,10 +5,11 @@ import { canRequestToBook } from '@/lib/booking-rules';
 import type { PlanFilters } from '@/lib/plan-rules';
 import { routes } from '@/lib/routes';
 import { getPlans, type PlanView } from '@/server/services/plans';
+import { maySeeProfilePhotos } from '@/server/services/profile-photos';
 import { getMemberViewer } from '@/server/services/session';
-import { SignInPrompt } from '@/components/SignInPrompt';
 import type { PlanPurpose } from '@/types/plan';
-import { PlanCard } from './PlanCard';
+import { PlanCard, PlanCardSkeleton } from './PlanCard';
+import { PurposeMenu } from './PurposeMenu';
 
 export const purposes: PlanPurpose[] = [
   'tourism',
@@ -53,64 +54,44 @@ export async function PlansFeed({ searchParams }: { searchParams: Promise<Search
   const shown = [...feed].sort((a, b) => rank(a) - rank(b));
 
   return (
-    <div className="col-l">
+    <div className="tfeed">
       <div className="between">
         <h1 className="d2">{t('title')}</h1>
         <div className="row">
+          <Link className="btn btn-ghost" href={routes.events}>
+            {t('events')}
+          </Link>
           <Link className="btn btn-teal" href={routes.postPlan}>
             {t('post')}
-          </Link>
-          <Link className="btn btn-line" href={routes.events}>
-            {t('events')}
           </Link>
         </div>
       </div>
 
-      {!viewer && (
-        <section className="card">
-          <SignInPrompt title={t('signInTitle')} next={routes.plans} />
-        </section>
-      )}
-
-      {viewer && !verified && (
-        <section className="card">
-          <h2 className="t2">{t('gateTitle')}</h2>
-          <p>{t('gateBody')}</p>
-          <div>
-            <Link className="btn btn-teal" href={routes.verify(routes.plans)}>
-              {t('verify')}
-            </Link>
-          </div>
-        </section>
-      )}
-
-      <form className="card" role="search" aria-label={t('filters.label')} action={routes.plans}>
-        <div className="g4" style={{ gap: 12 }}>
-          <div className="fld">
-            <label htmlFor="pf-from">{t('filters.from')}</label>
-            <input id="pf-from" name="from" defaultValue={filters.from} />
-          </div>
-          <div className="fld">
-            <label htmlFor="pf-to">{t('filters.to')}</label>
-            <input id="pf-to" name="to" defaultValue={filters.to} />
-          </div>
-          <div className="fld">
-            <label htmlFor="pf-after">{t('filters.after')}</label>
-            <input id="pf-after" name="after" type="date" defaultValue={filters.after} />
-          </div>
-          <div className="fld">
-            <label htmlFor="pf-purpose">{t('filters.purpose')}</label>
-            <select id="pf-purpose" name="purpose" defaultValue={filters.purpose ?? ''}>
-              <option value="">{t('filters.any')}</option>
-              {purposes.map((p) => (
-                <option key={p} value={p}>
-                  {t(`purposes.${p}`)}
-                </option>
-              ))}
-            </select>
-          </div>
+      <form className="tsearch" role="search" aria-label={t('filters.label')} action={routes.plans}>
+        <div className="ts-fld">
+          <label htmlFor="pf-from">{t('filters.from')}</label>
+          <input id="pf-from" name="from" defaultValue={filters.from} />
         </div>
-        <div className="row">
+        <div className="ts-fld">
+          <label htmlFor="pf-to">{t('filters.to')}</label>
+          <input id="pf-to" name="to" defaultValue={filters.to} />
+        </div>
+        <div className="ts-fld">
+          <label htmlFor="pf-after">{t('filters.after')}</label>
+          <input id="pf-after" name="after" type="date" defaultValue={filters.after} />
+        </div>
+        <div className="ts-fld">
+          <PurposeMenu
+            key={filters.purpose ?? ''}
+            label={t('filters.purpose')}
+            initial={filters.purpose ?? ''}
+            options={[
+              { value: '', label: t('filters.any') },
+              ...purposes.map((p) => ({ value: p, label: t(`purposes.${p}`) })),
+            ]}
+          />
+        </div>
+        <div className="ts-go">
           <button type="submit" className="btn btn-teal btn-sm">
             {t('filters.search')}
           </button>
@@ -122,8 +103,20 @@ export async function PlansFeed({ searchParams }: { searchParams: Promise<Search
         </div>
       </form>
 
+      {viewer && !verified && (
+        <section className="tnote">
+          <div>
+            <h2>{t('gateTitle')}</h2>
+            <p>{t('gateBody')}</p>
+          </div>
+          <Link className="btn btn-line btn-sm" href={routes.verify(routes.plans)}>
+            {t('verify')}
+          </Link>
+        </section>
+      )}
+
       {shown.length === 0 ? (
-        <section className="card">
+        <section className="tnote tempty">
           <h2 className="t2">{t('emptyTitle')}</h2>
           <p>{t('emptyBody')}</p>
           <div>
@@ -133,9 +126,13 @@ export async function PlansFeed({ searchParams }: { searchParams: Promise<Search
           </div>
         </section>
       ) : (
-        <div className="g2">
+        <div className="tickets">
           {shown.map((v) => (
-            <PlanCard key={v.plan.id} view={v} />
+            <PlanCard
+              key={v.plan.id}
+              view={v}
+              showPhoto={v.state === 'own' || maySeeProfilePhotos(viewer)}
+            />
           ))}
         </div>
       )}
@@ -146,12 +143,20 @@ export async function PlansFeed({ searchParams }: { searchParams: Promise<Search
 export async function PlansSkeleton() {
   const t = await getTranslations('plans');
   return (
-    <div className="col-l">
-      <h1 className="d2">{t('title')}</h1>
-      <div className="card" role="status">
-        <span className="muted">{t('loading')}</span>
-        <div className="skel" />
-        <div className="skel" style={{ width: '65%' }} />
+    <div className="tfeed">
+      <div className="between" style={{ minHeight: 50 }}>
+        <h1 className="d2">{t('title')}</h1>
+      </div>
+      <span className="sr-only" role="status">
+        {t('loading')}
+      </span>
+      <div className="tsearch" aria-hidden="true">
+        <div className="skel" style={{ height: 44, gridColumn: '1 / -1' }} />
+      </div>
+      <div className="tickets">
+        <PlanCardSkeleton />
+        <PlanCardSkeleton />
+        <PlanCardSkeleton />
       </div>
     </div>
   );

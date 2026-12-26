@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { TEST_CODE } from './support/env';
-import { signedOut, switchToMember } from './support/session';
+import { signedOut, switchTo, switchToMember } from './support/session';
 
 /** Reviews, reports, Trip Share and accounts are shared by both projects: changes run once. */
 const desktopOnly = (name: string) =>
@@ -77,6 +77,40 @@ test.describe('reviews', () => {
 });
 
 test.describe('reports', () => {
+  test('nobody is offered to report herself, others still are', async ({ page, context }) => {
+    const main = page.getByRole('main');
+    const report = main.getByRole('link', { name: /^(Report|Block)/ });
+    // The review here is her own.
+    await page.goto('/listing/guesthouse-sultanahmet');
+    const hers = main
+      .getByRole('article')
+      .filter({ hasText: 'A warm guesthouse in the old city.' });
+    await expect(hers).toBeVisible();
+    await expect(hers.getByRole('link', { name: 'Report review' })).toHaveCount(0);
+    const pages = [
+      ['/listing/room-near-university', 'Report this listing'],
+      ['/members/member-maryam', 'Block'],
+    ] as const;
+    for (const [path, link] of pages) {
+      await page.goto(path);
+      await expect(main.getByRole('link', { name: link })).toBeVisible();
+    }
+    await switchTo(context, 'host');
+    for (const [path] of pages) {
+      await page.goto(path);
+      await expect(main.getByRole('heading', { name: 'Reviews' })).toBeVisible();
+      // Reviews other women wrote may still be reported.
+      await expect(report.filter({ hasNotText: 'Report review' })).toHaveCount(0);
+    }
+  });
+
+  test('an organizer can report a woman who came to her event', async ({ page }) => {
+    await page.goto('/events/study-circle/attendees');
+    await page.getByRole('link', { name: 'Report someone' }).click();
+    await expect(page).toHaveURL(/kind=general/);
+    await expect(page.getByRole('button', { name: 'Send report' })).toBeVisible();
+  });
+
   test('without a target she chooses what to report', async ({ page }) => {
     await page.goto('/report');
     await expect(page.getByRole('heading', { name: 'What do you want to report?' })).toBeVisible();

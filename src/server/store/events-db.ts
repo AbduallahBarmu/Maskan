@@ -96,6 +96,8 @@ function toRow(e: MaskanEvent) {
     state: e.state,
     rejectionReason: e.rejectionReason ?? null,
     rejectedBy: e.rejectedBy ?? null,
+    cardImage: e.cardImage ?? null,
+    bannerImage: e.bannerImage ?? null,
     createdAt: new Date(e.createdAt),
   };
 }
@@ -132,6 +134,8 @@ function toEvent(row: EventRow): MaskanEvent {
     state: row.state,
     ...(row.rejectionReason ? { rejectionReason: row.rejectionReason } : {}),
     ...(row.rejectedBy ? { rejectedBy: row.rejectedBy } : {}),
+    ...(row.cardImage ? { cardImage: row.cardImage } : {}),
+    ...(row.bannerImage ? { bannerImage: row.bannerImage } : {}),
     createdAt: row.createdAt.toISOString(),
   };
 }

@@ -1,5 +1,7 @@
 'use client';
 
+import { Icon, type IconName } from './Icon';
+
 /** One choice from a few, as chips that work like radio buttons. */
 export function ChoiceChips<T extends string>({
   label,
@@ -9,7 +11,7 @@ export function ChoiceChips<T extends string>({
   error,
 }: {
   label: string;
-  options: ReadonlyArray<{ value: T; label: string }>;
+  options: ReadonlyArray<{ value: T; label: string; icon?: IconName }>;
   value: T | undefined | null;
   onChange: (value: T) => void;
   error?: string;
@@ -27,6 +29,7 @@ export function ChoiceChips<T extends string>({
             className={value === option.value ? 'chip on' : 'chip'}
             onClick={() => onChange(option.value)}
           >
+            {option.icon && <Icon name={option.icon} />}
             {option.label}
           </button>
         ))}

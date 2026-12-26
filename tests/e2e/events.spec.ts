@@ -18,6 +18,16 @@ test('the list filters with chips', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Halal food walk' })).toBeVisible();
 });
 
+test('the whole poster opens the event', async ({ page }) => {
+  await page.goto('/events');
+  const poster = page
+    .locator('article')
+    .filter({ has: page.getByRole('heading', { name: 'Halal food walk' }) });
+  await poster.click({ position: { x: 60, y: 200 } });
+  await expect(page).toHaveURL(/\/events\/food-walk$/);
+  await expect(page.getByRole('heading', { name: 'Halal food walk', level: 1 })).toBeVisible();
+});
+
 test('the meeting point shows only once she is going', async ({ page }) => {
   await page.goto('/events/food-walk');
   await expect(page.getByText('You are going.')).toBeVisible();
@@ -73,9 +83,61 @@ test('she creates an event, then cancels it', async ({ page }) => {
   await page.getByRole('link', { name: 'View event' }).click();
   await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
   await expect(page.getByText('Meet: Room 2, women’s centre')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Report this event' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Cancel event' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel event' }).click();
   await expect(page.getByText('Cancelled · By the organizer')).toBeVisible();
+});
+
+test('her own pictures show on the card and the page once approved', async ({
+  page,
+  context,
+}, info) => {
+  desktopOnly(info.project.name);
+  const title = `Garden walk ${Math.random().toString(36).slice(2, 7)}`;
+  await page.goto('/events/new');
+  await page.getByLabel('Title').fill(title);
+  await page.getByLabel('Date').fill(futureDay(8));
+  await page.getByLabel('Start time').fill('16:00');
+  await page.getByLabel('Area (public)').fill('Fatih');
+  await page.getByLabel('Exact meeting point (private)').fill('North gate');
+  await page.getByLabel('Places').fill('8');
+  await page.getByLabel(/I confirm the venue is women only/).check();
+
+  const pick = async (button: string, file: string) => {
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: button }).click();
+    await (await chooser).setFiles(file);
+  };
+  await pick('Add On the card, square', 'package.json');
+  await expect(page.getByText(/We could not use that picture/)).toBeVisible();
+  await pick('Add On the card, square', 'public/images/hero-breakfast.jpg');
+  await expect(page.getByRole('img', { name: 'Your picture for the card' })).toBeVisible();
+  await pick('Add On its page, wide', 'public/images/istanbul.jpg');
+  await page.getByRole('button', { name: 'Send for review' }).click();
+  await page.getByRole('link', { name: 'View event' }).click();
+  await expect(page).toHaveURL(/\/events\/event-/);
+  const url = page.url();
+  const picture = page.getByRole('img', { name: `Picture for ${title}` });
+  const loaded = () =>
+    expect.poll(() => picture.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  await loaded();
+  const src = (await picture.getAttribute('src'))!;
+
+  await switchTo(context, 'both');
+  expect((await page.request.get(src)).status()).toBe(404);
+
+  await switchTo(context, 'moderator');
+  await page.goto(`/admin/posts/event/${url.split('/').pop()}`);
+  await expect(page.getByRole('img', { name: 'The picture on the card' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'The picture on its page' })).toBeVisible();
+  await page.getByRole('button', { name: 'Approve, it goes live' }).click();
+  await expect(page.getByText('Event approved. It is live.')).toBeVisible();
+
+  await switchTo(context, 'both');
+  await page.goto('/events');
+  await picture.scrollIntoViewIfNeeded();
+  await loaded();
 });
 
 test('the organizer approves, checks in and finishes her event', async ({ page }, info) => {

@@ -17,6 +17,7 @@ import { safetyStore } from '../store/safety';
 import { savedStore } from '../store/saved';
 import { stayStore } from '../store/stays';
 import { getNotices } from './notices';
+import { removeEventPicturesOf } from './event-pictures';
 import { removeProfilePhoto } from './profile-photos';
 
 /**
@@ -183,6 +184,7 @@ export async function deleteAccount(member: Member, now: Date): Promise<DeleteRe
   await noticeStore().removeOf(member.id);
   await announcementStore().removeReadsOf(member.id);
   await removeProfilePhoto(member);
+  await removeEventPicturesOf(member.id);
   for (const alert of await alertStore().forMember(member.id)) {
     await alertStore().remove(member.id, alert.kind, alert.city);
   }

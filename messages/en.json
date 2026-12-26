@@ -1588,6 +1588,9 @@
     "viewLabel": "View plan: {route}",
     "manageLabel": "Manage plan: {route}",
     "report": "Report",
+    "until": "to {date}",
+    "placesLeft": "{count, plural, one {# place left} other {# places left}}",
+    "full": "Full",
     "loading": "Loading…",
     "emptyTitle": "No plans match yet",
     "emptyBody": "Post yours and women on the same route can ask to join.",
@@ -1603,12 +1606,9 @@
     "errorBody": "Nothing was lost. Try again in a moment.",
     "tryAgain": "Try again",
     "detail": {
-      "datesCities": "{dates} · cities only",
       "back": "All plans",
-      "posterLine": "Age {age} · {languages}",
+      "posterLine": "Age {age}, speaks {languages}",
       "viewProfile": "View profile",
-      "thePlan": "The plan",
-      "purposeBy": "{purpose} by {transport, select, flight {flight} bus {bus} train {train} car {car} other {road}}.",
       "citiesOnly": "Cities only. No hotel or address",
       "places": "{taken} of {places} places taken",
       "ask": "Ask to join",
@@ -1667,8 +1667,10 @@
       "noCompanions": "No companions yet.",
       "cohost": "Co-host, can approve members",
       "member": "Member",
+      "you": "You",
       "makeCohost": "Make co-host",
       "unmakeCohost": "Remove co-host",
+      "manageMember": "More for {name}",
       "remove": "Remove",
       "groupChat": "Group chat",
       "cancelPlan": "Cancel plan",
@@ -1698,6 +1700,12 @@
         "link": "Only with my link"
       },
       "publish": "Send for review",
+      "groups": {
+        "route": "Your route",
+        "how": "How you travel",
+        "who": "Who comes along",
+        "more": "About the trip"
+      },
       "reviewNote": "A moderator checks every plan before other women can see it.",
       "editReviewNote": "If you change the route or the description, a moderator checks the plan again. Until then, nobody new can join.",
       "errors": {
@@ -1738,7 +1746,8 @@
     "when": "{date} · {time}",
     "whenRange": "{date} · {start} to {end}",
     "meta": "{area} · {languages}",
-    "organizerBadge": "Verified · Organizer",
+    "organizedBy": "With {name}",
+    "pictureAlt": "Picture for {title}",
     "view": "View event",
     "viewLabel": "View event: {title}",
     "loading": "Loading…",
@@ -1874,16 +1883,31 @@
       },
       "description": "Description",
       "venue": "I confirm the venue is women only for the whole event",
+      "groups": {
+        "about": "Your event",
+        "pictures": "Pictures",
+        "when": "When and where",
+        "who": "Who can come"
+      },
+      "pictures": {
+        "hint": "You do not have to add any: your event then gets the drawing you see here. Add one and it is used in both. Everyone sees them, so leave out other women and the exact meeting point.",
+        "add": "Add",
+        "change": "Change",
+        "remove": "Remove",
+        "card": { "label": "On the card, square", "alt": "Your picture for the card" },
+        "banner": { "label": "On its page, wide", "alt": "Your picture for the page" }
+      },
       "send": "Send for review",
       "reviewNote": "A moderator checks every event before other women can see it.",
-      "editReviewNote": "If you change the title, description, area or meeting point, a moderator checks the event again. Until then, nobody new can join.",
+      "editReviewNote": "If you change the title, description, area or meeting point, or add a picture, a moderator checks the event again. Until then, nobody new can join.",
       "errors": {
         "required": "Fill this in.",
         "past": "Choose a date after today.",
         "capacity": "Say how many can come.",
         "price": "Enter a price above 0, or leave it empty.",
         "venue": "Confirm the venue is women only.",
-        "belowGoing": "More women are already going. Keep at least that many places."
+        "belowGoing": "More women are already going. Keep at least that many places.",
+        "pictures": "We could not use that picture. Choose a JPG, PNG or WebP under 10 MB."
       },
       "editTitle": "Edit your event",
       "save": "Save changes"
@@ -3003,6 +3027,8 @@
         "purpose": "Purpose",
         "places": "Places",
         "visible": "Visible to",
+        "cardImage": "The picture on the card",
+        "bannerImage": "The picture on its page",
         "noDescription": "She wrote no description.",
         "reports": "{count, plural, one {# open report} other {# open reports}}",
         "decision": "Decision",

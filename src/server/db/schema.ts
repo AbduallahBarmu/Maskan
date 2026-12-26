@@ -723,6 +723,9 @@ export const events = pgTable(
     price: numeric('price', { precision: 10, scale: 2, mode: 'number' }),
     approval: boolean('approval').notNull().default(false),
     state: eventState('state').notNull(),
+    /** Ids of the organizer's own pictures, in private storage. */
+    cardImage: text('card_image'),
+    bannerImage: text('banner_image'),
     rejectionReason: text('rejection_reason'),
     rejectedBy: text('rejected_by').references(() => users.id),
     createdAt: createdAt(),

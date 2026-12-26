@@ -56,6 +56,19 @@ describe('plans', () => {
     expect(other?.members.some((x) => x.status === 'requested')).toBe(false);
   });
 
+  it('shows who is in the group only to the women in it', async () => {
+    const seenBy = async (id: string) => (await getPlan(id, 'konya-weekend', now))!;
+    const joined = await seenBy('member-sena');
+    expect(joined.members.map((x) => x.memberId).sort()).toEqual(['member-hatice', 'member-sena']);
+    // Not what the others wrote when they asked: that is for whoever answers.
+    expect(joined.members.find((x) => x.memberId === 'member-hatice')?.message).toBe('');
+    for (const outsider of [layla.id, '']) {
+      const view = await seenBy(outsider);
+      expect(view.members).toEqual([]);
+      expect(view.taken).toBe(2);
+    }
+  });
+
   it('runs a request from ask to accept, and opens the group chat', async () => {
     expect((await askToJoin(layla, 'umrah-season', 'I fly from Istanbul too.', now)).ok).toBe(true);
     expect((await getPlan(SIGNED_IN_MEMBER_ID, 'umrah-season', now))?.state).toBe('requested');

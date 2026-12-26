@@ -5,15 +5,41 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { ChoiceChips } from '@/components/ChoiceChips';
-import { Note } from '@/components/Note';
+import { FormGroup } from '@/components/FormGroup';
+import { FormSheet } from '@/components/FormSheet';
+import { Icon, type IconName } from '@/components/Icon';
 import { TextField } from '@/components/TextField';
 import { validateEvent, type EventErrors } from '@/lib/event-rules';
 import { routes } from '@/lib/routes';
-import { createEventAction, editEventAction } from '@/server/actions/events';
+import { photoProblem } from '@/lib/photo-rules';
+import {
+  createEventAction,
+  editEventAction,
+  startEventPictureAction,
+} from '@/server/actions/events';
 import type { EventCategory, EventInput } from '@/types/event';
+import { PicturePicker, type Picked } from './PicturePicker';
 
 const categories: EventCategory[] = ['walk', 'study', 'craft', 'social'];
+const categoryIcons: Record<EventCategory, IconName> = {
+  walk: 'walk',
+  study: 'book',
+  craft: 'edit',
+  social: 'cup',
+};
 const languageOptions = ['Arabic', 'English', 'Turkish', 'French', 'Urdu'];
+
+/** Sends one new picture to storage; its id goes with the event. */
+async function sendPicture(file: File): Promise<string | null> {
+  const start = await startEventPictureAction({ type: file.type, size: file.size });
+  if (!start.ok) return null;
+  const res = await fetch(start.target.url, {
+    method: 'PUT',
+    headers: start.target.headers,
+    body: file,
+  });
+  return res.ok ? start.id : null;
+}
 
 /** Creates an event, or with `editing` changes one she organizes and goes back to it. */
 export function CreateEventForm({
@@ -38,6 +64,10 @@ export function CreateEventForm({
   const [who, setWho] = useState<'anyone' | 'approve'>(start?.approval ? 'approve' : 'anyone');
   const [description, setDescription] = useState(start?.description ?? '');
   const [venueConfirmed, setVenueConfirmed] = useState(start?.venueConfirmed ?? false);
+  const saved = (id: string | null | undefined): Picked =>
+    editing && id ? { id, src: `/api/event-pictures/${editing.id}/${id}` } : {};
+  const [card, setCard] = useState<Picked>(() => saved(start?.pictures?.card));
+  const [banner, setBanner] = useState<Picked>(() => saved(start?.pictures?.banner));
   const [errors, setErrors] = useState<EventErrors>({});
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -59,7 +89,14 @@ export function CreateEventForm({
     }
     if (key === 'price') return t('form.errors.price');
     if (key === 'venue') return t('form.errors.venue');
+    if (key === 'pictures') return t('form.errors.pictures');
     return t(`form.errors.${e === 'past' ? 'past' : 'required'}`);
+  };
+
+  const pick = (set: (picked: Picked) => void) => (next: Picked) => {
+    const bad = next.file && photoProblem(next.file, 0) !== null;
+    setErrors((current) => ({ ...current, pictures: bad ? 'required' : undefined }));
+    if (!bad) set(next);
   };
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -84,6 +121,15 @@ export function CreateEventForm({
     setBusy(true);
     setFailed(false);
     try {
+      // Sent again on every try: a save that is refused clears what was sent before.
+      for (const [place, picked] of [
+        ['card', card],
+        ['banner', banner],
+      ] as const) {
+        const id = picked.file ? await sendPicture(picked.file) : (picked.id ?? null);
+        if (picked.file && !id) return setErrors({ pictures: 'required' });
+        input.pictures = { ...input.pictures, [place]: id };
+      }
       if (editing) {
         const result = await editEventAction(editing.id, input);
         if (result.ok) router.push(routes.event(editing.id));
@@ -124,145 +170,195 @@ export function CreateEventForm({
     );
   }
 
+  const pictureProps = { category, startTime };
+
   return (
-    <form className="narrow col" onSubmit={submit} noValidate>
+    <form className="fm" onSubmit={submit} noValidate>
       <h1 className="d2">{t(editing ? 'form.editTitle' : 'form.title')}</h1>
-      <section className="card">
-        <TextField
-          id="ev-title"
-          label={t('form.name')}
-          value={title}
-          maxLength={80}
-          onChange={(e) => setTitle(e.target.value)}
-          error={err('title')}
-        />
-        <div className="g2" style={{ gap: 16 }}>
-          <TextField
-            id="ev-date"
-            type="date"
-            label={t('form.date')}
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            error={err('date')}
-          />
-          <TextField
-            id="ev-time"
-            type="time"
-            label={t('form.startTime')}
-            value={startTime}
-            onChange={(e) => setStartTime(e.target.value)}
-            error={err('startTime')}
-          />
-        </div>
-        <TextField
-          id="ev-area"
-          label={t('form.area')}
-          value={area}
-          onChange={(e) => setArea(e.target.value)}
-          error={err('area')}
-        />
-        <TextField
-          id="ev-point"
-          label={t('form.meetingPoint')}
-          value={meetingPoint}
-          onChange={(e) => setMeetingPoint(e.target.value)}
-          hint={t('form.meetingHint')}
-          error={err('meetingPoint')}
-        />
-        <div className="g2" style={{ gap: 16 }}>
-          <TextField
-            id="ev-capacity"
-            type="number"
-            min={1}
-            max={200}
-            label={t('form.capacity')}
-            value={capacity}
-            onChange={(e) => setCapacity(e.target.value)}
-            error={err('capacity')}
-          />
-          <TextField
-            id="ev-price"
-            type="number"
-            min={1}
-            label={t('form.price')}
-            value={price}
-            onChange={(e) => setPrice(e.target.value)}
-            hint={t('form.priceHint')}
-            error={err('price')}
-          />
-        </div>
-        <ChoiceChips
-          label={t('form.category')}
-          options={categories.map((value) => ({ value, label: t(`form.categories.${value}`) }))}
-          value={category}
-          onChange={setCategory}
-        />
-        <fieldset className="col-s" style={{ border: 0, padding: 0, margin: 0 }}>
-          <legend className="lbl">{t('form.languages')}</legend>
-          <div className="row">
-            {languageOptions.map((lang) => {
-              const on = languages.includes(lang);
-              return (
-                <button
-                  key={lang}
-                  type="button"
-                  className={on ? 'chip on' : 'chip'}
-                  aria-pressed={on}
-                  onClick={() =>
-                    setLanguages(on ? languages.filter((l) => l !== lang) : [...languages, lang])
-                  }
-                >
-                  {lang}
-                </button>
-              );
-            })}
+      <FormSheet>
+        <div className="fm-cols">
+          <div className="fm-col">
+            <FormGroup icon="edit" title={t('form.groups.about')}>
+              <TextField
+                id="ev-title"
+                label={t('form.name')}
+                value={title}
+                maxLength={80}
+                onChange={(e) => setTitle(e.target.value)}
+                error={err('title')}
+              />
+              <ChoiceChips
+                label={t('form.category')}
+                options={categories.map((value) => ({
+                  value,
+                  label: t(`form.categories.${value}`),
+                  icon: categoryIcons[value],
+                }))}
+                value={category}
+                onChange={setCategory}
+              />
+              <TextField
+                multiline
+                id="ev-description"
+                label={t('form.description')}
+                value={description}
+                maxLength={1000}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </FormGroup>
+            <FormGroup icon="image" title={t('form.groups.pictures')}>
+              <div className="pp-row">
+                <PicturePicker
+                  place="card"
+                  picked={card}
+                  onChange={pick(setCard)}
+                  {...pictureProps}
+                />
+                <PicturePicker
+                  place="banner"
+                  picked={banner}
+                  onChange={pick(setBanner)}
+                  {...pictureProps}
+                />
+              </div>
+              {errors.pictures ? (
+                <div className="err" role="alert">
+                  {err('pictures')}
+                </div>
+              ) : (
+                <p className="hint">{t('form.pictures.hint')}</p>
+              )}
+            </FormGroup>
           </div>
-        </fieldset>
-        <ChoiceChips
-          label={t('form.who')}
-          options={[
-            { value: 'anyone', label: t('form.whoOptions.anyone') },
-            { value: 'approve', label: t('form.whoOptions.approve') },
-          ]}
-          value={who}
-          onChange={setWho}
-        />
-        <TextField
-          multiline
-          id="ev-description"
-          label={t('form.description')}
-          value={description}
-          maxLength={1000}
-          onChange={(e) => setDescription(e.target.value)}
-        />
-        <div className="col-s">
-          <label className="chk">
-            <input
-              type="checkbox"
-              checked={venueConfirmed}
-              onChange={(e) => setVenueConfirmed(e.target.checked)}
-              aria-invalid={errors.venue ? true : undefined}
-            />
-            <span>{t('form.venue')}</span>
-          </label>
-          {errors.venue && (
-            <div className="err" role="alert">
-              {err('venue')}
-            </div>
-          )}
-        </div>
-        <Note icon="shield">{t(editing ? 'form.editReviewNote' : 'form.reviewNote')}</Note>
-        {failed && (
-          <div className="err" role="alert">
-            {t('detail.failed')}
+          <div className="fm-col">
+            <FormGroup icon="pin" title={t('form.groups.when')}>
+              <div className="fm-pair">
+                <TextField
+                  id="ev-date"
+                  type="date"
+                  label={t('form.date')}
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  error={err('date')}
+                />
+                <TextField
+                  id="ev-time"
+                  type="time"
+                  label={t('form.startTime')}
+                  value={startTime}
+                  onChange={(e) => setStartTime(e.target.value)}
+                  error={err('startTime')}
+                />
+              </div>
+              <TextField
+                id="ev-area"
+                icon="map"
+                label={t('form.area')}
+                value={area}
+                onChange={(e) => setArea(e.target.value)}
+                error={err('area')}
+              />
+              <TextField
+                id="ev-point"
+                icon="lock"
+                label={t('form.meetingPoint')}
+                value={meetingPoint}
+                onChange={(e) => setMeetingPoint(e.target.value)}
+                hint={t('form.meetingHint')}
+                error={err('meetingPoint')}
+              />
+            </FormGroup>
+            <FormGroup icon="users" title={t('form.groups.who')}>
+              <div className="fm-pair">
+                <TextField
+                  id="ev-capacity"
+                  icon="user"
+                  type="number"
+                  min={1}
+                  max={200}
+                  label={t('form.capacity')}
+                  value={capacity}
+                  onChange={(e) => setCapacity(e.target.value)}
+                  error={err('capacity')}
+                />
+                <TextField
+                  id="ev-price"
+                  icon="coin"
+                  type="number"
+                  min={1}
+                  label={t('form.price')}
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  hint={t('form.priceHint')}
+                  error={err('price')}
+                />
+              </div>
+              <ChoiceChips
+                label={t('form.who')}
+                options={[
+                  { value: 'anyone', label: t('form.whoOptions.anyone'), icon: 'shield' },
+                  { value: 'approve', label: t('form.whoOptions.approve'), icon: 'check' },
+                ]}
+                value={who}
+                onChange={setWho}
+              />
+              <fieldset className="fm-set">
+                <legend className="lbl">{t('form.languages')}</legend>
+                <div className="row">
+                  {languageOptions.map((lang) => {
+                    const on = languages.includes(lang);
+                    return (
+                      <button
+                        key={lang}
+                        type="button"
+                        className={on ? 'chip on' : 'chip'}
+                        aria-pressed={on}
+                        onClick={() =>
+                          setLanguages(
+                            on ? languages.filter((l) => l !== lang) : [...languages, lang],
+                          )
+                        }
+                      >
+                        {lang}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            </FormGroup>
           </div>
-        )}
-        <div>
+        </div>
+        <div className="fm-foot">
+          <div className="fm-say">
+            <label className="chk">
+              <input
+                type="checkbox"
+                checked={venueConfirmed}
+                onChange={(e) => setVenueConfirmed(e.target.checked)}
+                aria-invalid={errors.venue ? true : undefined}
+              />
+              <span>{t('form.venue')}</span>
+            </label>
+            {errors.venue && (
+              <div className="err" role="alert">
+                {err('venue')}
+              </div>
+            )}
+            <p className="fm-note">
+              <Icon name="shield" size={20} />
+              {t(editing ? 'form.editReviewNote' : 'form.reviewNote')}
+            </p>
+            {failed && (
+              <div className="err" role="alert">
+                {t('detail.failed')}
+              </div>
+            )}
+          </div>
           <button type="submit" className="btn btn-teal" disabled={busy}>
             {t(editing ? 'form.save' : 'form.send')}
           </button>
         </div>
-      </section>
+      </FormSheet>
     </form>
   );
 }

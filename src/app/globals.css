@@ -4982,3 +4982,1137 @@ ul.wordlist {
     gap: 16px;
   }
 }
+
+/* Trips: a slim search bar over one wide white ticket per plan. */
+.tfeed {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.tsearch {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  align-items: center;
+  width: 100%;
+  max-width: 760px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: var(--card);
+  box-shadow: var(--sh-sm);
+}
+.ts-fld {
+  position: relative;
+  min-width: 0;
+}
+.ts-fld + .ts-fld {
+  border-inline-start: 1px solid var(--line);
+}
+.ts-fld > label,
+.ts-lbl {
+  position: absolute;
+  top: 4px;
+  inset-inline-start: 16px;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+.ts-fld > input,
+.ts-menu > summary {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 20px 16px 2px;
+  border: 0;
+  background: var(--card);
+  color: var(--ink);
+  font: 400 15px/22px var(--sans);
+}
+.ts-fld:first-child > input {
+  border-radius: 22px 0 0 22px;
+}
+/* The bar stays white and still when she clicks in it: the caret, or the marked part of
+   the date, shows where she is typing. */
+.mh .ts-fld > input:focus-visible {
+  outline: none;
+}
+.ts-fld > input:autofill {
+  box-shadow: inset 0 0 0 40px var(--card);
+}
+.ts-menu > summary {
+  position: relative;
+  padding-inline-end: 32px;
+  list-style: none;
+  cursor: pointer;
+}
+.ts-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.mh .ts-menu > summary:focus-visible {
+  outline-offset: -2px;
+  border-radius: var(--r-sm);
+}
+.ts-val {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ts-menu > summary svg {
+  position: absolute;
+  top: 14px;
+  inset-inline-end: 12px;
+  transform: rotate(90deg);
+}
+.ts-menu[open] > summary svg {
+  transform: rotate(-90deg);
+}
+.ts-opts {
+  position: absolute;
+  top: calc(100% + 12px);
+  inset-inline-end: 0;
+  z-index: 5;
+  min-width: 208px;
+  padding: 8px;
+  border-radius: var(--r);
+  background: var(--card);
+  box-shadow: var(--sh-lg);
+}
+.ts-opts label {
+  display: block;
+  cursor: pointer;
+}
+.ts-opts label > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  font-size: 15px;
+}
+.ts-opts label > span:hover {
+  background: var(--surface);
+}
+.ts-opts svg {
+  visibility: hidden;
+  color: var(--accent-ink);
+}
+.ts-opts input:checked + span {
+  font-weight: 600;
+}
+.ts-opts input:checked + span svg {
+  visibility: visible;
+}
+.ts-opts input:focus-visible + span {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.ts-go {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline-start: 8px;
+}
+/* One line for women still to verify, and for a search that found nothing. */
+.tnote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 12px 20px;
+  border-radius: var(--r);
+  background: var(--accent-tint);
+  color: var(--ink);
+}
+.tnote h2:not(.t2) {
+  font: 600 16px/1.4 var(--sans);
+}
+.tnote p {
+  font-size: 15px;
+  color: var(--ink-2);
+}
+.tempty {
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 32px;
+  background: var(--card);
+}
+.tickets {
+  display: grid;
+  gap: 16px;
+}
+.ticket {
+  position: relative;
+  display: grid;
+  grid-template-columns: 152px minmax(0, 1fr) 220px;
+  min-width: 0;
+  border-radius: var(--r-lg);
+  background: var(--card);
+  box-shadow: var(--sh-sm);
+  transition: box-shadow 0.18s;
+}
+.ticket:has(.tk-open:hover) {
+  box-shadow: var(--sh-md);
+}
+.ticket:has(.tk-open:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.tk-dates,
+.tk-trip,
+.tk-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 24px;
+}
+.tk-dates {
+  gap: 4px;
+  border-inline-end: 1px dashed var(--line-strong);
+  font-size: 15px;
+  color: var(--ink-2);
+}
+.tk-day {
+  white-space: nowrap;
+  font: 400 26px/1.1 var(--display);
+  color: var(--dark);
+}
+.tk-trip {
+  align-items: flex-start;
+  gap: 16px;
+}
+.tk-trip h2 {
+  width: 100%;
+}
+/* The route: a line with a dot for each city, its name underneath. */
+.tk-route {
+  display: flex;
+}
+.tk-stop {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 24px 16px 0 0;
+  font: 400 24px/1.2 var(--display);
+  color: var(--dark);
+  overflow-wrap: anywhere;
+}
+.tk-stop:last-child {
+  flex: 0 1 auto;
+  padding-inline-end: 0;
+}
+.tk-stop::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  inset-inline-start: 0;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--button);
+  border-radius: 50%;
+  background: var(--card);
+}
+.tk-stop:last-child::before {
+  background: var(--button);
+}
+.tk-stop:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  inset-inline: 14px 0;
+  height: 2px;
+  background: var(--accent);
+}
+.tk-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+.tk-side {
+  gap: 12px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.tk-poster {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tk-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.4;
+}
+.tk-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 16px;
+}
+.tk-by {
+  display: inline-flex;
+  color: var(--accent-ink);
+}
+.tk-places {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+/* One person for each place: filled in once it is taken. */
+.tk-people {
+  display: inline-flex;
+  flex-wrap: wrap;
+  color: var(--accent-ink);
+}
+.tk-people > span {
+  display: inline-flex;
+}
+.tk-people .on svg {
+  fill: currentColor;
+}
+.tk-open {
+  font-weight: 600;
+}
+.tk-open:empty {
+  position: absolute;
+  inset: 0;
+}
+.tk-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-lg);
+}
+.mh .tk-open:focus-visible {
+  outline: none;
+}
+@media (max-width: 1100px) {
+  .ticket {
+    grid-template-columns: 128px minmax(0, 1fr);
+  }
+  .tk-side {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: 12px;
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 639px) {
+  .tsearch {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* 16px, or iPhones zoom in when she taps a field. */
+  .ts-fld > input,
+  .ts-menu > summary {
+    font-size: 16px;
+  }
+  .ts-fld:first-child > input {
+    border-radius: 22px 0 0;
+  }
+  .ts-fld:nth-child(2) > input {
+    border-radius: 0 22px 0 0;
+  }
+  .ts-fld:nth-child(3) {
+    border-inline-start: 0;
+  }
+  .ts-fld:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+  .ts-go {
+    grid-column: 1 / -1;
+    padding: 4px 0 0;
+  }
+  .ts-go .btn-teal {
+    flex: 1;
+  }
+  .ticket {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tk-dates {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 16px 20px 12px;
+    border-inline-end: 0;
+    border-bottom: 1px dashed var(--line-strong);
+  }
+  .tk-day {
+    font-size: 22px;
+  }
+  .tk-trip {
+    padding: 16px 20px;
+  }
+  .tk-side {
+    padding: 8px 20px;
+  }
+  /* Long names need the width: the line runs down instead. */
+  .tk-route {
+    flex-direction: column;
+  }
+  .tk-stop,
+  .tk-stop:last-child {
+    flex: none;
+    padding: 0 0 12px 28px;
+    font-size: 22px;
+  }
+  .tk-stop:last-child {
+    padding-bottom: 0;
+  }
+  .tk-stop::before {
+    top: 7px;
+  }
+  .tk-stop:not(:last-child)::after {
+    top: 21px;
+    bottom: -7px;
+    inset-inline: 6px auto;
+    width: 2px;
+    height: auto;
+  }
+}
+
+/* Events: each one is a poster. The drawing (PosterArt.tsx) follows the kind of event, and
+   --po-ground runs from its bottom edge into the text, which is always cream on dark. */
+.posters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+.poster {
+  --po-sky: var(--primary);
+  --po-ground: var(--primary-dark);
+  --po-on-sky: var(--on-dark);
+  --po-sun: var(--gold-bright);
+  --po-hill: color-mix(in srgb, var(--primary) 60%, var(--accent));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 480px;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--po-ground);
+  box-shadow: var(--sh-sm);
+  color: var(--on-dark);
+  transition: box-shadow 0.18s;
+}
+.po-daytime {
+  --po-sky: var(--gold-bright);
+  --po-on-sky: var(--ink);
+  --po-sun: var(--surface);
+  --po-hill: var(--gold);
+}
+.po-study {
+  --po-sky: var(--button);
+  --po-ground: var(--accent-ink);
+}
+.po-craft {
+  --po-sky: var(--dark);
+  --po-ground: var(--dark);
+}
+.po-social {
+  --po-sky: var(--gold-bright);
+  --po-ground: var(--dark);
+  --po-on-sky: var(--ink);
+}
+.poster:has(.po-open:hover) {
+  box-shadow: var(--sh-lg);
+}
+.poster:has(.po-open:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.po-art {
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-height: 300px;
+  background: var(--po-sky);
+}
+/* The organizer's own picture, in the drawing's place. */
+.mh .po-photo {
+  display: block;
+  flex: 1;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 1;
+  object-fit: cover;
+  background: var(--po-ground);
+}
+.po-art .c-ground {
+  fill: var(--po-ground);
+}
+.po-art .c-cream {
+  fill: var(--surface);
+}
+.po-art .c-shade {
+  fill: var(--bg-3);
+}
+.po-art .c-sand {
+  fill: var(--bg);
+}
+.po-art .c-sun {
+  fill: var(--po-sun);
+}
+.po-art .c-hill {
+  fill: var(--po-hill);
+}
+.po-art .c-gold {
+  fill: var(--gold-bright);
+}
+.po-art .c-red {
+  fill: var(--primary);
+}
+.po-art .c-rust {
+  fill: color-mix(in srgb, var(--primary) 60%, var(--accent));
+}
+.po-art .c-dark {
+  fill: var(--dark);
+}
+.po-art .c-olive {
+  fill: var(--button);
+}
+.po-art .l-gold,
+.po-art .l-ink {
+  fill: none;
+  stroke: var(--gold-bright);
+  stroke-width: 8;
+}
+.po-art .l-ink {
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.po-top {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px;
+  color: var(--po-on-sky);
+}
+/* Over a photo, the day sits on its own plate, so it reads on any picture. */
+.po-top.on-photo p {
+  padding: 8px 16px 12px;
+  border-radius: var(--r-sm);
+  background: var(--po-ground);
+  color: var(--on-dark);
+}
+.po-top p {
+  display: flex;
+  flex-direction: column;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.po-day {
+  font: 400 24px/1.2 var(--display);
+}
+.po-status {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.po-text {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  /* Overlaps the drawing by a pixel, so no line shows between them. */
+  position: relative;
+  margin-top: -1px;
+  padding: 16px 20px 24px;
+  background: var(--po-ground);
+}
+.mh .po-text h1,
+.mh .po-text h2 {
+  font: 400 28px/1.15 var(--display);
+  color: var(--on-dark);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.po-text ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.po-text li {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.po-text li svg {
+  flex: none;
+}
+.po-open {
+  position: absolute;
+  inset: 0;
+}
+.mh .po-open:focus-visible {
+  outline: none;
+}
+/* On the event's own page the poster lies flat: words beside the drawing. */
+.po-banner {
+  flex-direction: row-reverse;
+  align-items: stretch;
+  min-height: 320px;
+}
+.po-banner .po-art {
+  flex: 0 0 36%;
+  width: 36%;
+  height: 320px;
+}
+.mh .po-banner .po-photo {
+  flex: 0 0 50%;
+  width: 50%;
+  aspect-ratio: 16 / 9;
+}
+.po-banner:has(.po-photo) {
+  background: none;
+}
+.po-banner .po-text {
+  flex: 1;
+  min-width: 0;
+  justify-content: center;
+  padding: 32px;
+}
+.mh .po-banner .po-text h1 {
+  font-size: 44px;
+}
+@media (max-width: 1000px) {
+  .posters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 639px) {
+  .posters {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .po-banner {
+    flex-direction: column;
+  }
+  .po-banner .po-art {
+    flex: none;
+    width: 100%;
+    min-height: 0;
+    height: 220px;
+  }
+  .mh .po-banner .po-photo {
+    flex: none;
+    width: 100%;
+  }
+  .po-banner .po-text {
+    padding: 16px 20px 24px;
+  }
+  .mh .po-banner .po-text h1 {
+    font-size: 32px;
+  }
+}
+
+/* The two creation forms: one white sheet, two columns of groups, and a strip to send it. */
+.fm {
+  width: 100%;
+  max-width: 1080px;
+  margin-inline: auto;
+}
+.fm > .d2 {
+  margin-bottom: 24px;
+}
+.fm-sheet {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--card);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--dark) 4%, transparent),
+    0 0 40px color-mix(in srgb, var(--dark) 12%, transparent);
+}
+.fm-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.fm-col {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  min-width: 0;
+  padding: 32px;
+}
+.fm-col + .fm-col {
+  border-inline-start: 1px solid var(--line);
+}
+.fm-group {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.fm-group > h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.fm-group > h2 svg {
+  flex: none;
+  color: var(--accent-ink);
+}
+.fm-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+/* The button beside a city lines up with its field, whatever is written under it. */
+.fm-city {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+}
+.fm-city > .btn {
+  margin-top: 30px;
+}
+.fm-set {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.fm-set legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+.fm .row {
+  gap: 8px;
+}
+.fm .fld input,
+.fm .fld textarea,
+.fm .chip:not(.on) {
+  background: var(--card);
+}
+.fm .fld input {
+  min-height: 48px;
+}
+.fm .fld textarea {
+  min-height: 104px;
+}
+.fm .chip {
+  padding-inline: 14px;
+}
+.fm .chip:has(svg)::before {
+  content: none;
+}
+.fld-ic {
+  position: relative;
+  display: block;
+}
+.fld-ic svg {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 14px;
+  color: var(--accent-ink);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.fld .fld-ic input {
+  padding-inline-start: 44px;
+}
+.fm-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 20px 32px;
+  background: var(--accent-tint);
+}
+.fm-foot .btn {
+  flex: none;
+}
+.fm-say {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.fm-note {
+  display: flex;
+  gap: 12px;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+.fm-note svg {
+  flex: none;
+}
+/* The two picture places, each in the shape it will have. */
+.pp-row {
+  display: grid;
+  grid-template-columns: minmax(0, 9fr) minmax(0, 16fr);
+  gap: 16px;
+}
+.pp {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.pp-frame.poster {
+  display: block;
+  min-height: 0;
+  aspect-ratio: 1;
+  border-radius: var(--r-sm);
+  box-shadow: none;
+}
+/* Drawn small; the area to press is 44px. */
+.pp-x {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.pp-x::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: var(--sh-sm);
+}
+.pp-x:hover {
+  color: var(--primary);
+}
+.mh .pp-x:focus-visible {
+  outline: none;
+}
+.pp-x:focus-visible::before {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.pp-x svg {
+  position: relative;
+}
+.pp-frame.pp-banner {
+  aspect-ratio: 16 / 9;
+}
+.mh .pp-frame > .po-art,
+.mh .pp-frame > .po-photo {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+/* An event's pictures on the staff review page. */
+.post-pics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.post-pics img {
+  height: 200px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  border-radius: var(--r-sm);
+}
+@media (max-width: 860px) {
+  .fm-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fm-col {
+    padding: 24px 20px;
+  }
+  .fm-col + .fm-col {
+    border-inline-start: 0;
+    border-top: 1px solid var(--line);
+  }
+  .fm-foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    padding: 20px;
+  }
+}
+
+/* A trip's own page: the ticket, opened out. What to do next is on its stub. */
+.tp {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 336px;
+  border-radius: var(--r-lg);
+  background: var(--card);
+  box-shadow: var(--sh-md);
+}
+.tp-main,
+.tp-stub {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 32px;
+}
+.tp-main {
+  gap: 24px;
+}
+.tp-stub {
+  gap: 16px;
+  justify-content: center;
+  border-inline-start: 2px dashed var(--line-strong);
+}
+.tp-dates {
+  font-size: 17px;
+  color: var(--ink-2);
+}
+/* Many cities run on to a second line, never through the middle of a name. */
+.tp-route {
+  flex-wrap: wrap;
+  row-gap: 16px;
+}
+.tp-route .tk-stop {
+  flex: 1 0 auto;
+  max-width: 100%;
+  padding: 28px 32px 0 0;
+  font-size: 36px;
+}
+.tp-route .tk-stop:last-child {
+  flex: 0 1 auto;
+}
+.tp-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tp-facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.tp-facts svg {
+  flex: none;
+  color: var(--accent-ink);
+}
+.tp-text {
+  max-width: 62ch;
+  font-size: 17px;
+}
+.tp-poster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-top: auto;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.tp .tk-who,
+.tp-group .tk-who {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+.tp .tk-who {
+  min-width: 160px;
+}
+.tp .strong {
+  font-size: 16px;
+  color: var(--ink);
+}
+.tp-places {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* The group has the wide side; beside it, sharing the trip. */
+.tp-below {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 336px;
+  align-items: start;
+  gap: 24px;
+}
+.tp-below:empty {
+  display: none;
+}
+.tp-below:not(:has(> :nth-child(2))) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.tp-below > .card {
+  border: 0;
+  background: var(--card);
+}
+.tp-group {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 28px 32px 32px;
+  border-radius: var(--r-lg);
+  background: var(--card);
+  box-shadow: var(--sh-sm);
+}
+.tp-asks,
+.tp-people {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tp-asks {
+  gap: 8px;
+}
+.tp-people {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 32px;
+}
+.tp-asks li,
+.tp-people li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+/* Someone waits for an answer: it stands out from the women already in. */
+.tp-asks li {
+  flex-wrap: wrap;
+  padding: 16px;
+  border-radius: var(--r-sm);
+  background: var(--accent-tint);
+}
+.tp-asks .av {
+  background: var(--card);
+}
+.tp-stub .fld textarea {
+  background: var(--card);
+}
+.tp-asks .tk-who {
+  min-width: 180px;
+}
+.tp-people li {
+  min-height: 72px;
+  border-top: 1px solid var(--line);
+}
+.mh .tp-name {
+  text-decoration: none;
+  align-self: flex-start;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.mh .tp-name:hover {
+  text-decoration: underline;
+}
+.tp-menu {
+  position: relative;
+  flex: none;
+}
+.tp-menu > summary {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--ink-2);
+  cursor: pointer;
+  list-style: none;
+}
+.tp-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.tp-menu > summary:hover,
+.tp-menu[open] > summary {
+  background: var(--accent-tint);
+}
+.tp-acts {
+  position: absolute;
+  top: 48px;
+  inset-inline-end: 0;
+  z-index: 5;
+  display: grid;
+  min-width: 180px;
+  padding: 8px;
+  border-radius: var(--r-sm);
+  background: var(--card);
+  box-shadow: var(--sh-lg);
+}
+.tp-acts .btn {
+  justify-content: flex-start;
+}
+@media (max-width: 1000px) {
+  .tp,
+  .tp-below {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tp-stub {
+    border-inline-start: 0;
+    border-top: 2px dashed var(--line-strong);
+  }
+}
+@media (max-width: 639px) {
+  .tp-main,
+  .tp-stub,
+  .tp-group {
+    padding: 24px 20px;
+  }
+  .tp-people {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* The route runs down the ticket, one city under the other. */
+  .tp-route {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    row-gap: 0;
+  }
+  .tp-route .tk-stop,
+  .tp-route .tk-stop:last-child {
+    flex: none;
+    padding-block: 0 20px;
+    padding-inline: 28px 0;
+    font-size: 28px;
+    line-height: 32px;
+  }
+  .tp-route .tk-stop:last-child {
+    padding-bottom: 0;
+  }
+  .tp-route .tk-stop::before {
+    top: 9px;
+  }
+  .tp-route .tk-stop:not(:last-child)::after {
+    top: 23px;
+    bottom: -9px;
+    inset-inline: 6px auto;
+    width: 2px;
+    height: auto;
+  }
+}

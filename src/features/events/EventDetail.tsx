@@ -8,12 +8,15 @@ import { routes } from '@/lib/routes';
 import { formatAverage } from '@/lib/member-stats';
 import { getEvent } from '@/server/services/events';
 import { getRatings } from '@/server/services/reviews';
+import { maySeeProfilePhotos } from '@/server/services/profile-photos';
 import { getMemberViewer } from '@/server/services/session';
 import { SignInPrompt } from '@/components/SignInPrompt';
 import { VerifyFirst } from '@/components/VerifyFirst';
 import { canRequestToBook } from '@/lib/booking-rules';
+import { eventPicture } from '@/lib/event-rules';
 import { CancelEvent, CannotCome, RsvpButton, StillComing, WithdrawRsvp } from './EventActions';
 import { eventDay } from './format';
+import { PosterArt, posterClass } from './PosterArt';
 import { WriteReviewsLink } from '@/features/reviews/WriteReviewsLink';
 import { DecisionAppeal } from '@/features/safety/DecisionAppeal';
 import { getDecisionAppeal } from '@/server/services/reports';
@@ -27,6 +30,7 @@ export async function EventDetail({ params }: { params: Promise<{ id: string }> 
   if (!view) notFound();
   const t = await getTranslations('events');
   const { event, organizer, mine } = view;
+  const picture = eventPicture(event, 'banner');
   const rated = (await getRatings(now)).about(organizer.id, 'organizer');
   const when = event.endTime
     ? t('whenRange', { date: eventDay(event.date), start: event.startTime, end: event.endTime })
@@ -235,13 +239,29 @@ export async function EventDetail({ params }: { params: Promise<{ id: string }> 
         <Icon name="arrowLeft" size={16} />
         {t('detail.back')}
       </Link>
+      <header className={`${posterClass(event)} po-banner`}>
+        {picture ? (
+          // Already sized on the server, and private: the browser asks for it with her session.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className="po-photo" src={picture} alt={t('pictureAlt', { title: event.title })} />
+        ) : (
+          <PosterArt category={event.category} />
+        )}
+        <div className="po-text">
+          <p>{when}</p>
+          <h1>{event.title}</h1>
+          <p>{event.area}</p>
+        </div>
+      </header>
       <div className="split">
         <div className="col">
-          <span className="cap">{when}</span>
-          <h1 className="d2">{event.title}</h1>
           <section className="card">
             <div className="row" style={{ flexWrap: 'nowrap' }}>
-              <Avatar name={organizer.firstName} photo={organizer.photo} verified />
+              <Avatar
+                name={organizer.firstName}
+                photo={maySeeProfilePhotos(viewer) ? organizer.photo : undefined}
+                verified
+              />
               <div className="col-s" style={{ gap: 0 }}>
                 <span className="strong">{organizer.firstName}</span>
                 <span className="muted">
@@ -302,9 +322,11 @@ export async function EventDetail({ params }: { params: Promise<{ id: string }> 
               </li>
             </ul>
           </section>
-          <Link className="quiet link" href={routes.report({ kind: 'event', id: event.id })}>
-            {t('detail.report')}
-          </Link>
+          {!view.isOrganizer && (
+            <Link className="quiet link" href={routes.report({ kind: 'event', id: event.id })}>
+              {t('detail.report')}
+            </Link>
+          )}
         </div>
         <aside className="card">{panel}</aside>
       </div>

@@ -24,6 +24,7 @@ import { adminStore } from '../store/admin';
 import { eventStore } from '../store/events';
 import { getPublicProfile } from './members';
 import { hiddenAmong } from './admin/visibility';
+import { keepEventPictures, removePictureFiles } from './event-pictures';
 import { memberMay } from './member-permissions';
 
 /**
@@ -284,6 +285,8 @@ export async function createEvent(
   const errors = validateEvent(input, isoDay(now));
   if (Object.keys(errors).length > 0) return { ok: false, reason: 'invalid', errors };
   const id = `event-${now.getTime().toString(36)}-${++created}`;
+  const pictures = await keepEventPictures(member.id, id, {}, input.pictures);
+  if (!pictures.ok) return { ok: false, reason: 'invalid', errors: { pictures: 'required' } };
   await eventStore().insert({
     id,
     organizerId: member.id,
@@ -300,6 +303,7 @@ export async function createEvent(
     price: input.price,
     approval: input.approval,
     state: 'underReview',
+    ...pictures.images,
     createdAt: now.toISOString(),
   });
   return { ok: true, id, state: 'underReview' };
@@ -326,6 +330,7 @@ export async function getEventToEdit(organizerId: string, id: string): Promise<E
     languages: [...e.languages],
     // She confirmed it when she created the event.
     venueConfirmed: true,
+    pictures: { card: e.cardImage ?? null, banner: e.bannerImage ?? null },
   };
 }
 
@@ -337,7 +342,7 @@ export type EditEventResult =
 /**
  * The organizer changes her event before it happens. A new date, time or meeting point
  * asks every woman going whether she still comes, and the group is told in its chat. A new
- * title, description, area or meeting point goes back to a moderator.
+ * title, description, area, meeting point or picture goes back to a moderator.
  */
 export async function editEvent(
   organizerId: string,
@@ -357,12 +362,21 @@ export async function editEvent(
   const list = await eventRsvps(id);
   if (input.capacity < goingCount(list)) errors.capacity = 'belowGoing';
   if (Object.keys(errors).length > 0) return { ok: false, reason: 'invalid', errors };
+  const pictures = await keepEventPictures(organizerId, id, event, input.pictures);
+  if (!pictures.ok) return { ok: false, reason: 'invalid', errors: { pictures: 'required' } };
   const moved =
     input.date !== event.date ||
     input.startTime !== event.startTime ||
     input.meetingPoint.trim() !== event.meetingPoint;
   const running = isRunning(event, list);
-  if (eventReviewText(input) !== eventReviewText(event)) event.state = 'underReview';
+  // Taking a picture away needs no second look; a new one does.
+  const { cardImage, bannerImage } = event;
+  if (
+    pictures.added ||
+    eventReviewText({ ...input, cardImage, bannerImage }) !== eventReviewText(event)
+  ) {
+    event.state = 'underReview';
+  }
   Object.assign(event, {
     title: input.title.trim(),
     description: input.description.trim(),
@@ -375,6 +389,7 @@ export async function editEvent(
     capacity: input.capacity,
     price: input.price,
     approval: input.approval,
+    ...pictures.images,
   });
   if (moved && running) {
     for (const r of list) if (r.status === 'going') r.askStillComing = true;
@@ -394,6 +409,7 @@ export async function editEvent(
   }
   await eventStore().save(event);
   await eventStore().saveRsvps(id, list);
+  await removePictureFiles(pictures.replaced);
   return { ok: true };
 }
 

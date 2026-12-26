@@ -115,6 +115,23 @@ async function PostContent({ params, searchParams }: PageProps<'/admin/posts/[ki
             ) : (
               <p className="muted">{t('detail.noDescription')}</p>
             )}
+            {post.kind === 'event' && (post.event.cardImage || post.event.bannerImage) && (
+              <div className="post-pics">
+                {(['cardImage', 'bannerImage'] as const).map((place) => {
+                  const id = post.event[place];
+                  return (
+                    id && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        key={place}
+                        src={`/api/event-pictures/${post.event.id}/${id}`}
+                        alt={t(`detail.${place}`)}
+                      />
+                    )
+                  );
+                })}
+              </div>
+            )}
           </section>
           {reported && (
             <section className="card" aria-labelledby="reports-title">

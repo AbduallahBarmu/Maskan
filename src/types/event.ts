@@ -27,6 +27,9 @@ export interface MaskanEvent {
   rejectionReason?: string;
   /** The moderator who rejected it, so a different one answers an appeal. */
   rejectedBy?: string;
+  /** The organizer's own pictures, by id: square for the card, wide for its page. */
+  cardImage?: string;
+  bannerImage?: string;
   createdAt: string;
 }
 
@@ -42,6 +45,12 @@ export interface Rsvp {
   askStillComing?: boolean;
 }
 
+/** What she wants in each place: an uploaded picture's id, or null for none. */
+export interface EventPictures {
+  card?: string | null;
+  banner?: string | null;
+}
+
 export interface EventInput {
   title: string;
   date: string;
@@ -55,4 +64,6 @@ export interface EventInput {
   category: EventCategory;
   languages: string[];
   venueConfirmed: boolean;
+  /** Left out: her pictures stay as they are. */
+  pictures?: EventPictures;
 }

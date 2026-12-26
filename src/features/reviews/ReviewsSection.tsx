@@ -1,6 +1,7 @@
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { getListingReviews, getReviewsAbout, summarise } from '@/server/services/reviews';
+import { getViewer } from '@/server/services/session';
 import { ReviewCard } from './ReviewCard';
 
 /**
@@ -23,6 +24,7 @@ export async function ReviewsSection({
 }) {
   await connection();
   const now = new Date();
+  const viewerId = (await getViewer())?.id;
   const t = await getTranslations('reviews');
   const list = listingId
     ? await getListingReviews(listingId, now)
@@ -41,7 +43,12 @@ export async function ReviewsSection({
       </div>
       {count === 0 && <p className="muted">{t('noneYet')}</p>}
       {list.slice(0, limit).map((view) => (
-        <ReviewCard key={view.review.id} view={view} anonymous={anonymous} />
+        <ReviewCard
+          key={view.review.id}
+          view={view}
+          anonymous={anonymous}
+          reportable={view.review.authorId !== viewerId}
+        />
       ))}
     </section>
   );
