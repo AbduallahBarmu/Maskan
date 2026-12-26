@@ -15,7 +15,7 @@ import { getDuty } from '@/server/services/admin/staff';
 const OPENS: Record<Exclude<NavKey, 'overview'>, StaffAction[]> = {
   reports: ['reports', 'appeals'],
   verifications: ['idChecks'],
-  listings: ['listings'],
+  listings: ['listings', 'deleteListings'],
   posts: ['posts'],
   users: ['members'],
   bookings: ['bookings'],

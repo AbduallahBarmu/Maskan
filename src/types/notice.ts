@@ -25,11 +25,16 @@ export const NOTICE_KINDS = [
   /** What staff did to a review she wrote. */
   'reviewRemoved',
   'reviewRestored',
+  /** Staff deleted her listing, for the reason in the text. */
+  'listingDeleted',
+  /** Staff deleted the listing she had booked, or asked to stay at. */
+  'stayCancelled',
+  'requestCancelled',
 ] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
 /** What a notice is about, when she can open it. */
-export const NOTICE_SUBJECTS = ['plan', 'event', 'listing', 'report', 'review'] as const;
+export const NOTICE_SUBJECTS = ['plan', 'event', 'listing', 'report', 'review', 'stay'] as const;
 export type NoticeSubject = (typeof NOTICE_SUBJECTS)[number];
 
 export interface Notice {

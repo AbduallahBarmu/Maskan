@@ -25,6 +25,7 @@ export const BOOKING_STATUSES = [
   'cancelled',
   'cancelledByGuest',
   'cancelledByHost',
+  'cancelledByMaskan',
   'declined',
   'expired',
   'withdrawn',
@@ -71,7 +72,11 @@ function hasStatus({ stay, dispute }: BookingRow, status: BookingStatus): boolea
     case 'incident':
       return !!dispute?.incident;
     case 'cancelled':
-      return stay.status === 'cancelledByGuest' || stay.status === 'cancelledByHost';
+      return (
+        stay.status === 'cancelledByGuest' ||
+        stay.status === 'cancelledByHost' ||
+        stay.status === 'cancelledByMaskan'
+      );
     default:
       return stay.status === status;
   }

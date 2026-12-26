@@ -17,7 +17,8 @@ import type { DeclineReason, HostCancelReason, Stay } from '@/types/stay';
 import { listingStore } from '../store/listings';
 import { memberStore } from '../store/members';
 import { NightsTaken, stayStore } from '../store/stays';
-import { getListings } from './listings';
+import { getListings, isRemoved } from './listings';
+import { cancelForDeleted } from './deleted-listings';
 import { getPublicProfile } from './members';
 import type { StayView } from './stays';
 import { memberMay } from './member-permissions';
@@ -104,7 +105,9 @@ export async function acceptRequest(
 ): Promise<HostAnswer> {
   const stay = await waitingStay(hostId, stayId, now);
   // Held while we check her report: she can decline, not accept.
-  if (!stay || stay.heldForReport) return { ok: false, reason: 'notAllowed' };
+  if (!stay || stay.heldForReport || (await isRemoved(stay.listingId))) {
+    return { ok: false, reason: 'notAllowed' };
+  }
   try {
     await stayStore().update(stayId, {
       status: 'confirmed',
@@ -116,6 +119,8 @@ export async function acceptRequest(
     if (error instanceof NightsTaken) return { ok: false, reason: 'notAllowed' };
     throw error;
   }
+  // Staff deleted the listing while she was accepting: Maskan's answer stands.
+  if (await cancelForDeleted(stay, now)) return { ok: false, reason: 'notAllowed' };
   const others = await stayStore().forListings([stay.listingId]);
   const closed = requestsClosedByAccepting(stay, others).filter(
     (other) => currentStatus(other, now) !== 'expired',

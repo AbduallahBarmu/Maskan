@@ -45,7 +45,12 @@ import {
   reviewPlan,
   takeDownPost,
 } from '../services/admin/posts';
-import { decideListing, LISTING_CHECKS, type ListingCheck } from '../services/admin/listings';
+import {
+  decideListing,
+  deleteListing,
+  LISTING_CHECKS,
+  type ListingCheck,
+} from '../services/admin/listings';
 import { assign, claimCase } from '../services/admin/ownership';
 import { keepReview, removeReview, restoreReview } from '../services/admin/reviews';
 import { saveRoleSettings } from '../services/admin/roles';
@@ -397,6 +402,19 @@ export async function decideListingAction(_: FormState, fd: FormData): Promise<F
   refresh();
   revalidatePath('/account/hosting', 'layout');
   redirect(`/admin/listings?done=${kind}`);
+}
+
+export async function deleteListingAction(_: FormState, fd: FormData): Promise<FormState> {
+  const by = await who();
+  const id = text(fd, 'id');
+  const result = await deleteListing(by, id, text(fd, 'reason'), new Date());
+  if (!result.ok) return { error: result.reason === 'reason' ? 'whyRequired' : result.reason };
+  refresh();
+  revalidatePath('/');
+  revalidatePath('/search');
+  revalidatePath(`/listing/${id}`, 'layout');
+  revalidatePath('/account', 'layout');
+  redirect('/admin/listings?done=delete');
 }
 
 export async function decideEventAction(_: FormState, fd: FormData): Promise<FormState> {

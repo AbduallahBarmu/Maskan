@@ -14,6 +14,7 @@ import { DeleteMember, NoteForm, SignOutAll, TierForm } from '@/features/admin/U
 import { banOf, holdOf } from '@/server/services/admin/accounts';
 import { getStaffNames, requireStaff, madeByAdmin } from '@/server/services/admin/core';
 import { getLettersTo } from '@/server/services/admin/letters';
+import { getListingsOf } from '@/server/services/admin/listings';
 import { getRequests } from '@/server/services/admin/requests';
 import { getReviewsBy } from '@/server/services/admin/reviews';
 import { openRecord } from '@/server/services/admin/users';
@@ -46,9 +47,10 @@ async function UserRecordPageContent({ params, searchParams }: PageProps<'/admin
   const [hold, ban, letters] = await Promise.all([holdOf(id), banOf(id), getLettersTo(id)]);
   const isAdmin = can('liftAdminHold');
   const canLift = isAdmin || !hold || !(await madeByAdmin(hold.by));
-  const [requests, reviews] = await Promise.all([
+  const [requests, reviews, listings] = await Promise.all([
     getRequests({ memberId: id }),
     getReviewsBy(staff, id, new Date()),
+    getListingsOf(staff, id),
   ]);
   const doneKey = typeof done === 'string' && t.has(`user.done.${done}` as never) ? done : null;
 
@@ -160,6 +162,27 @@ async function UserRecordPageContent({ params, searchParams }: PageProps<'/admin
               ))}
             </ol>
           </section>
+          {listings.length > 0 && (
+            <section className="card" aria-labelledby="listings-title">
+              <h2 className="t2" id="listings-title">
+                {t('user.listings')}
+              </h2>
+              {listings.map((l) => (
+                <div key={l.id} className="li">
+                  <Link
+                    className="link"
+                    style={{ flex: 1, minWidth: 180 }}
+                    href={`/admin/listings/${l.id}`}
+                  >
+                    {l.draft.title || t('listing.untitled')}
+                  </Link>
+                  <span className={l.state === 'live' ? 'tag tag-teal' : 'tag tag-grey'}>
+                    {t(`listing.state.${l.state}`)}
+                  </span>
+                </div>
+              ))}
+            </section>
+          )}
           <section className="card" aria-labelledby="reviews-title">
             <h2 className="t2" id="reviews-title">
               {t('reviews.by')}

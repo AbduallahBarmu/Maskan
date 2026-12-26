@@ -875,7 +875,10 @@
         "restored": "{title} is live again",
         "linkOnly": "Only women with the link see {title} now",
         "reviewRemoved": "We removed your review of {title}",
-        "reviewRestored": "Your review of {title} is back"
+        "reviewRestored": "Your review of {title} is back",
+        "listingDeleted": "We removed your listing {title}",
+        "stayCancelled": "Your booking is cancelled. {title} is no longer on Maskan",
+        "requestCancelled": "Your request is closed. {title} is no longer on Maskan"
       },
       "reviewAppeal": {
         "appealKept": "Someone else read your appeal about your review of {title}. The decision stands",
@@ -944,7 +947,8 @@
       "expired": "Closed · No answer in 24 hours",
       "withdrawn": "Closed · Withdrawn",
       "cancelledByGuest": "Closed · Cancelled by you",
-      "cancelledByHost": "Closed · Cancelled by host"
+      "cancelledByHost": "Closed · Cancelled by host",
+      "cancelledByMaskan": "Closed · Cancelled by Maskan"
     },
     "open": {
       "stay": "Open stay",
@@ -1019,6 +1023,10 @@
       "title": "Stay cancelled",
       "body": "{host} was told. Nothing more to do.",
       "searchAgain": "Search again"
+    },
+    "cancelledByMaskan": {
+      "title": "Maskan cancelled this",
+      "body": "This home is no longer on Maskan, so you cannot stay there. If you already paid, ask your host for the money back, and report it if she does not return it."
     },
     "cancelledByHost": {
       "title": "{host} had to cancel",
@@ -1145,6 +1153,8 @@
         "unavailable": "Home no longer available",
         "safety": "Safety concern"
       },
+      "maskanCancelledTitle": "Maskan cancelled this",
+      "maskanCancelledBody": "The listing is no longer on Maskan. {guest} was told, and it does not count as a cancellation by you.",
       "cancelSafety": "A safety concern opens a report instead of showing on your profile.",
       "cancelNote": "Message to {guest}",
       "cancelSend": "Cancel the stay",
@@ -1997,6 +2007,7 @@
       "adminHold": "An admin set this hold, so only an admin can lift it.",
       "asked": "This was already asked. It is waiting for an admin.",
       "whyRequired": "Write why.",
+      "reasonTooLong": "Keep the reason to 500 characters or fewer.",
       "adminTakedown": "An admin took this down, so only an admin can put it back.",
       "appealed": "She appealed this. The appeal decides it.",
       "noReports": "No open report is about this any more.",
@@ -2434,6 +2445,7 @@
       "filter": {
         "waiting": "Waiting",
         "live": "Live",
+        "paused": "Paused",
         "changes": "Changes asked",
         "rejected": "Rejected"
       },
@@ -2454,12 +2466,30 @@
       "done": {
         "approve": "Approved and live.",
         "changes": "Changes asked. Her 48 hour clock stops until she sends it again.",
-        "reject": "Rejected. She sees the reason on her listing."
+        "reject": "Rejected. She sees the reason on her listing.",
+        "delete": "Deleted. The host and every guest with an upcoming booking or request were told."
       },
       "changesToLive": "Changes to a live listing"
     },
     "listing": {
       "metadata": "Listing review",
+      "untitled": "Listing with no title yet",
+      "delete": {
+        "title": "Delete listing",
+        "hint": "For any listing that must come off Maskan. You see what it cancels before you confirm.",
+        "open": "Delete listing…",
+        "eyebrow": "{name} · {state}",
+        "ask": "Delete {title}?",
+        "body": "It leaves Maskan at once, for guests and for its host. This cannot be undone. Past stays keep their history.",
+        "bookings": "{count, plural, =0 {No upcoming bookings to cancel.} one {# upcoming booking will be cancelled, and the guest told.} other {# upcoming bookings will be cancelled, and each guest told.}}",
+        "requests": "{count, plural, =0 {No open requests to close.} one {# open request will be closed, and the guest told.} other {# open requests will be closed, and each guest told.}}",
+        "staying": "{count, plural, one {A guest arrives today or is staying there now. Her stay goes on: contact her if the home may not be safe.} other {# guests arrive today or are staying there now. Their stays go on: contact them if the home may not be safe.}}",
+        "openStay": "Open booking {reference}",
+        "reason": "Why, in words {name} will read",
+        "reasonHint": "Do not say who reported her. Guests are not told the reason.",
+        "submit": "Delete listing",
+        "keep": "Keep the listing"
+      },
       "back": "Go back",
       "eyebrow": "{name} · submitted {when}",
       "photos": "Photos",
@@ -2588,6 +2618,7 @@
       "case": "Case",
       "until": "Until",
       "activity": "Activity",
+      "listings": "Listings",
       "act": {
         "joined": "Joined Maskan",
         "reported": "Reported in {detail}",
@@ -2653,7 +2684,8 @@
         "expired": "Expired",
         "withdrawn": "Withdrawn",
         "cancelledByGuest": "Cancelled by guest",
-        "cancelledByHost": "Cancelled by host"
+        "cancelledByHost": "Cancelled by host",
+        "cancelledByMaskan": "Cancelled by Maskan"
       },
       "from": "From",
       "to": "To"
@@ -2786,6 +2818,7 @@
         "approvedListing": "Approved listing",
         "askedChanges": "Asked for listing changes",
         "rejectedListing": "Rejected listing",
+        "deletedListing": "Deleted listing",
         "approvedEvent": "Approved event",
         "rejectedEvent": "Rejected event",
         "approvedPlan": "Approved travel plan",
@@ -3054,7 +3087,10 @@
         "restored": "Restored",
         "linkOnly": "Only with the link",
         "reviewRemoved": "Her review of {title} was removed",
-        "reviewRestored": "Her review of {title} was restored"
+        "reviewRestored": "Her review of {title} was restored",
+        "listingDeleted": "Her listing was deleted",
+        "stayCancelled": "Her booking was cancelled: the listing was deleted",
+        "requestCancelled": "Her request was closed: the listing was deleted"
       }
     },
     "work": {
@@ -3202,6 +3238,7 @@
       "appeals": "Answer appeals",
       "idChecks": "Check IDs",
       "listings": "Approve or refuse listings",
+      "deleteListings": "Delete listings",
       "posts": "Approve or take down trips and events",
       "reviews": "Remove or restore reviews",
       "bookings": "See bookings and decide disputes",

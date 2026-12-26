@@ -80,11 +80,11 @@ export async function requireStaff(
   return { ...viewer, can };
 }
 
-/** For the routes that send private files: checked staff who may do it, or null. */
-export async function checkedStaffWho(action: StaffAction): Promise<StaffMember | null> {
+/** For the routes that send private files: checked staff who may do any of it, or null. */
+export async function checkedStaffWho(...actions: StaffAction[]): Promise<StaffMember | null> {
   const member = await getCheckedStaff();
   const staff = member && (await adminStore().staff()).find((s) => s.id === member.id);
-  return staff && (await may(staff, action)) ? staff : null;
+  return staff && actions.some(await powersOf(staff)) ? staff : null;
 }
 
 /**

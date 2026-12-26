@@ -52,6 +52,7 @@ export const AUDIT_ACTIONS = [
   'approvedListing',
   'askedChanges',
   'rejectedListing',
+  'deletedListing',
   'approvedEvent',
   'rejectedEvent',
   'approvedPlan',

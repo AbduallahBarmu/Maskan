@@ -42,6 +42,7 @@ export const AUDIT_GROUPS = {
     'approvedListing',
     'askedChanges',
     'rejectedListing',
+    'deletedListing',
     'approvedPlan',
     'rejectedPlan',
     'planTakenDown',

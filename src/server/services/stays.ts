@@ -32,6 +32,7 @@ import {
   isPaused,
   isRemoved,
 } from './listings';
+import { cancelForDeleted } from './deleted-listings';
 import { memberMay } from './member-permissions';
 
 /**
@@ -166,6 +167,8 @@ export async function book(
     const taken = [...(await takenDates(listing.id, now)), ...(await getClosedNights(listing.id))];
     return { ok: false, reason: 'datesTaken', freeDates: nextFreeDates(input, taken) };
   }
+  // Staff deleted the listing while she was sending it.
+  if (await cancelForDeleted(stay, now)) return { ok: false, reason: 'notFound' };
   // The chat opens with her request, so the host can answer or ask.
   const threadId = await openStayThread(stay);
   return { ok: true, stayId: stay.id, threadId, reference, expiresAt: stay.expiresAt };

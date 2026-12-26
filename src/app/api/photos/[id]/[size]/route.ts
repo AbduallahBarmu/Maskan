@@ -14,7 +14,9 @@ export async function GET(_request: Request, { params }: RouteContext<'/api/phot
   if (!isPhotoSize(size)) return new Response(null, { status: 404 });
   const viewer = await getViewer();
   const reader =
-    viewer && isStaff(viewer.roles) ? (await checkedStaffWho('listings')) && viewer : viewer;
+    viewer && isStaff(viewer.roles)
+      ? (await checkedStaffWho('listings', 'deleteListings')) && viewer
+      : viewer;
   const photo = await readPhoto(id, size, reader);
   if (!photo) return new Response(null, { status: 404 });
   return new Response(new Uint8Array(photo.body), {

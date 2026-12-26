@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { decideListingAction } from '@/server/actions/admin';
+import { decideListingAction, deleteListingAction } from '@/server/actions/admin';
 import { ActionForm } from './ActionForm';
 
 const checks = ['photos', 'womenOnly', 'hostVerified', 'address', 'rules', 'price'] as const;
@@ -101,6 +101,36 @@ export function ChangesForm({
         </Link>
       </div>
       <p className="hint">{t('clockStops')}</p>
+    </ActionForm>
+  );
+}
+
+/** Deletes a listing in any state, with the reason its host reads. */
+export function DeleteListingForm({ id, host }: { id: string; host: string }) {
+  const t = useTranslations('admin.listing.delete');
+  return (
+    <ActionForm action={deleteListingAction} hidden={{ id }} label={t('submit')}>
+      <div className="fld">
+        <label htmlFor="delete-reason">{t('reason', { name: host })}</label>
+        <textarea
+          id="delete-reason"
+          name="reason"
+          maxLength={500}
+          required
+          aria-describedby="delete-reason-hint"
+        />
+        <p className="hint" id="delete-reason-hint">
+          {t('reasonHint')}
+        </p>
+      </div>
+      <div className="row">
+        <button type="submit" className="btn btn-danger">
+          {t('submit')}
+        </button>
+        <Link className="btn btn-ghost" href={`/admin/listings/${id}`}>
+          {t('keep')}
+        </Link>
+      </div>
     </ActionForm>
   );
 }

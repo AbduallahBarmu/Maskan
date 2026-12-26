@@ -15,12 +15,12 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('title') };
 }
 
-const filters: ListingFilter[] = ['waiting', 'live', 'changes', 'rejected'];
+const filters: ListingFilter[] = ['waiting', 'live', 'paused', 'changes', 'rejected'];
 
 /** New listings go live only after a person checks them; 48 hours, oldest first. */
 async function AdminListingsContent({ searchParams }: PageProps<'/admin/listings'>) {
   await connection();
-  await requireStaff('listings');
+  const { can } = await requireStaff('listings', 'deleteListings');
   const now = new Date();
   const t = await getTranslations('admin');
   const { show, done, page: asked } = await searchParams;
@@ -33,9 +33,11 @@ async function AdminListingsContent({ searchParams }: PageProps<'/admin/listings
   return (
     <>
       <AdminHead eyebrow={t('listings.eyebrow')} title={t('listings.title')}>
-        <Link className="btn btn-line btn-sm" href="/admin/listings/hosts">
-          {t('listings.hosts')}
-        </Link>
+        {can('listings') && (
+          <Link className="btn btn-line btn-sm" href="/admin/listings/hosts">
+            {t('listings.hosts')}
+          </Link>
+        )}
       </AdminHead>
       {doneKey && <DoneNote>{t(`listings.done.${doneKey}` as 'listings.done.approve')}</DoneNote>}
       <FilterTabs

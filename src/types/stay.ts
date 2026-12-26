@@ -11,7 +11,9 @@ export type StayStatus =
   | 'expired'
   | 'withdrawn'
   | 'cancelledByGuest'
-  | 'cancelledByHost';
+  | 'cancelledByHost'
+  /** Staff deleted the listing: neither woman cancelled. */
+  | 'cancelledByMaskan';
 
 export interface HostQuestion {
   text: string;
