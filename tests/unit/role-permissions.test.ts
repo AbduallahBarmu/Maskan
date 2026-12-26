@@ -28,6 +28,7 @@ describe('what each staff role may do before anyone changes it', () => {
       'appeals',
       'idChecks',
       'listings',
+      'deleteListings',
       'posts',
       'reviews',
       'bookings',

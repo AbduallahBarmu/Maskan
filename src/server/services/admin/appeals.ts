@@ -244,7 +244,8 @@ export async function decideAppeal(
       if (!(await putBackReview(appeal.subjectId ?? ''))) return { ok: false, reason: 'failed' };
     } else if (appeal.about === 'listing' || appeal.about === 'event' || appeal.about === 'plan') {
       if (appeal.about === 'listing') {
-        const listing = (await listingStore().get(appeal.subjectId ?? ''))?.host;
+        const record = await listingStore().get(appeal.subjectId ?? '');
+        const listing = record?.removed ? undefined : record?.host;
         if (!listing || listing.state !== 'rejected') return { ok: false, reason: 'failed' };
         await removeDroppedPhotos(await listingStore().publish(listing.id, now));
         await listingStore().update(listing.id, { rejectionReason: null });

@@ -106,6 +106,13 @@ export function databaseStayStore(db: () => Db): StayStore {
             stay.cancelledBy = patch.status === 'cancelledByGuest' ? 'guest' : 'host';
             stay.cancelledAt = new Date();
           }
+          if (patch.status === 'cancelledByMaskan') {
+            // A request that was never confirmed has no stay row, and gets none.
+            await tx
+              .update(stays)
+              .set({ cancelledBy: 'maskan', cancelledAt: new Date() })
+              .where(eq(stays.requestId, id));
+          }
           // A stay row exists from confirmation on; it carries arrival, cancelling, terms.
           const insert = tx.insert(stays).values({ requestId: id, ...stay });
           if (Object.keys(stay).length > 0) {

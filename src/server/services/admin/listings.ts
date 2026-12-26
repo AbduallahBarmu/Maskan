@@ -10,12 +10,14 @@ import { memberStore } from '../../store/members';
 import { reportStore } from '../../store/reports';
 import { reviewStore } from '../../store/reviews';
 import { stayStore } from '../../store/stays';
+import { affectedStays, cancelByMaskan, listingTitle } from '../deleted-listings';
 import { getAllHostListings, getAllListings } from '../listings';
-import { audit, may } from './core';
+import { notify } from '../notices';
+import { audit, may, namesReporter } from './core';
 
 /** New listings go live only after a person checks them (Stage 1.8, D-12). */
 
-export type ListingFilter = 'waiting' | 'live' | 'changes' | 'rejected';
+export type ListingFilter = 'waiting' | 'live' | 'paused' | 'changes' | 'rejected';
 
 export interface ListingReview {
   listing: HostListing;
@@ -57,6 +59,7 @@ export async function getListingQueue(filter: ListingFilter, now: Date): Promise
   const state = {
     waiting: 'underReview',
     live: 'live',
+    paused: 'paused',
     changes: 'changesNeeded',
     rejected: 'rejected',
   }[filter];
@@ -125,6 +128,8 @@ export async function decideListing(
     if (LISTING_CHECKS.some((c) => !decision.checks.includes(c)))
       return { ok: false, reason: 'checks' };
     await removeDroppedPhotos(await listingStore().publish(id, now));
+    // A colleague deleted it at the same moment: it stays deleted.
+    if ((await listingStore().get(id))?.removed) return { ok: false, reason: 'notFound' };
     // Decided: out of the queue. Left set, a live listing reads as changes waiting.
     await listingStore().update(
       id,
@@ -151,6 +156,99 @@ export async function decideListing(
     });
     await audit(by.id, 'rejectedListing', title, decision.reason, now, { kind: 'listing', id });
   }
+  return { ok: true };
+}
+
+/** Everything of hers staff may look at or delete, drafts too, for her record. Newest last. */
+export async function getListingsOf(
+  by: Pick<StaffMember, 'role'>,
+  hostId: string,
+): Promise<HostListing[]> {
+  if (!(await may(by, 'listings')) && !(await may(by, 'deleteListings'))) return [];
+  return (await listingStore().forHost(hostId)).map((r) => r.host);
+}
+
+export interface ListingDeletion {
+  listing: HostListing;
+  host: Member;
+  title: string;
+  /** Confirmed stays that will be cancelled, and requests that will be closed. */
+  bookings: number;
+  requests: number;
+  /** Stays whose check-in day has come: they go on. */
+  staying: Array<{ id: string; reference: string }>;
+}
+
+/** What deleting it would do, for the page that asks staff to confirm. */
+export async function getListingDeletion(
+  by: Pick<StaffMember, 'role'>,
+  id: string,
+  now: Date,
+): Promise<ListingDeletion | null> {
+  if (!(await may(by, 'deleteListings'))) return null;
+  const record = await listingStore().get(id);
+  const host = record && (await memberStore().get(record.host.hostId));
+  if (!record || record.removed || !host) return null;
+  const { bookings, requests, staying } = await affectedStays(id, now);
+  return {
+    listing: record.host,
+    host,
+    title: listingTitle(record),
+    bookings: bookings.length,
+    requests: requests.length,
+    staying: staying.map((s) => ({ id: s.id, reference: s.reference })),
+  };
+}
+
+/** Longest reason for a deletion, which the host reads. */
+export const DELETE_REASON_MAX = 500;
+
+export type DeleteListingResult =
+  | { ok: true }
+  | { ok: false; reason: 'notFound' | 'notAllowed' | 'reason' | 'reasonTooLong' | 'namesReporter' };
+
+/**
+ * Staff delete a listing, whatever state it is in. It is hidden everywhere and its record
+ * stays, so past stays keep their history. Its host reads the reason. Upcoming bookings and
+ * open requests are cancelled, and each guest is told, never why.
+ *
+ * It is removed first, so nothing new can be booked meanwhile. If a cancellation fails,
+ * deleting it again cancels the ones that are left.
+ */
+export async function deleteListing(
+  by: StaffMember,
+  id: string,
+  reason: string,
+  now: Date,
+): Promise<DeleteListingResult> {
+  if (!(await may(by, 'deleteListings'))) return { ok: false, reason: 'notAllowed' };
+  const record = await listingStore().get(id);
+  if (!record) return { ok: false, reason: 'notFound' };
+  const why = reason.trim();
+  if (!why) return { ok: false, reason: 'reason' };
+  if (why.length > DELETE_REASON_MAX) return { ok: false, reason: 'reasonTooLong' };
+  const hostId = record.host.hostId;
+  if (await namesReporter(hostId, why)) return { ok: false, reason: 'namesReporter' };
+
+  const title = listingTitle(record);
+  const already = record.removed;
+  await listingStore().remove(id);
+  const { bookings, requests } = await affectedStays(id, now);
+  if (already && bookings.length + requests.length === 0) return { ok: false, reason: 'notFound' };
+  if (!already) {
+    await audit(
+      by.id,
+      'deletedListing',
+      title,
+      `${why} (bookings cancelled: ${bookings.length}, requests closed: ${requests.length})`,
+      now,
+      // The listing's own page is gone: her record is what staff can still open.
+      { kind: 'member', id: hostId },
+    );
+    await notify(hostId, { kind: 'listingDeleted', by: by.id, title, text: why }, now);
+  }
+  for (const stay of bookings) await cancelByMaskan(stay, 'stayCancelled', title, by.id, now);
+  for (const stay of requests) await cancelByMaskan(stay, 'requestCancelled', title, by.id, now);
   return { ok: true };
 }
 

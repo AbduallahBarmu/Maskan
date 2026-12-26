@@ -57,11 +57,12 @@ export interface ListingStore {
   /** Her listings, removed ones left out. */
   forHost(hostId: string): Promise<ListingRecord[]>;
   create(hostId: string, draft: ListingDraft): Promise<HostListing>;
+  /** A removed listing is left as it is. */
   update(id: string, patch: ListingPatch): Promise<void>;
   /**
    * A moderator approved it: the host's draft becomes what guests see, and it is live.
    * Its photos take the draft's order; stored photos she removed are dropped, and their
-   * storage folders returned so the files can be deleted.
+   * storage folders returned so the files can be deleted. A removed listing stays removed.
    */
   publish(id: string, now: Date): Promise<{ droppedPhotos: string[] }>;
   /** Every stored photo of a listing, in order. */
@@ -147,6 +148,7 @@ export function memoryListingStore(
     async update(id, patch) {
       const record = find(id);
       if (!record) throw new Error(`No listing ${id}`);
+      if (record.removed) return;
       for (const [key, value] of Object.entries(patch)) {
         if (value === null) delete (record.host as unknown as Record<string, unknown>)[key];
         else (record.host as unknown as Record<string, unknown>)[key] = value;
@@ -155,6 +157,7 @@ export function memoryListingStore(
     async publish(id) {
       const record = find(id);
       if (!record) throw new Error(`No listing ${id}`);
+      if (record.removed) return { droppedPhotos: [] };
       record.host.state = 'live';
       const order = record.host.draft.photos;
       const mine = stored.filter((p) => p.listingId === id);

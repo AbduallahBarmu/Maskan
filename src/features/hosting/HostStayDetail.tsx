@@ -183,6 +183,16 @@ export async function HostStayDetail({ params }: { params: Promise<{ id: string 
       );
       break;
 
+    case 'cancelledByMaskan':
+      title = t('maskanCancelledTitle');
+      body = (
+        <>
+          {slip}
+          <p>{t('maskanCancelledBody', { guest: name })}</p>
+        </>
+      );
+      break;
+
     case 'withdrawn':
       title = t('withdrawnTitle', { guest: name });
       body = slip;

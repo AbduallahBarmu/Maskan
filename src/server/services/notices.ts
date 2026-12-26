@@ -16,17 +16,21 @@ export const NOTICE_MAX_LENGTH = 1000;
 /** What she sees: never the staff member's name, or the case it came from. */
 export type NoticeView = Omit<Notice, 'by' | 'reportId' | 'memberId'>;
 
-/** Tells her. Accounts that are gone, and staff accounts, are skipped. */
+/**
+ * Tells her. Accounts that are gone, and staff accounts, are skipped. With an `id`, telling
+ * her the same thing again changes nothing.
+ */
 export async function notify(
   memberId: string,
   notice: Omit<Notice, 'id' | 'memberId' | 'at' | 'readAt'>,
   now: Date,
+  id = `ntc-${crypto.randomUUID()}`,
 ): Promise<void> {
   const member = await memberStore().get(memberId);
   if (!member || member.deletedAt || isStaff(member.roles)) return;
   await noticeStore().add({
     ...notice,
-    id: `ntc-${crypto.randomUUID()}`,
+    id,
     memberId,
     at: now.toISOString(),
   });

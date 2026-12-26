@@ -22,6 +22,9 @@ const icons: Record<NoticeKind, IconName> = {
   linkOnly: 'lock',
   reviewRemoved: 'close',
   reviewRestored: 'check',
+  listingDeleted: 'close',
+  stayCancelled: 'close',
+  requestCancelled: 'close',
 };
 
 /** What she can open from a notice, or null when there is nothing to open. */
@@ -33,6 +36,8 @@ function hrefOf(n: NoticeView): string | null {
       return routes.event(n.subject.id);
     case 'listing':
       return routes.hostingListing(n.subject.id);
+    case 'stay':
+      return routes.stay(n.subject.id);
     case 'report':
       return routes.myReport(n.subject.id);
     case 'review':

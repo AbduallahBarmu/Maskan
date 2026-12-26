@@ -3,6 +3,7 @@ import { getDb } from '../db/client';
 import { databaseNoticeStore } from './notices-db';
 
 export interface NoticeStore {
+  /** Once per id: a try that is repeated tells her once. */
   add(notice: Notice): Promise<void>;
   /** Hers, newest first. */
   forMember(memberId: string): Promise<Notice[]>;
@@ -35,7 +36,7 @@ export function memoryNoticeStore(rows: Notice[] = []): NoticeStore {
       .sort((a, b) => b.at.localeCompare(a.at));
   return {
     async add(notice) {
-      rows.push({ ...notice });
+      if (!rows.some((n) => n.id === notice.id)) rows.push({ ...notice });
     },
     async forMember(memberId) {
       return newest((n) => n.memberId === memberId);

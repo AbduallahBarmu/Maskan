@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** One listing in review: photos, the text, what we check, and the decision. */
 async function ListingReviewPageContent({ params }: PageProps<'/admin/listings/[id]'>) {
   await connection();
-  await requireStaff('listings');
+  const { can } = await requireStaff('listings', 'deleteListings');
   const { id } = await params;
   const view = await getListingReview(id, new Date());
   if (!view) notFound();
@@ -42,8 +42,12 @@ async function ListingReviewPageContent({ params }: PageProps<'/admin/listings/[
         {t('listing.back')}
       </Link>
       <AdminHead
-        eyebrow={t('listing.eyebrow', { name: host.firstName, when: submitted })}
-        title={d.title}
+        eyebrow={
+          submitted
+            ? t('listing.eyebrow', { name: host.firstName, when: submitted })
+            : host.firstName
+        }
+        title={d.title || t('listing.untitled')}
       >
         {left ? (
           <Sla left={left} />
@@ -135,7 +139,7 @@ async function ListingReviewPageContent({ params }: PageProps<'/admin/listings/[
               {t('listing.decide')}
             </h2>
             {editsWaiting(listing) && <p className="hint">{t('listing.changesNote')}</p>}
-            {awaitingReview(listing) ? (
+            {awaitingReview(listing) && can('listings') ? (
               <ListingDecide
                 id={listing.id}
                 host={host.firstName}
@@ -145,6 +149,20 @@ async function ListingReviewPageContent({ params }: PageProps<'/admin/listings/[
               <p className="muted">{t(`listing.state.${listing.state}`)}</p>
             )}
           </section>
+          {can('deleteListings') && (
+            <section className="card" aria-labelledby="listing-delete">
+              <h2 className="t2" id="listing-delete">
+                {t('listing.delete.title')}
+              </h2>
+              <p className="hint">{t('listing.delete.hint')}</p>
+              <Link
+                className="btn btn-danger btn-full"
+                href={`/admin/listings/${listing.id}/delete`}
+              >
+                {t('listing.delete.open')}
+              </Link>
+            </section>
+          )}
           <section className="card">
             <h2 className="t2">{t('listing.host')}</h2>
             <dl className="dl">

@@ -37,7 +37,8 @@ export function databaseNoticeStore(db: () => Db): NoticeStore {
           at: new Date(at),
           until: until ? new Date(until) : null,
           readAt: readAt ? new Date(readAt) : null,
-        });
+        })
+        .onConflictDoNothing({ target: notices.id });
     },
     forMember(memberId) {
       return newest(eq(notices.memberId, memberId));

@@ -7,6 +7,7 @@ import {
   isNotNull,
   isNull,
   lte,
+  ne,
   notExists,
   sql,
   type SQL,
@@ -175,12 +176,17 @@ export function databaseListingStore(db: () => Db): ListingStore {
         values.submittedAt = patch.submittedAt ? new Date(patch.submittedAt) : null;
       }
       if (Object.keys(values).length === 0) return;
-      await db().update(listings).set(values).where(eq(listings.id, id));
+      await db()
+        .update(listings)
+        .set(values)
+        .where(and(eq(listings.id, id), ne(listings.status, 'removed')));
     },
     async publish(id, now) {
       return db().transaction(async (tx) => {
-        const [row] = await tx.select().from(listings).where(eq(listings.id, id));
+        // Held until this is saved, so a deletion at the same moment comes after it and wins.
+        const [row] = await tx.select().from(listings).where(eq(listings.id, id)).for('update');
         if (!row) throw new Error(`No listing ${id}`);
+        if (row.status === 'removed') return { droppedPhotos: [] };
         const d = row.draft;
         await tx
           .update(listings)

@@ -269,6 +269,17 @@ export async function StayDetail({ params }: { params: Promise<{ id: string }> }
       );
       break;
 
+    case 'cancelledByMaskan':
+      title = t('cancelledByMaskan.title');
+      body = (
+        <>
+          {slip}
+          <p>{t('cancelledByMaskan.body')}</p>
+          <SimilarStays view={view} />
+        </>
+      );
+      break;
+
     case 'declined':
       title = t('declined.title', { host });
       body = (

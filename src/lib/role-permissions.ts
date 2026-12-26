@@ -29,6 +29,7 @@ const STAFF = {
   appeals: { group: 'queues', moderator: 'on' },
   idChecks: { group: 'queues', moderator: 'on' },
   listings: { group: 'queues', moderator: 'on' },
+  deleteListings: { group: 'queues', moderator: 'on' },
   posts: { group: 'queues', moderator: 'on' },
   reviews: { group: 'queues', moderator: 'on' },
   bookings: { group: 'queues', moderator: 'on' },

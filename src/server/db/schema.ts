@@ -528,6 +528,7 @@ export const requestStatus = pgEnum('request_status', [
   'withdrawn',
   'cancelledByGuest',
   'cancelledByHost',
+  'cancelledByMaskan',
 ]);
 export const declineReason = pgEnum('decline_reason', [
   'datesTaken',
@@ -536,7 +537,7 @@ export const declineReason = pgEnum('decline_reason', [
   'safety',
 ]);
 export const hostCancelReason = pgEnum('host_cancel_reason', ['ill', 'unavailable', 'safety']);
-export const cancelledBy = pgEnum('cancelled_by', ['guest', 'host']);
+export const cancelledBy = pgEnum('cancelled_by', ['guest', 'host', 'maskan']);
 
 /** A request to book, or an instant booking (plan 6.1). */
 export const bookingRequests = pgTable(
