@@ -62,3 +62,17 @@ test.describe('signed out', () => {
     expect(outline).toBe('solid');
   });
 });
+
+test('a checkbox draws its scribble, by mouse and by keyboard', async ({ page }) => {
+  await page.goto('/plans/new');
+  const box = page.getByRole('checkbox', { name: 'Open to companions' });
+  const scribble = page.locator('.chk-box', { has: box }).locator('path');
+  await expect(box).toBeChecked();
+  await expect(scribble).toHaveCSS('stroke-dashoffset', '0px');
+  await page.getByText('Open to companions').click();
+  await expect(box).not.toBeChecked();
+  await expect(scribble).toHaveCSS('stroke-dashoffset', '420px');
+  await box.press('Space');
+  await expect(box).toBeChecked();
+  await expect(scribble).toHaveCSS('stroke-dashoffset', '0px');
+});

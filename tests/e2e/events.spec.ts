@@ -244,3 +244,25 @@ test('a live event is taken down with a reason, and restored', async ({ page, co
   await page.goto(url);
   await expect(page.getByRole('heading', { name: 'Your event is live' })).toBeVisible();
 });
+
+test('the form buttons open and fly out when she points at them', async ({ page }, info) => {
+  desktopOnly(info.project.name);
+  await page.goto('/events/new');
+  const add = page.getByRole('button', { name: 'Add On the card, square' });
+  await expect(add).toHaveCSS('width', '50px');
+  await add.hover();
+  await expect(add).toHaveCSS('width', '120px');
+  await expect(add.getByText('Add', { exact: true })).toHaveCSS('opacity', '1');
+
+  // The words leave the button whole, however long they are.
+  const send = page.getByRole('button', { name: 'Send for review' });
+  await send.hover();
+  await expect
+    .poll(() =>
+      send.evaluate((button) => {
+        const label = button.querySelector('.btn-fly-label')!.getBoundingClientRect();
+        return label.left >= button.getBoundingClientRect().right;
+      }),
+    )
+    .toBe(true);
+});

@@ -894,13 +894,25 @@ body {
   animation: btn-fly 0.6s ease-in-out infinite alternate;
 }
 .btn-fly:hover svg {
-  transform: translateX(1.2em) rotate(45deg) scale(1.1);
+  transform: translateX(var(--fly, 1.2em)) rotate(45deg) scale(1.1);
 }
 .btn-fly:hover .btn-fly-label {
-  transform: translateX(5em);
+  transform: translateX(max(5em, calc(100% + 1.2em)));
 }
 .btn-fly:active {
   transform: scale(0.95);
+}
+/* A label of a few words: smaller letters, and the plane flies on to the middle. */
+.mh .btn-fly-long {
+  justify-content: center;
+  font-size: 17px;
+  white-space: nowrap;
+}
+.mh .btn-fly:disabled {
+  background: var(--bg-3);
+  color: var(--ink-3);
+  cursor: not-allowed;
+  pointer-events: none;
 }
 @keyframes btn-fly {
   from {
@@ -908,6 +920,122 @@ body {
   }
   to {
     transform: translateY(-0.1em);
+  }
+}
+/*
+ * From Uiverse.io by mrhyddenn - https://uiverse.io/mrhyddenn/popular-sheep-67
+ * MIT License, Copyright (c) mrhyddenn
+ *
+ * The add picture button (AddPictureButton.tsx), used instead of .btn. Only the colors and the font
+ * are Maskan's. The keyboard opens it too, and it stays open on touch screens,
+ * where nothing can hover. It moves for everyone, as the original does, also with "reduce
+ * motion" on: the owner's choice.
+ */
+.mh .btn-plus {
+  position: relative;
+  width: 50px;
+  max-width: 100%;
+  height: 50px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 25px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 16px/1.2 var(--serif);
+  overflow: hidden;
+  cursor: pointer;
+  transition: width 0.2s ease-in-out;
+}
+.btn-plus::before,
+.btn-plus::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 2px);
+  width: 10px;
+  height: 4px;
+  background: var(--button);
+  transition:
+    width 0.2s ease-in-out,
+    border-radius 0.2s ease-in-out;
+}
+.btn-plus::before {
+  left: 14px;
+  border-radius: 2px 0 0 2px;
+}
+.btn-plus::after {
+  right: 14px;
+  border-radius: 0 2px 2px 0;
+}
+.btn-plus-icon::before,
+.btn-plus-icon::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 10px);
+  width: 2px;
+  height: 20px;
+  background: var(--button);
+  transition: all 0.2s ease-in-out;
+}
+.btn-plus-icon::before {
+  left: 22px;
+  border-radius: 2px 0 0 2px;
+}
+.btn-plus-icon::after {
+  right: 22px;
+  border-radius: 0 2px 2px 0;
+}
+.btn-plus-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.mh .btn-plus:is(:hover, :focus-visible) {
+  width: 120px;
+}
+.btn-plus:is(:hover, :focus-visible)::before,
+.btn-plus:is(:hover, :focus-visible)::after {
+  width: 4px;
+  border-radius: 2px;
+}
+.btn-plus:is(:hover, :focus-visible) .btn-plus-label {
+  opacity: 1;
+}
+.btn-plus:is(:hover, :focus-visible) .btn-plus-icon::before {
+  top: calc(50% - 2px);
+  left: 15px;
+  height: 4px;
+}
+.btn-plus:is(:hover, :focus-visible) .btn-plus-icon::after {
+  top: calc(50% - 2px);
+  right: 15px;
+  height: 4px;
+}
+@media (hover: none) {
+  .mh .btn-plus {
+    width: 120px;
+  }
+  .btn-plus::before,
+  .btn-plus::after {
+    width: 4px;
+    border-radius: 2px;
+  }
+  .btn-plus .btn-plus-label {
+    opacity: 1;
+  }
+  .btn-plus .btn-plus-icon::before,
+  .btn-plus .btn-plus-icon::after {
+    top: calc(50% - 2px);
+    height: 4px;
+  }
+  .btn-plus .btn-plus-icon::before {
+    left: 15px;
+  }
+  .btn-plus .btn-plus-icon::after {
+    right: 15px;
   }
 }
 /*
@@ -1115,6 +1243,65 @@ body {
     0 0.225em 0 0 var(--key-6),
     0 0.225em 0.375em 0 var(--key-6);
 }
+/*
+ * From Uiverse.io by satyamchaudharydev - https://uiverse.io/satyamchaudharydev/purple-rat-85
+ * MIT License, Copyright (c) satyamchaudharydev (satyam)
+ *
+ * The slab (SlabButton.tsx), used instead of .btn. Only the colors, the font and the size are
+ * Maskan's. At rest it is a little see-through, as the original is, but less so (0.9, not 0.8):
+ * the words keep 4.5:1.
+ */
+.mh .btn-slab,
+.mh a.btn-slab {
+  --slab: var(--button-dark);
+  position: relative;
+  display: inline-block;
+  min-width: 150px;
+  /* The thick side hangs below the button. */
+  margin-bottom: 8px;
+  padding: 1em;
+  border: 0;
+  border-radius: 5px;
+  background: var(--slab);
+  color: var(--on-dark);
+  font: 400 14px/1.2 var(--serif);
+  letter-spacing: 1px;
+  text-align: center;
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0.9;
+  box-shadow:
+    color-mix(in srgb, var(--slab), black 30%) 0 7px 2px,
+    var(--ink) 0 8px 5px;
+  cursor: pointer;
+  transition:
+    opacity 0.2s,
+    top 0.2s,
+    box-shadow 0.2s;
+  top: 0;
+}
+.mh .btn-slab.brown {
+  --slab: var(--dark);
+}
+.mh .btn-slab.red {
+  --slab: var(--error);
+}
+.mh .btn-slab:hover {
+  opacity: 1;
+}
+.mh .btn-slab:active {
+  top: 4px;
+  box-shadow:
+    color-mix(in srgb, var(--slab), black 30%) 0 3px 2px,
+    var(--ink) 0 3px 5px;
+}
+.mh .btn-slab:disabled {
+  background: var(--bg-3);
+  color: var(--ink-3);
+  box-shadow: none;
+  cursor: not-allowed;
+}
 .btn-full {
   display: flex;
   width: 100%;
@@ -1210,6 +1397,66 @@ body {
   margin: 1px 0 0;
   accent-color: var(--primary);
   flex: none;
+}
+/*
+ * From Uiverse.io by boryanakrasteva - https://uiverse.io/boryanakrasteva/tiny-eagle-21
+ * MIT License, Copyright (c) PriyanshuGupta28 (Priyanshu Gupta), boryanakrasteva (Boryana)
+ *
+ * Every checkbox (Checkbox.tsx). Only the colors are Maskan's, and the square's line is thicker,
+ * so it is easy to see. The scribble runs over the square's edges. It is drawn for everyone, as
+ * in the original, also with "reduce motion" on: the owner's choice.
+ */
+.chk-box {
+  --chk: 24px;
+  position: relative;
+  flex: none;
+  width: var(--chk);
+  height: var(--chk);
+}
+.chk .chk-box input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+/* The square is 50 of the drawing's 95 units, 30 from its left and 20 from its top. */
+.chk-box svg {
+  position: absolute;
+  top: calc(var(--chk) * -0.4);
+  left: calc(var(--chk) * -0.6);
+  width: calc(var(--chk) * 1.9);
+  height: calc(var(--chk) * 1.9);
+  fill: none;
+  pointer-events: none;
+}
+.chk-box rect {
+  stroke: var(--dark);
+  stroke-width: 2.5;
+}
+.chk-box path {
+  stroke: var(--error);
+  stroke-width: 3;
+  /* A little more than its length, so nothing shows before she ticks it. */
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  transition: stroke-dashoffset 0.5s;
+}
+.chk-box input:checked + svg path {
+  stroke-dashoffset: 0;
+}
+.chk-box:has(:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.chk:has(:disabled) {
+  cursor: not-allowed;
+}
+.chk-box:has(:disabled) svg {
+  opacity: 0.6;
 }
 
 /* A setting that is on or off (the Roles page). */
@@ -1886,10 +2133,8 @@ a.chip {
   line-height: 1.25;
   color: var(--ink-2);
 }
-.fpanel .chk input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--dark);
+.fpanel .chk-box {
+  --chk: 20px;
 }
 .fpanel .fld {
   margin-top: 10px;
@@ -2014,7 +2259,7 @@ a.chip {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-/* A white card; the whole card is one link to the stay, the heart sits on top of it. */
+/* A white card; the whole card is one link to the stay, the bookmark sits on top of it. */
 .rcard {
   position: relative;
   min-width: 0;
@@ -2061,7 +2306,15 @@ a.chip {
 .rph-empty {
   background: linear-gradient(135deg, var(--bg-3), var(--accent-tint));
 }
-.heart {
+/*
+ * From Uiverse.io by LeonKohli - https://uiverse.io/LeonKohli/average-impala-100
+ * MIT License, Copyright (c) LeonKohli (Leon Kohli)
+ *
+ * The bookmark on a stay's card (SaveButton.tsx). Only the colors and the size are Maskan's, and
+ * the fine edge, dark around the white and light around the red, so it shows on any photo. It
+ * moves for everyone, as the original does, also with "reduce motion" on: the owner's choice.
+ */
+.btn-mark {
   position: absolute;
   top: 12px;
   inset-inline-end: 12px;
@@ -2071,19 +2324,60 @@ a.chip {
   width: 44px;
   height: 44px;
   border: 0;
-  border-radius: 50%;
-  background: var(--card);
-  color: var(--ink);
-  box-shadow: var(--sh-sm);
+  background: none;
   cursor: pointer;
 }
-.heart.on {
-  color: var(--error);
+.btn-mark svg {
+  width: 22px;
+  height: 22px;
+  overflow: visible;
+  fill: var(--card);
+  filter: drop-shadow(0 0 1px var(--dark)) drop-shadow(0 0 1px var(--dark));
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: fill 0.3s;
 }
-.heart.on svg {
-  fill: currentColor;
+.btn-mark-back {
+  stroke: var(--card);
+  transform-origin: center;
+  transition:
+    transform 0.3s,
+    stroke 0.3s;
 }
-.heart-err {
+.btn-mark-tick {
+  fill: none;
+  stroke: var(--card);
+  stroke-dasharray: 16;
+  stroke-dashoffset: 16;
+  transform: translateX(0.8px);
+  transition: stroke-dashoffset 0.3s;
+}
+.btn-mark[aria-pressed='true'] svg {
+  fill: var(--error);
+  filter: drop-shadow(0 0 1px var(--card)) drop-shadow(0 0 1px var(--card));
+}
+.btn-mark[aria-pressed='true'] .btn-mark-back {
+  stroke: var(--error);
+  transform: scale(1.1);
+  animation: btn-mark-pop 0.4s ease;
+}
+.btn-mark[aria-pressed='true'] .btn-mark-tick {
+  stroke-dashoffset: 0;
+  transition-delay: 0.2s;
+}
+@keyframes btn-mark-pop {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1.1);
+  }
+}
+.btn-mark-err {
   position: absolute;
   top: 64px;
   inset-inline-end: 12px;
@@ -5530,7 +5824,7 @@ ul.wordlist {
 .tk-people {
   display: inline-flex;
   flex-wrap: wrap;
-  color: var(--accent-ink);
+  color: var(--gold);
 }
 .tk-people > span {
   display: inline-flex;
@@ -6387,10 +6681,6 @@ ul.wordlist {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-.save-on svg {
-  fill: currentColor;
-  color: var(--error);
 }
 .pc {
   position: relative;

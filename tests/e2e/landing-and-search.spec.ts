@@ -178,7 +178,7 @@ test('on a phone, All filters opens a sheet that applies when she presses Apply'
   await expect.poll(() => hostsShown(page)).toEqual(['Maryam', 'Zeynep']);
 });
 
-test('the heart saves on its own and the keyboard reaches the card, then its heart', async ({
+test('the bookmark saves on its own and the keyboard reaches the card, then its bookmark', async ({
   page,
 }) => {
   await page.goto('/search');
@@ -189,27 +189,29 @@ test('the heart saves on its own and the keyboard reaches the card, then its hea
   await expect(card.getByRole('button', { name: /^Save / })).toBeFocused();
 });
 
-test('the heart saves a stay to her account', async ({ page, isMobile }) => {
+test('the bookmark saves a stay to her account', async ({ page, isMobile }) => {
   // Desktop and phone run at once on one database: each saves a different stay.
   const [host, title] = isMobile
     ? ['Hatice', 'Guesthouse near Sultanahmet']
     : ['Zeynep', 'Family spare room'];
   await page.goto('/search');
-  const heart = page.getByRole('button', { name: `Save ${host}’s stay` });
-  // The heart turns at once; wait until the server has kept it before leaving the page.
+  const bookmark = page.getByRole('button', { name: `Save ${host}’s stay` });
+  // The bookmark fills at once; wait until the server has kept it before leaving the page.
   const saving = page.waitForResponse((r) => r.request().method() === 'POST');
-  await heart.click();
-  await expect(heart).toHaveAttribute('aria-pressed', 'true');
+  await bookmark.click();
+  await expect(bookmark).toHaveAttribute('aria-pressed', 'true');
   await saving;
+  // Its tick is drawn.
+  await expect(bookmark.locator('.btn-mark-tick')).toHaveCSS('stroke-dashoffset', '0px');
   await page.goto('/account');
   const saved = page.getByRole('region', { name: 'Saved stays' });
   await expect(saved).toContainText(title);
 
   await page.goto('/search');
-  await expect(heart).toHaveAttribute('aria-pressed', 'true');
+  await expect(bookmark).toHaveAttribute('aria-pressed', 'true');
   const removing = page.waitForResponse((r) => r.request().method() === 'POST');
-  await heart.click();
-  await expect(heart).toHaveAttribute('aria-pressed', 'false');
+  await bookmark.click();
+  await expect(bookmark).toHaveAttribute('aria-pressed', 'false');
   await removing;
   await page.goto('/account');
   // The other project's stay may still be saved: only this one must be gone.
@@ -272,7 +274,7 @@ test('each door on the main page opens its own page', async ({ page }) => {
 test.describe('signed out', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test('the heart asks a visitor to sign in first', async ({ page }) => {
+  test('the bookmark asks a visitor to sign in first', async ({ page }) => {
     await page.goto('/search');
     await page.getByRole('button', { name: 'Save Zeynep’s stay' }).click();
     await expect(page).toHaveURL(/\/sign-in\?next=%2Fsearch/);

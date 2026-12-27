@@ -266,8 +266,6 @@
     "card": {
       "save": "Save {name}’s stay",
       "saveFailed": "We could not save this. Try again.",
-      "saveText": "Save",
-      "savedText": "Saved",
       "view": "View",
       "noReviews": "New",
       "tags": {
@@ -320,9 +318,6 @@
   "listing": {
     "backToResults": "Back to results",
     "areaLine": "{area} (approximate area)",
-    "share": "Share",
-    "linkCopied": "Link copied",
-    "shareFailed": "We could not copy the link.",
     "photos": "Photos of the room",
     "photoOf": "Photo {number} of {count}",
     "previousPhoto": "Previous photo",

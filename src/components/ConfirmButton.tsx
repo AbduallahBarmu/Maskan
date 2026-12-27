@@ -18,6 +18,7 @@ export function ConfirmButton({
   failedLabel,
   action,
   className = 'btn btn-ghost',
+  confirmClassName = 'btn btn-teal',
   push = false,
 }: {
   label: string;
@@ -28,6 +29,8 @@ export function ConfirmButton({
   failedLabel: string;
   action: () => Promise<{ ok: boolean }>;
   className?: string;
+  /** The look of the button in the question. */
+  confirmClassName?: string;
   /** To cancel something: the red push button, here and in the question. */
   push?: boolean;
 }) {
@@ -71,7 +74,12 @@ export function ConfirmButton({
                 onClick={confirm}
               />
             ) : (
-              <button type="button" className="btn btn-teal" disabled={pending} onClick={confirm}>
+              <button
+                type="button"
+                className={confirmClassName}
+                disabled={pending}
+                onClick={confirm}
+              >
                 {confirmLabel}
               </button>
             )}

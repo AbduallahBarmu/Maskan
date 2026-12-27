@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { Checkbox } from '@/components/Checkbox';
 import { decideCaseAction, ownerAction, readChatAction } from '@/server/actions/admin';
 import { ActionForm } from './ActionForm';
 
@@ -40,7 +41,7 @@ export function DecidePanel({
             </select>
           </div>
           <label className="chk">
-            <input type="checkbox" name="incident" defaultChecked={incident} disabled={incident} />
+            <Checkbox name="incident" defaultChecked={incident} disabled={incident} />
             <span>{t('incident')}</span>
           </label>
           <button type="submit" name="act" value="save" className="btn btn-line btn-full">

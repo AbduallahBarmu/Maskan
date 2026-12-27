@@ -3,10 +3,29 @@
  * MIT License, Copyright (c) adamgiebl (Adam Giebl)
  */
 
-/** A send button: on hover the paper plane takes off and the word flies out. */
-export function FlyButton({ label }: { label: string }) {
+import type { CSSProperties } from 'react';
+
+/**
+ * A send button: on hover the paper plane takes off and the word flies out. `long` is for a
+ * label of a few words, so the plane still lands in the middle.
+ */
+export function FlyButton({
+  label,
+  long = false,
+  disabled,
+}: {
+  label: string;
+  long?: boolean;
+  disabled?: boolean;
+}) {
   return (
-    <button type="submit" className="btn-fly">
+    <button
+      type="submit"
+      className={long ? 'btn-fly btn-fly-long' : 'btn-fly'}
+      // The longer the label, the further the plane flies to reach the middle.
+      style={long ? ({ '--fly': `${0.2 + label.length * 0.235}em` } as CSSProperties) : undefined}
+      disabled={disabled}
+    >
       <span className="btn-fly-plane">
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
           <path

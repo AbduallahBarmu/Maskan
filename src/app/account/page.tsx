@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 import { Avatar } from '@/components/Avatar';
-import { Icon } from '@/components/Icon';
 import { PageSkeleton } from '@/components/PageSkeleton';
 import { Pattern } from '@/components/Pattern';
 import { SiteShell } from '@/components/SiteShell';
+import { SlabLink, slab } from '@/components/SlabButton';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { AccountDashboard, AccountDashboardSkeleton } from '@/features/account/AccountDashboard';
 import { UnreadNotices } from '@/features/account/Notices';
@@ -32,17 +31,11 @@ async function AccountPageContent() {
   // The one thing to start on this side; hosts who cannot host see her account as a traveler.
   const start =
     mode === 'host' ? (
-      <CreateListingButton className="btn btn-teal btn-sm" label={t('home.newListing')} />
+      <CreateListingButton className={slab('olive')} label={t('home.newListing')} />
     ) : mode === 'organizer' ? (
-      <Link className="btn btn-teal btn-sm" href={routes.createEvent}>
-        <Icon name="plus" />
-        {t('home.createEvent')}
-      </Link>
+      <SlabLink color="olive" href={routes.createEvent} label={t('home.createEvent')} />
     ) : member.roles.includes('traveler') ? (
-      <Link className="btn btn-teal btn-sm" href={routes.search}>
-        <Icon name="plus" />
-        {t('home.findStay')}
-      </Link>
+      <SlabLink color="olive" href={routes.search} label={t('home.findStay')} />
     ) : null;
 
   return (
@@ -90,10 +83,11 @@ async function AccountPageContent() {
           <div className="acc-ctl">
             {sides.length > 1 && <RoleModes mode={mode} sides={sides} />}
             <div className="row acc-row">
-              <Link className="btn btn-line btn-sm" href={routes.member(member.id)}>
-                <Icon name="user" />
-                {t('home.viewProfile')}
-              </Link>
+              <SlabLink
+                color="brown"
+                href={routes.member(member.id)}
+                label={t('home.viewProfile')}
+              />
               {start}
             </div>
           </div>

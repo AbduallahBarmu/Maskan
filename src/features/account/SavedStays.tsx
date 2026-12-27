@@ -7,7 +7,7 @@ import { routes } from '@/lib/routes';
 import { getSavedListings } from '@/server/services/saved';
 import { SavedRow } from './SavedRow';
 
-/** Stays she saved with the heart on the Stays page, newest first. */
+/** Stays she saved with the bookmark on the Stays page, newest first. */
 export async function SavedStays({ memberId }: { memberId: string }) {
   await connection();
   const t = await getTranslations('account.saved');

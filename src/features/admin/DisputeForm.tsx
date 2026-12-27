@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { Checkbox } from '@/components/Checkbox';
 import { disputeAction } from '@/server/actions/admin';
 import { ActionForm } from './ActionForm';
 
@@ -19,11 +20,11 @@ export function DisputeForm({ id }: { id: string }) {
         ))}
       </fieldset>
       <label className="chk">
-        <input type="checkbox" name="incident" />
+        <Checkbox name="incident" />
         <span>{t('incident')}</span>
       </label>
       <label className="chk">
-        <input type="checkbox" name="recheck" />
+        <Checkbox name="recheck" />
         <span>{t('recheck')}</span>
       </label>
       <div className="fld">

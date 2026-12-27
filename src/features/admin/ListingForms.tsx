@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { Checkbox } from '@/components/Checkbox';
 import { decideListingAction, deleteListingAction } from '@/server/actions/admin';
 import { ActionForm } from './ActionForm';
 
@@ -24,7 +25,7 @@ export function ListingDecide({
         <legend className="lbl">{t('whatWeCheck')}</legend>
         {checks.map((c) => (
           <label key={c} className="chk">
-            <input type="checkbox" name="checks" value={c} />
+            <Checkbox name="checks" value={c} />
             <span>
               {t(`checks.${c === 'womenOnly' && !womenOnlyFull ? 'womenOnlyScheduled' : c}`)}
             </span>
@@ -74,7 +75,7 @@ export function ChangesForm({
         <legend className="lbl">{t('fixes')}</legend>
         {suggestions.map((s) => (
           <label key={s} className="chk">
-            <input type="checkbox" name="fixes" value={s} defaultChecked />
+            <Checkbox name="fixes" value={s} defaultChecked />
             <span>{s}</span>
           </label>
         ))}

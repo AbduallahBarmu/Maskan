@@ -292,13 +292,12 @@ test('saved stays sit under Account and safety, with arrows once there are more'
   // Two members nobody else saves for or signs out: desktop and phone share one database.
   await switchToMember(page.context(), isMobile ? 'member-sara' : 'member-hatice');
   const save = async (id: string) => {
-    await page.goto(`/listing/${id}`);
-    const button = page.getByRole('main').getByRole('button', { name: 'Save', exact: true });
-    await expect(async () => {
-      // Again if the page was still loading its script when it was pressed.
-      const done = page.waitForResponse((r) => r.request().method() === 'POST', { timeout: 3000 });
-      await Promise.all([done, button.click({ timeout: 2000 })]);
-    }).toPass();
+    await page.goto('/search');
+    const card = page.locator('.rcard', { has: page.locator(`a[href="/listing/${id}"]`) });
+    const bookmark = card.getByRole('button', { name: /^Save / });
+    const done = page.waitForResponse((r) => r.request().method() === 'POST');
+    await bookmark.click();
+    await done;
   };
   const saved = page.getByRole('region', { name: 'Saved stays' });
   const next = saved.getByRole('button', { name: 'Next saved stay' });

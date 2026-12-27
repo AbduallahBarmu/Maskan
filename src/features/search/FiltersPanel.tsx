@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useState, type CSSProperties } from 'react';
+import { Checkbox } from '@/components/Checkbox';
 import { PushButton } from '@/components/PushButton';
 import { previewStaysAction } from '@/server/actions/search';
 import type { QuickFilter } from '@/lib/listings';
@@ -117,8 +118,7 @@ export function FiltersPanel({
   /** One yes-or-no filter as a checkbox. */
   const quickBox = (filter: QuickFilter) => (
     <label key={filter} className="chk">
-      <input
-        type="checkbox"
+      <Checkbox
         checked={draft.quick.has(filter)}
         onChange={() => setDraft({ ...draft, quick: toggle(draft.quick, filter) })}
       />
@@ -200,8 +200,7 @@ export function FiltersPanel({
         <div className="fchecks">
           {stayTypes.map((type) => (
             <label key={type} className="chk">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={draft.stayTypes.has(type)}
                 onChange={() => setDraft({ ...draft, stayTypes: toggle(draft.stayTypes, type) })}
               />

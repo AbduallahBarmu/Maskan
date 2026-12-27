@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useState, useTransition, type FormEvent } from 'react';
 import { BottomSheet } from '@/components/BottomSheet';
 import { PushButton } from '@/components/PushButton';
+import { slab } from '@/components/SlabButton';
 import { TextField } from '@/components/TextField';
 import {
   answerQuestionAction,
@@ -47,7 +48,7 @@ export function WithdrawButton({ stayId }: { stayId: string }) {
     <>
       <button
         type="button"
-        className="btn btn-line"
+        className={slab('red')}
         disabled={pending}
         onClick={() => run(() => withdrawAction(stayId))}
       >

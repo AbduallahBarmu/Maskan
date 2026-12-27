@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { Avatar } from '@/components/Avatar';
+import { SlabLink } from '@/components/SlabButton';
 import { Icon } from '@/components/Icon';
 import { routes } from '@/lib/routes';
 import { formatAverage } from '@/lib/member-stats';
@@ -82,18 +83,20 @@ export async function EventDetail({ params }: { params: Promise<{ id: string }> 
           <p>{t(view.going > 0 ? 'detail.reviewAgainBody' : 'detail.reviewBody')}</p>
           <div className="row">
             {view.going > 0 && (
-              <Link className="btn btn-teal" href={routes.eventAttendees(event.id)}>
-                {t('detail.attendees')}
-              </Link>
+              <SlabLink
+                color="olive"
+                href={routes.eventAttendees(event.id)}
+                label={t('detail.attendees')}
+              />
             )}
             {view.threadId && (
-              <Link className="btn btn-line" href={routes.thread(view.threadId)}>
-                {t('detail.chat')}
-              </Link>
+              <SlabLink
+                color="brown"
+                href={routes.thread(view.threadId)}
+                label={t('detail.chat')}
+              />
             )}
-            <Link className="btn btn-line" href={routes.editEvent(event.id)}>
-              {t('detail.edit')}
-            </Link>
+            <SlabLink color="brown" href={routes.editEvent(event.id)} label={t('detail.edit')} />
             <CancelEvent eventId={event.id} />
           </div>
         </>
@@ -116,17 +119,19 @@ export async function EventDetail({ params }: { params: Promise<{ id: string }> 
           <h2 className="t2">{t('detail.liveTitle')}</h2>
           <p>{t('attendees.titleBefore', { count: view.going })}</p>
           <div className="row">
-            <Link className="btn btn-teal" href={routes.eventAttendees(event.id)}>
-              {t('detail.attendees')}
-            </Link>
+            <SlabLink
+              color="olive"
+              href={routes.eventAttendees(event.id)}
+              label={t('detail.attendees')}
+            />
             {view.threadId && (
-              <Link className="btn btn-line" href={routes.thread(view.threadId)}>
-                {t('detail.chat')}
-              </Link>
+              <SlabLink
+                color="brown"
+                href={routes.thread(view.threadId)}
+                label={t('detail.chat')}
+              />
             )}
-            <Link className="btn btn-line" href={routes.editEvent(event.id)}>
-              {t('detail.edit')}
-            </Link>
+            <SlabLink color="brown" href={routes.editEvent(event.id)} label={t('detail.edit')} />
             <CancelEvent eventId={event.id} />
           </div>
         </>
@@ -154,9 +159,7 @@ export async function EventDetail({ params }: { params: Promise<{ id: string }> 
         </span>
         <div className="row">
           {view.threadId && (
-            <Link className="btn btn-teal" href={routes.thread(view.threadId)}>
-              {t('detail.chat')}
-            </Link>
+            <SlabLink color="olive" href={routes.thread(view.threadId)} label={t('detail.chat')} />
           )}
           <CannotCome eventId={event.id} />
         </div>

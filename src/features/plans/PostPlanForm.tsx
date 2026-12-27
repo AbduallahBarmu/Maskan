@@ -4,10 +4,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Checkbox } from '@/components/Checkbox';
 import { ChoiceChips } from '@/components/ChoiceChips';
 import { TextField } from '@/components/TextField';
 import { FormGroup } from '@/components/FormGroup';
 import { FormSheet } from '@/components/FormSheet';
+import { FlyButton } from '@/components/FlyButton';
 import { Icon, type IconName } from '@/components/Icon';
 import { PLAN_DESCRIPTION_MAX, validatePlan, type PlanErrors } from '@/lib/plan-rules';
 import { routes } from '@/lib/routes';
@@ -249,19 +251,14 @@ export function PostPlanForm({
             <FormGroup icon="users" title={t('form.groups.who')}>
               <div>
                 <label className="chk">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={companions}
                     onChange={(e) => setCompanions(e.target.checked)}
                   />
                   <span>{t('form.companions')}</span>
                 </label>
                 <label className="chk">
-                  <input
-                    type="checkbox"
-                    checked={meetups}
-                    onChange={(e) => setMeetups(e.target.checked)}
-                  />
+                  <Checkbox checked={meetups} onChange={(e) => setMeetups(e.target.checked)} />
                   <span>{t('form.meetups')}</span>
                 </label>
               </div>
@@ -301,9 +298,7 @@ export function PostPlanForm({
               </div>
             )}
           </div>
-          <button type="submit" className="btn btn-teal" disabled={busy}>
-            {t(editing ? 'form.save' : 'form.publish')}
-          </button>
+          <FlyButton label={t(editing ? 'form.save' : 'form.publish')} long disabled={busy} />
         </div>
       </FormSheet>
     </form>

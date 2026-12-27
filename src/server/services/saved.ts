@@ -3,7 +3,7 @@ import type { Listing } from '@/types/listing';
 import { savedStore } from '../store/saved';
 import { getSearchableListings } from './listings';
 
-/** Ids of the stays she saved, to fill in the hearts. */
+/** Ids of the stays she saved, to fill in the bookmarks. */
 export async function getSavedIds(memberId: string): Promise<string[]> {
   return savedStore().ids(memberId);
 }
