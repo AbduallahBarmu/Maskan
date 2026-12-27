@@ -5,7 +5,8 @@ test('the hero has no search form and Home still leads to every stay', async ({ 
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Stay with sisters');
   await expect(page.getByRole('search')).toHaveCount(0);
-  await page.getByRole('link', { name: 'Find a stay' }).first().click();
+  // The notebook button never stands still, so do not wait for that: click it as it moves.
+  await page.getByRole('link', { name: 'Find a stay' }).first().click({ force: true });
   await expect(page).toHaveURL(/\/search$/);
   await expect(page.getByRole('heading', { name: 'Hosts in Istanbul' })).toBeVisible();
   await expect(page.locator('.rcard')).toHaveCount(4);
@@ -221,12 +222,50 @@ test('stays show no map', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Map of approximate areas' })).toHaveCount(0);
 });
 
-test('the main page ends with our covenant, after the community section', async ({ page }) => {
+test('the main page shows our covenant to everyone', async ({ page }) => {
   await page.goto('/');
   const covenant = page.getByRole('region', { name: /Built on amanah/ });
   await expect(covenant).toBeVisible();
   for (const title of ['Verified sisters only', 'Prayer-friendly homes', 'Sisterhood first']) {
     await expect(covenant.getByRole('heading', { name: title })).toBeVisible();
+  }
+});
+
+test('button text keeps its color under the mouse', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Phones have no mouse');
+  for (const [path, name] of [
+    ['/', 'Find a stay'],
+    ['/', 'Read host guidelines'],
+    ['/', 'Read our guidelines'],
+    ['/plans', 'Post a travel plan'],
+    ['/plans', 'Events'],
+    ['/listing/room-near-university', 'Request to book'],
+  ]) {
+    await page.goto(path);
+    const label = page.getByRole('main').getByText(name, { exact: true }).first();
+    // The notebook buttons never stand still, so do not wait for that.
+    await label.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    const color = () => label.evaluate((el) => getComputedStyle(el).color);
+    const before = await color();
+    await label.hover({ force: true });
+    await page.waitForTimeout(300);
+    expect(await color(), name).toBe(before);
+  }
+});
+
+test('each door on the main page opens its own page', async ({ page }) => {
+  for (const [name, url] of [
+    ['Stay', /\/search/],
+    ['Travel together', /\/plans/],
+    ['Belong', /\/events/],
+  ] as const) {
+    await page.goto('/');
+    // The photo is part of the link.
+    const door = page.locator('.hm-door').filter({
+      has: page.getByRole('heading', { name, exact: true }),
+    });
+    await door.click({ position: { x: 120, y: 200 } });
+    await expect(page).toHaveURL(url);
   }
 });
 
@@ -252,22 +291,20 @@ test.describe('signed out', () => {
     }
   });
 
-  test('visitors see the community section, then our covenant, with no divider', async ({
+  test('visitors see our covenant, then hosting, and last the invitation to join', async ({
     page,
   }) => {
     await page.goto('/');
-    // The page arrives in parts: read the order once both are in place.
+    // The page arrives in parts: read the order once the last one is in place.
     await expect(page.locator('#welcome')).toBeVisible();
-    await expect(page.locator('.covenant')).toBeVisible();
-    const order = await page.evaluate(() => {
-      const welcome = document.querySelector('#welcome');
-      const covenant = document.querySelector('.covenant');
-      return {
-        welcomeFirst: Boolean(welcome && covenant && welcome.compareDocumentPosition(covenant) & 4),
-        nextToEachOther: welcome?.nextElementSibling === covenant,
-      };
-    });
-    expect(order).toEqual({ welcomeFirst: true, nextToEachOther: true });
+    const order = await page
+      .getByRole('main')
+      .locator('.covenant, .hosts, .welcome')
+      .evaluateAll((sections) =>
+        sections.map((s) => ['covenant', 'hosts', 'welcome'].find((c) => s.classList.contains(c))),
+      );
+    expect(order).toEqual(['covenant', 'hosts', 'welcome']);
+    await expect(page.getByRole('main').getByRole('link', { name: 'Join Maskan' })).toHaveCount(2);
   });
 });
 

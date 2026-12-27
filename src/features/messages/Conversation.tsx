@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { FlyButton } from '@/components/FlyButton';
 import { Icon } from '@/components/Icon';
 import { Pattern } from '@/components/Pattern';
 import { MESSAGE_MAX_LENGTH, validateMessage } from '@/lib/message-rules';
@@ -276,9 +277,7 @@ export function Conversation({
                     aria-describedby={error ? 'chat-error' : undefined}
                     onChange={(e) => setText(e.target.value)}
                   />
-                  <button type="submit" className="btn btn-teal">
-                    {t('send')}
-                  </button>
+                  <FlyButton label={t('send')} />
                 </div>
                 {error && (
                   <div className="err" id="chat-error" role="alert">

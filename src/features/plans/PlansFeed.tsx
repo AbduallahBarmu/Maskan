@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
+import { KeyLink } from '@/components/KeyLink';
 import { canRequestToBook } from '@/lib/booking-rules';
 import type { PlanFilters } from '@/lib/plan-rules';
 import { routes } from '@/lib/routes';
@@ -58,12 +59,8 @@ export async function PlansFeed({ searchParams }: { searchParams: Promise<Search
       <div className="between">
         <h1 className="d2">{t('title')}</h1>
         <div className="row">
-          <Link className="btn btn-ghost" href={routes.events}>
-            {t('events')}
-          </Link>
-          <Link className="btn btn-teal" href={routes.postPlan}>
-            {t('post')}
-          </Link>
+          <KeyLink color="brown" href={routes.events} label={t('events')} />
+          <KeyLink color="olive" href={routes.postPlan} label={t('post')} />
         </div>
       </div>
 

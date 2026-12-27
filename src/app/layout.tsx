@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
-import { Cormorant_Garamond, Inter_Tight, Marcellus } from 'next/font/google';
+import { Inter_Tight, Marcellus } from 'next/font/google';
 import './globals.css';
 
 const inter = Inter_Tight({
@@ -16,14 +16,6 @@ const marcellus = Marcellus({
   subsets: ['latin', 'latin-ext'],
 });
 
-/** Short italic lines under headlines (.script). */
-const cormorant = Cormorant_Garamond({
-  variable: '--font-cormorant',
-  weight: ['400', '500'],
-  style: 'italic',
-  subsets: ['latin', 'latin-ext'],
-});
-
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('metadata');
   return {
@@ -34,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" className={`${inter.variable} ${marcellus.variable} ${cormorant.variable}`}>
+    <html lang="en" className={`${inter.variable} ${marcellus.variable}`}>
       {/* Browser extensions (a color picker, for one) add attributes to <body> before the
           page loads; this keeps that from showing as an error. It covers <body>'s own
           attributes only, not the page inside it. */}

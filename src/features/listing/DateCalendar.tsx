@@ -68,8 +68,13 @@ export function DateCalendar() {
     e.preventDefault();
     if (to < start || monthOf(to) > last) return;
     // Another month, or the second one, which phones hide.
-    if (!button(to)?.offsetParent) setMonth(monthOf(to));
-    moveFocus.current = true;
+    const day = button(to);
+    if (day?.offsetParent) {
+      day.focus();
+    } else {
+      setMonth(monthOf(to));
+      moveFocus.current = true;
+    }
     setFocusDay(to);
   };
 

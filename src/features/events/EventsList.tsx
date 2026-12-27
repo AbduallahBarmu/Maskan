@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
+import { KeyLink } from '@/components/KeyLink';
 import { EVENT_FILTER_KEYS, type EventFilters } from '@/lib/event-rules';
 import { routes } from '@/lib/routes';
 import { hasAlert } from '@/server/services/alerts';
@@ -38,12 +39,8 @@ export async function EventsList({ searchParams }: { searchParams: Promise<Searc
       <div className="between">
         <h1 className="d2">{t('title')}</h1>
         <div className="row">
-          <Link className="btn btn-ghost" href={routes.plans}>
-            {t('plans')}
-          </Link>
-          <Link className="btn btn-teal" href={routes.createEvent}>
-            {t('create')}
-          </Link>
+          <KeyLink color="brown" href={routes.plans} label={t('plans')} />
+          <KeyLink color="olive" href={routes.createEvent} label={t('create')} />
         </div>
       </div>
       <nav className="row" aria-label={t('filters.label')}>

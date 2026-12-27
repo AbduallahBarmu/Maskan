@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
 import { BottomSheet } from './BottomSheet';
+import { PushButton } from './PushButton';
 
 /**
  * A button that asks once before an action that others are told about, such as
@@ -17,6 +18,7 @@ export function ConfirmButton({
   failedLabel,
   action,
   className = 'btn btn-ghost',
+  push = false,
 }: {
   label: string;
   title: string;
@@ -26,16 +28,33 @@ export function ConfirmButton({
   failedLabel: string;
   action: () => Promise<{ ok: boolean }>;
   className?: string;
+  /** To cancel something: the red push button, here and in the question. */
+  push?: boolean;
 }) {
   const tc = useTranslations('common');
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const [pending, start] = useTransition();
+  const confirm = () =>
+    start(async () => {
+      setFailed(false);
+      try {
+        const result = await action();
+        if (result.ok) setOpen(false);
+        else setFailed(true);
+      } catch {
+        setFailed(true);
+      }
+    });
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)}>
-        {label}
-      </button>
+      {push ? (
+        <PushButton small color="red" label={label} onClick={() => setOpen(true)} />
+      ) : (
+        <button type="button" className={className} onClick={() => setOpen(true)}>
+          {label}
+        </button>
+      )}
       <BottomSheet
         open={open}
         onClose={() => setOpen(false)}
@@ -43,25 +62,19 @@ export function ConfirmButton({
         closeLabel={tc('close')}
         footer={
           <div className="row">
-            <button
-              type="button"
-              className="btn btn-teal"
-              disabled={pending}
-              onClick={() =>
-                start(async () => {
-                  setFailed(false);
-                  try {
-                    const result = await action();
-                    if (result.ok) setOpen(false);
-                    else setFailed(true);
-                  } catch {
-                    setFailed(true);
-                  }
-                })
-              }
-            >
-              {confirmLabel}
-            </button>
+            {push ? (
+              <PushButton
+                small
+                color="red"
+                label={confirmLabel}
+                disabled={pending}
+                onClick={confirm}
+              />
+            ) : (
+              <button type="button" className="btn btn-teal" disabled={pending} onClick={confirm}>
+                {confirmLabel}
+              </button>
+            )}
             <button type="button" className="btn btn-line" onClick={() => setOpen(false)}>
               {keepLabel}
             </button>

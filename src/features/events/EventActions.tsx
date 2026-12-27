@@ -101,6 +101,7 @@ export function CancelEvent({ eventId }: { eventId: string }) {
   const t = useTranslations('events.detail');
   return (
     <ConfirmButton
+      push
       label={t('cancelEvent')}
       title={t('cancelEvent')}
       body={t('cancelConfirm')}

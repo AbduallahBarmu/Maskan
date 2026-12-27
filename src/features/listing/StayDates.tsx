@@ -1,8 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { createContext, use, useState, type ReactNode } from 'react';
+import { PushLink } from '@/components/PushButton';
 import { formatDayMonth } from '@/lib/listings';
 import { routes } from '@/lib/routes';
 import { datesProblem, type ChosenDates, type DateRange } from '@/lib/stay-dates';
@@ -35,21 +35,13 @@ export function useStayDates() {
 }
 
 /** On to the request with her dates, or up to the calendar while they are not right yet. */
-export function RequestLink({ label, className }: { label: string; className: string }) {
+export function RequestLink({ label, full }: { label: string; full?: boolean }) {
   const t = useTranslations('listing');
   const { listingId, dates, problem } = useStayDates();
-  if (problem) {
-    return (
-      <a className={className} href="#dates">
-        {t('chooseDates')}
-      </a>
-    );
-  }
+  if (problem) return <PushLink small full={full} href="#dates" label={t('chooseDates')} />;
   const query = new URLSearchParams({ in: dates.checkIn, out: dates.checkOut });
   return (
-    <Link className={className} href={`${routes.request(listingId)}?${query}`}>
-      {label}
-    </Link>
+    <PushLink small full={full} href={`${routes.request(listingId)}?${query}`} label={label} />
   );
 }
 
@@ -79,7 +71,7 @@ export function BookBar({
               })}
         </span>
       </div>
-      <RequestLink className="btn btn-teal" label={label} />
+      <RequestLink label={label} />
     </div>
   );
 }

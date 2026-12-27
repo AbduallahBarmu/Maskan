@@ -182,10 +182,8 @@
     }
   },
   "landing": {
-    "eyebrow": "For women only · every member verified",
-    "title": "Stay with sisters <em>who feel like home</em>",
-    "tagline": "A sanctuary on every route",
-    "lead": "A trusted hosting network for Muslim women travelers, verified hosts, halal-friendly homes, and safe spaces",
+    "title": "Stay with sisters who feel like home",
+    "lead": "A trusted hosting network for Muslim women travelers, verified hosts, halal-friendly homes, and safe spaces.",
     "findStay": "Find a stay",
     "join": "Join Maskan",
     "trustline": {
@@ -194,35 +192,26 @@
       "reports": "Urgent reports answered in 4 hours"
     },
     "heroAlt": "Women laughing over breakfast",
-    "heroHost": "Maryam, host in Fatih",
-    "heroHostMeta": "ID checked by our team",
-    "waysEyebrow": "Three ways to use Maskan",
     "waysTitle": "Stay, travel and belong",
-    "waysTagline": "Where the road softens into home",
     "ways": {
       "stay": {
-        "eyebrow": "Stay",
-        "title": "A room in a woman's home",
+        "name": "Stay",
         "body": "Free or paid rooms with hosts who passed the same ID check as you.",
         "cta": "Find a stay"
       },
       "travel": {
-        "eyebrow": "Travel together",
-        "title": "Companions on your route",
+        "name": "Travel together",
         "body": "Share your route city by city and ask to join women heading the same way.",
         "cta": "See travel plans"
       },
       "belong": {
-        "eyebrow": "Belong",
-        "title": "Meet women in your city",
+        "name": "Belong",
         "body": "Study circles, food walks, workshops and shared meals.",
         "cta": "See events"
       }
     },
     "hosts": {
       "photoAlt": "A host smiling in her living room",
-      "caption": "Hosted with care",
-      "eyebrow": "For hosts",
       "title": "Open your home, on your terms",
       "lead": "Host for reward or for income. You read every request and choose who stays.",
       "perks": {
@@ -231,18 +220,16 @@
         "address": "Your address stays hidden until you accept",
         "prayer": "Show prayer space, halal kitchen and house rules"
       },
-      "create": "Create a listing",
       "guidelines": "Read host guidelines"
     },
     "welcome": {
-      "eyebrow": "Our community",
       "title": "Every woman is welcome",
       "body": "Muslim or not, every member agrees to keep Maskan women-only and to respect each home, such as quiet at prayer times or no alcohol.",
-      "join": "Join Maskan"
+      "join": "Join Maskan",
+      "guidelines": "Read our guidelines"
     },
     "covenant": {
-      "eyebrow": "Our covenant",
-      "title": "Built on <em>amanah</em> — a promise of trust.",
+      "title": "Built on amanah, a promise of trust",
       "points": {
         "verified": {
           "title": "Verified sisters only",
@@ -744,7 +731,10 @@
       "title": "Saved stays",
       "empty": "Tap the heart on a stay to keep it here.",
       "find": "Find a stay",
-      "open": "Open"
+      "open": "Open",
+      "previous": "Previous saved stay",
+      "next": "Next saved stay",
+      "position": "{number} of {count}"
     },
     "alerts": {
       "title": "Tell me when one is added",
@@ -1918,8 +1908,14 @@
         "add": "Add",
         "change": "Change",
         "remove": "Remove",
-        "card": { "label": "On the card, square", "alt": "Your picture for the card" },
-        "banner": { "label": "On its page, wide", "alt": "Your picture for the page" }
+        "card": {
+          "label": "On the card, square",
+          "alt": "Your picture for the card"
+        },
+        "banner": {
+          "label": "On its page, wide",
+          "alt": "Your picture for the page"
+        }
       },
       "send": "Send for review",
       "reviewNote": "A moderator checks every event before other women can see it.",

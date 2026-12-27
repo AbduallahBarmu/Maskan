@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useState, type CSSProperties } from 'react';
+import { PushButton } from '@/components/PushButton';
 import { previewStaysAction } from '@/server/actions/search';
 import type { QuickFilter } from '@/lib/listings';
 import {
@@ -229,14 +230,13 @@ export function FiltersPanel({
         <p className="small center" aria-live="polite">
           {badDates ? '' : t('matches', { count })}
         </p>
-        <button
-          type="button"
-          className="btn btn-teal btn-full"
+        <PushButton
+          small
+          full
+          label={t('apply')}
           disabled={badDates}
           onClick={() => onApply(next, place)}
-        >
-          {t('apply')}
-        </button>
+        />
         {!showHeading && (
           <button type="button" className="btn btn-ghost btn-full" onClick={reset}>
             {t('resetAll')}

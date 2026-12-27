@@ -5,6 +5,7 @@ import { Photo } from '@/components/Photo';
 import { priceParts } from '@/lib/listings';
 import { routes } from '@/lib/routes';
 import { getSavedListings } from '@/server/services/saved';
+import { SavedRow } from './SavedRow';
 
 /** Stays she saved with the heart on the Stays page, newest first. */
 export async function SavedStays({ memberId }: { memberId: string }) {
@@ -26,7 +27,7 @@ export async function SavedStays({ memberId }: { memberId: string }) {
           </Link>
         </div>
       ) : (
-        <ul className="acc-saved">
+        <SavedRow>
           {listings.map((listing) => {
             const price = priceParts(listing.price, tAll);
             return (
@@ -36,22 +37,23 @@ export async function SavedStays({ memberId }: { memberId: string }) {
                     src={listing.photo.src}
                     alt={listing.photo.alt}
                     className="ratio-43"
-                    sizes="(max-width: 700px) 50vw, 240px"
+                    sizes="(max-width: 700px) 90vw, 400px"
                   />
                   <b>{listing.title}</b>
+                  <span className="small">{listing.neighbourhood}</span>
                   <span className="small">
-                    {listing.neighbourhood} · {price.amount} {price.unit}
+                    {price.amount} {price.unit}
                   </span>
                 </Link>
               </li>
             );
           })}
-        </ul>
+        </SavedRow>
       )}
     </section>
   );
 }
 
 export function SavedStaysSkeleton() {
-  return <div className="card skel" style={{ height: 140 }} aria-hidden="true" />;
+  return <div className="card skel" style={{ height: 420 }} aria-hidden="true" />;
 }

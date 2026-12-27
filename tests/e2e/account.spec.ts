@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { TEST_CODE } from './support/env';
-import { signedOut, switchTo } from './support/session';
+import { signedOut, switchTo, switchToMember } from './support/session';
 
 /** A 1×1 PNG: enough for the ID check, which keeps the picture for a person to look at. */
 const PNG = Buffer.from(
@@ -100,7 +100,8 @@ test.describe('joining', () => {
     await page.getByRole('button', { name: 'Save and continue' }).click();
 
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole('heading', { name: 'Every woman is welcome' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Read our guidelines' })).toBeVisible();
+    await expect(page.getByRole('main').getByRole('link', { name: 'Join Maskan' })).toHaveCount(0);
 
     // Her profile was saved to her account.
     await page.goto('/account/profile');
@@ -282,4 +283,48 @@ test('her account shows what needs her and the requests both ways', async ({ pag
   // Arrow keys move between the two tabs.
   await sent.press('ArrowLeft');
   await expect(requests.getByRole('tab', { name: /^Waiting for you/ })).toBeFocused();
+});
+
+test('saved stays sit under Account and safety, with arrows once there are more', async ({
+  page,
+  isMobile,
+}) => {
+  // Two members nobody else saves for or signs out: desktop and phone share one database.
+  await switchToMember(page.context(), isMobile ? 'member-sara' : 'member-hatice');
+  const save = async (id: string) => {
+    await page.goto(`/listing/${id}`);
+    const button = page.getByRole('main').getByRole('button', { name: 'Save', exact: true });
+    await expect(async () => {
+      // Again if the page was still loading its script when it was pressed.
+      const done = page.waitForResponse((r) => r.request().method() === 'POST', { timeout: 3000 });
+      await Promise.all([done, button.click({ timeout: 2000 })]);
+    }).toPass();
+  };
+  const saved = page.getByRole('region', { name: 'Saved stays' });
+  const next = saved.getByRole('button', { name: 'Next saved stay' });
+
+  await save('room-near-university');
+  await page.goto('/account');
+  await expect(saved.getByRole('listitem')).toHaveCount(1);
+  await expect(next).toHaveCount(0);
+
+  await save('guesthouse-sultanahmet');
+  await page.goto('/account');
+  const links = page.getByRole('region', { name: 'Account and safety' });
+  await expect(saved.getByText('1 of 2')).toBeVisible();
+  const [above, below] = [await links.boundingBox(), await saved.boundingBox()];
+  expect(below!.y).toBeGreaterThan(above!.y + above!.height);
+  expect(below!.x).toBeCloseTo(above!.x, 0);
+  expect(below!.width).toBeCloseTo(above!.width, 0);
+
+  await next.scrollIntoViewIfNeeded();
+  await expect(saved.getByRole('link', { name: /Guesthouse near Sultanahmet/ })).toBeInViewport();
+  await next.click();
+  await expect(saved.getByText('2 of 2')).toBeVisible();
+  await expect(saved.getByRole('link', { name: /Room near the university/ })).toBeInViewport();
+  // After the last comes the first.
+  await next.click();
+  await expect(saved.getByText('1 of 2')).toBeVisible();
+  await saved.getByRole('button', { name: 'Previous saved stay' }).click();
+  await expect(saved.getByText('2 of 2')).toBeVisible();
 });
