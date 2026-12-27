@@ -1,98 +1,94 @@
 'use client';
 
-import Link from 'next/link';
-import { useId, useState } from 'react';
-import { Note } from '@/components/Note';
-import { routes } from '@/lib/routes';
+import { useTranslations } from 'next-intl';
+import { useId } from 'react';
+import { Icon } from '@/components/Icon';
+import { formatDayMonth, stayCost } from '@/lib/listings';
 import type { Listing } from '@/types/listing';
+import { RequestLink, useStayDates } from './StayDates';
 
 export interface BookingPanelProps {
-  listing: Listing;
-  /** Already-translated strings for this listing. */
-  labels: {
-    checkIn: string;
-    checkOut: string;
-    guests: string;
-    oneGuest: string;
-    cta: string;
-    hostHasDay: string;
-    payDirect: string;
-    cancellationNote: string;
-  };
+  listing: Pick<Listing, 'price' | 'cancellation'>;
+  hostName: string;
+  /** "Request to book" or "Book now". */
+  cta: string;
   price: { amount: string; unit: string };
   shortStayNote?: string;
   guestsHint: string;
-  defaultCheckIn: string;
-  defaultCheckOut: string;
 }
 
-/** Sticky card beside the listing: dates, guests and the request button. */
+/** Sticky card beside the listing: price, dates, what they cost and the request button. */
 export function BookingPanel({
   listing,
-  labels: t,
+  hostName,
+  cta,
   price,
   shortStayNote,
   guestsHint,
-  defaultCheckIn,
-  defaultCheckOut,
 }: BookingPanelProps) {
   const id = useId();
-  const [checkIn, setCheckIn] = useState(defaultCheckIn);
-  const [checkOut, setCheckOut] = useState(defaultCheckOut);
-  const href = `${routes.request(listing.id)}?${new URLSearchParams({ in: checkIn, out: checkOut })}`;
+  const t = useTranslations('listing');
+  const tc = useTranslations('common');
+  const root = useTranslations();
+  const { start, dates, setDates, problem } = useStayDates();
+  const cost = problem ? null : stayCost(listing.price, dates.checkIn, dates.checkOut, root);
 
   return (
     <aside className="book">
       <div className="card lift">
         <div className="row" style={{ alignItems: 'baseline', gap: 8 }}>
-          <span className="price" style={{ fontSize: 32 }}>
-            {price.amount}
-          </span>
+          <span className="price lp-price">{price.amount}</span>
           <span className="meta">{price.unit}</span>
         </div>
         {shortStayNote && <span className="small">{shortStayNote}</span>}
-        <div className="g2" style={{ gap: 12 }}>
+        <div className="g2 lp-dates">
           <div className="fld">
-            <label htmlFor={`${id}-in`}>{t.checkIn}</label>
+            <label htmlFor={`${id}-in`}>{tc('checkIn')}</label>
             <input
               id={`${id}-in`}
               type="date"
-              value={checkIn}
-              min={listing.availableFrom}
-              onChange={(e) => setCheckIn(e.target.value)}
+              value={dates.checkIn}
+              min={start}
+              aria-describedby={`${id}-note`}
+              onChange={(e) => setDates({ ...dates, checkIn: e.target.value })}
             />
           </div>
           <div className="fld">
-            <label htmlFor={`${id}-out`}>{t.checkOut}</label>
+            <label htmlFor={`${id}-out`}>{tc('checkOut')}</label>
             <input
               id={`${id}-out`}
               type="date"
-              value={checkOut}
-              min={checkIn}
-              onChange={(e) => setCheckOut(e.target.value)}
+              value={dates.checkOut}
+              min={dates.checkIn || start}
+              aria-describedby={`${id}-note`}
+              onChange={(e) => setDates({ ...dates, checkOut: e.target.value })}
             />
           </div>
         </div>
-        <div className="fld">
-          <label htmlFor={`${id}-g`}>{t.guests}</label>
-          <select id={`${id}-g`} aria-describedby={`${id}-gh`}>
-            <option>{t.oneGuest}</option>
-          </select>
-          <div className="hint" id={`${id}-gh`}>
-            {guestsHint}
-          </div>
-        </div>
-        <Link className="btn btn-teal btn-full" href={href}>
-          {t.cta}
-        </Link>
-        <p className="small" style={{ textAlign: 'center' }}>
-          {t.hostHasDay}
+        <p id={`${id}-note`} role="status" className={problem ? 'err' : 'sr-only'}>
+          {problem ? t(`datesProblem.${problem}`, { date: formatDayMonth(start) }) : ''}
         </p>
+        <p className="lp-fact">
+          <Icon name="users" size={20} />
+          {guestsHint}
+        </p>
+        {cost && (
+          <p className="lp-cost">
+            <span>{cost.label}</span>
+            <b>{cost.total}</b>
+          </p>
+        )}
+        <RequestLink className="btn btn-teal btn-full" label={cta} />
+        <p className="small center">{t('hostHasDay', { name: hostName })}</p>
         <div className="divider" />
-        <Note icon="coin">{t.payDirect}</Note>
-        <Note icon="shield" tone="teal">
-          {t.cancellationNote}
-        </Note>
+        <p className="lp-fact">
+          <Icon name="coin" size={20} />
+          {tc('payDirect')}
+        </p>
+        <p className="lp-fact">
+          <Icon name="shield" size={20} />
+          {t(`cancellationNote.${listing.cancellation}`)}
+        </p>
       </div>
     </aside>
   );

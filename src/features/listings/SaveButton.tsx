@@ -14,10 +14,18 @@ export interface SaveButtonProps {
   saved: boolean;
   /** Visitors are sent to sign in, then back here. */
   signedIn: boolean;
+  /** A button that says Save or Saved, for the stay's own page, instead of the round heart. */
+  withText?: boolean;
 }
 
 /** The heart on a stay: saves it to her account, or takes a visitor to sign in. */
-export function SaveButton({ listingId, hostName, saved: initial, signedIn }: SaveButtonProps) {
+export function SaveButton({
+  listingId,
+  hostName,
+  saved: initial,
+  signedIn,
+  withText = false,
+}: SaveButtonProps) {
   const t = useTranslations('search.card');
   const router = useRouter();
   const [saved, setSaved] = useState(initial);
@@ -42,6 +50,27 @@ export function SaveButton({ listingId, hostName, saved: initial, signedIn }: Sa
         setFailed(true);
       }
     });
+  }
+
+  if (withText) {
+    return (
+      <>
+        <button
+          type="button"
+          className={saved ? 'btn btn-line btn-sm save-on' : 'btn btn-line btn-sm'}
+          aria-busy={pending || undefined}
+          onClick={onClick}
+        >
+          <Icon name="heart" size={18} />
+          {t(saved ? 'savedText' : 'saveText')}
+        </button>
+        {failed && (
+          <span className="err" role="alert">
+            {t('saveFailed')}
+          </span>
+        )}
+      </>
+    );
   }
 
   return (

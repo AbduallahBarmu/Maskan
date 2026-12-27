@@ -263,8 +263,8 @@
     "title": "Hosts in {city}",
     "allFilters": "All filters",
     "empty": {
-      "title": "No stays match these dates yet",
-      "body": "Try nearby dates, a wider area or fewer filters. We can tell you when a new stay matches.",
+      "title": "No stays match your search",
+      "body": "Try other dates, another city or fewer filters.",
       "clear": "Clear filters"
     },
     "loading": {
@@ -279,6 +279,8 @@
     "card": {
       "save": "Save {name}’s stay",
       "saveFailed": "We could not save this. Try again.",
+      "saveText": "Save",
+      "savedText": "Saved",
       "view": "View",
       "noReviews": "New",
       "tags": {
@@ -330,16 +332,20 @@
   },
   "listing": {
     "backToResults": "Back to results",
-    "approximateArea": "approximate area",
-    "save": "Save",
+    "areaLine": "{area} (approximate area)",
     "share": "Share",
-    "showAllPhotos": "Show all {count} photos",
+    "linkCopied": "Link copied",
+    "shareFailed": "We could not copy the link.",
+    "photos": "Photos of the room",
+    "photoOf": "Photo {number} of {count}",
+    "previousPhoto": "Previous photo",
+    "nextPhoto": "Next photo",
+    "rating": "{average} from {count, plural, one {# review} other {# reviews}}",
     "homeTypeBanner": {
       "women-only": "No men live in or visit this home. The host declared this; report it if it is not true.",
       "women-only-scheduled": "Men live here or visit, and stay away for the whole of your stay. The host declared this; report it if it is not true."
     },
     "yourHost": "Your host",
-    "tierVerified": "Tier 2 verified",
     "trustedGuestsOnly": "Trusted guests only",
     "ask": "Ask {name}",
     "viewProfile": "View profile",
@@ -349,7 +355,7 @@
     "theRoom": "The room",
     "prayerFoodNearby": "Prayer, food and nearby",
     "rules": "House rules and who lives here",
-    "freeFrom": "Free from {date}",
+    "whenFree": "When the room is free",
     "weekdays": {
       "mo": "Mo",
       "tu": "Tu",
@@ -359,8 +365,27 @@
       "sa": "Sa",
       "su": "Su"
     },
-    "calendarLabel": "Availability",
-    "calendarHint": "Green days are free. Crossed days are taken.",
+    "freeBetween": "Free {from} to {to}",
+    "freeFrom": "Free from {from}",
+    "keyFree": "Free",
+    "keyTaken": "Taken",
+    "keyChosen": "Your dates",
+    "chooseDates": "Choose dates",
+    "clearDates": "Clear dates",
+    "pickCheckIn": "Press the day you arrive.",
+    "pickCheckOut": "Now press the day you leave.",
+    "datesChosen": "{from} to {to}, {nights}",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "dayCheckIn": "{date}, check in",
+    "dayCheckOut": "{date}, check out",
+    "dayTaken": "{date}, not free",
+    "datesProblem": {
+      "missing": "Choose check in and check out.",
+      "order": "Check out must be after check in.",
+      "tooEarly": "The room is free from {date}.",
+      "taken": "Some of these nights are taken. Choose other dates."
+    },
     "cancellationTitle": {
       "flexible": "Cancellation: flexible",
       "moderate": "Cancellation: moderate",
@@ -374,7 +399,6 @@
     "reviews": "Reviews",
     "whereYouWillBe": "Where you will be",
     "addressHidden": "The exact address is shared after {name} accepts your request.",
-    "oneGuest": "1 guest",
     "hostHasDay": "{name} has 24 hours to accept, decline or ask a question. You need to be verified.",
     "paidToHost": "Paid directly to the host",
     "cancellationNote": {

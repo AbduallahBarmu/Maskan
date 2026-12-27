@@ -1676,7 +1676,6 @@ a.chip {
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: 10px;
   border-radius: inherit;
 }
 .mh a.rlink,
@@ -1688,22 +1687,32 @@ a.chip {
   outline-offset: 3px;
   border-radius: var(--r-lg);
 }
+.rphoto {
+  position: relative;
+}
 .rphoto > .ph {
-  aspect-ratio: 4/3;
-  border-radius: var(--r);
+  aspect-ratio: 1;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+}
+/* The host sits on the edge of her photo. */
+.rphoto > .av {
+  position: absolute;
+  inset-inline-end: 16px;
+  bottom: -24px;
+  box-shadow: 0 0 0 3px var(--card);
 }
 .rph-empty {
   background: linear-gradient(135deg, var(--bg-3), var(--accent-tint));
 }
 .heart {
   position: absolute;
-  top: 20px;
-  inset-inline-end: 20px;
+  top: 12px;
+  inset-inline-end: 12px;
   z-index: 1;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 50%;
   background: var(--card);
@@ -1719,8 +1728,8 @@ a.chip {
 }
 .heart-err {
   position: absolute;
-  top: 68px;
-  inset-inline-end: 20px;
+  top: 64px;
+  inset-inline-end: 12px;
   z-index: 1;
   max-width: 70%;
   padding: 6px 10px;
@@ -1734,33 +1743,25 @@ a.chip {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px 4px 2px;
+  gap: 16px;
+  padding: 16px 16px 18px;
   min-width: 0;
 }
-.rhead {
+.rplace {
   display: flex;
-  align-self: stretch;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.rloc {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
   min-width: 0;
+  padding-inline-end: 60px;
   font-size: 14px;
+  line-height: 1.4;
   color: var(--ink-2);
 }
-.rloc span {
+.rplace b {
   overflow: hidden;
+  font: 400 21px/1.3 var(--display);
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-.rloc svg {
-  flex: none;
-  color: var(--accent-ink);
+  color: var(--ink);
 }
 .rrate {
   display: inline-flex;
@@ -1776,7 +1777,7 @@ a.chip {
 }
 .rfoot {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 12px;
   margin-top: auto;
@@ -1828,30 +1829,6 @@ a.chip {
 }
 
 /* listing */
-.gallery {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  grid-template-rows: 240px 240px;
-  gap: 12px;
-}
-.gallery .ph {
-  border-radius: 14px;
-}
-.gallery .ph:first-child {
-  grid-row: 1/3;
-  border-radius: var(--r-lg) 14px 14px var(--r-lg);
-}
-.gallery .ph:nth-child(2) {
-  border-start-end-radius: var(--r-lg);
-}
-.gallery .ph:nth-child(3) {
-  border-end-end-radius: var(--r-lg);
-}
-.gallery .more {
-  position: absolute;
-  inset-inline-end: 14px;
-  bottom: 14px;
-}
 .amen {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1865,17 +1842,7 @@ a.chip {
 }
 .amen i {
   display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  background: var(--accent-tint);
-  color: var(--accent-ink);
   flex: none;
-  font-style: normal;
-}
-.amen.gold i {
-  background: var(--accent-tint);
   color: var(--accent-ink);
 }
 .sec {
@@ -1898,7 +1865,7 @@ a.chip {
   color: var(--accent-ink);
   flex: none;
 }
-.banner h3 {
+.banner h2 {
   font: 500 18px/1.2 var(--display);
   letter-spacing: 0.01em;
   color: var(--dark);
@@ -1906,39 +1873,6 @@ a.chip {
 .book {
   position: sticky;
   top: 96px;
-}
-.cal {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
-  max-width: 420px;
-  text-align: center;
-  font-size: 14px;
-}
-.cal b {
-  font-size: 12px;
-  color: var(--ink-3);
-  font-weight: 600;
-}
-.cal span {
-  display: grid;
-  place-items: center;
-  height: 44px;
-  border-radius: 12px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-}
-.cal span.on {
-  background: var(--accent-tint);
-  border-color: var(--primary);
-  color: var(--dark);
-  font-weight: 600;
-}
-.cal span.x {
-  color: var(--ink-3);
-  text-decoration: line-through;
-  background: transparent;
-  border-style: dashed;
 }
 .mapbox {
   position: relative;
@@ -2168,14 +2102,8 @@ a.chip {
   .rgrid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .gallery {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: 240px 120px;
-  }
-  .gallery .ph:first-child {
-    grid-column: 1/3;
-    grid-row: auto;
-    border-radius: var(--r-lg);
+  .rphoto > .ph {
+    aspect-ratio: 5/4;
   }
   .amen {
     grid-template-columns: minmax(0, 1fr);
@@ -6114,5 +6042,321 @@ ul.wordlist {
     inset-inline: 6px auto;
     width: 2px;
     height: auto;
+  }
+}
+
+/* A room's page: photos to swipe, white cards, and a calendar that picks her dates. */
+.lp .card {
+  background: var(--card);
+}
+.lp-head {
+  align-items: flex-end;
+}
+.lp-head h1 {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.keys li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.save-on svg {
+  fill: currentColor;
+  color: var(--error);
+}
+.pc {
+  position: relative;
+  min-width: 0;
+}
+.pc-track,
+.pc-skel {
+  height: clamp(280px, 42vw, 520px);
+  border-radius: var(--r-lg);
+}
+.pc-track {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.pc-track > li {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+/* The next photo looks in from the side. */
+.pc-track.many > li {
+  flex-basis: 78%;
+}
+.pc-track .ph {
+  height: 100%;
+  border-radius: var(--r-lg);
+}
+.mh .pc-track:focus-visible {
+  border-radius: var(--r-lg);
+}
+.pc-ctl {
+  position: absolute;
+  inset-inline-end: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  padding-inline-start: 16px;
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: var(--sh-md);
+  font-size: 14px;
+  color: var(--ink);
+}
+.pc-ctl button,
+.dc-go {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.pc-ctl button:hover,
+.dc-go:hover:not(:disabled) {
+  background: var(--accent-tint);
+}
+.pc-ctl button:active,
+.dc-go:active:not(:disabled) {
+  background: var(--bg-3);
+}
+.mh .pc-ctl button:focus-visible,
+.mh .dc-go:focus-visible {
+  outline-offset: -2px;
+  border-radius: 50%;
+}
+.pc-ctl button:first-of-type svg,
+.dc-go.prev svg {
+  transform: rotate(180deg);
+}
+[dir='rtl'] .pc-ctl button:first-of-type svg,
+[dir='rtl'] .dc-go.prev svg {
+  transform: none;
+}
+[dir='rtl'] .pc-ctl button:last-of-type svg,
+[dir='rtl'] .dc-go.next svg {
+  transform: rotate(180deg);
+}
+.lp-facts {
+  gap: 28px;
+}
+.lp-facts > section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.lp-facts > section + section {
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+.lp-fact {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.lp-fact svg {
+  flex: none;
+  color: var(--accent-ink);
+}
+.lp-price {
+  font-size: 32px;
+}
+.lp-dates {
+  gap: 12px;
+}
+.lp-dates .fld input {
+  background: var(--card);
+}
+/* Reviews: room between the heading and each card. */
+.lp .col-l > section.col-s {
+  gap: 16px;
+}
+.mh .lp-cost {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+}
+.lp-cost b {
+  font: 400 22px/1 var(--display);
+  color: var(--ink);
+}
+#dates {
+  scroll-margin-top: 96px;
+}
+.dc {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+}
+.dc-free {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 17px;
+  color: var(--ink);
+}
+.dc-free li,
+.dc-key li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dc-free svg {
+  flex: none;
+  color: var(--accent-ink);
+}
+.dc-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.dc-key span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+.dc-key .x {
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+.dc-key .mid {
+  background: var(--accent-tint);
+}
+.dc-key .free,
+.dc-days .free {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.dc-days .free {
+  margin-inline: 2px;
+}
+.dc-go {
+  position: absolute;
+  top: 0;
+}
+.dc-go.prev {
+  inset-inline-start: 0;
+}
+.dc-go.next {
+  inset-inline-end: 0;
+}
+.dc-go:disabled {
+  color: var(--line-strong);
+  cursor: default;
+}
+.dc-month h3 {
+  height: 44px;
+  font: 400 18px/44px var(--display);
+  text-align: center;
+  color: var(--ink);
+}
+.dc-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 4px;
+  text-align: center;
+}
+.dc-wd {
+  padding-block: 8px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.dc-days button {
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink);
+  font: 400 15px/1 var(--sans);
+  cursor: pointer;
+}
+.dc-days button:hover:not([aria-disabled]) {
+  background: var(--accent-tint);
+}
+.dc-days button[aria-disabled] {
+  cursor: default;
+}
+.dc-days .past,
+.dc-days .x {
+  color: var(--ink-3);
+}
+.dc-days .x {
+  text-decoration: line-through;
+}
+.dc-days .past {
+  opacity: 0.55;
+}
+.dc-days .mid {
+  border-radius: 0;
+  background: var(--accent-tint);
+}
+.dc-days .in,
+.dc-days .out,
+.dc-days .in:hover:not([aria-disabled]),
+.dc-days .out:hover:not([aria-disabled]) {
+  background: var(--button);
+  color: var(--on-dark);
+  font-weight: 600;
+}
+.dc-days .in:not(.only) {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+.dc-days .out {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+.mh .dc-days button:focus-visible {
+  outline-offset: -4px;
+}
+.mh .dc-days .in:focus-visible,
+.mh .dc-days .out:focus-visible {
+  outline-color: var(--on-dark);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pc-track {
+    scroll-behavior: smooth;
+  }
+}
+@media (max-width: 639px) {
+  .pc-track.many > li {
+    flex-basis: 90%;
+  }
+  .dc {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dc-month ~ .dc-month {
+    display: none;
+  }
+}
+@media (min-width: 640px) and (max-width: 1100px) {
+  .lp-dates .fld input {
+    padding-inline: 10px 8px;
+    font-size: 15px;
   }
 }

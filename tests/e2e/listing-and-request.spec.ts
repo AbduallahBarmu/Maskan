@@ -10,7 +10,7 @@ test('a verified member sends a booking request', async ({ page }) => {
     .click();
 
   await expect(page.getByRole('heading', { name: 'Request to stay with Maryam' })).toBeVisible();
-  await expect(page.getByText('2 months × $260')).toBeVisible();
+  await expect(page.getByText('2 months × $260').filter({ visible: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Send request' }).click();
   await expect(page.getByText('Write a short message. Maryam reads it')).toBeVisible();

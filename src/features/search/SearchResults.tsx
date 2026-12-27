@@ -53,6 +53,9 @@ export function SearchResults({ listings, priceCeiling, savedIds, signedIn }: Se
     });
   }
 
+  /** Every filter and the dates; the city stays. */
+  const clear = () => apply(emptyFilters, { ...place, checkIn: '', checkOut: '' });
+
   const applyFromSheet = (next: SearchFilters, nextPlace: SearchPlace) => {
     apply(next, nextPlace);
     setSheetOpen(false);
@@ -112,7 +115,7 @@ export function SearchResults({ listings, priceCeiling, savedIds, signedIn }: Se
               title={t('empty.title')}
               body={t('empty.body')}
               actions={
-                <button type="button" className="btn btn-teal" onClick={() => apply(emptyFilters)}>
+                <button type="button" className="btn btn-teal" onClick={clear}>
                   {t('empty.clear')}
                 </button>
               }
