@@ -3,6 +3,7 @@ import {
   arrivalPhase,
   canCancel,
   currentStatus,
+  firstFreeDates,
   freeCancellationUntil,
   groupStays,
   hoursLeft,
@@ -105,6 +106,15 @@ describe('dates', () => {
       checkIn: '2027-04-07',
       checkOut: '2027-04-09',
     });
+  });
+
+  it('starts a booking on the first two free months, never in the past', () => {
+    expect(firstFreeDates('2026-10-01', [], '2026-12-15')).toEqual({
+      checkIn: '2026-12-15',
+      checkOut: '2027-02-15',
+    });
+    const taken = [{ checkIn: '2027-01-22', checkOut: '2027-03-22' }];
+    expect(firstFreeDates('2027-01-22', taken, '2026-12-15').checkIn).toBe('2027-03-22');
   });
 });
 

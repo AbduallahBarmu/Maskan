@@ -68,6 +68,7 @@ export function SearchResults({ listings, priceCeiling, savedIds, signedIn }: Se
           <div className="col-s" style={{ gap: 6 }}>
             <h1 className="stitle">{t('title', { city })}</h1>
             <p className="meta">{tc('stayCount', { count: results.length })}</p>
+            {filters.price && <p className="small">{t('priceNote')}</p>}
           </div>
           {/* Phones only: wide screens always show the filters beside the stays. */}
           <button

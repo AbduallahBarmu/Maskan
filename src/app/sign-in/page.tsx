@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function SignInPage() {
   return (
-    <SiteShell variant="visitor">
+    <SiteShell variant="visitor" activeTab="signIn">
       <main className="wrap main tight">
         <SignInFlow />
       </main>

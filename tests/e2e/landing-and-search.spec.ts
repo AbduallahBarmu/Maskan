@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { signedOut } from './support/session';
 import { sampleDay } from './support/dates';
 
 test('the hero has no search form and Home still leads to every stay', async ({ page }) => {
@@ -37,7 +38,14 @@ test('every stay card is one link to its stay, with only the short facts', async
     await expect(card.getByRole('link', { name: /^View: .+, hosted by / })).toHaveCount(1);
     await expect(card.getByRole('link', { name: /Book now|Report/ })).toHaveCount(0);
   }
-  // The name, facts, checks and replies are on the stay's own page, not the card.
+  // The room's name, who lives in the home, the kind of room and the host show on the card.
+  const maryams = page.locator('.rcard', { hasText: 'Hosted by Maryam' });
+  await expect(maryams.getByText('Room near the university')).toBeVisible();
+  await expect(maryams.getByText('Fatih, Istanbul')).toBeVisible();
+  await expect(maryams.getByText('Private room')).toBeVisible();
+  await expect(cards.getByText('Fully women-only home')).not.toHaveCount(0);
+  await expect(cards.getByText('Women-only when scheduled')).not.toHaveCount(0);
+  // The other facts, checks and replies are on the stay's own page, not the card.
   await expect(cards.getByText('Hijabi host')).toHaveCount(0);
   await expect(cards.getByText(/Verified host|Trusted host/)).toHaveCount(0);
   await expect(cards.locator('h3')).toHaveCount(0);
@@ -131,7 +139,10 @@ test('the sidebar filters apply only when she presses Apply filters', async ({
   // Dollars per night: monthly prices count as a 30th; lira stays drop out.
   await sidebar.getByRole('slider', { name: 'Highest price, in US dollars' }).fill('20');
   await expect(sidebar.getByText(/^\$0 – \$20 \/ night$/)).toBeVisible();
+  await expect(sidebar.getByText('About $0 to $600 a month')).toBeVisible();
+  await expect(page.getByText(/^Your price range hides stays/)).toHaveCount(0);
   await sidebar.getByRole('button', { name: 'Apply filters' }).click();
+  await expect(page.getByText(/^Your price range hides stays/)).toBeVisible();
   await expect.poll(() => hostsShown(page)).toEqual(['Maryam', 'Zeynep']);
   await sidebar.getByRole('button', { name: 'Reset all' }).click();
 
@@ -317,4 +328,20 @@ test('with nothing found, the only way on is Clear filters', async ({ page }) =>
   await expect(empty.getByRole('button', { name: 'Clear filters' })).toBeVisible();
   await expect(empty.getByText('Tell me when one is added')).toHaveCount(0);
   await expect(empty.getByText('Post a travel plan')).toHaveCount(0);
+});
+
+test.describe('a visitor on a phone', () => {
+  test.use({ storageState: signedOut });
+
+  test('has a menu at the bottom, with a way to sign in', async ({ page, isMobile }) => {
+    await page.goto('/');
+    const bar = page.locator('.tabbar');
+    if (!isMobile) return expect(bar).toBeHidden();
+    await expect(bar.getByRole('link')).toHaveText(['Stays', 'Trips', 'Events', 'Sign in']);
+    await bar.getByRole('link', { name: 'Events' }).click();
+    await expect(page).toHaveURL(/\/events$/);
+    await expect(bar.getByRole('link', { name: 'Events' })).toHaveAttribute('aria-current', 'page');
+    await bar.getByRole('link', { name: 'Sign in' }).click();
+    await expect(page.getByRole('heading', { name: 'Sign in', level: 1 })).toBeVisible();
+  });
 });

@@ -5,9 +5,10 @@ import { Suspense } from 'react';
 import { connection } from 'next/server';
 import { SiteShell } from '@/components/SiteShell';
 import { RequestForm } from '@/features/booking/RequestForm';
-import { addMonths } from '@/lib/listings';
 import { withStats } from '@/server/services/host-stats';
 import { getListing, isRemoved } from '@/server/services/listings';
+import { firstFreeDates, isoDay } from '@/lib/stay-rules';
+import { getTakenNights } from '@/server/services/stays';
 import { today } from '@/server/clock';
 import { toPublicProfile } from '@/server/services/members';
 import { getCurrentMember } from '@/server/services/session';
@@ -30,14 +31,17 @@ async function Request({ params }: { params: Promise<{ id: string }> }) {
   if (!canAct(me)) return <HeldNotice />;
   if (!(await memberMay(me, 'requestStays'))) return <TurnedOffNotice />;
   await connection();
-  const [listing] = await withStats([found], new Date());
+  const now = new Date();
+  const [[listing], taken] = await Promise.all([withStats([found], now), getTakenNights(id, now)]);
+  // Her own choice comes in the address; without one, the form starts on free nights.
+  const free = firstFreeDates(found.availableFrom, taken, isoDay(now));
   const member = toPublicProfile(me, await today());
   return (
     <RequestForm
       listing={listing}
       member={member}
-      defaultCheckIn={listing.availableFrom}
-      defaultCheckOut={addMonths(listing.availableFrom, 2)}
+      defaultCheckIn={free.checkIn}
+      defaultCheckOut={free.checkOut}
     />
   );
 }

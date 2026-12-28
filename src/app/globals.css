@@ -374,7 +374,8 @@ body {
   bottom: 0;
   z-index: 20;
   display: none;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   background: var(--surface);
   border-top: 1px solid var(--line);
   padding: 6px 6px 10px;
@@ -2380,6 +2381,13 @@ a.chip {
   aspect-ratio: 1;
   border-radius: var(--r-lg) var(--r-lg) 0 0;
 }
+/* Who lives in the home, on the photo; the words sit with the card's other facts. */
+.rcard .tag-white {
+  position: absolute;
+  top: 14px;
+  inset-inline-start: 12px;
+  max-width: calc(100% - 68px);
+}
 /* The host sits on the edge of her photo. */
 .rphoto > .av {
   position: absolute;
@@ -2486,16 +2494,19 @@ a.chip {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding-inline-end: 60px;
   font-size: 14px;
-  line-height: 1.4;
+  line-height: 1.5;
   color: var(--ink-2);
 }
 .rplace b {
+  display: -webkit-box;
   overflow: hidden;
-  font: 400 21px/1.3 var(--display);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin-bottom: 4px;
+  /* Clear of the host's picture on the photo's edge. */
+  padding-inline-end: 56px;
+  font: 400 20px/1.25 var(--display);
   color: var(--ink);
 }
 .rrate {
@@ -2931,6 +2942,12 @@ a.chip {
 }
 .card > .li:first-of-type {
   padding-top: 4px;
+}
+/* One thing to a card: its words at the start, its button at the end. */
+.card.li {
+  flex-direction: row;
+  padding-block: 20px;
+  border-bottom: 1px solid var(--line);
 }
 .facts {
   display: grid;

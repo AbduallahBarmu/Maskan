@@ -6,7 +6,11 @@ export const routes = {
   help: '/help',
   search: '/search',
   listing: (id: string) => `/listing/${id}`,
-  request: (id: string) => `/listing/${id}/request`,
+  /** The booking form, with her dates if she has chosen them. */
+  request: (id: string, dates?: { checkIn: string; checkOut: string }) =>
+    dates?.checkIn && dates.checkOut
+      ? `/listing/${id}/request?${new URLSearchParams({ in: dates.checkIn, out: dates.checkOut })}`
+      : `/listing/${id}/request`,
   /** My stays: requests and confirmed stays. */
   /** Her stays as a guest, under Account. Trips is for travel plans. */
   myStays: '/account/stays',

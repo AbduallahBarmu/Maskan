@@ -150,7 +150,10 @@ export function RequestForm({
             <h1 className="h3">{t('gate.title')}</h1>
             <p className="meta">{t('gate.body')}</p>
             <div className="row">
-              <Link className="btn btn-teal" href={routes.verify(routes.request(listing.id))}>
+              <Link
+                className="btn btn-teal"
+                href={routes.verify(routes.request(listing.id, { checkIn, checkOut }))}
+              >
                 {t('gate.start')}
               </Link>
               <Link className="btn btn-ghost" href={listingHref}>
