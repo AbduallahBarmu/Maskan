@@ -481,7 +481,7 @@ export function RequestForm({
             ) : (
               <span className="small">{t('pickDates')}</span>
             )}
-            <Note icon="coin">{tc('payDirectWarning')}</Note>
+            <Note icon="coin">{instant ? t('instant.payWarning') : tc('payDirectWarning')}</Note>
             <Link className="quiet link" href={routes.report({ kind: 'listing', id: listing.id })}>
               <Icon name="flag" size={16} />
               {tc('reportListing')}

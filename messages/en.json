@@ -377,7 +377,9 @@
     "reviews": "Reviews",
     "whereYouWillBe": "Where you will be",
     "addressHidden": "The exact address is shared after {name} accepts your request.",
+    "addressOnceConfirmed": "The exact address is shared once your booking is confirmed.",
     "hostHasDay": "{name} has 24 hours to accept, decline or ask a question. You need to be verified.",
+    "confirmedAtOnce": "Your booking is confirmed at once. You need to be verified.",
     "paidToHost": "Paid directly to the host",
     "cancellationNote": {
       "flexible": "Flexible cancellation: free until 1 day before check in.",
@@ -455,6 +457,7 @@
       "eyebrow": "Instant book",
       "title": "Book your stay with {host}",
       "confirm": "Confirm booking",
+      "payWarning": "You pay your host directly. Maskan never takes payment. Do not pay before your booking is confirmed.",
       "note": "Instant book: it is confirmed at once. You pay your host directly.",
       "messageHint": "Optional. Say salam and when you plan to arrive."
     },

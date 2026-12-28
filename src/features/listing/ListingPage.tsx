@@ -206,7 +206,9 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
                   <p className="meta">{copy.mapCaption}</p>
                   <p className="lp-fact">
                     <Icon name="lock" size={20} />
-                    {t('addressHidden', { name: hostName })}
+                    {listing.instantBook
+                      ? t('addressOnceConfirmed')
+                      : t('addressHidden', { name: hostName })}
                   </p>
                 </section>
               </div>
@@ -229,7 +231,11 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
             </div>
 
             <BookingPanel
-              listing={{ price: listing.price, cancellation: listing.cancellation }}
+              listing={{
+                price: listing.price,
+                cancellation: listing.cancellation,
+                instantBook: listing.instantBook,
+              }}
               hostName={hostName}
               cta={ctaLabel}
               price={price}

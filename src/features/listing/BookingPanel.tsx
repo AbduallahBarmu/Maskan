@@ -8,7 +8,7 @@ import type { Listing } from '@/types/listing';
 import { RequestLink, useStayDates } from './StayDates';
 
 export interface BookingPanelProps {
-  listing: Pick<Listing, 'price' | 'cancellation'>;
+  listing: Pick<Listing, 'price' | 'cancellation' | 'instantBook'>;
   hostName: string;
   /** "Request to book" or "Book now". */
   cta: string;
@@ -67,7 +67,9 @@ export function BookingPanel({ listing, hostName, cta, price, shortStayNote }: B
           </p>
         )}
         <RequestLink full label={cta} />
-        <p className="small center">{t('hostHasDay', { name: hostName })}</p>
+        <p className="small center">
+          {listing.instantBook ? t('confirmedAtOnce') : t('hostHasDay', { name: hostName })}
+        </p>
         <div className="divider" />
         <p className="lp-fact">
           <Icon name="coin" size={20} />
