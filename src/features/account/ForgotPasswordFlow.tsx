@@ -103,7 +103,9 @@ export function ForgotPasswordFlow() {
               />
             </div>
             <FormFoot>
-              <FlyButton label={t('forgot.save')} long disabled={busy} />
+              <button type="submit" className="btn btn-teal" disabled={busy}>
+                {t('forgot.save')}
+              </button>
             </FormFoot>
           </FormSheet>
         </form>

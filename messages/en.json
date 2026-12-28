@@ -818,16 +818,7 @@
         "plans": "Travel plans"
       },
       "requests": {
-        "title": "Requests",
-        "tabIn": "Waiting for you",
-        "tabOut": "You sent",
-        "emptyIn": "Nothing waits for your answer. New requests show here first.",
-        "emptyOut": "You have not asked for anything yet. Every request you send shows here with its answer.",
-        "stayIn": "{name} · {dates} · {guests, plural, one {# guest} other {# guests}}",
-        "dueIn": "Answer within {hours} h",
-        "review": "Review",
-        "wantsToJoin": "{name} wants to join",
-        "answer": "Answer",
+        "title": "Requests you sent",
         "hostedBy": "Hosted by {name}",
         "postedBy": "Posted by {name}",
         "waitingFor": "Waiting for {name} · {hours} h left",

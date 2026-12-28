@@ -3,7 +3,8 @@ import { Icon } from './Icon';
 
 /**
  * The strip that ends every form (globals.css, .fm-foot): a word about what happens next on
- * one side, the buttons on the other. The main button is a FlyButton, and comes last.
+ * one side, the buttons on the other. The main button comes last: olive, or a
+ * FlyButton when the form is sent to someone.
  */
 export function FormFoot({
   note,

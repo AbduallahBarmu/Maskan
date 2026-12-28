@@ -5,7 +5,6 @@ import { Icon, type IconName } from '@/components/Icon';
 import { NotebookFilters, NotebookLink } from '@/components/NotebookLink';
 import { PalmLeaves } from '@/components/PalmLeaves';
 import { Photo } from '@/components/Photo';
-import { PushLink } from '@/components/PushButton';
 import { SiteShell } from '@/components/SiteShell';
 import { Covenant } from '@/features/landing/Covenant';
 import { getViewer } from '@/server/services/session';
@@ -130,7 +129,9 @@ export default async function LandingPage() {
                   </li>
                 ))}
               </ul>
-              <PushLink href={routes.guidelines} label={t('hosts.guidelines')} />
+              <Link className="btn btn-teal" href={routes.guidelines}>
+                {t('hosts.guidelines')}
+              </Link>
             </div>
           </div>
         </section>

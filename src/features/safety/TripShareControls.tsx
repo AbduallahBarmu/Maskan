@@ -2,7 +2,6 @@
 
 import { useTranslations } from 'next-intl';
 import { useState, useSyncExternalStore, useTransition } from 'react';
-import { PushButton } from '@/components/PushButton';
 import { startShareAction, stopShareAction } from '@/server/actions/safety';
 import type { TripShare } from '@/types/safety';
 
@@ -76,12 +75,14 @@ export function TripShareControls({
             </button>
           </>
         ) : (
-          <PushButton
-            small
-            label={t('start')}
+          <button
+            type="button"
+            className="btn btn-teal"
             disabled={pending}
             onClick={() => run(() => startShareAction(kind, subjectId))}
-          />
+          >
+            {t('start')}
+          </button>
         )}
       </div>
     </div>

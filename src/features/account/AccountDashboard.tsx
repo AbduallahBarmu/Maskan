@@ -18,7 +18,6 @@ import { AccountLinks } from './AccountLinks';
 import { Alerts } from './Alerts';
 import { followUp, type Todo } from './follow-up';
 import { HostingLinks } from './HostingSection';
-import { RequestTabs } from './RequestTabs';
 import { SavedStays, SavedStaysSkeleton } from './SavedStays';
 
 /** "Thu" and "8", for the day tile in front of a date. */
@@ -31,7 +30,7 @@ function dayTile(iso: string): { weekday: string; day: number } {
 }
 
 /**
- * The working part of her account: what needs her, her numbers, her requests both ways,
+ * The working part of her account: what needs her, her numbers, the requests she sent,
  * what is coming up, and the rest of her account beside it.
  */
 export async function AccountDashboard({ member, mode }: { member: Member; mode: AccountMode }) {
@@ -332,6 +331,7 @@ function Row({
   );
 }
 
+/** What she asked for, with its answer. Requests to her are under "Needs you now". */
 async function Requests({ summary, now }: { summary: AccountSummary; now: Date }) {
   const t = await getTranslations('account.home.requests');
   const tc = await getTranslations('common');
@@ -346,47 +346,6 @@ async function Requests({ summary, now }: { summary: AccountSummary; now: Date }
       {action}
     </Link>
   );
-
-  const incoming = [
-    ...(summary.host?.waiting ?? []).map((v) => (
-      <Row
-        key={`stay-${v.stay.id}`}
-        lead={<Avatar name={v.guest.firstName} photo={v.guest.photo} />}
-        title={t('stayIn', {
-          name: v.guest.firstName,
-          dates: dates(v.stay.checkIn, v.stay.checkOut),
-          guests: v.stay.guests,
-        })}
-        sub={v.listing.title}
-        tags={
-          <span className="tag acc-tag-due">{t('dueIn', { hours: hoursLeft(v.stay, now) })}</span>
-        }
-        actions={open(t('review'), v.guest.firstName, routes.hostingStay(v.stay.id))}
-      />
-    )),
-    ...summary.eventRequests.map(({ event, request }) => (
-      <Row
-        key={`event-${event.event.id}-${request.rsvp.memberId}`}
-        lead={<Avatar name={request.profile.firstName} photo={request.profile.photo} />}
-        title={t('wantsToJoin', { name: request.profile.firstName })}
-        sub={`${event.event.title} · ${eventDay(event.event.date)} · ${event.event.startTime}`}
-        actions={open(
-          t('answer'),
-          request.profile.firstName,
-          routes.eventAttendees(event.event.id),
-        )}
-      />
-    )),
-    ...summary.planRequests.map(({ plan, request }) => (
-      <Row
-        key={`plan-${plan.plan.id}-${request.memberId}`}
-        lead={<Avatar name={request.profile.firstName} photo={request.profile.photo} />}
-        title={t('wantsToJoin', { name: request.profile.firstName })}
-        sub={`${plan.plan.route.join(' → ')} · ${dates(plan.plan.startDate, plan.plan.endDate)}`}
-        actions={open(t('answer'), request.profile.firstName, routes.plan(plan.plan.id))}
-      />
-    )),
-  ];
 
   const stayTag = (v: AccountSummary['sentStays'][number]) => {
     const host = v.listing.host.firstName;
@@ -448,9 +407,7 @@ async function Requests({ summary, now }: { summary: AccountSummary; now: Date }
     )),
   ];
 
-  const panel = (rows: ReactNode[], empty: ReactNode) =>
-    rows.length > 0 ? <ul className="acc-list">{rows}</ul> : empty;
-
+  if (outgoing.length === 0) return null;
   return (
     <section className="card acc-card" aria-labelledby="requests-title">
       <div className="acc-h">
@@ -458,29 +415,7 @@ async function Requests({ summary, now }: { summary: AccountSummary; now: Date }
           {t('title')}
         </h2>
       </div>
-      <RequestTabs
-        label={t('title')}
-        initial={incoming.length > 0 ? 'in' : 'out'}
-        tabs={[
-          {
-            id: 'in',
-            label: t('tabIn'),
-            count: incoming.length,
-            panel: panel(incoming, <p className="acc-empty">{t('emptyIn')}</p>),
-          },
-          {
-            id: 'out',
-            label: t('tabOut'),
-            count: outgoing.length,
-            panel: panel(
-              outgoing,
-              <div className="acc-empty">
-                <p>{t('emptyOut')}</p>
-              </div>,
-            ),
-          },
-        ]}
-      />
+      <ul className="acc-list">{outgoing}</ul>
     </section>
   );
 }

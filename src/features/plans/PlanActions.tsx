@@ -3,7 +3,6 @@
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { ActionButton, ConfirmButton } from '@/components/ConfirmButton';
-import { PushButton } from '@/components/PushButton';
 import { FlyButton } from '@/components/FlyButton';
 import { TextField } from '@/components/TextField';
 import {
@@ -77,7 +76,9 @@ export function AskToJoin({
       )}
       <div className="row">
         <FlyButton label={t('send')} long disabled={busy} />
-        <PushButton small color="red" label={t('cancel')} onClick={() => setOpen(false)} />
+        <button type="button" className="btn btn-danger" onClick={() => setOpen(false)}>
+          {t('cancel')}
+        </button>
       </div>
     </form>
   );
@@ -178,7 +179,8 @@ export function CancelPlan({ planId }: { planId: string }) {
   const failed = useTranslations('plans.detail')('failed');
   return (
     <ConfirmButton
-      push
+      className="btn btn-danger"
+      confirmClassName="btn btn-danger"
       label={t('cancelPlan')}
       title={t('cancelConfirm')}
       confirmLabel={t('cancelPlan')}

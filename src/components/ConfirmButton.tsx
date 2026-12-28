@@ -3,7 +3,6 @@
 import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
 import { BottomSheet } from './BottomSheet';
-import { PushButton } from './PushButton';
 
 /**
  * A button that asks once before an action that others are told about, such as
@@ -19,7 +18,6 @@ export function ConfirmButton({
   action,
   className = 'btn btn-ghost',
   confirmClassName = 'btn btn-teal',
-  push = false,
 }: {
   label: string;
   title: string;
@@ -31,8 +29,6 @@ export function ConfirmButton({
   className?: string;
   /** The look of the button in the question. */
   confirmClassName?: string;
-  /** To cancel something: the red push button, here and in the question. */
-  push?: boolean;
 }) {
   const tc = useTranslations('common');
   const [open, setOpen] = useState(false);
@@ -51,13 +47,9 @@ export function ConfirmButton({
     });
   return (
     <>
-      {push ? (
-        <PushButton small color="red" label={label} onClick={() => setOpen(true)} />
-      ) : (
-        <button type="button" className={className} onClick={() => setOpen(true)}>
-          {label}
-        </button>
-      )}
+      <button type="button" className={className} onClick={() => setOpen(true)}>
+        {label}
+      </button>
       <BottomSheet
         open={open}
         onClose={() => setOpen(false)}
@@ -65,24 +57,9 @@ export function ConfirmButton({
         closeLabel={tc('close')}
         footer={
           <div className="row">
-            {push ? (
-              <PushButton
-                small
-                color="red"
-                label={confirmLabel}
-                disabled={pending}
-                onClick={confirm}
-              />
-            ) : (
-              <button
-                type="button"
-                className={confirmClassName}
-                disabled={pending}
-                onClick={confirm}
-              >
-                {confirmLabel}
-              </button>
-            )}
+            <button type="button" className={confirmClassName} disabled={pending} onClick={confirm}>
+              {confirmLabel}
+            </button>
             <button type="button" className="btn btn-line" onClick={() => setOpen(false)}>
               {keepLabel}
             </button>

@@ -13,6 +13,9 @@ test('my stays lists what is coming up and what is past', async ({ page }) => {
   const upcoming = page.getByRole('region', { name: 'Coming up' });
   await expect(upcoming.getByText(/^Requested · \d+ hours? left$/).first()).toBeVisible();
   await expect(upcoming.getByText('Accepted · Maryam, today').first()).toBeVisible();
+  // Each stay's button is inside its own card.
+  const accepted = upcoming.getByRole('article').filter({ hasText: 'Accepted · Maryam, today' });
+  await expect(accepted.first().getByRole('link', { name: 'Open stay' })).toBeVisible();
   const past = page.getByRole('region', { name: 'Past' });
   await expect(past.getByText('Closed · Completed').first()).toBeVisible();
   await expect(past.getByText('Closed · Declined').first()).toBeVisible();

@@ -280,6 +280,13 @@ body {
   gap: 56px;
   align-items: start;
 }
+.split > .split-side {
+  grid-area: 1 / 2;
+}
+/* Phones only: wide screens show the total beside the form. */
+.rq-total {
+  display: none;
+}
 .center {
   text-align: center;
   align-items: center;
@@ -369,6 +376,12 @@ body {
     justify-self: end;
   }
 }
+/* Six words fit beside the brand on a small screen, but not with their icons. */
+@media (min-width: 960px) and (max-width: 1100px) {
+  .hdr .nav.primary a > svg {
+    display: none;
+  }
+}
 .tabbar {
   position: sticky;
   bottom: 0;
@@ -396,6 +409,12 @@ body {
 .tabbar a.on {
   color: var(--dark);
   background: var(--accent-tint);
+}
+@media (max-width: 359px) {
+  .tabbar a {
+    font-size: 11px;
+    letter-spacing: 0;
+  }
 }
 /* Unread messages on the Messages tab. */
 .nav a,
@@ -1042,153 +1061,6 @@ body {
   }
 }
 /*
- * From Uiverse.io by PriyanshuGupta28 - https://uiverse.io/PriyanshuGupta28/brave-mole-100
- * MIT License, Copyright (c) PriyanshuGupta28 (Priyanshu Gupta)
- *
- * The push button (PushButton.tsx), used instead of .btn. Only the colors (olive and brown) and
- * the font are Maskan's. It moves for everyone, as the original does, also with "reduce motion"
- * on: the owner's choice.
- */
-.mh .btn-push {
-  --push: var(--button);
-  --push-shadow: var(--accent-badge);
-  position: relative;
-  display: inline-block;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  text-decoration: none;
-  outline-offset: 4px;
-  cursor: pointer;
-  transition: filter 250ms;
-  -webkit-tap-highlight-color: transparent;
-}
-.btn-push-shadow,
-.btn-push-edge {
-  position: absolute;
-  inset: 0;
-  border-radius: 8px;
-}
-.btn-push-shadow {
-  background: var(--push-shadow);
-  filter: blur(2px);
-  will-change: transform;
-  transform: translateY(2px);
-  transition: transform 600ms cubic-bezier(0.3, 0.7, 0.4, 1);
-}
-.btn-push-edge {
-  --edge: color-mix(in srgb, var(--push) 70%, black);
-  background: linear-gradient(
-    to right,
-    var(--edge) 0%,
-    color-mix(in srgb, var(--push) 82%, black) 8%,
-    var(--edge) 92%,
-    color-mix(in srgb, var(--push) 55%, black) 100%
-  );
-}
-.btn-push-front {
-  position: relative;
-  display: block;
-  padding: 16px 32px;
-  border-radius: 8px;
-  background: var(--push);
-  /* Here, not on the link: links turn red on hover. */
-  color: var(--on-dark);
-  /* The font of the menu and the headlines. */
-  font: 400 16px/1.2 var(--serif);
-  letter-spacing: 1px;
-  text-align: center;
-  text-transform: uppercase;
-  transform: translateY(-4px);
-  transition: transform 600ms cubic-bezier(0.3, 0.7, 0.4, 1);
-}
-.btn-push:not(:disabled):hover {
-  filter: brightness(110%);
-}
-.btn-push:not(:disabled):hover .btn-push-front {
-  transform: translateY(-6px);
-  transition: transform 250ms cubic-bezier(0.3, 0.7, 0.4, 1.5);
-}
-.btn-push:not(:disabled):hover .btn-push-shadow {
-  transform: translateY(4px);
-  transition: transform 250ms cubic-bezier(0.3, 0.7, 0.4, 1.5);
-}
-.btn-push:not(:disabled):active .btn-push-front {
-  transform: translateY(-2px);
-  transition: transform 34ms;
-}
-.btn-push:not(:disabled):active .btn-push-shadow {
-  transform: translateY(1px);
-  transition: transform 34ms;
-}
-.btn-push.full {
-  width: 100%;
-}
-/* One line beside the price, also on the smallest phones. */
-.bookbar .btn-push .btn-push-front {
-  padding-inline: 14px;
-  white-space: nowrap;
-}
-.mh .btn-push.brown {
-  --push: var(--dark);
-  --push-shadow: color-mix(in srgb, var(--dark) 45%, transparent);
-}
-/* Lower in a card, and still 44px to tap. */
-.btn-push.small .btn-push-front {
-  padding: 12px 20px;
-  line-height: 20px;
-}
-/* Under the filters: close around its words, and still 44px to tap. */
-.factions .btn-push {
-  align-self: center;
-}
-.factions .btn-push .btn-push-front {
-  padding: 8px 18px;
-  font-size: 15px;
-}
-.factions .btn-push::after {
-  content: '';
-  position: absolute;
-  inset: -4px 0;
-}
-/*
- * From Uiverse.io by cssbuttons-io - https://uiverse.io/cssbuttons-io/evil-monkey-41
- * MIT License, Copyright (c) cssbuttons-io (cssbuttons.io)
- *
- * The red push button moves like the others; its corners, letters and shadow are its own.
- */
-.mh .btn-push.red {
-  --push: var(--error);
-  --push-shadow: color-mix(in srgb, var(--dark) 25%, transparent);
-  user-select: none;
-  touch-action: manipulation;
-}
-.mh .btn-push.red,
-.btn-push.red > span {
-  border-radius: 12px;
-}
-.btn-push.red .btn-push-shadow {
-  filter: none;
-}
-.btn-push.red .btn-push-front {
-  font-size: 1.1rem;
-  letter-spacing: normal;
-  text-transform: none;
-}
-/* Not ready to press: gray and flat. */
-.mh .btn-push:disabled {
-  cursor: not-allowed;
-}
-.btn-push:disabled .btn-push-front {
-  color: var(--ink-3);
-  background: var(--bg-3);
-  transform: none;
-}
-.btn-push:disabled .btn-push-shadow {
-  display: none;
-}
-/*
  * From Uiverse.io by elijahgummer - https://uiverse.io/elijahgummer/sweet-rabbit-5
  * MIT License, Copyright (c) elijahgummer (Elijah W Gummer)
  *
@@ -1196,11 +1068,11 @@ body {
  * MIT License, Copyright (c) elijahgummer (Elijah W Gummer), mahiatlinux (Maheswar Kumar)
  *
  * The key (KeyLink.tsx), and every filled or outlined .btn on the member pages: one design in
- * Maskan's colors, olive for the main choice and cream for the others. The staff console keeps
+ * Maskan's colors, olive for the main choice, cream for the others and red to cancel or stop. The staff console keeps
  * its flat, compact buttons.
  * Its thick side is a pile of shadows, each a little darker than the one above.
  */
-.mh .btn:is(.btn-teal, .btn-gold, .btn-line),
+.mh .btn:is(.btn-teal, .btn-gold, .btn-line, .btn-danger),
 .mh :is(a, button).btn-key {
   --key-lit: color-mix(in srgb, var(--key), white 9%);
   --key-1: color-mix(in srgb, var(--key), black 6%);
@@ -1240,14 +1112,17 @@ body {
   display: inline-block;
   padding: 0.5em 1em;
 }
-.mh .btn:where(.btn-teal, .btn-gold, .btn-line) {
+.mh .btn:where(.btn-teal, .btn-gold, .btn-line, .btn-danger) {
   min-height: 43px;
 }
-.mh .btn-sm:where(.btn-teal, .btn-gold, .btn-line) {
+.mh .btn-sm:where(.btn-teal, .btn-gold, .btn-line, .btn-danger) {
   min-height: 37px;
 }
 .mh .btn:is(.btn-teal, .btn-gold) {
   --key: var(--button);
+}
+.mh .btn.btn-danger {
+  --key: var(--error);
 }
 .mh .btn.btn-line {
   --key: var(--key-plain);
@@ -1264,7 +1139,7 @@ body {
   color: inherit;
 }
 /* The key moves when pressed, not under the mouse. */
-.mh .btn:is(.btn-teal, .btn-gold, .btn-line):hover {
+.mh .btn:is(.btn-teal, .btn-gold, .btn-line, .btn-danger):hover {
   background-color: var(--key);
   color: var(--on-dark);
   transform: none;
@@ -1272,7 +1147,7 @@ body {
 .mh .btn.btn-line:hover {
   color: var(--ink);
 }
-.mh .btn:is(.btn-teal, .btn-gold, .btn-line)::after,
+.mh .btn:is(.btn-teal, .btn-gold, .btn-line, .btn-danger)::after,
 .btn-key::after {
   content: '';
   position: absolute;
@@ -1299,7 +1174,7 @@ body {
   --key: var(--button);
   color: var(--on-dark);
 }
-.mh .btn:is(.btn-teal, .btn-gold, .btn-line):is(:active, [aria-current='page']),
+.mh .btn:is(.btn-teal, .btn-gold, .btn-line, .btn-danger):is(:active, [aria-current='page']),
 .mh :is(a, button).btn-key.toggle[aria-pressed='true'],
 .mh :is(a, button).btn-key:active {
   translate: 0 0.225em;
@@ -1313,71 +1188,12 @@ body {
     0 0.225em 0 0 var(--key-6),
     0 0.225em 0.375em 0 var(--key-6);
 }
-.mh .btn:is(.btn-teal, .btn-gold, .btn-line):disabled {
+.mh .btn:is(.btn-teal, .btn-gold, .btn-line, .btn-danger):disabled {
   translate: none;
   background: var(--bg-3);
   color: var(--ink-3);
   text-shadow: none;
   box-shadow: none;
-}
-/*
- * From Uiverse.io by satyamchaudharydev - https://uiverse.io/satyamchaudharydev/purple-rat-85
- * MIT License, Copyright (c) satyamchaudharydev (satyam)
- *
- * The slab (SlabButton.tsx), used instead of .btn. Only the colors, the font and the size are
- * Maskan's. At rest it is a little see-through, as the original is, but less so (0.9, not 0.8):
- * the words keep 4.5:1.
- */
-.mh .btn-slab,
-.mh a.btn-slab {
-  --slab: var(--button-dark);
-  position: relative;
-  display: inline-block;
-  min-width: 150px;
-  /* The thick side hangs below the button. */
-  margin-bottom: 8px;
-  padding: 1em;
-  border: 0;
-  border-radius: 5px;
-  background: var(--slab);
-  color: var(--on-dark);
-  font: 400 14px/1.2 var(--serif);
-  letter-spacing: 1px;
-  text-align: center;
-  text-decoration: none;
-  text-transform: uppercase;
-  white-space: nowrap;
-  opacity: 0.9;
-  box-shadow:
-    color-mix(in srgb, var(--slab), black 30%) 0 7px 2px,
-    var(--ink) 0 8px 5px;
-  cursor: pointer;
-  transition:
-    opacity 0.2s,
-    top 0.2s,
-    box-shadow 0.2s;
-  top: 0;
-}
-.mh .btn-slab.brown {
-  --slab: var(--dark);
-}
-.mh .btn-slab.red {
-  --slab: var(--error);
-}
-.mh .btn-slab:hover {
-  opacity: 1;
-}
-.mh .btn-slab:active {
-  top: 4px;
-  box-shadow:
-    color-mix(in srgb, var(--slab), black 30%) 0 3px 2px,
-    var(--ink) 0 3px 5px;
-}
-.mh .btn-slab:disabled {
-  background: var(--bg-3);
-  color: var(--ink-3);
-  box-shadow: none;
-  cursor: not-allowed;
 }
 .btn-full {
   display: flex;
@@ -2758,6 +2574,12 @@ a.chip {
   .split {
     grid-template-columns: minmax(0, 1fr);
   }
+  .split > .split-side {
+    grid-area: auto;
+  }
+  .rq-total {
+    display: flex;
+  }
   .book {
     position: static;
   }
@@ -2835,7 +2657,7 @@ a.chip {
   .foot .legal {
     margin-top: 40px;
   }
-  .book .btn-push {
+  .book .book-go {
     display: none;
   }
 }
@@ -3083,6 +2905,14 @@ a.chip {
   flex: none;
   border-radius: 14px;
   min-height: 124px;
+}
+.slip-act {
+  margin-top: auto;
+  padding-top: 6px;
+}
+/* Its words line up with the rows above. */
+.slip-act .btn-ghost {
+  margin-inline-start: -14px;
 }
 .slip-rows {
   display: grid;
@@ -5498,33 +5328,6 @@ ul.wordlist {
   gap: 24px;
   min-width: 0;
 }
-.acc-tabs {
-  display: flex;
-  gap: 22px;
-  border-bottom: 1px solid var(--line);
-}
-.acc-tabs button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 0 2px;
-  margin-bottom: -1px;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  background: transparent;
-  color: var(--ink-2);
-  font: 600 15px/1 var(--sans);
-  cursor: pointer;
-}
-.acc-tabs button[aria-selected='true'] {
-  color: var(--dark);
-  border-bottom-color: var(--primary);
-}
-.acc-tabs button[aria-selected='true'] .acc-n {
-  background: var(--accent-badge);
-  color: var(--ink);
-}
 .acc-tags {
   display: flex;
   flex-wrap: wrap;
@@ -5801,9 +5604,6 @@ ul.wordlist {
   }
   .acc .card {
     padding: 22px 18px;
-  }
-  .acc-tabs {
-    gap: 16px;
   }
 }
 

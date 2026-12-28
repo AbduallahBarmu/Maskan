@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { Checkbox } from '@/components/Checkbox';
-import { FlyButton } from '@/components/FlyButton';
 import { FormFoot } from '@/components/FormFoot';
 import { FormSheet } from '@/components/FormSheet';
 import { TextField } from '@/components/TextField';
@@ -163,7 +162,9 @@ export function SignUpFlow() {
               >
                 {t('signUp.haveAccount')}
               </button>
-              <FlyButton label={tc('continue')} long disabled={busy} />
+              <button type="submit" className="btn btn-teal" disabled={busy}>
+                {tc('continue')}
+              </button>
             </FormFoot>
           </FormSheet>
         </form>
@@ -208,7 +209,9 @@ export function SignUpFlow() {
               <p className="hint">{t('role.hint')}</p>
             </div>
             <FormFoot>
-              <FlyButton label={tc('continue')} long disabled={busy} />
+              <button type="submit" className="btn btn-teal" disabled={busy}>
+                {tc('continue')}
+              </button>
             </FormFoot>
           </FormSheet>
         </form>
@@ -263,7 +266,9 @@ export function SignUpFlow() {
             )}
           </div>
           <FormFoot>
-            <FlyButton label={tc('continue')} long />
+            <button type="submit" className="btn btn-teal">
+              {tc('continue')}
+            </button>
           </FormFoot>
         </FormSheet>
       </form>

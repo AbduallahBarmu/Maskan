@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { MockHint } from '@/components/MockHint';
-import { FlyButton } from '@/components/FlyButton';
 import { FormFoot } from '@/components/FormFoot';
 import { FormSheet } from '@/components/FormSheet';
 import { TextField } from '@/components/TextField';
@@ -138,7 +137,9 @@ export function SignInFlow() {
             <Link className="btn btn-line" href={routes.join}>
               {t('signIn.create')}
             </Link>
-            <FlyButton label={t('signIn.submit')} long disabled={busy} />
+            <button type="submit" className="btn btn-teal" disabled={busy}>
+              {t('signIn.submit')}
+            </button>
           </FormFoot>
         </FormSheet>
       </form>

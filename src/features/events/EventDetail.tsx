@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { Avatar } from '@/components/Avatar';
-import { SlabLink } from '@/components/SlabButton';
 import { Icon } from '@/components/Icon';
 import { routes } from '@/lib/routes';
 import { formatAverage } from '@/lib/member-stats';
@@ -83,20 +82,18 @@ export async function EventDetail({ params }: { params: Promise<{ id: string }> 
           <p>{t(view.going > 0 ? 'detail.reviewAgainBody' : 'detail.reviewBody')}</p>
           <div className="row">
             {view.going > 0 && (
-              <SlabLink
-                color="olive"
-                href={routes.eventAttendees(event.id)}
-                label={t('detail.attendees')}
-              />
+              <Link className="btn btn-teal" href={routes.eventAttendees(event.id)}>
+                {t('detail.attendees')}
+              </Link>
             )}
             {view.threadId && (
-              <SlabLink
-                color="brown"
-                href={routes.thread(view.threadId)}
-                label={t('detail.chat')}
-              />
+              <Link className="btn btn-line" href={routes.thread(view.threadId)}>
+                {t('detail.chat')}
+              </Link>
             )}
-            <SlabLink color="brown" href={routes.editEvent(event.id)} label={t('detail.edit')} />
+            <Link className="btn btn-line" href={routes.editEvent(event.id)}>
+              {t('detail.edit')}
+            </Link>
             <CancelEvent eventId={event.id} />
           </div>
         </>
@@ -119,19 +116,17 @@ export async function EventDetail({ params }: { params: Promise<{ id: string }> 
           <h2 className="t2">{t('detail.liveTitle')}</h2>
           <p>{t('attendees.titleBefore', { count: view.going })}</p>
           <div className="row">
-            <SlabLink
-              color="olive"
-              href={routes.eventAttendees(event.id)}
-              label={t('detail.attendees')}
-            />
+            <Link className="btn btn-teal" href={routes.eventAttendees(event.id)}>
+              {t('detail.attendees')}
+            </Link>
             {view.threadId && (
-              <SlabLink
-                color="brown"
-                href={routes.thread(view.threadId)}
-                label={t('detail.chat')}
-              />
+              <Link className="btn btn-line" href={routes.thread(view.threadId)}>
+                {t('detail.chat')}
+              </Link>
             )}
-            <SlabLink color="brown" href={routes.editEvent(event.id)} label={t('detail.edit')} />
+            <Link className="btn btn-line" href={routes.editEvent(event.id)}>
+              {t('detail.edit')}
+            </Link>
             <CancelEvent eventId={event.id} />
           </div>
         </>
@@ -159,7 +154,9 @@ export async function EventDetail({ params }: { params: Promise<{ id: string }> 
         </span>
         <div className="row">
           {view.threadId && (
-            <SlabLink color="olive" href={routes.thread(view.threadId)} label={t('detail.chat')} />
+            <Link className="btn btn-teal" href={routes.thread(view.threadId)}>
+              {t('detail.chat')}
+            </Link>
           )}
           <CannotCome eventId={event.id} />
         </div>
@@ -257,6 +254,8 @@ export async function EventDetail({ params }: { params: Promise<{ id: string }> 
         </div>
       </header>
       <div className="split">
+        {/* First, so on phones it is under the banner; beside the rest on wide screens. */}
+        <aside className="card split-side">{panel}</aside>
         <div className="col">
           <section className="card">
             <div className="row" style={{ flexWrap: 'nowrap' }}>
@@ -331,7 +330,6 @@ export async function EventDetail({ params }: { params: Promise<{ id: string }> 
             </Link>
           )}
         </div>
-        <aside className="card">{panel}</aside>
       </div>
     </div>
   );

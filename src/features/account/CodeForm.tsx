@@ -3,7 +3,6 @@
 import { useTranslations } from 'next-intl';
 import { useId, useState, type FormEvent } from 'react';
 import { MockHint } from '@/components/MockHint';
-import { FlyButton } from '@/components/FlyButton';
 import { FormFoot } from '@/components/FormFoot';
 import { FormSheet } from '@/components/FormSheet';
 import { TextField } from '@/components/TextField';
@@ -139,7 +138,9 @@ export function CodeForm({
             </p>
           }
         >
-          <FlyButton label={confirmLabel ?? t('confirm')} long disabled={busy || locked} />
+          <button type="submit" className="btn btn-teal" disabled={busy || locked}>
+            {confirmLabel ?? t('confirm')}
+          </button>
         </FormFoot>
       </FormSheet>
     </form>

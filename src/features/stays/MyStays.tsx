@@ -70,10 +70,7 @@ export async function MyStays() {
 
   const list = (views: StayView[]) =>
     views.map((view) => (
-      <div key={view.stay.id} className="col-s" style={{ gap: 10 }}>
-        <StaySlip view={view} now={now} />
-        <div className="row">{action(view)}</div>
-      </div>
+      <StaySlip key={view.stay.id} view={view} now={now} action={action(view)} />
     ));
 
   return (

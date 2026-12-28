@@ -365,6 +365,13 @@ export function RequestForm({
                     {errorText.dates}
                   </div>
                 )}
+                {/* On phones the summary is below the button, so the total shows here too. */}
+                {cost && (
+                  <div className="between rq-total">
+                    <span className="meta">{t('totalPaidTo', { host })}</span>
+                    <span className="price">{cost.total}</span>
+                  </div>
+                )}
               </FormGroup>
 
               <FormGroup icon="chat" title={t('salam')}>
@@ -437,7 +444,13 @@ export function RequestForm({
               </FormGroup>
             </div>
             <FormFoot note={instant ? t('instant.note') : t('expiryNote')}>
-              <FlyButton label={instant ? t('instant.confirm') : t('send')} long />
+              {instant ? (
+                <button type="submit" className="btn btn-teal">
+                  {t('instant.confirm')}
+                </button>
+              ) : (
+                <FlyButton label={t('send')} long />
+              )}
             </FormFoot>
           </FormSheet>
         </form>
