@@ -49,7 +49,8 @@
       "trips": "Trips",
       "messages": "Messages",
       "account": "Account",
-      "events": "Events"
+      "events": "Events",
+      "signIn": "Sign in"
     },
     "public": {
       "signIn": "Sign in",
@@ -260,6 +261,7 @@
       "title": "We could not load stays",
       "body": "Check your connection. Your city, dates and filters are saved."
     },
+    "priceNote": "Your price range hides stays priced in other currencies, such as lira.",
     "card": {
       "save": "Save {name}’s stay",
       "saveFailed": "We could not save this. Try again.",
@@ -295,9 +297,10 @@
       "price": "Price range",
       "priceMin": "Lowest price, in US dollars",
       "priceMax": "Highest price, in US dollars",
-      "priceHint": "In US dollars. Monthly prices count as a 30th per night. Stays priced in other currencies are left out while you narrow the price.",
+      "priceHint": "In US dollars. Narrowing the price hides stays priced in other currencies, such as lira.",
       "priceNone": "No stays here are priced in US dollars.",
       "priceRange": "${min} – ${max} / night",
+      "priceMonthly": "About ${min, number} to ${max, number} a month",
       "stayType": "Stay type",
       "stayTypes": {
         "private": "Private room",

@@ -23,15 +23,18 @@ const tabs: Array<{ id: MemberTab; href: string; icon: IconName }> = [
   { id: 'account', href: routes.account, icon: 'user' },
 ];
 
+/** A tab in the menus: the member's, or the visitor's way in. */
+type ShellTab = MemberTab | 'signIn';
+
 export interface SiteShellProps {
   /**
    * Which menu: by default the one for whoever is looking (the member menu when she is
    * signed in, the visitor menu when not). Sign in and join always show the visitor menu.
    */
   variant?: 'session' | 'visitor';
-  activeTab?: MemberTab;
+  activeTab?: ShellTab;
   /**
-   * What sticks to the bottom on phones. Members get the tab bar by default;
+   * What sticks to the bottom on phones. Members and visitors get the tab bar by default;
    * a listing replaces it with its booking bar.
    */
   bottomBar?: ReactNode;
@@ -68,6 +71,12 @@ const browseTabs: Array<{ id: MemberTab; href: string; icon: IconName }> = [
   { id: 'events', href: routes.events, icon: 'calendar' },
 ];
 
+/** The phone tab bar for visitors: what they can browse, and the way in. Join is in the header. */
+const visitorTabs: Array<{ id: ShellTab; href: string; icon: IconName }> = [
+  ...browseTabs,
+  { id: 'signIn', href: routes.signIn, icon: 'user' },
+];
+
 /** The main menu in the middle of the header, the same style whoever is signed in. */
 async function MainNav({
   items,
@@ -75,7 +84,7 @@ async function MainNav({
   unread,
 }: {
   items: Array<{ id: MemberTab; href: string; icon: IconName }>;
-  activeTab?: MemberTab;
+  activeTab?: ShellTab;
   /** Members only: shown on the Messages tab. */
   unread?: number;
 }) {
@@ -151,15 +160,15 @@ async function HeaderNav({ variant, activeTab }: Pick<SiteShellProps, 'variant' 
   );
 }
 
-/** The phone tab bar, for members only. */
+/** The phone tab bar: the member's five tabs, or the visitor's. Staff use the console. */
 async function TabBar({ variant, activeTab }: Pick<SiteShellProps, 'variant' | 'activeTab'>) {
   const roles = await menuRoles(variant);
-  if (!roles || !can(roles, 'member')) return null;
+  if (roles && !can(roles, 'member')) return null;
   const t = await getTranslations('shell');
-  const unread = await unreadNow();
+  const unread = roles ? await unreadNow() : 0;
   return (
     <nav className="tabbar" aria-label={t('mainNav')}>
-      {tabs.map((tab) => (
+      {(roles ? tabs : visitorTabs).map((tab) => (
         <Link
           key={tab.id}
           className={tab.id === activeTab ? 'on' : undefined}

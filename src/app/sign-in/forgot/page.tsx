@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function ForgotPasswordPage() {
   return (
-    <SiteShell variant="visitor">
+    <SiteShell variant="visitor" activeTab="signIn">
       <main className="wrap main tight">
         <ForgotPasswordFlow />
       </main>

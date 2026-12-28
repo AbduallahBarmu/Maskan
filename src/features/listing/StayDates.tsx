@@ -39,10 +39,7 @@ export function RequestLink({ label, full }: { label: string; full?: boolean }) 
   const t = useTranslations('listing');
   const { listingId, dates, problem } = useStayDates();
   if (problem) return <PushLink small full={full} href="#dates" label={t('chooseDates')} />;
-  const query = new URLSearchParams({ in: dates.checkIn, out: dates.checkOut });
-  return (
-    <PushLink small full={full} href={`${routes.request(listingId)}?${query}`} label={label} />
-  );
+  return <PushLink small full={full} href={routes.request(listingId, dates)} label={label} />;
 }
 
 /** Price, dates and the button, stuck to the bottom on phones. */

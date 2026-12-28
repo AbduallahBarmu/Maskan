@@ -351,7 +351,12 @@ export function RemoveListing({ hostListingId }: { hostListingId: string }) {
           </button>
         </div>
       ) : (
-        <button type="button" className="btn btn-ghost" onClick={() => setAsking(true)}>
+        <button
+          type="button"
+          className="btn btn-ghost"
+          style={{ alignSelf: 'flex-start', marginInlineStart: -14 }}
+          onClick={() => setAsking(true)}
+        >
           {t('remove')}
         </button>
       )}

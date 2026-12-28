@@ -10,9 +10,9 @@ import { Note } from '@/components/Note';
 import { SiteShell } from '@/components/SiteShell';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import type { Locale } from '@/i18n/locales';
-import { addMonths, formatDayMonth, forVisitor, listingCopy, priceParts } from '@/lib/listings';
+import { formatDayMonth, forVisitor, listingCopy, priceParts } from '@/lib/listings';
 import { formatAverage, replyTexts } from '@/lib/member-stats';
-import { isoDay, nextFreeDates } from '@/lib/stay-rules';
+import { firstFreeDates, isoDay } from '@/lib/stay-rules';
 import { withStats } from '@/server/services/host-stats';
 import { getListing, isRemoved } from '@/server/services/listings';
 import { getViewer } from '@/server/services/session';
@@ -59,7 +59,7 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
   // The first two free months, so she never starts on nights someone else has.
   const today = isoDay(now);
   const start = listing.availableFrom > today ? listing.availableFrom : today;
-  const initial = nextFreeDates({ checkIn: start, checkOut: addMonths(start, 2) }, taken);
+  const initial = firstFreeDates(listing.availableFrom, taken, today);
   const replies = replyTexts(stats, root);
 
   return (

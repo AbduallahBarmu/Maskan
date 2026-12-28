@@ -63,3 +63,13 @@ test('a member sees the host face and who wrote each review', async ({ page }) =
   const reviews = page.locator('section[aria-labelledby="reviews-heading"]');
   await expect(reviews.getByText('Aisha').first()).toBeVisible();
 });
+
+test('the booking form opens on the same free dates as the room', async ({ page }) => {
+  await page.goto('/listing/room-near-university');
+  const dates = await page
+    .locator('aside.book input[type="date"]')
+    .evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value));
+  await page.goto('/listing/room-near-university/request');
+  await expect(page.getByLabel('Check in')).toHaveValue(dates[0]);
+  await expect(page.getByLabel('Check out')).toHaveValue(dates[1]);
+});

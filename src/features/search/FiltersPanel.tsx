@@ -216,7 +216,7 @@ export function FiltersPanel({
         ) : (
           <p className="small">{t('priceNone')}</p>
         )}
-        {price && <p className="hint">{t('priceHint')}</p>}
+        {bounds.max > 0 && <p className="hint">{t('priceHint')}</p>}
       </fieldset>
 
       <fieldset className="fgroup">
@@ -264,6 +264,8 @@ function PriceSlider({
       <p className="fprice-text" aria-hidden="true">
         {t('priceRange', { min: value.min, max: value.max })}
       </p>
+      {/* Many stays show a price a month, which the search counts as 30 nights. */}
+      <p className="hint">{t('priceMonthly', { min: value.min * 30, max: value.max * 30 })}</p>
       <div className="range2" style={{ '--from': `${from}%`, '--to': `${to}%` } as CSSProperties}>
         <input
           type="range"

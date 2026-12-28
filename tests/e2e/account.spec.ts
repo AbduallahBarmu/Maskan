@@ -77,12 +77,14 @@ test.describe('joining', () => {
     await expect(page.getByRole('heading', { name: 'A person is checking your ID' })).toBeVisible({
       timeout: 10_000,
     });
-    // Coming back later, she sees the same: one check at a time.
-    await page.goto('/verify?next=%2Flisting%2Froom-near-university');
+    // Coming back later from a booking, she sees the same: one check at a time.
+    await page.goto('/listing/room-near-university/request?in=2027-09-01&out=2027-09-20');
+    await page.getByRole('main').locator('a[href^="/verify"]').click();
     await expect(page.getByRole('heading', { name: 'A person is checking your ID' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Continue where you were' })).toHaveAttribute(
       'href',
-      '/listing/room-near-university',
+      // The dates she chose come back with her.
+      '/listing/room-near-university/request?in=2027-09-01&out=2027-09-20',
     );
     await page.goto('/verify');
     await page.getByRole('link', { name: 'Finish my profile' }).click();

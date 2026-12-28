@@ -1,6 +1,7 @@
 import type { Listing } from '@/types/listing';
 import type { Stay, StayStatus } from '@/types/stay';
 import { HOST_ANSWER_WINDOW_HOURS } from './booking-rules';
+import { addMonths } from './listings';
 
 /** Days before check in that a stay can still be cancelled at no cost, per policy. */
 export const FREE_CANCELLATION_DAYS: Record<Listing['cancellation'], number> = {
@@ -108,6 +109,16 @@ export function nextFreeDates(
     candidate = { checkIn: clash.checkOut, checkOut: addDays(clash.checkOut, nights) };
   }
   return candidate;
+}
+
+/** The first two free months from the day a room opens, or from today if it is open already. */
+export function firstFreeDates(
+  availableFrom: string,
+  taken: ReadonlyArray<{ checkIn: string; checkOut: string }>,
+  today: string,
+): { checkIn: string; checkOut: string } {
+  const start = availableFrom > today ? availableFrom : today;
+  return nextFreeDates({ checkIn: start, checkOut: addMonths(start, 2) }, taken);
 }
 
 /** Newest first within a group; coming-up stays soonest first. */
