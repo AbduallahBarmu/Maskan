@@ -306,7 +306,9 @@ test.describe('signed out', () => {
         sections.map((s) => ['covenant', 'hosts', 'welcome'].find((c) => s.classList.contains(c))),
       );
     expect(order).toEqual(['covenant', 'hosts', 'welcome']);
-    await expect(page.getByRole('main').getByRole('link', { name: 'Join Maskan' })).toHaveCount(2);
+    // The top of the page only offers to find a stay: joining is asked once, at the end.
+    await expect(page.locator('.hm-hero').getByRole('link')).toHaveText(['Find a stay']);
+    await expect(page.getByRole('main').getByRole('link', { name: 'Join Maskan' })).toHaveCount(1);
   });
 });
 
