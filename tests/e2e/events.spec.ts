@@ -161,11 +161,11 @@ test('her own pictures show on the card and the page once approved', async ({
     await page.getByRole('button', { name: button }).click();
     await (await chooser).setFiles(file);
   };
-  await pick('Add On the card, square', 'package.json');
+  await pick('Add picture On the card, square', 'package.json');
   await expect(page.getByText(/We could not use that picture/)).toBeVisible();
-  await pick('Add On the card, square', 'public/images/hero-breakfast.jpg');
+  await pick('Add picture On the card, square', 'public/images/hero-breakfast.jpg');
   await expect(page.getByRole('img', { name: 'Your picture for the card' })).toBeVisible();
-  await pick('Add On its page, wide', 'public/images/istanbul.jpg');
+  await pick('Add picture On its page, wide', 'public/images/istanbul.jpg');
   await page.getByRole('button', { name: 'Send for review' }).click();
   await page.getByRole('link', { name: 'View event' }).click();
   await expect(page).toHaveURL(/\/events\/event-/);
@@ -297,15 +297,20 @@ test('a live event is taken down with a reason, and restored', async ({ page, co
   await expect(page.getByRole('heading', { name: 'Your event is live' })).toBeVisible();
 });
 
-test('the form buttons open and fly out when she points at them', async ({ page }, info) => {
+test('each add picture button fits under its picture', async ({ page }) => {
+  await page.goto('/events/new');
+  const places = page.locator('.pp');
+  await expect(places).toHaveCount(2);
+  for (const place of await places.all()) {
+    const button = (await place.getByRole('button', { name: /^Add picture/ }).boundingBox())!;
+    const frame = (await place.locator('.pp-frame').boundingBox())!;
+    expect(button.width).toBeLessThanOrEqual(frame.width);
+  }
+});
+
+test('the send button flies out when she points at it', async ({ page }, info) => {
   desktopOnly(info.project.name);
   await page.goto('/events/new');
-  const add = page.getByRole('button', { name: 'Add On the card, square' });
-  await expect(add).toHaveCSS('width', '50px');
-  await add.hover();
-  await expect(add).toHaveCSS('width', '120px');
-  await expect(add.getByText('Add', { exact: true })).toHaveCSS('opacity', '1');
-
   // The words leave the button whole, however long they are.
   const send = page.getByRole('button', { name: 'Send for review' });
   await send.hover();
