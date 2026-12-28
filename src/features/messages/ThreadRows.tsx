@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
+import { KeyToggle } from '@/components/KeyLink';
 
 /** One chat in the list, worked out on the server. */
 export interface ThreadRow {
@@ -21,13 +22,25 @@ export interface ThreadRow {
   unread: number;
 }
 
-/** Search by name, then the rows: each whole row opens its chat. */
+/** Chats are about a stay, with one other member; groups belong to a plan or an event. */
+const KINDS = [
+  { kind: 'chats', icon: 'chat' },
+  { kind: 'groups', icon: 'users' },
+] as const;
+type Kind = (typeof KINDS)[number]['kind'];
+
+/** Search by name, chats or groups only, then the rows: each whole row opens its chat. */
 export function ThreadRows({ rows }: { rows: ThreadRow[] }) {
   const t = useTranslations('messages');
   const [query, setQuery] = useState('');
+  const [only, setOnly] = useState<Kind | null>(null);
   const { id: activeId } = useParams<{ id?: string }>();
   const wanted = query.trim().toLocaleLowerCase();
-  const shown = wanted ? rows.filter((r) => r.name.toLocaleLowerCase().includes(wanted)) : rows;
+  const shown = rows.filter(
+    (r) =>
+      (!only || only === (r.faces ? 'groups' : 'chats')) &&
+      r.name.toLocaleLowerCase().includes(wanted),
+  );
 
   return (
     <>
@@ -42,6 +55,17 @@ export function ThreadRows({ rows }: { rows: ThreadRow[] }) {
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
+        <div className="mx-kinds" role="group" aria-label={t('kinds.label')}>
+          {KINDS.map(({ kind, icon }) => (
+            <KeyToggle
+              key={kind}
+              icon={icon}
+              label={t(`kinds.${kind}`)}
+              on={only === kind}
+              onPress={() => setOnly(only === kind ? null : kind)}
+            />
+          ))}
+        </div>
       </div>
       <ul className="mx-rows">
         {shown.map((row) => {
@@ -91,7 +115,9 @@ export function ThreadRows({ rows }: { rows: ThreadRow[] }) {
       </ul>
       {shown.length === 0 && (
         <p className="mx-nomatch" role="status">
-          {t('noMatch', { query: query.trim() })}
+          {only && !wanted
+            ? t(only === 'groups' ? 'kinds.noGroups' : 'kinds.noChats')
+            : t('noMatch', { kind: only ?? 'all', query: query.trim() })}
         </p>
       )}
     </>

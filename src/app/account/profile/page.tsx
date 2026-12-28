@@ -13,30 +13,26 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 async function EditProfilePageContent() {
-  const t = await getTranslations('account.edit');
   const member = await getCurrentMember();
   const todayIso = (await today()).toISOString().slice(0, 10);
   return (
     <SiteShell activeTab="account">
       <main className="wrap main tight">
-        <div className="narrow col">
-          <h1 className="d2">{t('title')}</h1>
-          <ProfileForm
-            mode="edit"
-            todayIso={todayIso}
-            initial={{
-              displayName: member.firstName,
-              photo: member.photo,
-              bio: member.bio,
-              birthDate: member.birthDate,
-              city: member.city,
-              homeCity: member.homeCity,
-              languages: member.languages,
-              prayerFoodNeeds: member.prayerFoodNeeds,
-              wearsHijab: member.wearsHijab ?? false,
-            }}
-          />
-        </div>
+        <ProfileForm
+          mode="edit"
+          todayIso={todayIso}
+          initial={{
+            displayName: member.firstName,
+            photo: member.photo,
+            bio: member.bio,
+            birthDate: member.birthDate,
+            city: member.city,
+            homeCity: member.homeCity,
+            languages: member.languages,
+            prayerFoodNeeds: member.prayerFoodNeeds,
+            wearsHijab: member.wearsHijab ?? false,
+          }}
+        />
       </main>
     </SiteShell>
   );

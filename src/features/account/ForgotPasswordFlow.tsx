@@ -3,6 +3,9 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
+import { FlyButton } from '@/components/FlyButton';
+import { FormFoot } from '@/components/FormFoot';
+import { FormSheet } from '@/components/FormSheet';
 import { TextField } from '@/components/TextField';
 import { contactKind, PASSWORD_MIN_LENGTH } from '@/lib/account-rules';
 import { routes } from '@/lib/routes';
@@ -85,20 +88,24 @@ export function ForgotPasswordFlow() {
   if (step === 'password') {
     return (
       <FlowStep key="password" title={t('forgot.newTitle')}>
-        <form className="card" onSubmit={savePassword} noValidate>
-          <TextField
-            id="fp-password"
-            type="password"
-            label={t('forgot.newLabel')}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="new-password"
-            hint={t('signUp.passwordHint', { min: PASSWORD_MIN_LENGTH })}
-            error={error}
-          />
-          <button type="submit" className="btn btn-teal btn-full" disabled={busy}>
-            {t('forgot.save')}
-          </button>
+        <form className="fm" onSubmit={savePassword} noValidate>
+          <FormSheet>
+            <div className="fm-col">
+              <TextField
+                id="fp-password"
+                type="password"
+                label={t('forgot.newLabel')}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="new-password"
+                hint={t('signUp.passwordHint', { min: PASSWORD_MIN_LENGTH })}
+                error={error}
+              />
+            </div>
+            <FormFoot>
+              <FlyButton label={t('forgot.save')} long disabled={busy} />
+            </FormFoot>
+          </FormSheet>
         </form>
       </FlowStep>
     );
@@ -119,19 +126,23 @@ export function ForgotPasswordFlow() {
 
   return (
     <FlowStep key="contact" title={t('forgot.title')}>
-      <form className="card" onSubmit={sendCode} noValidate>
-        <p>{t('forgot.body')}</p>
-        <TextField
-          id="fp-contact"
-          label={t('contact')}
-          value={contact}
-          onChange={(e) => setContact(e.target.value)}
-          autoComplete="username"
-          error={error}
-        />
-        <button type="submit" className="btn btn-teal btn-full" disabled={busy}>
-          {t('forgot.send')}
-        </button>
+      <form className="fm" onSubmit={sendCode} noValidate>
+        <FormSheet>
+          <div className="fm-col">
+            <p>{t('forgot.body')}</p>
+            <TextField
+              id="fp-contact"
+              label={t('contact')}
+              value={contact}
+              onChange={(e) => setContact(e.target.value)}
+              autoComplete="username"
+              error={error}
+            />
+          </div>
+          <FormFoot>
+            <FlyButton label={t('forgot.send')} long disabled={busy} />
+          </FormFoot>
+        </FormSheet>
       </form>
     </FlowStep>
   );

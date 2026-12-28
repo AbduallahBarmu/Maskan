@@ -1,7 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
+import { FlyButton } from '@/components/FlyButton';
 import { TextField } from '@/components/TextField';
 import { REPLY_MAX_LENGTH } from '@/lib/review-rules';
 import { replyAction } from '@/server/actions/reviews';
@@ -14,7 +15,8 @@ export function ReplyForm({ reviewId, authorName }: { reviewId: string; authorNa
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function post() {
+  async function post(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     if (!text.trim()) return setError(t('replyRequired'));
     if (text.length > REPLY_MAX_LENGTH) return setError(t('replyTooLong'));
     setBusy(true);
@@ -52,7 +54,7 @@ export function ReplyForm({ reviewId, authorName }: { reviewId: string; authorNa
     );
   }
   return (
-    <div className="col-s">
+    <form className="col-s" onSubmit={(e) => void post(e)} noValidate>
       <TextField
         multiline
         id={`reply-${reviewId}`}
@@ -63,18 +65,11 @@ export function ReplyForm({ reviewId, authorName }: { reviewId: string; authorNa
         error={error ?? undefined}
       />
       <div className="row">
-        <button
-          type="button"
-          className="btn btn-teal btn-sm"
-          disabled={busy}
-          onClick={() => void post()}
-        >
-          {t('replyPost')}
-        </button>
+        <FlyButton label={t('replyPost')} long disabled={busy} />
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(false)}>
           {t('goBack')}
         </button>
       </div>
-    </div>
+    </form>
   );
 }

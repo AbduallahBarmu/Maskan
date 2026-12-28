@@ -11,7 +11,6 @@ export interface BookingRequestInput {
   checkOut: string;
   guests: number;
   message: string;
-  shareWithContacts: boolean;
   acceptRules: boolean;
 }
 

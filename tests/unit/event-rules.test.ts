@@ -107,14 +107,10 @@ describe('organizers', () => {
 });
 
 describe('matchesEvent', () => {
-  it('applies every chosen filter', () => {
-    expect(
-      matchesEvent(event(), { week: true, free: true, arabic: true, walks: true }, today),
-    ).toBe(true);
-    expect(matchesEvent(event({ date: addDays(today, 8) }), { week: true }, today)).toBe(false);
-    expect(matchesEvent(event({ price: 250 }), { free: true }, today)).toBe(false);
-    expect(matchesEvent(event({ languages: ['Turkish'] }), { english: true }, today)).toBe(false);
-    expect(matchesEvent(event(), { study: true }, today)).toBe(false);
+  it('keeps only the chosen kind, and every kind when none is chosen', () => {
+    expect(matchesEvent(event({ category: 'walk' }), { kind: 'walk' }, today)).toBe(true);
+    expect(matchesEvent(event({ category: 'walk' }), { kind: 'study' }, today)).toBe(false);
+    expect(matchesEvent(event({ category: 'craft' }), {}, today)).toBe(true);
   });
 
   it('lists only live, upcoming events', () => {

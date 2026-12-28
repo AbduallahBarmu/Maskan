@@ -2,7 +2,11 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { FlyButton } from '@/components/FlyButton';
+import { FormFoot } from '@/components/FormFoot';
+import { FormSheet } from '@/components/FormSheet';
+import { ChoiceChips } from '@/components/ChoiceChips';
 import { TextField } from '@/components/TextField';
 import { REPORT_DETAILS_MAX_LENGTH, REPORT_MAX_PICTURES } from '@/lib/message-rules';
 import { routes } from '@/lib/routes';
@@ -70,7 +74,8 @@ export function ReportForm({ target, backHref }: { target: ReportTarget; backHre
 
   const stillSending = pictures.some((p) => p.state === 'sending');
 
-  async function send() {
+  async function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     if (!category) return setMissing(true);
     if (stillSending) return;
     if (tooLong) return;
@@ -124,125 +129,116 @@ export function ReportForm({ target, backHref }: { target: ReportTarget; backHre
   }
 
   return (
-    <section className="card">
-      <div className="col-s" role="radiogroup" aria-label={t('whatWrong')}>
-        <span className="lbl">{t('whatWrong')}</span>
-        <div className="row">
-          {categories.map((c) => (
-            <button
-              key={c}
-              type="button"
-              role="radio"
-              aria-checked={category === c}
-              className={category === c ? 'chip on' : 'chip'}
-              onClick={() => {
-                setCategory(c);
-                setMissing(false);
+    <form className="fm" onSubmit={(e) => void send(e)} noValidate>
+      <FormSheet>
+        <div className="fm-col">
+          <ChoiceChips
+            label={t('whatWrong')}
+            options={categories.map((c) => ({ value: c, label: tc(c) }))}
+            value={category}
+            onChange={(c) => {
+              setCategory(c);
+              setMissing(false);
+            }}
+            error={missing ? t('categoryRequired') : undefined}
+          />
+          <TextField
+            multiline
+            id="report-details"
+            label={t('details')}
+            value={details}
+            onChange={(e) => setDetails(e.target.value)}
+            error={tooLong ? t('detailsTooLong') : undefined}
+          />
+          <div className="col-s">
+            <span className="lbl">{t('pictures')}</span>
+            {pictures.length > 0 && (
+              <ul className="row" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                {pictures.map((p, i) => (
+                  <li key={p.url} className="col-s" style={{ gap: 4, alignItems: 'center' }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- a local preview of her file */}
+                    <img
+                      src={p.url}
+                      alt={t('pictureAlt', { n: i + 1 })}
+                      width={72}
+                      height={72}
+                      style={{ objectFit: 'cover', borderRadius: 8 }}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      aria-label={t('removePicture', { n: i + 1 })}
+                      onClick={() => setPictures(pictures.filter((x) => x.url !== p.url))}
+                    >
+                      ×
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <input
+              ref={fileInput}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              hidden
+              onChange={(event) => {
+                const files = Array.from(event.target.files ?? []).filter((f) =>
+                  f.type.startsWith('image/'),
+                );
+                event.target.value = '';
+                const room = REPORT_MAX_PICTURES - pictures.length;
+                setPictureFailed(false);
+                files.slice(0, room).forEach((f) => void addPicture(f));
               }}
-            >
-              {tc(c)}
-            </button>
-          ))}
-        </div>
-        {missing && (
-          <div className="err" role="alert">
-            {t('categoryRequired')}
-          </div>
-        )}
-      </div>
-      <TextField
-        multiline
-        id="report-details"
-        label={t('details')}
-        value={details}
-        onChange={(e) => setDetails(e.target.value)}
-        error={tooLong ? t('detailsTooLong') : undefined}
-      />
-      <div className="col-s">
-        <span className="lbl">{t('pictures')}</span>
-        {pictures.length > 0 && (
-          <ul className="row" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-            {pictures.map((p, i) => (
-              <li key={p.url} className="col-s" style={{ gap: 4, alignItems: 'center' }}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- a local preview of her file */}
-                <img
-                  src={p.url}
-                  alt={t('pictureAlt', { n: i + 1 })}
-                  width={72}
-                  height={72}
-                  style={{ objectFit: 'cover', borderRadius: 8 }}
-                />
+            />
+            {pictures.length < REPORT_MAX_PICTURES && (
+              <div>
                 <button
                   type="button"
-                  className="btn btn-ghost btn-sm"
-                  aria-label={t('removePicture', { n: i + 1 })}
-                  onClick={() => setPictures(pictures.filter((x) => x.url !== p.url))}
+                  className="btn btn-line btn-sm"
+                  onClick={() => fileInput.current?.click()}
                 >
-                  ×
+                  {t('addPictures')}
                 </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <input
-          ref={fileInput}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          multiple
-          hidden
-          onChange={(event) => {
-            const files = Array.from(event.target.files ?? []).filter((f) =>
-              f.type.startsWith('image/'),
-            );
-            event.target.value = '';
-            const room = REPORT_MAX_PICTURES - pictures.length;
-            setPictureFailed(false);
-            files.slice(0, room).forEach((f) => void addPicture(f));
-          }}
-        />
-        {pictures.length < REPORT_MAX_PICTURES && (
-          <div>
-            <button
-              type="button"
-              className="btn btn-line btn-sm"
-              onClick={() => fileInput.current?.click()}
-            >
-              {t('addPictures')}
-            </button>
+              </div>
+            )}
+            <span className="hint">{t('picturesHint', { max: REPORT_MAX_PICTURES })}</span>
+            {pictureFailed && (
+              <div className="err" role="alert">
+                {t('pictureFailed')}
+              </div>
+            )}
           </div>
-        )}
-        <span className="hint">{t('picturesHint', { max: REPORT_MAX_PICTURES })}</span>
-        {pictureFailed && (
-          <div className="err" role="alert">
-            {t('pictureFailed')}
-          </div>
-        )}
-      </div>
-      <p className="hint">{t('anonymous')}</p>
-      {failed && (
-        <div className="err" role="alert">
-          {failed}
         </div>
-      )}
-      <div className="row">
-        <button
-          type="button"
-          className="btn btn-teal"
-          disabled={busy || stillSending}
-          onClick={() => void send()}
+        <FormFoot
+          note={t('anonymous')}
+          extra={
+            failed && (
+              <div className="err" role="alert">
+                {failed}
+              </div>
+            )
+          }
         >
-          {busy
-            ? t('sending')
-            : stillSending
-              ? t('uploading')
-              : failed
-                ? t('sendAgain')
-                : t('send')}
-        </button>
-        <Link className="btn btn-line" href={backHref}>
-          {t('goBack')}
-        </Link>
-      </div>
-    </section>
+          <Link className="btn btn-line" href={backHref}>
+            {t('goBack')}
+          </Link>
+          <FlyButton
+            label={
+              busy
+                ? t('sending')
+                : stillSending
+                  ? t('uploading')
+                  : failed
+                    ? t('sendAgain')
+                    : t('send')
+            }
+            long
+            disabled={busy || stillSending}
+          />
+        </FormFoot>
+      </FormSheet>
+    </form>
   );
 }

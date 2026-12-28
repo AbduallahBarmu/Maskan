@@ -21,7 +21,6 @@
     "accountProfile": "Edit profile",
     "accountVerification": "Verification and tiers",
     "accountPrivacy": "Privacy and data",
-    "accountContacts": "Trusted contacts",
     "accountReviews": "Reviews",
     "member": "Profile",
     "stayPage": "Your stay",
@@ -102,7 +101,6 @@
     "hostedBy": "Hosted by {name}",
     "checkIn": "Check in",
     "checkOut": "Check out",
-    "guests": "Guests",
     "guestCount": "{count, plural, one {# guest} other {# guests}}",
     "stayCount": "{count, plural, one {# stay} other {# stays}}",
     "dateRange": "{from} to {to}",
@@ -308,7 +306,6 @@
         "suite": "Guest suite"
       },
       "apply": "Apply filters",
-      "matches": "{count, plural, =0 {No stays match} one {# stay matches} other {# stays match}}",
       "transport": "Transportation",
       "masjid": "Near a mosque",
       "metro": "Near tram or metro"
@@ -389,7 +386,6 @@
     },
     "fallback": {
       "speaks": "Speaks {languages}",
-      "guestsHint": "{count, plural, one {This room is for one guest} other {Up to # guests in this room}}",
       "mapCaption": "{area}. Masjid {minutes} min.",
       "mapCaptionArea": "{area}."
     }
@@ -429,7 +425,6 @@
     "eyebrow": "Step 1 of 1 · takes 2 minutes",
     "title": "Request to stay with {host}",
     "yourStay": "Your stay",
-    "oneGuestOnly": "One guest only in this room",
     "salam": "Say salam",
     "messageLabel": "Message to {host}",
     "messagePlaceholder": "Salam, I am starting a Turkish course in January…",
@@ -444,15 +439,13 @@
       "strict": "Free until 14 days before check in."
     },
     "acceptRules": "I accept the house rules and the cancellation policy",
-    "shareContacts": "Share this stay with my trusted contacts (they see city and dates)",
     "send": "Send request",
     "expiryNote": "The request expires if she does not answer in 24 hours. Cancelling before she accepts costs nothing.",
     "errors": {
       "message": "Write a short message. {host} reads it before she answers.",
       "rules": "Tick the box to accept the rules.",
       "dates": "Check out must be after check in.",
-      "beforeAvailable": "This room is free from {date}. Pick a later check in.",
-      "guests": "{count, plural, one {This room is for one guest.} other {This room takes up to # guests.}}"
+      "beforeAvailable": "This room is free from {date}. Pick a later check in."
     },
     "maskanFee": "Maskan fee",
     "none": "None",
@@ -676,7 +669,6 @@
       "edit": "Edit profile",
       "tiers": "Verification and tiers",
       "privacy": "Privacy and data",
-      "contacts": "Trusted contacts",
       "reviews": "Reviews",
       "reports": "My reports",
       "notices": "Messages from Maskan"
@@ -689,7 +681,11 @@
       "saved": "Profile saved.",
       "failed": "We could not save. Your changes are still here.",
       "hijab": "I wear hijab",
-      "hijabHint": "Optional. If you host, guests looking for a hijabi host will find your listings."
+      "hijabHint": "Optional. If you host, guests looking for a hijabi host will find your listings.",
+      "groups": {
+        "about": "About you",
+        "languages": "Languages"
+      }
     },
     "tiers": {
       "title": "Verification and tiers",
@@ -792,11 +788,6 @@
           "title": "Add a photo",
           "sub": "Only verified women see your photo.",
           "action": "Edit profile"
-        },
-        "contacts": {
-          "title": "Add a trusted contact",
-          "sub": "She can follow your trip when you share it.",
-          "action": "Add contact"
         }
       },
       "counters": {
@@ -1008,7 +999,7 @@
       "sendTime": "Send arrival time",
       "arrived": "I have arrived",
       "arrivedTitle": "Glad you arrived",
-      "contactsTold": "Your trusted contacts were told.",
+      "contactsTold": "Anyone you shared this trip with can see that you arrived.",
       "enjoy": "Enjoy your stay.",
       "reportNote": "If anything feels wrong, report it. Urgent reports get an answer within 4 hours.",
       "reportUrgent": "Report urgently"
@@ -1529,7 +1520,14 @@
     "listLabel": "Conversations",
     "search": "Search sisters…",
     "searchLabel": "Search conversations",
-    "noMatch": "No conversation matches “{query}”.",
+    "noMatch": "{kind, select, chats {No chat} groups {No group} other {No conversation}} matches “{query}”.",
+    "kinds": {
+      "label": "Show only",
+      "chats": "Chats",
+      "groups": "Groups",
+      "noChats": "No chats yet. One opens when you send a request.",
+      "noGroups": "No groups yet. One opens when you join a plan or an event."
+    },
     "unreadCount": "{count, plural, one {# unread} other {# unread}}",
     "groupFaces": "{name}, group chat",
     "from": "{name}: {text}",
@@ -1738,13 +1736,7 @@
     "create": "Create an event",
     "plans": "Travel plans",
     "filters": {
-      "label": "Filter events",
-      "week": "This week",
-      "free": "Free",
-      "arabic": "In Arabic",
-      "english": "In English",
-      "walks": "Walks",
-      "study": "Study"
+      "label": "Kind of event"
     },
     "placesLeft": "{count, plural, one {# place left} other {# places left}}",
     "full": "Full, waitlist open",
@@ -1759,12 +1751,12 @@
     "view": "View event",
     "viewLabel": "View event: {title}",
     "loading": "Loading…",
-    "emptyTitle": "No events on those dates",
+    "emptyTitle": "No events here right now",
     "emptyBody": "We can tell you when one is added.",
     "tellMe": "Tell me",
     "toldYou": "We will tell you when an event is added. You see it on your account.",
     "tellMeFailed": "That did not go through. Try again.",
-    "clear": "Clear filters",
+    "clear": "Show all events",
     "yours": "Events you organize",
     "states": {
       "underReview": "Under review",
@@ -2018,7 +2010,6 @@
       "sameReviewer": "She asked for a second review: a different moderator decides it.",
       "noAccount": "This report is not about an account.",
       "noMessage": "This report is not about a message.",
-      "noContacts": "She has no trusted contacts.",
       "messageRequired": "Write a message first.",
       "reasonRequired": "Choose or write a reason.",
       "noteRequired": "Write a note first.",
@@ -2241,9 +2232,6 @@
       "warn": "Warn the account",
       "resolve": "Resolve: we acted",
       "dismiss": "Dismiss report",
-      "tripShare": "Trip Share",
-      "sharing": "{name} shares her trip with {count, plural, one {# trusted contact} other {# trusted contacts}}.",
-      "hasContacts": "{name} has {count, plural, one {# trusted contact} other {# trusted contacts}}. She is not sharing a trip now.",
       "done": {
         "held": "Account on hold. The reporter sees in her account that we acted.",
         "banned": "Account banned. The reporter sees in her account that we acted.",
@@ -2252,7 +2240,6 @@
       "pictures": "{count, plural, one {# screenshot} other {# screenshots}} attached",
       "pictureAlt": "Screenshot {n}, open full size",
       "askBan": "Ask an admin to ban",
-      "cannotAlert": "Maskan cannot alert her contacts yet: it sends no email or text. If she may be in danger now, call the local emergency services.",
       "openPost": "Open it",
       "openReview": "Open the review",
       "owner": {
@@ -3665,41 +3652,15 @@
     "yourAppealLabel": "See your appeal: your review of {name}"
   },
   "safety": {
-    "contacts": {
-      "title": "Trusted contacts",
-      "intro": "Add up to 3 people you trust. When you share a trip, they get a view-only link: the city, your dates and your host's first name. Never the address.",
-      "none": "No trusted contacts yet.",
-      "remove": "Remove",
-      "removeLabel": "Remove {name}",
-      "addTitle": "Add a contact",
-      "name": "Name",
-      "nameHint": "For example: Amina (sister)",
-      "contact": "Phone number or email",
-      "contactHint": "We send the trip link here when you share a trip.",
-      "add": "Add contact",
-      "full": "You have 3 contacts, the most you can add. Remove one to add another.",
-      "errors": {
-        "nameRequired": "Write their name.",
-        "nameTooLong": "Keep the name under 60 characters.",
-        "contactRequired": "Write a phone number or email.",
-        "contactFormat": "That does not look like a phone number or email.",
-        "duplicate": "You already added this contact.",
-        "full": "You have 3 contacts already."
-      },
-      "failed": "That did not go through. Check your connection and try again."
-    },
     "share": {
       "title": "Trip Share",
-      "off": "Share this trip with your trusted contacts. They see the city, your dates and who you are with, never the address.",
-      "on": "Shared with {names}. The link closes the day after the trip.",
+      "off": "Get a link to this trip and send it to anyone you trust. They see the city, your dates and who you are with, never the address.",
+      "on": "Copy the link and send it to anyone you trust. It closes the day after the trip.",
       "start": "Share this trip",
       "stop": "Stop sharing",
       "link": "Trip link",
       "copy": "Copy link",
       "copied": "Copied",
-      "noContacts": "Add a trusted contact first, then you can share this trip.",
-      "addContacts": "Add trusted contacts",
-      "manage": "Trusted contacts",
       "failed": "That did not go through. Check your connection and try again."
     },
     "view": {
@@ -3715,7 +3676,7 @@
       "closedBody": "It closes the day after the trip, or when she stops sharing.",
       "notFoundTitle": "This link does not work",
       "notFoundBody": "Check the link, or ask her to share the trip again.",
-      "privacy": "Maskan shows trusted contacts only the city, the dates and first names. Never an address.",
+      "privacy": "This link shows only the city, the dates and first names. Never an address.",
       "danger": "Worried she is in danger? Call 112."
     }
   },
@@ -3747,7 +3708,7 @@
         },
         "share": {
           "title": "Keep your family informed",
-          "body": "Add up to 3 trusted contacts and share a trip. They get a view-only link with the city, your dates, your host's first name and when you arrive. Never the address."
+          "body": "Share a trip with a link you send to anyone you trust. It shows only the city, your dates, your host's first name and when you arrive. Never the address."
         },
         "money": {
           "title": "Money goes straight to the host",
@@ -3826,7 +3787,7 @@
         },
         "share": {
           "q": "How do I share my trip with family?",
-          "a": "Add trusted contacts in Account, then share the trip from the stay or plan page. They get a view-only link."
+          "a": "Open your stay or plan and press Share this trip. Copy the link and send it to anyone you trust. They can only look."
         },
         "data": {
           "q": "How do I get my data, or delete my account?",
@@ -3846,13 +3807,12 @@
         "profile": "Other verified women see your first name, photo, city, languages and reviews.",
         "contact": "Your phone number and email are never shown. Messages stay inside Maskan.",
         "id": "Your ID and selfie are seen only by the check. We keep the result, not the photos.",
-        "address": "A host's address is shown only to a guest she accepted, for that stay.",
-        "contacts": "Trusted contacts see only what you share: city, dates and first names."
+        "address": "A host's address is shown only to a guest she accepted, for that stay."
       }
     },
     "export": {
       "title": "Download your data",
-      "body": "A file with your profile, stays, plans, events, your own messages, reviews, reports and trusted contacts.",
+      "body": "A file with your profile, stays, plans, events, your own messages, reviews and reports.",
       "button": "Download my data"
     },
     "delete": {

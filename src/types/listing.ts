@@ -59,7 +59,6 @@ export interface ListingDetailsCopy {
   rules: Feature[];
   gallery: Photo[];
   shortStayNote?: string;
-  guestsHint: string;
   mapCaption: string;
 }
 

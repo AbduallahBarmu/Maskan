@@ -163,7 +163,7 @@ export async function book(
     checkOut: input.checkOut,
     guests: input.guests,
     message: input.message.trim(),
-    shareWithContacts: input.shareWithContacts,
+    shareWithContacts: false,
     instant: listing.instantBook,
     sentAt: now.toISOString(),
     ...(listing.instantBook
@@ -241,7 +241,7 @@ export async function cancel(
   return { ok: true };
 }
 
-/** "I have arrived": her trusted contacts are told (Stage 1.7). */
+/** "I have arrived": anyone she shared the trip with sees it (Stage 1.7). */
 export async function markArrived(
   memberId: string,
   stayId: string,

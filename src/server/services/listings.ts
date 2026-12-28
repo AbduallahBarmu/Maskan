@@ -58,11 +58,6 @@ export async function searchStays(search: StaySearch, now: Date): Promise<Listin
   return ids.flatMap((id) => byId.get(id) ?? []);
 }
 
-/** How many stays match: the filter sidebar's count before she applies it. */
-export async function countStays(search: StaySearch, now: Date): Promise<number> {
-  return (await matchingIds(search, now)).length;
-}
-
 /** The price slider's top, in tens of dollars a night, for the city's live stays. */
 export async function priceCeiling(city: string): Promise<number> {
   return Math.ceil((await listingStore().maxNightlyUsd(city)) / 10) * 10;

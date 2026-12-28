@@ -26,7 +26,6 @@ const input: BookingRequestInput = {
   checkOut: day(176),
   guests: 1,
   message: 'Salam!',
-  shareWithContacts: true,
   acceptRules: true,
 };
 

@@ -65,7 +65,6 @@ export function listingCopy(
     nearby: listing.keys.filter((key) => key.icon !== 'globe'),
     rules: [],
     gallery: listing.gallery?.length ? listing.gallery : [listing.photo],
-    guestsHint: t('listing.fallback.guestsHint', { count: listing.maxGuests }),
     mapCaption:
       listing.masjidMinutes === undefined
         ? t('listing.fallback.mapCaptionArea', { area })

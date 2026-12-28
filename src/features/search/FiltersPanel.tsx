@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useId, useState, type CSSProperties } from 'react';
 import { Checkbox } from '@/components/Checkbox';
 import { PushButton } from '@/components/PushButton';
-import { previewStaysAction } from '@/server/actions/search';
+import { priceCeilingAction } from '@/server/actions/search';
 import type { QuickFilter } from '@/lib/listings';
 import {
   emptyFilters,
@@ -20,8 +20,6 @@ import {
 export interface FiltersPanelProps {
   /** Top of the price slider for the applied city, in dollars a night. */
   priceCeiling: number;
-  /** How many stays the applied filters found. */
-  matching: number;
   initial: SearchFilters;
   initialPlace: SearchPlace;
   onApply: (filters: SearchFilters, place: SearchPlace) => void;
@@ -56,7 +54,6 @@ const sameCity = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
  */
 export function FiltersPanel({
   priceCeiling,
-  matching,
   initial,
   initialPlace,
   onApply,
@@ -68,10 +65,10 @@ export function FiltersPanel({
   const id = useId();
   const [draft, setDraft] = useState<SearchFilters>(initial);
   const [place, setPlace] = useState<SearchPlace>(initialPlace);
-  // The draft's count and price ceiling come from the server as she changes things.
-  const [preview, setPreview] = useState({ count: matching, ceiling: priceCeiling });
-  // The ceiling depends on the city only: the applied city's comes with the page.
-  const ceiling = sameCity(place.city, initialPlace.city) ? priceCeiling : preview.ceiling;
+  // The applied city's price ceiling comes with the page; another city's from the server.
+  const [otherCeiling, setOtherCeiling] = useState(priceCeiling);
+  const cityUnchanged = sameCity(place.city, initialPlace.city);
+  const ceiling = cityUnchanged ? priceCeiling : otherCeiling;
   const bounds: PriceRange = { min: 0, max: ceiling };
   const [range, setRange] = useState<PriceRange | null>(initial.price);
   const shown = range ?? bounds;
@@ -85,27 +82,29 @@ export function FiltersPanel({
   const next: SearchFilters = forSearch({ ...draft, price });
   const halfDates = !place.checkIn !== !place.checkOut;
   const badDates = halfDates || (!!place.checkIn && place.checkOut <= place.checkIn);
-  const query = writeSearch(next, place).toString();
-  const unchanged = query === writeSearch(initial, initialPlace).toString();
+  const cityQuery = writeSearch(emptyFilters, {
+    city: place.city,
+    checkIn: '',
+    checkOut: '',
+  }).toString();
 
   useEffect(() => {
-    if (badDates || unchanged) return;
+    if (cityUnchanged) return;
     let current = true;
     const timer = setTimeout(() => {
-      previewStaysAction(query)
+      priceCeilingAction(cityQuery)
         .then((result) => {
-          if (current) setPreview(result);
+          if (current) setOtherCeiling(result);
         })
         .catch(() => {
-          // The count stays as it was; Apply still searches.
+          // The slider keeps its range; Apply still searches.
         });
     }, 200);
     return () => {
       current = false;
       clearTimeout(timer);
     };
-  }, [query, badDates, unchanged]);
-  const count = unchanged ? matching : preview.count;
+  }, [cityQuery, cityUnchanged]);
 
   const reset = () => {
     const cleared = { ...place, checkIn: '', checkOut: '' };
@@ -226,12 +225,8 @@ export function FiltersPanel({
       </fieldset>
 
       <div className="col-s factions" style={{ gap: 6 }}>
-        <p className="small center" aria-live="polite">
-          {badDates ? '' : t('matches', { count })}
-        </p>
         <PushButton
           small
-          full
           label={t('apply')}
           disabled={badDates}
           onClick={() => onApply(next, place)}

@@ -2,10 +2,14 @@
 
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Note } from '@/components/Note';
 import { Steps } from '@/components/Steps';
 import { PhotoStep } from './PhotoStep';
+import { FlyButton } from '@/components/FlyButton';
+import { FormFoot } from '@/components/FormFoot';
+import { FormSheet } from '@/components/FormSheet';
+import { ChoiceChips } from '@/components/ChoiceChips';
 import { TextField } from '@/components/TextField';
 import {
   ADDRESS_STEP,
@@ -30,42 +34,6 @@ export interface ListingEditorProps {
   step: number;
   /** A live or paused listing: what she sends are changes, and guests see the old one meanwhile. */
   published?: boolean;
-}
-
-/** Chips that work as a single choice. */
-function Choice<T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-  error,
-}: {
-  label: string;
-  options: ReadonlyArray<{ value: T; label: string }>;
-  value: T | undefined;
-  onChange: (value: T) => void;
-  error?: string;
-}) {
-  return (
-    <div className="col-s" role="radiogroup" aria-label={label}>
-      <span className="lbl">{label}</span>
-      <div className="row">
-        {options.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={value === option.value}
-            className={value === option.value ? 'chip on' : 'chip'}
-            onClick={() => onChange(option.value)}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
-      {error && <div className="err">{error}</div>}
-    </div>
-  );
 }
 
 /** Create or edit a listing in seven steps. Saved on every step, valid or not. */
@@ -156,6 +124,11 @@ export function ListingEditor({
     }
   }
 
+  function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void (step < LISTING_STEPS ? next() : submit());
+  }
+
   const titles = [
     t('step1.title'),
     t('step2.title'),
@@ -170,8 +143,8 @@ export function ListingEditor({
   switch (step) {
     case 1:
       content = (
-        <section className="card">
-          <Choice
+        <div className="fm-col">
+          <ChoiceChips
             label={t('step1.roomType')}
             value={draft.roomType}
             onChange={(roomType) => update({ roomType })}
@@ -181,7 +154,7 @@ export function ListingEditor({
             }))}
             error={errors.roomType && t('errors.required')}
           />
-          <Choice
+          <ChoiceChips
             label={t('step1.bathroom')}
             value={draft.bathroom}
             onChange={(bathroom) => update({ bathroom })}
@@ -191,7 +164,7 @@ export function ListingEditor({
             }))}
             error={errors.bathroom && t('errors.required')}
           />
-          <Choice
+          <ChoiceChips
             label={t('step1.womenOnly')}
             value={draft.womenOnly}
             onChange={(womenOnly) => update({ womenOnly })}
@@ -223,7 +196,7 @@ export function ListingEditor({
             onChange={(e) => update({ description: e.target.value })}
             error={errors.description && t('errors.descriptionRequired')}
           />
-        </section>
+        </div>
       );
       break;
 
@@ -242,8 +215,8 @@ export function ListingEditor({
 
     case 3:
       content = (
-        <section className="card">
-          <Choice
+        <div className="fm-col">
+          <ChoiceChips
             label={t('step3.type')}
             value={draft.free === undefined ? undefined : draft.free ? 'free' : 'paid'}
             onChange={(value) => update({ free: value === 'free' })}
@@ -296,7 +269,7 @@ export function ListingEditor({
               </div>
             </div>
           )}
-          <Choice
+          <ChoiceChips
             label={t('step3.why')}
             value={draft.why}
             onChange={(why) => update({ why })}
@@ -307,13 +280,13 @@ export function ListingEditor({
             error={errors.why && t('errors.required')}
           />
           <Note icon="coin">{t('step3.note')}</Note>
-        </section>
+        </div>
       );
       break;
 
     case 4:
       content = (
-        <section className="card">
+        <div className="fm-col">
           <p className="hint">{t('step4.calendarNote')}</p>
           <div className="g2" style={{ gap: 16 }}>
             <TextField
@@ -334,7 +307,7 @@ export function ListingEditor({
               onChange={(e) => update({ maxNights: Number(e.target.value) })}
             />
           </div>
-          <Choice
+          <ChoiceChips
             label={t('step4.booking')}
             value={draft.booking}
             onChange={(booking) => update({ booking })}
@@ -343,7 +316,7 @@ export function ListingEditor({
               label: t(`step4.bookings.${value}`),
             }))}
           />
-          <Choice
+          <ChoiceChips
             label={t('step4.whoMayAsk')}
             value={draft.whoMayAsk}
             onChange={(whoMayAsk) => update({ whoMayAsk })}
@@ -352,13 +325,13 @@ export function ListingEditor({
               label: t(`step4.whoOptions.${value}`),
             }))}
           />
-        </section>
+        </div>
       );
       break;
 
     case 5:
       content = (
-        <section className="card">
+        <div className="fm-col">
           <div className="col-s" role="group" aria-labelledby="l-amen">
             <span className="lbl" id="l-amen">
               {t('step5.amenities')}
@@ -407,7 +380,7 @@ export function ListingEditor({
             value={draft.whoLivesHere}
             onChange={(e) => update({ whoLivesHere: e.target.value })}
           />
-          <Choice
+          <ChoiceChips
             label={t('step5.pets')}
             value={draft.pets}
             onChange={(pets) => update({ pets })}
@@ -444,7 +417,7 @@ export function ListingEditor({
               }
             />
           </div>
-          <Choice
+          <ChoiceChips
             label={t('step5.cancellation')}
             value={draft.cancellation}
             onChange={(cancellation) => update({ cancellation })}
@@ -455,13 +428,13 @@ export function ListingEditor({
             error={errors.cancellation && t('errors.required')}
           />
           <p className="hint">{t('step5.cancellationHint')}</p>
-        </section>
+        </div>
       );
       break;
 
     case ADDRESS_STEP:
       content = (
-        <section className="card col">
+        <div className="fm-col">
           <div className="g2" style={{ gap: 16 }}>
             <div className={errors.city ? 'fld bad' : 'fld'}>
               <label htmlFor="l-city">{t('address.city')}</label>
@@ -525,7 +498,7 @@ export function ListingEditor({
           <Note icon="lock" tone="teal">
             {t('review.addressNote')}
           </Note>
-        </section>
+        </div>
       );
       break;
 
@@ -588,7 +561,7 @@ export function ListingEditor({
       ];
       const incomplete = Object.keys(errors).length > 0;
       content = (
-        <section className="card">
+        <div className="fm-col">
           {rows.map((row) => (
             <div key={row.step} className="li">
               <div className="col-s" style={{ gap: 0, flex: 1, minWidth: 180 }}>
@@ -613,7 +586,7 @@ export function ListingEditor({
           <Note icon="lock" tone="teal">
             {t('review.addressNote')}
           </Note>
-        </section>
+        </div>
       );
     }
   }
@@ -629,46 +602,43 @@ export function ListingEditor({
         <h1 className="d2" ref={heading} tabIndex={-1} style={{ outline: 'none' }}>
           {titles[step - 1]}
         </h1>
-        {content}
-        {failed && (
-          <div className="err" role="alert">
-            {tc('saveFailed')}
-          </div>
-        )}
-        <div className="row">
-          {step < LISTING_STEPS ? (
-            <button
-              type="button"
-              className="btn btn-teal"
-              disabled={busy}
-              onClick={() => void next()}
+        <form className="fm" onSubmit={send} noValidate>
+          <FormSheet>
+            {content}
+            <FormFoot
+              extra={
+                failed && (
+                  <div className="err" role="alert">
+                    {tc('saveFailed')}
+                  </div>
+                )
+              }
             >
-              {t('continue')}
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="btn btn-teal"
-              disabled={busy}
-              onClick={() => void submit()}
-            >
-              {t(published ? 'review.submitChanges' : 'review.submit')}
-            </button>
-          )}
-          {step > 1 && (
-            <button type="button" className="btn btn-line" onClick={() => goTo(step - 1)}>
-              {t('back')}
-            </button>
-          )}
-          <button
-            type="button"
-            className="btn btn-ghost"
-            disabled={busy}
-            onClick={() => void leave()}
-          >
-            {t('saveLeave')}
-          </button>
-        </div>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                disabled={busy}
+                onClick={() => void leave()}
+              >
+                {t('saveLeave')}
+              </button>
+              {step > 1 && (
+                <button type="button" className="btn btn-line" onClick={() => goTo(step - 1)}>
+                  {t('back')}
+                </button>
+              )}
+              <FlyButton
+                label={
+                  step < LISTING_STEPS
+                    ? t('continue')
+                    : t(published ? 'review.submitChanges' : 'review.submit')
+                }
+                long
+                disabled={busy}
+              />
+            </FormFoot>
+          </FormSheet>
+        </form>
       </div>
     </div>
   );

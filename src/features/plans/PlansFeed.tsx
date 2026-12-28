@@ -89,14 +89,14 @@ export async function PlansFeed({ searchParams }: { searchParams: Promise<Search
           />
         </div>
         <div className="ts-go">
-          <button type="submit" className="btn btn-teal btn-sm">
-            {t('filters.search')}
-          </button>
           {filtered && (
             <Link className="btn btn-ghost btn-sm" href={routes.plans}>
               {t('filters.clear')}
             </Link>
           )}
+          <button type="submit" className="ts-btn">
+            {t('filters.search')}
+          </button>
         </div>
       </form>
 

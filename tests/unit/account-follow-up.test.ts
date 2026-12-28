@@ -21,7 +21,6 @@ function summary(over: Partial<AccountSummary> = {}): AccountSummary {
     planRequests: [],
     reviews: [],
     savedStays: 0,
-    trustedContacts: 1,
     ...over,
   };
 }
@@ -125,15 +124,5 @@ describe('needs you now', () => {
     expect(followUp(summary(), fresh, now).map((t) => t.kind)).toEqual(['verify', 'photo']);
     const sent = { ...fresh, verification: 'pending' } as const;
     expect(followUp(summary(), sent, now).map((t) => t.kind)).toEqual(['photo']);
-  });
-
-  it('asks for a trusted contact only when she has a stay to share', () => {
-    const none = summary({ trustedContacts: 0 });
-    expect(followUp(none, verified, now)).toEqual([]);
-    const travelling = summary({
-      trustedContacts: 0,
-      nextStay: {} as AccountSummary['nextStay'],
-    });
-    expect(followUp(travelling, verified, now).map((t) => t.kind)).toEqual(['contacts']);
   });
 });

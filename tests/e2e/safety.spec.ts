@@ -144,22 +144,22 @@ test.describe('reports', () => {
   });
 });
 
-test.describe('trusted contacts and Trip Share', () => {
-  test('she adds a contact, with checks', async ({ page }, info) => {
+test.describe('Trip Share', () => {
+  test('she shares a trip with a link, and stops', async ({ page, context }, info) => {
     desktopOnly(info.project.name);
-    await page.goto('/account/contacts');
-    await expect(page.getByText('Amina (sister)', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Add contact' }).click();
-    await expect(page.getByText('Write their name.')).toBeVisible();
-    await page.getByLabel('Name').fill('Mum');
-    await page.getByLabel('Phone number or email').fill('not a number');
-    await page.getByRole('button', { name: 'Add contact' }).click();
-    await expect(page.getByText('That does not look like a phone number or email.')).toBeVisible();
-    await page.getByLabel('Phone number or email').fill('mum@maskan.com');
-    await page.getByRole('button', { name: 'Add contact' }).click();
-    await expect(page.getByText('mum@maskan.com')).toBeVisible();
-    await page.getByRole('button', { name: 'Remove Mum' }).click();
-    await expect(page.getByText('mum@maskan.com')).toHaveCount(0);
+    await switchToMember(context, 'member-rabia');
+    await page.goto('/plans/konya-ankara');
+    await page.getByRole('button', { name: 'Share this trip' }).click({ force: true });
+    await expect(page.getByLabel('Trip link')).toHaveValue(/\/share\/tsh-/);
+    await page.getByRole('button', { name: 'Stop sharing' }).click();
+    await expect(page.getByLabel('Trip link')).toHaveCount(0);
+  });
+
+  test('trusted contacts are gone', async ({ page }) => {
+    expect((await page.goto('/account/contacts'))?.status()).toBe(404);
+    await page.goto('/account');
+    await expect(page.getByRole('link', { name: 'Edit profile' }).first()).toBeVisible();
+    await expect(page.getByText('Trusted contacts')).toHaveCount(0);
   });
 
   test('a shared stay gives a view-only link without the address', async ({ page, browser }) => {

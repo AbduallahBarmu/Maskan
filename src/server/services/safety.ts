@@ -1,6 +1,6 @@
 import 'server-only';
-import { isShareOpen, validateContact, type ContactErrors } from '@/lib/safety-rules';
-import type { TripShare, TrustedContact } from '@/types/safety';
+import { isShareOpen } from '@/lib/safety-rules';
+import type { TripShare } from '@/types/safety';
 import type { StayStatus } from '@/types/stay';
 import { planStore } from '../store/plans';
 import { safetyStore } from '../store/safety';
@@ -12,36 +12,10 @@ import { stayStore } from '../store/stays';
 const LIVE: StayStatus[] = ['requested', 'question', 'confirmed'];
 
 /**
- * Trusted contacts and Trip Share (Stage 1.7). A contact gets a view-only link: city,
+ * Trip Share (Stage 1.7): a view-only link she copies and sends herself. It shows the city,
  * dates, the host's first name or the companions, and whether she has arrived. Never the
- * address. Sending the link by text or email arrives with notifications (Phase 6).
+ * address.
  */
-
-export async function getContacts(memberId: string): Promise<TrustedContact[]> {
-  return safetyStore().contacts(memberId);
-}
-
-export type ContactResult = { ok: true } | { ok: false; errors: ContactErrors };
-
-export async function addContact(
-  memberId: string,
-  name: string,
-  contact: string,
-): Promise<ContactResult> {
-  const list = await safetyStore().contacts(memberId);
-  const errors = validateContact(name, contact, list);
-  if (Object.keys(errors).length > 0) return { ok: false, errors };
-  await safetyStore().addContact(memberId, {
-    id: crypto.randomUUID(),
-    name: name.trim(),
-    contact: contact.trim(),
-  });
-  return { ok: true };
-}
-
-export async function removeContact(memberId: string, id: string): Promise<{ ok: boolean }> {
-  return { ok: await safetyStore().removeContact(memberId, id) };
-}
 
 /** A trip she can share: her stay (asked for or confirmed), or a plan she posted or is in. */
 async function ownTrip(
@@ -85,7 +59,6 @@ export interface ShareState {
   /** Can share: a trip of hers that has not ended. */
   canShare: boolean;
   share: TripShare | null;
-  contacts: TrustedContact[];
 }
 
 export async function getShareState(
@@ -99,12 +72,10 @@ export async function getShareState(
   return {
     canShare: !!trip && isShareOpen(trip.endDate, false, now),
     share,
-    contacts: await getContacts(memberId),
   };
 }
 
-export type ShareResult =
-  { ok: true; token: string } | { ok: false; reason: 'notFound' | 'noContacts' };
+export type ShareResult = { ok: true; token: string } | { ok: false; reason: 'notFound' };
 
 export async function startShare(
   memberId: string,
@@ -114,7 +85,6 @@ export async function startShare(
 ): Promise<ShareResult> {
   const state = await getShareState(memberId, kind, subjectId, now);
   if (!state.canShare) return { ok: false, reason: 'notFound' };
-  if (state.contacts.length === 0) return { ok: false, reason: 'noContacts' };
   if (state.share) return { ok: true, token: state.share.token };
   const token = `tsh-${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
   await safetyStore().addShare({ token, memberId, kind, subjectId, createdAt: now.toISOString() });
@@ -190,9 +160,4 @@ export async function getSharedTrip(token: string, now: Date): Promise<SharedTri
     endDate: plan.endDate,
     with: others,
   };
-}
-
-/** When she books with "share with my contacts" ticked, the stay is shared straight away. */
-export async function shareNewStay(memberId: string, stayId: string, now: Date): Promise<void> {
-  await startShare(memberId, 'stay', stayId, now);
 }

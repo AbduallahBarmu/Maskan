@@ -17,7 +17,6 @@ const valid: BookingRequestInput = {
   checkOut: '2027-03-12',
   guests: 1,
   message: 'Salam, I am starting a Turkish course in January.',
-  shareWithContacts: false,
   acceptRules: true,
 };
 

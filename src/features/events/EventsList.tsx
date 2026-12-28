@@ -1,38 +1,27 @@
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
+import { Icon } from '@/components/Icon';
 import { KeyLink } from '@/components/KeyLink';
-import { EVENT_FILTER_KEYS, type EventFilters } from '@/lib/event-rules';
+import { EVENT_KINDS } from '@/lib/event-rules';
 import { routes } from '@/lib/routes';
 import { hasAlert } from '@/server/services/alerts';
 import { getEvents } from '@/server/services/events';
 import { getMemberViewer } from '@/server/services/session';
 import { EventCard, EventCardSkeleton } from './EventCard';
 import { TellMe } from './EventActions';
+import { kindIcons } from './format';
 
 type Search = Record<string, string | string[] | undefined>;
-
-/** Filters are chips that each toggle one query parameter, so they work as plain links. */
-function read(search: Search): EventFilters {
-  return Object.fromEntries(EVENT_FILTER_KEYS.map((k) => [k, search[k] === '1'])) as EventFilters;
-}
-
-function hrefWith(filters: EventFilters, key: keyof EventFilters): string {
-  const next = { ...filters, [key]: !filters[key] };
-  const query = new URLSearchParams(
-    EVENT_FILTER_KEYS.filter((k) => next[k]).map((k) => [k, '1']),
-  ).toString();
-  return query ? `${routes.events}?${query}` : routes.events;
-}
 
 export async function EventsList({ searchParams }: { searchParams: Promise<Search> }) {
   await connection();
   const now = new Date();
-  const filters = read(await searchParams);
+  const wanted = (await searchParams).kind;
+  const kind = EVENT_KINDS.find((k) => k === wanted);
   const t = await getTranslations('events');
   const viewer = await getMemberViewer();
-  const list = await getEvents(viewer?.id ?? '', filters, now);
-  const filtered = EVENT_FILTER_KEYS.some((k) => filters[k]);
+  const list = await getEvents(viewer?.id ?? '', { kind }, now);
 
   return (
     <div className="col-l">
@@ -43,17 +32,19 @@ export async function EventsList({ searchParams }: { searchParams: Promise<Searc
           <KeyLink color="olive" href={routes.createEvent} label={t('create')} />
         </div>
       </div>
-      <nav className="row" aria-label={t('filters.label')}>
-        {EVENT_FILTER_KEYS.map((k) => (
+      {/* One kind at a time, as plain links; pressing the chosen one again shows them all. */}
+      <nav className="row ev-kinds" aria-label={t('filters.label')}>
+        {EVENT_KINDS.map((k) => (
           <Link
             key={k}
-            className={filters[k] ? 'chip on' : 'chip'}
-            href={hrefWith(filters, k)}
-            aria-pressed={filters[k]}
+            className={k === kind ? 'chip on' : 'chip'}
+            href={k === kind ? routes.events : `${routes.events}?kind=${k}`}
+            aria-pressed={k === kind}
             role="button"
             scroll={false}
           >
-            {t(`filters.${k}`)}
+            <Icon name={kindIcons[k]} />
+            {t(`form.categories.${k}`)}
           </Link>
         ))}
       </nav>
@@ -67,7 +58,7 @@ export async function EventsList({ searchParams }: { searchParams: Promise<Searc
               signedIn={!!viewer}
               told={viewer ? await hasAlert(viewer.id, 'event', '') : false}
             />
-            {filtered && (
+            {kind && (
               <Link className="btn btn-line" href={routes.events}>
                 {t('clear')}
               </Link>

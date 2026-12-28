@@ -5,6 +5,7 @@ import { useState, useTransition, type FormEvent } from 'react';
 import { BottomSheet } from '@/components/BottomSheet';
 import { PushButton } from '@/components/PushButton';
 import { slab } from '@/components/SlabButton';
+import { FlyButton } from '@/components/FlyButton';
 import { TextField } from '@/components/TextField';
 import {
   answerQuestionAction,
@@ -84,9 +85,7 @@ export function AnswerForm({ stayId }: { stayId: string }) {
       />
       {errorLine}
       <div>
-        <button type="submit" className="btn btn-teal" disabled={pending}>
-          {t('send')}
-        </button>
+        <FlyButton label={t('send')} long disabled={pending} />
       </div>
     </form>
   );

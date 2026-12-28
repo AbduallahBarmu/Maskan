@@ -34,7 +34,6 @@ async function request(checkIn: string, checkOut: string) {
       checkOut,
       guests: 1,
       message: 'Salam',
-      shareWithContacts: false,
       acceptRules: true,
     },
     now,

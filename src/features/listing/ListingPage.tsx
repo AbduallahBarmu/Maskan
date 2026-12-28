@@ -234,7 +234,6 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
               cta={ctaLabel}
               price={price}
               shortStayNote={copy.shortStayNote}
-              guestsHint={copy.guestsHint}
             />
           </div>
         </main>

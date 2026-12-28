@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
 
-/** "Your trusted contacts were told." A short confirmation that reads itself out. */
+/** A short confirmation that reads itself out. */
 export function Toast({ message }: { message: string | null }) {
   return (
     <div role="status" aria-live="polite">

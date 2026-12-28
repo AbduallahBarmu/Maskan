@@ -5,6 +5,11 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Checkbox } from '@/components/Checkbox';
 import { Avatar } from '@/components/Avatar';
+import { FlyButton } from '@/components/FlyButton';
+import { FormFoot } from '@/components/FormFoot';
+import { FormGroup } from '@/components/FormGroup';
+import { FormSheet } from '@/components/FormSheet';
+import { Icon } from '@/components/Icon';
 import { Toast, useToast } from '@/components/Toast';
 import { TextField } from '@/components/TextField';
 import { profileLanguages } from '@/lib/languages';
@@ -56,6 +61,7 @@ function splitDate(iso: string | null) {
 export function ProfileForm({ mode, initial, todayIso }: ProfileFormProps) {
   const t = useTranslations('profileSetup');
   const te = useTranslations('account.edit');
+  const tp = useTranslations('privacy.seen.items');
   const tc = useTranslations('common');
   const router = useRouter();
   const today = useMemo(() => new Date(`${todayIso}T12:00:00Z`), [todayIso]);
@@ -151,216 +157,246 @@ export function ProfileForm({ mode, initial, todayIso }: ProfileFormProps) {
       ? t('ageHint', { range: tc(`ageRange.${ageRange(age)}`) })
       : t('ageHintEmpty');
 
+  const birthError =
+    errors.birthDate &&
+    (errors.birthDate === 'tooYoung'
+      ? t('errors.tooYoung', { min: MIN_AGE })
+      : t('errors.birthRequired'));
+  /** The three parts of her date of birth, side by side; the empty choice names each one. */
+  const dateParts = [
+    {
+      id: 'pf-year',
+      label: t('year'),
+      value: year,
+      options: years.map((y) => ({ value: y, label: String(y) })),
+      set: (value: number) => setDate({ year: value, month, day }),
+    },
+    {
+      id: 'pf-month',
+      label: t('month'),
+      value: month,
+      options: Array.from({ length: 12 }, (_, i) => ({
+        value: i + 1,
+        label: tc(`months.m${i + 1}` as 'months.m1'),
+      })),
+      set: (value: number) => setDate({ year, month: value, day }),
+    },
+    {
+      id: 'pf-day',
+      label: t('day'),
+      value: day,
+      options: days.map((d) => ({ value: d, label: String(d) })),
+      set: (value: number) => setDate({ year, month, day: value }),
+    },
+  ];
+
+  const cityField = (
+    <TextField
+      id="pf-city"
+      icon="pin"
+      label={mode === 'edit' ? te('homeCity') : t('city')}
+      value={city}
+      onChange={(e) => setCity(e.target.value)}
+      autoComplete="address-level2"
+    />
+  );
+
   return (
-    <div className="col">
-      <form className="card" onSubmit={submit} noValidate>
-        <div className="row">
-          {photoUrl ? (
-            <span className="av lg" role="img" aria-label={displayName}>
-              {/* Her pick, before it is saved. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photoUrl} alt="" />
-            </span>
-          ) : (
-            <Avatar name={displayName || '?'} photo={initial.photo} size="lg" />
-          )}
-          <div className="col-s">
-            <PhotoButton
-              className="btn btn-line"
-              onPick={(file) => {
-                setPhoto(file);
-                setPhotoId(null);
-                setErrors((current) => ({ ...current, photo: undefined }));
-              }}
-            >
-              {mode === 'setup' && !photo ? t('addPhoto') : t('changePhoto')}
-            </PhotoButton>
-            <span className="hint">{t('photoWho')}</span>
+    <form className="fm" onSubmit={submit} noValidate>
+      {mode === 'edit' && <h1 className="d2">{te('title')}</h1>}
+      <FormSheet>
+        <div className="fm-cols">
+          <div className="fm-col">
+            <FormGroup icon="user" title={te('groups.about')}>
+              <div className="fm-photo">
+                {photoUrl ? (
+                  <span className="av lg" role="img" aria-label={displayName}>
+                    {/* Her pick, before it is saved. */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={photoUrl} alt="" />
+                  </span>
+                ) : (
+                  <Avatar name={displayName || '?'} photo={initial.photo} size="lg" />
+                )}
+                <div className="col-s">
+                  <PhotoButton
+                    className="btn btn-line btn-sm"
+                    onPick={(file) => {
+                      setPhoto(file);
+                      setPhotoId(null);
+                      setErrors((current) => ({ ...current, photo: undefined }));
+                    }}
+                  >
+                    {mode === 'setup' && !photo ? t('addPhoto') : t('changePhoto')}
+                  </PhotoButton>
+                  <span className="hint">{t('photoWho')}</span>
+                </div>
+              </div>
+              {errors.photo && (
+                <div className="err" role="alert">
+                  {t('errors.photo')}
+                </div>
+              )}
+              {mode === 'edit' ? (
+                <div className="fm-pair">
+                  <TextField
+                    id="pf-name"
+                    label={te('name')}
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    autoComplete="given-name"
+                    error={errors.displayName && t('errors.displayName')}
+                  />
+                  {cityField}
+                </div>
+              ) : (
+                cityField
+              )}
+              <TextField
+                multiline
+                id="pf-bio"
+                label={t('bio')}
+                placeholder={mode === 'setup' ? t('bioPlaceholder') : undefined}
+                value={bio}
+                maxLength={BIO_MAX_LENGTH}
+                onChange={(e) => setBio(e.target.value)}
+              />
+              {mode === 'edit' && (
+                <TextField
+                  id="pf-needs"
+                  label={te('needs')}
+                  value={needs}
+                  onChange={(e) => setNeeds(e.target.value)}
+                />
+              )}
+            </FormGroup>
+          </div>
+          <div className="fm-col">
+            <FormGroup icon="calendar" title={t('birth')}>
+              <div className="col-s">
+                <div className="fg3" role="group" aria-label={t('birth')}>
+                  {dateParts.map((part) => (
+                    <div key={part.id} className={birthError ? 'fld bad' : 'fld'}>
+                      <label className="sr-only" htmlFor={part.id}>
+                        {part.label}
+                      </label>
+                      <select
+                        id={part.id}
+                        value={part.value || ''}
+                        onChange={(e) => {
+                          part.set(Number(e.target.value));
+                          setErrors((current) => ({ ...current, birthDate: undefined }));
+                        }}
+                        aria-invalid={birthError ? true : undefined}
+                        aria-describedby="pf-birth-n"
+                      >
+                        <option value="">{part.label}</option>
+                        {part.options.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ))}
+                </div>
+                <div id="pf-birth-n">
+                  {birthError ? (
+                    <div className="err" role="alert">
+                      {birthError}
+                    </div>
+                  ) : (
+                    <p className="hint" aria-live="polite">
+                      {age !== null && <strong>{t('age', { age })}.</strong>}
+                      {age !== null && ' '}
+                      {ageText}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </FormGroup>
+            <FormGroup icon="chat" title={te('groups.languages')}>
+              {languages.length > 0 && (
+                <div className="row" role="group" aria-label={t('yourLanguages')}>
+                  {languages.map((language) => (
+                    <button
+                      key={language}
+                      type="button"
+                      className="fm-tag"
+                      aria-label={t('removeLanguage', { language })}
+                      onClick={() => setLanguages(languages.filter((l) => l !== language))}
+                    >
+                      {language}
+                      <Icon name="close" size={14} />
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className={errors.languages ? 'fld bad' : 'fld'}>
+                <label htmlFor="pf-lang">{t('addLanguage')}</label>
+                <select
+                  id="pf-lang"
+                  value=""
+                  aria-describedby="pf-lang-n"
+                  onChange={(e) => {
+                    const language = e.target.value;
+                    if (language && !languages.includes(language)) {
+                      setLanguages([...languages, language]);
+                      setErrors({ ...errors, languages: undefined });
+                    }
+                  }}
+                >
+                  <option value="">{t('chooseLanguage')}</option>
+                  {profileLanguages
+                    .filter((language) => !languages.includes(language))
+                    .map((language) => (
+                      <option key={language} value={language}>
+                        {language}
+                      </option>
+                    ))}
+                </select>
+                <div className={errors.languages ? 'err' : 'hint'} id="pf-lang-n">
+                  {errors.languages ? t('errors.languages') : t('languageHint')}
+                </div>
+              </div>
+            </FormGroup>
+            {mode === 'edit' && (
+              <label className="chk">
+                <Checkbox
+                  checked={hijab}
+                  onChange={(e) => setHijab(e.target.checked)}
+                  aria-describedby="pf-hijab-hint"
+                />
+                <span className="col-s" style={{ gap: 2 }}>
+                  <span>{te('hijab')}</span>
+                  <span className="hint" id="pf-hijab-hint">
+                    {te('hijabHint')}
+                  </span>
+                </span>
+              </label>
+            )}
           </div>
         </div>
-        {errors.photo && (
-          <div className="err" role="alert">
-            {t('errors.photo')}
-          </div>
-        )}
-
-        {mode === 'edit' && (
-          <TextField
-            id="pf-name"
-            label={te('name')}
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-            autoComplete="given-name"
-            error={errors.displayName && t('errors.displayName')}
+        <FormFoot
+          note={tp('profile')}
+          extra={
+            <>
+              <Toast message={toast.message} />
+              {saveFailed && (
+                <div className="err" role="alert">
+                  {te('failed')}
+                </div>
+              )}
+            </>
+          }
+        >
+          <FlyButton
+            label={saveFailed ? tc('tryAgain') : mode === 'setup' ? t('saveContinue') : tc('save')}
+            long
+            disabled={busy}
           />
-        )}
-
-        <TextField
-          multiline
-          id="pf-bio"
-          label={t('bio')}
-          placeholder={mode === 'setup' ? t('bioPlaceholder') : undefined}
-          value={bio}
-          maxLength={BIO_MAX_LENGTH}
-          onChange={(e) => setBio(e.target.value)}
-        />
-
-        <span className="lbl" id="pf-birth">
-          {t('birth')}
-        </span>
-        <div className="fg3" role="group" aria-labelledby="pf-birth">
-          <div className={errors.birthDate ? 'fld bad' : 'fld'}>
-            <label htmlFor="pf-year">{t('year')}</label>
-            <select
-              id="pf-year"
-              value={year || ''}
-              onChange={(e) => setDate({ year: Number(e.target.value), month, day })}
-              aria-invalid={errors.birthDate ? true : undefined}
-            >
-              <option value="" />
-              {years.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className={errors.birthDate ? 'fld bad' : 'fld'}>
-            <label htmlFor="pf-month">{t('month')}</label>
-            <select
-              id="pf-month"
-              value={month || ''}
-              onChange={(e) => setDate({ year, month: Number(e.target.value), day })}
-              aria-invalid={errors.birthDate ? true : undefined}
-            >
-              <option value="" />
-              {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
-                <option key={m} value={m}>
-                  {tc(`months.m${m}` as 'months.m1')}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className={errors.birthDate ? 'fld bad' : 'fld'}>
-            <label htmlFor="pf-day">{t('day')}</label>
-            <select
-              id="pf-day"
-              value={day || ''}
-              onChange={(e) => setDate({ year, month, day: Number(e.target.value) })}
-              aria-invalid={errors.birthDate ? true : undefined}
-            >
-              <option value="" />
-              {days.map((d) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-        <p className="strong" aria-live="polite">
-          {age !== null ? t('age', { age }) : ''}
-        </p>
-        {errors.birthDate ? (
-          <div className="err" role="alert">
-            {errors.birthDate === 'tooYoung'
-              ? t('errors.tooYoung', { min: MIN_AGE })
-              : t('errors.birthRequired')}
-          </div>
-        ) : (
-          <p className="hint">{ageText}</p>
-        )}
-
-        <TextField
-          id="pf-city"
-          label={mode === 'edit' ? te('homeCity') : t('city')}
-          value={city}
-          onChange={(e) => setCity(e.target.value)}
-          autoComplete="address-level2"
-        />
-
-        {mode === 'edit' && (
-          <TextField
-            id="pf-needs"
-            label={te('needs')}
-            value={needs}
-            onChange={(e) => setNeeds(e.target.value)}
-          />
-        )}
-
-        {mode === 'edit' && (
-          <label className="chk">
-            <Checkbox
-              checked={hijab}
-              onChange={(e) => setHijab(e.target.checked)}
-              aria-describedby="pf-hijab-hint"
-            />
-            <span className="col-s" style={{ gap: 2 }}>
-              <span>{te('hijab')}</span>
-              <span className="hint" id="pf-hijab-hint">
-                {te('hijabHint')}
-              </span>
-            </span>
-          </label>
-        )}
-
-        <div className={errors.languages ? 'fld bad' : 'fld'}>
-          <label htmlFor="pf-lang">{t('addLanguage')}</label>
-          <select
-            id="pf-lang"
-            value=""
-            aria-describedby="pf-lang-n"
-            onChange={(e) => {
-              const language = e.target.value;
-              if (language && !languages.includes(language)) {
-                setLanguages([...languages, language]);
-                setErrors({ ...errors, languages: undefined });
-              }
-            }}
-          >
-            <option value="">{t('chooseLanguage')}</option>
-            {profileLanguages
-              .filter((language) => !languages.includes(language))
-              .map((language) => (
-                <option key={language} value={language}>
-                  {language}
-                </option>
-              ))}
-          </select>
-          <div className={errors.languages ? 'err' : 'hint'} id="pf-lang-n">
-            {errors.languages ? t('errors.languages') : t('languageHint')}
-          </div>
-        </div>
-        <span className="lbl">{t('yourLanguages')}</span>
-        <div className="row" style={{ gap: 8 }}>
-          {languages.map((language) => (
-            <button
-              key={language}
-              type="button"
-              className="badge badge-on"
-              style={{ border: 0, cursor: 'pointer' }}
-              aria-label={t('removeLanguage', { language })}
-              onClick={() => setLanguages(languages.filter((l) => l !== language))}
-            >
-              {language} ×
-            </button>
-          ))}
-        </div>
-
-        <Toast message={toast.message} />
-        {saveFailed && (
-          <div className="toast" role="alert">
-            <i aria-hidden="true">!</i>
-            <span>{te('failed')}</span>
-            <button type="submit" className="btn btn-gold btn-sm">
-              {tc('tryAgain')}
-            </button>
-          </div>
-        )}
-        <button type="submit" className="btn btn-teal btn-full" disabled={busy}>
-          {mode === 'setup' ? t('saveContinue') : tc('save')}
-        </button>
-      </form>
-    </div>
+        </FormFoot>
+      </FormSheet>
+    </form>
   );
 }

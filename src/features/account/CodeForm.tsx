@@ -3,6 +3,9 @@
 import { useTranslations } from 'next-intl';
 import { useId, useState, type FormEvent } from 'react';
 import { MockHint } from '@/components/MockHint';
+import { FlyButton } from '@/components/FlyButton';
+import { FormFoot } from '@/components/FormFoot';
+import { FormSheet } from '@/components/FormSheet';
 import { TextField } from '@/components/TextField';
 import { CODE_LENGTH, type CodeCheck, type ContactKind } from '@/lib/account-rules';
 import { timeZone } from '@/i18n/locales';
@@ -93,45 +96,52 @@ export function CodeForm({
   const locked = failure?.error === 'locked';
 
   return (
-    <form className="card" onSubmit={submit} noValidate>
-      <p>
-        {sentTo === 'phone'
-          ? t('sentPhone', { length: CODE_LENGTH })
-          : t('sentEmail', { length: CODE_LENGTH })}
-      </p>
-      <TextField
-        id={`${id}-code`}
-        label={t('label')}
-        value={code}
-        onChange={(e) => setCode(e.target.value)}
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        placeholder="000000"
-        maxLength={CODE_LENGTH + 2}
-        error={failure ? errorText(failure) : undefined}
-      />
-      <MockHint>{tc('mockHint', { hint: t('mock') })}</MockHint>
-      <button type="submit" className="btn btn-teal btn-full" disabled={busy || locked}>
-        {confirmLabel ?? t('confirm')}
-      </button>
-      <div className="row">
-        <button
-          type="button"
-          className="btn btn-ghost"
-          onClick={() => void resend()}
-          disabled={busy || locked}
+    <form className="fm" onSubmit={submit} noValidate>
+      <FormSheet>
+        <div className="fm-col">
+          <p>
+            {sentTo === 'phone'
+              ? t('sentPhone', { length: CODE_LENGTH })
+              : t('sentEmail', { length: CODE_LENGTH })}
+          </p>
+          <TextField
+            id={`${id}-code`}
+            label={t('label')}
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            placeholder="000000"
+            maxLength={CODE_LENGTH + 2}
+            error={failure ? errorText(failure) : undefined}
+          />
+          <MockHint>{tc('mockHint', { hint: t('mock') })}</MockHint>
+          <div className="row fm-links">
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => void resend()}
+              disabled={busy || locked}
+            >
+              {t('resend')}
+            </button>
+            {onChangeContact && (
+              <button type="button" className="btn btn-ghost btn-sm" onClick={onChangeContact}>
+                {sentTo === 'phone' ? t('change') : t('changeEmail')}
+              </button>
+            )}
+          </div>
+        </div>
+        <FormFoot
+          extra={
+            <p className="small" role="status">
+              {status}
+            </p>
+          }
         >
-          {t('resend')}
-        </button>
-        {onChangeContact && (
-          <button type="button" className="btn btn-ghost" onClick={onChangeContact}>
-            {sentTo === 'phone' ? t('change') : t('changeEmail')}
-          </button>
-        )}
-      </div>
-      <p className="small" role="status">
-        {status}
-      </p>
+          <FlyButton label={confirmLabel ?? t('confirm')} long disabled={busy || locked} />
+        </FormFoot>
+      </FormSheet>
     </form>
   );
 }

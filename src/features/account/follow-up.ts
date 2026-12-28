@@ -25,8 +25,7 @@ export type Todo =
   | { kind: 'arrival'; id: string; href: string; name: string; listing: string; day: string }
   | { kind: 'review'; id: string; href: string; name: string; title: string; daysLeft: number }
   | { kind: 'verify'; id: string; href: string }
-  | { kind: 'photo'; id: string; href: string }
-  | { kind: 'contacts'; id: string; href: string };
+  | { kind: 'photo'; id: string; href: string };
 
 /** Which side each answer belongs to, so the side she leads with comes first. */
 const side: Partial<Record<Todo['kind'], AccountMode>> = {
@@ -119,10 +118,6 @@ export function followUp(
     setup.push({ kind: 'verify', id: 'verify', href: routes.accountVerification });
   }
   if (!member.photo) setup.push({ kind: 'photo', id: 'photo', href: routes.accountProfile });
-  const travelling = summary.nextStay !== null || summary.sentStays.length > 0;
-  if (travelling && summary.trustedContacts === 0) {
-    setup.push({ kind: 'contacts', id: 'contacts', href: routes.accountContacts });
-  }
 
   return [...answers, ...arrivals, ...reviews, ...setup];
 }

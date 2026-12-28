@@ -50,6 +50,33 @@ test('the list shows stay, plan and event chats as whole-row links', async ({ pa
   else await expect(choose).toBeVisible();
 });
 
+test('Chats and Groups each show only their own, and a second press shows all', async ({
+  page,
+}) => {
+  await page.goto('/messages');
+  const chats = page.getByRole('button', { name: 'Chats', exact: true });
+  const groups = page.getByRole('button', { name: 'Groups', exact: true });
+  const cappadocia = list(page).getByRole('link', { name: /Cappadocia plan/ });
+  const maryam = list(page).getByRole('link', { name: /Maryam/ });
+
+  await groups.click();
+  await expect(groups).toHaveAttribute('aria-pressed', 'true');
+  await expect(cappadocia).toBeVisible();
+  await expect(maryam).toHaveCount(0);
+
+  await chats.click();
+  await expect(groups).toHaveAttribute('aria-pressed', 'false');
+  await expect(maryam.first()).toBeVisible();
+  await expect(cappadocia).toHaveCount(0);
+  await page.getByRole('searchbox', { name: 'Search conversations' }).fill('cappa');
+  await expect(page.getByText('No chat matches “cappa”.')).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Search conversations' }).fill('');
+
+  await chats.click();
+  await expect(maryam.first()).toBeVisible();
+  await expect(cappadocia).toBeVisible();
+});
+
 test('search filters by name, and a row opens its chat beside the list', async ({ page }, info) => {
   await page.goto('/messages');
   await page.getByRole('searchbox', { name: 'Search conversations' }).fill('cappa');

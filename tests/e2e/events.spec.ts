@@ -12,10 +12,14 @@ test('the list filters with chips', async ({ page }) => {
   await page.goto('/events');
   await expect(page.getByRole('heading', { name: 'Events in Istanbul', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Calligraphy morning' })).toBeVisible();
-  await page.getByRole('button', { name: 'Free' }).click();
-  await expect(page).toHaveURL(/free=1/);
+  const kinds = page.getByRole('navigation', { name: 'Kind of event' });
+  await expect(kinds.getByRole('button')).toHaveText(['Walk', 'Study', 'Craft', 'Social']);
+  await kinds.getByRole('button', { name: 'Walk' }).click();
+  await expect(page).toHaveURL(/kind=walk/);
   await expect(page.getByRole('heading', { name: 'Calligraphy morning' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Halal food walk' })).toBeVisible();
+  await kinds.getByRole('button', { name: 'Walk' }).click();
+  await expect(page.getByRole('heading', { name: 'Calligraphy morning' })).toBeVisible();
 });
 
 /** Pulls the stub of the food walk's ticket: `far` tears it off, a short pull lets it spring back. */

@@ -5,6 +5,9 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { MockHint } from '@/components/MockHint';
+import { FlyButton } from '@/components/FlyButton';
+import { FormFoot } from '@/components/FormFoot';
+import { FormSheet } from '@/components/FormSheet';
 import { TextField } from '@/components/TextField';
 import { contactKind } from '@/lib/account-rules';
 import { routes, safeNextPath } from '@/lib/routes';
@@ -92,48 +95,52 @@ export function SignInFlow() {
 
   return (
     <FlowStep key="sign-in" title={t('signIn.title')}>
-      <form className="card" onSubmit={submit} noValidate>
-        <TextField
-          id="si-contact"
-          label={t('contact')}
-          value={contact}
-          onChange={(e) => setContact(e.target.value)}
-          autoComplete="username"
-          error={contactError}
-        />
-        <TextField
-          id="si-password"
-          type="password"
-          label={t('password')}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="current-password"
-        />
-        {error && (
-          <div className="err" role="alert">
-            {error}
+      <form className="fm" onSubmit={submit} noValidate>
+        <FormSheet>
+          <div className="fm-col">
+            <TextField
+              id="si-contact"
+              label={t('contact')}
+              value={contact}
+              onChange={(e) => setContact(e.target.value)}
+              autoComplete="username"
+              error={contactError}
+            />
+            <TextField
+              id="si-password"
+              type="password"
+              label={t('password')}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+            />
+            {error && (
+              <div className="err" role="alert">
+                {error}
+              </div>
+            )}
+            <MockHint>{tc('mockHint', { hint: t('signIn.mock') })}</MockHint>
+            <div className="row fm-links">
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => void sendCode()}
+                disabled={busy}
+              >
+                {t('signIn.sendCode')}
+              </button>
+              <Link className="btn btn-ghost btn-sm" href={routes.forgotPassword}>
+                {t('signIn.forgot')}
+              </Link>
+            </div>
           </div>
-        )}
-        <MockHint>{tc('mockHint', { hint: t('signIn.mock') })}</MockHint>
-        <button type="submit" className="btn btn-teal btn-full" disabled={busy}>
-          {t('signIn.submit')}
-        </button>
-        <div className="row">
-          <button
-            type="button"
-            className="btn btn-ghost"
-            onClick={() => void sendCode()}
-            disabled={busy}
-          >
-            {t('signIn.sendCode')}
-          </button>
-          <Link className="btn btn-ghost" href={routes.forgotPassword}>
-            {t('signIn.forgot')}
-          </Link>
-        </div>
-        <Link className="btn btn-line" href={routes.join}>
-          {t('signIn.create')}
-        </Link>
+          <FormFoot>
+            <Link className="btn btn-line" href={routes.join}>
+              {t('signIn.create')}
+            </Link>
+            <FlyButton label={t('signIn.submit')} long disabled={busy} />
+          </FormFoot>
+        </FormSheet>
       </form>
     </FlowStep>
   );

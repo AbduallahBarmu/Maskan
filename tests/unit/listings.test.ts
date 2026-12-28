@@ -98,7 +98,6 @@ describe('listingCopy', () => {
   it('builds plain copy from card facts when nothing is written', () => {
     const copy = listingCopy(byId('guesthouse-sultanahmet'), 'en', tEn);
     expect(copy.hostSummary).toBe('Speaks Arabic, English and Turkish');
-    expect(copy.guestsHint).toBe('Up to 2 guests in this room');
     expect(copy.mapCaption).toBe('Sultanahmet, Istanbul. Masjid 6 min.');
     expect(copy.rules).toEqual([]);
   });

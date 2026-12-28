@@ -132,7 +132,7 @@ export function PhotoStep({ listingId, photos, stored, min, invalid, onChange }:
   const full = photos.length >= MAX_LISTING_PHOTOS;
 
   return (
-    <section className="card">
+    <div className="fm-col">
       <p>{t('body', { min })}</p>
       <ul className="pgrid" aria-label={t('listLabel')}>
         {photos.map((photo, i) => (
@@ -259,6 +259,6 @@ export function PhotoStep({ listingId, photos, stored, min, invalid, onChange }:
           {t('add')}
         </button>
       </div>
-    </section>
+    </div>
   );
 }

@@ -8,6 +8,8 @@ export interface FlowStepProps {
   title: ReactNode;
   /** 1-based step in a flow, with the total. Leave out for result screens. */
   step?: { current: number; total: number };
+  /** Room for a form of two columns. */
+  wide?: boolean;
   children: ReactNode;
 }
 
@@ -15,7 +17,7 @@ export interface FlowStepProps {
  * One screen of a step-by-step flow (sign up, ID check). Moves focus to the heading
  * when the step changes, so a screen reader announces the new screen.
  */
-export function FlowStep({ title, step, children }: FlowStepProps) {
+export function FlowStep({ title, step, wide = false, children }: FlowStepProps) {
   const t = useTranslations('common');
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -27,7 +29,7 @@ export function FlowStep({ title, step, children }: FlowStepProps) {
 
   return (
     <div className="col-l">
-      <div className="narrow col">
+      <div className={wide ? 'fm-wide col' : 'narrow col'}>
         {step && (
           <Steps
             current={step.current}
