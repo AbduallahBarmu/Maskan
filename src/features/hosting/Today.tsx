@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { Avatar } from '@/components/Avatar';
+import { PushLink } from '@/components/PushButton';
 import { formatDayMonth } from '@/lib/listings';
 import { routes } from '@/lib/routes';
 import { threadIdForStay } from '@/server/services/messages';
@@ -134,13 +135,13 @@ export async function Today() {
                 <Link className="btn btn-line" href={routes.thread(threadIdForStay(stay))}>
                   {t('message')}
                 </Link>
-                <Link
-                  className="btn btn-ghost"
+                <PushLink
+                  small
+                  color="red"
                   href={routes.hostingStay(stay.id)}
-                  aria-label={`${t('cancelStay')}: ${guest.firstName}`}
-                >
-                  {t('cancelStay')}
-                </Link>
+                  label={t('cancelStay')}
+                  ariaLabel={`${t('cancelStay')}: ${guest.firstName}`}
+                />
               </div>
             </div>
           ))}

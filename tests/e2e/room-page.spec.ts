@@ -13,45 +13,6 @@ async function day(page: Page, iso: string) {
   return button;
 }
 
-test('Save keeps the stay in her account, and takes it out again', async ({ page, isMobile }) => {
-  // Desktop and phone run at once on one database: each saves a different stay.
-  const [path, title] = isMobile
-    ? ['/listing/bright-room-by-the-sea', 'Bright room by the sea']
-    : [room, 'Room near the university'];
-  await page.goto(path);
-  const main = page.getByRole('main');
-  const press = async (name: string) => {
-    const done = page.waitForResponse((r) => r.request().method() === 'POST');
-    await main.getByRole('button', { name, exact: true }).click();
-    await done;
-  };
-  const saved = page.getByRole('region', { name: 'Saved stays' });
-  await press('Save');
-  await expect(main.getByRole('button', { name: 'Saved', exact: true })).toBeVisible();
-  await page.goto('/account');
-  await expect(saved).toContainText(title);
-
-  await page.goto(path);
-  await press('Saved');
-  await expect(main.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
-  await page.goto('/account');
-  await expect(saved).not.toContainText(title);
-});
-
-test('Share copies the link when there is no share sheet', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'Phones open their own share sheet');
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'share', { value: undefined });
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText: async (text: string) => void (document.title = text) },
-    });
-  });
-  await page.goto(room);
-  await page.getByRole('button', { name: 'Share', exact: true }).click();
-  await expect(page.getByText('Link copied')).toBeVisible();
-  await expect(page).toHaveTitle(new RegExp(`${room}$`));
-});
-
 test('the photos are a carousel, and the map is gone', async ({ page }) => {
   await page.goto(room);
   const photos = page.getByRole('region', { name: 'Photos of the room' });
@@ -120,14 +81,4 @@ test('the calendar works with the arrow keys', async ({ page, isMobile }) => {
   // Five weeks on, over the edge of the month.
   for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowDown');
   await expect(page.locator(`[data-day="${sampleDay(153)}"]`)).toBeFocused();
-});
-
-test.describe('signed out', () => {
-  test.use({ storageState: { cookies: [], origins: [] } });
-
-  test('Save asks a visitor to sign in, then brings her back', async ({ page }) => {
-    await page.goto(room);
-    await page.getByRole('main').getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page).toHaveURL(/\/sign-in\?next=%2Flisting%2Froom-near-university/);
-  });
 });

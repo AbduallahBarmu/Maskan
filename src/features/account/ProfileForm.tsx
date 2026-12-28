@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Checkbox } from '@/components/Checkbox';
 import { Avatar } from '@/components/Avatar';
 import { Toast, useToast } from '@/components/Toast';
 import { TextField } from '@/components/TextField';
@@ -289,8 +290,7 @@ export function ProfileForm({ mode, initial, todayIso }: ProfileFormProps) {
 
         {mode === 'edit' && (
           <label className="chk">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={hijab}
               onChange={(e) => setHijab(e.target.checked)}
               aria-describedby="pf-hijab-hint"

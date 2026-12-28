@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
+import { Checkbox } from '@/components/Checkbox';
 import { TextField } from '@/components/TextField';
 import {
   PASSWORD_MIN_LENGTH,
@@ -232,8 +233,7 @@ export function SignUpFlow() {
           }))}
         />
         <label className="chk">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={agreed}
             onChange={(e) => {
               setAgreed(e.target.checked);

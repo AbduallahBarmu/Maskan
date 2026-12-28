@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from 'react';
 export interface PhotoProps {
   src: string;
   alt: string;
-  /** Extra classes on the frame, e.g. "arch ratio-34". */
+  /** Extra classes on the frame, e.g. "hm-arch". */
   className?: string;
   /** Hint for responsive image sizes. */
   sizes?: string;

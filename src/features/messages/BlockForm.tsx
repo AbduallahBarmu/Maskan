@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Icon } from '@/components/Icon';
+import { PushButton } from '@/components/PushButton';
 import { routes } from '@/lib/routes';
 import { blockAction, cancelAndBlockAction } from '@/server/actions/messages';
 
@@ -71,14 +72,13 @@ export function BlockForm({
           </div>
         )}
         <div className="row">
-          <button
-            type="button"
-            className="btn btn-teal"
+          <PushButton
+            small
+            color="red"
+            label={activeStay ? t('cancelAndBlock') : t('blockNow')}
             disabled={busy}
             onClick={() => void block()}
-          >
-            {activeStay ? t('cancelAndBlock') : t('blockNow')}
-          </button>
+          />
           <Link className="btn btn-line" href={routes.threadReport(threadId)}>
             {t('reportInstead')}
           </Link>

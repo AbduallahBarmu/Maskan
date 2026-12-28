@@ -125,7 +125,10 @@ test('Home is the main page, without the invitation to join', async ({ page }) =
   await expect(
     page.getByRole('heading', { name: 'Every woman here has been checked' }),
   ).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Every woman is welcome' })).toHaveCount(0);
+  // She sees the whole page, but nothing asks her to join again.
+  const welcome = page.getByRole('region', { name: 'Every woman is welcome' });
+  await expect(welcome.getByRole('link', { name: 'Read our guidelines' })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: 'Join Maskan' })).toHaveCount(0);
 });
 
 test('a stay that is not hers is not found', async ({ page }) => {

@@ -1,7 +1,7 @@
 import { getDb } from '../db/client';
 import { databaseSavedStore } from './saved-db';
 
-/** Stays members saved with the heart. One row per member and listing. */
+/** Stays members saved with the bookmark. One row per member and listing. */
 export interface SavedStore {
   /** Listing ids she saved, newest first. */
   ids(memberId: string): Promise<string[]>;

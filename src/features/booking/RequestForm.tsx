@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
+import { Checkbox } from '@/components/Checkbox';
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
 import { Note } from '@/components/Note';
@@ -433,8 +434,7 @@ export function RequestForm({
               {t(`cancellationSummary.${listing.cancellation}`)}
             </p>
             <label className="chk">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={acceptRules}
                 onChange={(e) => setAcceptRules(e.target.checked)}
                 aria-invalid={errors.rules ? true : undefined}
@@ -447,8 +447,7 @@ export function RequestForm({
               </div>
             )}
             <label className="chk">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={shareWithContacts}
                 onChange={(e) => setShareWithContacts(e.target.checked)}
               />

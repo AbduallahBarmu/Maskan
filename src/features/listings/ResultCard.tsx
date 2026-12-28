@@ -18,7 +18,7 @@ export interface ResultCardProps {
 
 /**
  * Search result: photo with the host's picture or initial on its edge, area, price and rating. The
- * whole card opens the stay; the heart sits outside that link, so it saves on its own.
+ * whole card opens the stay; the bookmark sits outside that link, so it saves on its own.
  * Everything else about the stay is on its page.
  */
 export function ResultCard({

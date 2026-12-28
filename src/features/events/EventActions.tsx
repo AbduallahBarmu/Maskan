@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
+import { Checkbox } from '@/components/Checkbox';
 import { ActionButton, ConfirmButton } from '@/components/ConfirmButton';
+import { slab } from '@/components/SlabButton';
 import {
   answerRsvpAction,
   cancelEventAction,
@@ -26,7 +28,7 @@ export function RsvpButton({ eventId, label }: { eventId: string; label: string 
       <div>
         <button
           type="button"
-          className="btn btn-teal"
+          className={slab('olive')}
           disabled={pending}
           onClick={() =>
             start(async () => {
@@ -60,6 +62,8 @@ export function CannotCome({ eventId }: { eventId: string }) {
   const t = useTranslations('events.detail');
   return (
     <ConfirmButton
+      className={slab('red')}
+      confirmClassName={slab('red')}
       label={t('cannotCome')}
       title={t('cannotCome')}
       body={t('cannotConfirm')}
@@ -76,6 +80,7 @@ export function StillComing({ eventId }: { eventId: string }) {
   const t = useTranslations('events.detail');
   return (
     <ActionButton
+      className={slab('olive')}
       label={t('stillComingYes')}
       failedLabel={t('failed')}
       action={() => stillComingAction(eventId)}
@@ -89,6 +94,7 @@ export function WithdrawRsvp({ eventId, label }: { eventId: string; label: strin
   return (
     <div>
       <ActionButton
+        className={slab('red')}
         label={label}
         failedLabel={t('failed')}
         action={() => cancelRsvpAction(eventId)}
@@ -101,6 +107,7 @@ export function CancelEvent({ eventId }: { eventId: string }) {
   const t = useTranslations('events.detail');
   return (
     <ConfirmButton
+      push
       label={t('cancelEvent')}
       title={t('cancelEvent')}
       body={t('cancelConfirm')}
@@ -166,8 +173,7 @@ export function CheckInBox({
   const [failed, setFailed] = useState(false);
   return (
     <label className="chk">
-      <input
-        type="checkbox"
+      <Checkbox
         checked={checked}
         aria-label={`${t('arrived')}: ${name}`}
         onChange={async (e) => {

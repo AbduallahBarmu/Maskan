@@ -1,9 +1,14 @@
 'use client';
 
+/*
+ * The bookmark:
+ * From Uiverse.io by LeonKohli - https://uiverse.io/LeonKohli/average-impala-100
+ * MIT License, Copyright (c) LeonKohli (Leon Kohli)
+ */
+
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
-import { Icon } from '@/components/Icon';
 import { routes } from '@/lib/routes';
 import { setSavedAction } from '@/server/actions/saved';
 
@@ -14,18 +19,10 @@ export interface SaveButtonProps {
   saved: boolean;
   /** Visitors are sent to sign in, then back here. */
   signedIn: boolean;
-  /** A button that says Save or Saved, for the stay's own page, instead of the round heart. */
-  withText?: boolean;
 }
 
-/** The heart on a stay: saves it to her account, or takes a visitor to sign in. */
-export function SaveButton({
-  listingId,
-  hostName,
-  saved: initial,
-  signedIn,
-  withText = false,
-}: SaveButtonProps) {
+/** The bookmark on a stay: saves it to her account, or takes a visitor to sign in. */
+export function SaveButton({ listingId, hostName, saved: initial, signedIn }: SaveButtonProps) {
   const t = useTranslations('search.card');
   const router = useRouter();
   const [saved, setSaved] = useState(initial);
@@ -52,41 +49,23 @@ export function SaveButton({
     });
   }
 
-  if (withText) {
-    return (
-      <>
-        <button
-          type="button"
-          className={saved ? 'btn btn-line btn-sm save-on' : 'btn btn-line btn-sm'}
-          aria-busy={pending || undefined}
-          onClick={onClick}
-        >
-          <Icon name="heart" size={18} />
-          {t(saved ? 'savedText' : 'saveText')}
-        </button>
-        {failed && (
-          <span className="err" role="alert">
-            {t('saveFailed')}
-          </span>
-        )}
-      </>
-    );
-  }
-
   return (
     <>
       <button
         type="button"
-        className={saved ? 'heart on' : 'heart'}
+        className="btn-mark"
         aria-pressed={saved}
         aria-label={t('save', { name: hostName })}
         aria-busy={pending || undefined}
         onClick={onClick}
       >
-        <Icon name="heart" size={18} />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path className="btn-mark-back" d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+          <path className="btn-mark-tick" d="M8 11l3 3 5-5" />
+        </svg>
       </button>
       {failed && (
-        <span className="heart-err" role="alert">
+        <span className="btn-mark-err" role="alert">
           {t('saveFailed')}
         </span>
       )}

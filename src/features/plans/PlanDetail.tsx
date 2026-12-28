@@ -4,6 +4,7 @@ import { connection } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { Avatar } from '@/components/Avatar';
 import { Icon, type IconName } from '@/components/Icon';
+import { PushLink } from '@/components/PushButton';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { formatDayMonth } from '@/lib/listings';
 import { isArchived } from '@/lib/plan-rules';
@@ -269,9 +270,12 @@ export async function PlanDetail({ params }: { params: Promise<{ id: string }> }
                   : undefined
               }
             />
-            <Link className="btn btn-line btn-sm" href={routes.member(poster.id)}>
-              {t('detail.viewProfile')}
-            </Link>
+            <PushLink
+              small
+              color="brown"
+              href={routes.member(poster.id)}
+              label={t('detail.viewProfile')}
+            />
           </div>
         </div>
 
@@ -292,9 +296,12 @@ export async function PlanDetail({ params }: { params: Promise<{ id: string }> }
           {!(rejected && state !== 'own') && answer}
           {managing && plan.posterId === viewerId && (
             <div className="row" style={{ gap: 8 }}>
-              <Link className="btn btn-line" href={routes.editPlan(plan.id)}>
-                {t('detail.edit')}
-              </Link>
+              <PushLink
+                small
+                color="brown"
+                href={routes.editPlan(plan.id)}
+                label={t('detail.edit')}
+              />
               <CancelPlan planId={plan.id} />
             </div>
           )}

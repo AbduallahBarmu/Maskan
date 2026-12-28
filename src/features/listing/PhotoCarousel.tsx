@@ -1,9 +1,9 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { Photo } from '@/components/Photo';
+import { useSlides } from '@/lib/use-slides';
 import type { Photo as ListingPhoto } from '@/types/listing';
 
 /**
@@ -12,27 +12,8 @@ import type { Photo as ListingPhoto } from '@/types/listing';
  */
 export function PhotoCarousel({ photos }: { photos: ListingPhoto[] }) {
   const t = useTranslations('listing');
-  const track = useRef<HTMLUListElement>(null);
-  const [current, setCurrent] = useState(0);
+  const { track, current, go, onScroll } = useSlides<HTMLUListElement>();
   const many = photos.length > 1;
-
-  const slides = () => [...(track.current?.children ?? [])] as HTMLElement[];
-  const start = (el: HTMLElement) => el.offsetLeft - slides()[0].offsetLeft;
-
-  /** Past the last photo comes the first, so neither arrow ever goes dead. */
-  const go = (step: number) => {
-    const slide = slides()[(current + step + photos.length) % photos.length];
-    track.current?.scrollTo({ left: start(slide) });
-  };
-
-  const onScroll = () => {
-    const row = track.current;
-    if (!row) return;
-    const at = Math.abs(row.scrollLeft);
-    if (at + row.clientWidth >= row.scrollWidth - 2) return setCurrent(photos.length - 1);
-    const distance = slides().map((s) => Math.abs(Math.abs(start(s)) - at));
-    setCurrent(distance.indexOf(Math.min(...distance)));
-  };
 
   return (
     <section className="pc" aria-label={t('photos')} aria-roledescription="carousel">

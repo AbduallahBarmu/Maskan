@@ -3,8 +3,8 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo } from 'react';
 import { Icon } from '@/components/Icon';
-import { PhotoButton } from '@/features/account/PhotoButton';
 import type { EventCategory } from '@/types/event';
+import { AddPictureButton } from './AddPictureButton';
 import { PosterArt, posterClass } from './PosterArt';
 
 /** One of the two pictures: a new file, the one already saved, or none. */
@@ -60,11 +60,11 @@ export function PicturePicker({
         )}
       </div>
       <div>
-        <PhotoButton className="btn btn-line btn-sm" onPick={(file) => onChange({ file })}>
-          <Icon name="image" />
-          {src ? t('change') : t('add')}
-          <span className="sr-only">{t(`${place}.label`)}</span>
-        </PhotoButton>
+        <AddPictureButton
+          label={src ? t('change') : t('add')}
+          place={t(`${place}.label`)}
+          onPick={(file) => onChange({ file })}
+        />
       </div>
     </div>
   );

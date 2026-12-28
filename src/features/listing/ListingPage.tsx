@@ -9,21 +9,18 @@ import { Icon } from '@/components/Icon';
 import { Note } from '@/components/Note';
 import { SiteShell } from '@/components/SiteShell';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
-import { SaveButton } from '@/features/listings/SaveButton';
 import type { Locale } from '@/i18n/locales';
 import { addMonths, formatDayMonth, forVisitor, listingCopy, priceParts } from '@/lib/listings';
 import { formatAverage, replyTexts } from '@/lib/member-stats';
 import { isoDay, nextFreeDates } from '@/lib/stay-rules';
 import { withStats } from '@/server/services/host-stats';
 import { getListing, isRemoved } from '@/server/services/listings';
-import { getSavedIds } from '@/server/services/saved';
 import { getViewer } from '@/server/services/session';
 import { getTakenNights } from '@/server/services/stays';
 import { routes } from '@/lib/routes';
 import { BookingPanel } from './BookingPanel';
 import { DateCalendar } from './DateCalendar';
 import { PhotoCarousel } from './PhotoCarousel';
-import { ShareButton } from './ShareButton';
 import { BookBar, StayDates } from './StayDates';
 import { ReviewsSection } from '@/features/reviews/ReviewsSection';
 
@@ -45,10 +42,9 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
   // Nobody reports herself: her own listing has no report links.
   const own = viewer?.id === found.host.memberId;
   const now = new Date();
-  const [[listing], taken, savedIds] = await Promise.all([
+  const [[listing], taken] = await Promise.all([
     withStats([visitor ? forVisitor(found) : found], now),
     getTakenNights(id, now),
-    viewer ? getSavedIds(viewer.id) : ([] as string[]),
   ]);
   const stats = listing.stats!;
 
@@ -99,16 +95,6 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
                     </li>
                   )}
                 </ul>
-              </div>
-              <div className="row" style={{ gap: 4 }}>
-                <SaveButton
-                  withText
-                  listingId={listing.id}
-                  hostName={hostName}
-                  saved={savedIds.includes(listing.id)}
-                  signedIn={!visitor}
-                />
-                <ShareButton title={copy.title} />
               </div>
             </div>
           </div>

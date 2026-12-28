@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Checkbox } from '@/components/Checkbox';
 import { banAction, holdAction, liftHoldAction } from '@/server/actions/admin';
 import { ActionForm } from './ActionForm';
 
@@ -70,11 +71,11 @@ export function HoldForm({
         <p className="hint">{t('messageHint')}</p>
       </div>
       <label className="chk">
-        <input type="checkbox" name="signOut" defaultChecked />
+        <Checkbox name="signOut" defaultChecked />
         <span>{t('signOut')}</span>
       </label>
       <label className="chk">
-        <input type="checkbox" name="hideContent" defaultChecked />
+        <Checkbox name="hideContent" defaultChecked />
         <span>{t('hide')}</span>
       </label>
       <div className="row">
@@ -120,7 +121,7 @@ export function BanForm({
         </select>
       </div>
       <label className="chk">
-        <input type="checkbox" name="blockIdentity" defaultChecked />
+        <Checkbox name="blockIdentity" defaultChecked />
         <span>{t('block')}</span>
       </label>
       <p className="hint">{t('blockHint')}</p>

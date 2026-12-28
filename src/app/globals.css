@@ -1,5 +1,5 @@
-/* Maskan web: cream, dark brown, deep red and olive; Marcellus headlines, Cormorant Garamond
-   italic lines and Inter Tight text.
+/* Maskan web: cream, dark brown, deep red and olive; Marcellus headlines and
+   Inter Tight text.
    Ported from the design canvas stylesheet (maskan.css). Font families come from next/font in layout.tsx. */
 :root {
   /* Every color on the site is one of these. Change a color here, never in a rule or a component. */
@@ -65,8 +65,6 @@
   --display: var(--serif);
   /* Page and section headlines (.h1, .h2), set in capitals. */
   --serif: var(--font-marcellus), 'Times New Roman', serif;
-  /* Short italic lines under headlines. */
-  --script: var(--font-cormorant), Georgia, serif;
   --r-sm: 12px;
   --r: 18px;
   --r-lg: 24px;
@@ -122,7 +120,18 @@ body {
 .mh a:hover {
   color: var(--primary-dark);
 }
-.mh :focus-visible {
+/* A field she types in keeps its plain border when she clicks it: the cursor shows where she
+   is. Everything else gets the outline, for women who use the keyboard. */
+:where(
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
+  textarea
+):focus {
+  outline: none;
+}
+.mh
+  :focus-visible:not(
+    :where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), textarea)
+  ) {
   outline: 2px solid var(--primary);
   outline-offset: 3px;
   border-radius: 8px;
@@ -174,11 +183,6 @@ body {
 .h1 em,
 .h2 em {
   font-style: normal;
-  color: var(--primary);
-}
-/* A short italic line under a headline. */
-.script {
-  font: italic 500 26px/1.2 var(--script);
   color: var(--primary);
 }
 .lead {
@@ -407,15 +411,72 @@ body {
   line-height: 20px;
   text-align: center;
 }
+/*
+ * From Uiverse.io by vinodjangid07 - https://uiverse.io/vinodjangid07/tricky-bullfrog-41
+ * MIT License, Copyright (c) vinodjangid07 (Vinod Jangid)
+ *
+ * The bell in the header (Bell.tsx). Only the colors are Maskan's. It rings for everyone, as the
+ * original does, also with "reduce motion" on: the owner's choice.
+ */
 .nav a.bell {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
   justify-content: center;
-  width: 44px;
+  width: 50px;
+  height: 50px;
+  min-height: 0;
   padding: 0;
+  border-radius: 50%;
+  background-color: var(--dark);
+  color: var(--on-dark);
+  box-shadow: 2px 2px 10px color-mix(in srgb, var(--dark) 13%, transparent);
+  transition:
+    background-color 0.3s,
+    transform 0.3s;
 }
+.nav a.bell:hover {
+  background-color: var(--palm-1);
+  color: var(--on-dark);
+}
+.nav a.bell:active {
+  transform: scale(0.8);
+}
+.bell-icon {
+  width: 18px;
+  fill: currentColor;
+}
+.bell:hover .bell-icon {
+  animation: bell-ring 0.9s both;
+}
+@keyframes bell-ring {
+  0%,
+  100% {
+    transform-origin: top;
+  }
+  15% {
+    transform: rotateZ(10deg);
+  }
+  30% {
+    transform: rotateZ(-10deg);
+  }
+  45% {
+    transform: rotateZ(5deg);
+  }
+  60% {
+    transform: rotateZ(-5deg);
+  }
+  75% {
+    transform: rotateZ(2deg);
+  }
+}
+/* A ring in the header's color keeps the count apart from the brown. */
 .bell .unread {
   position: absolute;
-  top: 2px;
-  right: 2px;
+  top: -3px;
+  right: -5px;
+  box-shadow: 0 0 0 2px var(--bg);
 }
 .acc-todos > li:not(:last-child) > .acc-todo {
   border-bottom: 1px solid var(--line);
@@ -638,6 +699,609 @@ body {
   line-height: 1.35;
   padding-block: 10px;
 }
+/*
+ * From Uiverse.io by AatreyuShau - https://uiverse.io/AatreyuShau/brown-baboon-8
+ * MIT License, Copyright (c) AatreyuShau (Rusty)
+ *
+ * The notebook button (NotebookLink.tsx), used instead of .btn. The marker is olive, and turns
+ * brown while pressed. It moves for everyone, as the original does, also with "reduce motion"
+ * on: the owner's choice.
+ */
+.btn-note-filters {
+  position: absolute;
+}
+.mh a.btn-note {
+  --note-soft: color-mix(in srgb, var(--dark) 40%, transparent);
+  --note-strong: color-mix(in srgb, var(--dark) 95%, transparent);
+  --note-olive: color-mix(in srgb, var(--accent) 60%, transparent);
+  --note-brown: color-mix(in srgb, var(--dark) 40%, transparent);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  /* Room for the curl of the pen line, so it starts in line with the text above. */
+  margin-inline: 36px 8px;
+  padding: 1em;
+  border-radius: 2rem;
+  box-shadow: var(--note-soft) 4px 4px 0 1px;
+  color: var(--dark);
+  font:
+    700 20px/1.2 'Courier New',
+    monospace;
+  text-align: center;
+  text-decoration: none;
+  user-select: none;
+  cursor: pointer;
+  filter: url(#btn-note-1);
+  animation: btn-note-idle 1s infinite ease-in-out;
+  transition:
+    rotate 0.3s ease-in-out,
+    box-shadow 0.3s ease-in-out;
+}
+.btn-note > span {
+  position: relative;
+}
+.btn-note-curl {
+  position: absolute;
+  width: 107px;
+  height: 107px;
+  fill: var(--note-soft);
+  scale: 0.5;
+  translate: calc(-100% + 20px) 20px;
+  transition:
+    fill 0.3s ease-out,
+    rotate 0.3s ease-out,
+    translate 0.3s ease-out;
+}
+.btn-note-marker {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: var(--note-olive);
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 1000;
+  pointer-events: none;
+  transition: stroke-dashoffset 0.5s ease-in-out;
+}
+.mh a.btn-note:hover {
+  rotate: -2.5deg;
+  animation: btn-note-hover 2.5s infinite ease-in-out;
+}
+.btn-note:hover .btn-note-marker {
+  stroke-dashoffset: 0;
+}
+.btn-note:hover .btn-note-curl {
+  rotate: -15deg;
+  translate: calc(-100% + 18px) 25px;
+}
+.mh a.btn-note:active {
+  box-shadow: inset var(--note-strong) 4px 4px 0 1px;
+  rotate: -2.5deg;
+  animation: btn-note-press 1s infinite ease-in-out;
+}
+.btn-note:active .btn-note-marker {
+  stroke: var(--note-brown);
+  stroke-dashoffset: 1000;
+  animation:
+    btn-note-draw 5s infinite,
+    btn-note-color 0.5s forwards;
+}
+.btn-note:active .btn-note-curl {
+  fill: var(--note-strong);
+  rotate: -135deg;
+  translate: calc(-100% + 46px) 21px;
+}
+@keyframes btn-note-idle {
+  0%,
+  100% {
+    filter: url(#btn-note-1);
+  }
+  50% {
+    rotate: 2.5deg;
+    filter: url(#btn-note-2);
+  }
+}
+@keyframes btn-note-hover {
+  0%,
+  100% {
+    rotate: 0deg;
+    translate: 0 0;
+    filter: url(#btn-note-1);
+  }
+  25%,
+  75% {
+    rotate: -1deg;
+    translate: 0 -2px;
+    filter: url(#btn-note-2);
+  }
+  50% {
+    rotate: 0deg;
+    translate: 0 2px;
+    filter: url(#btn-note-1);
+  }
+}
+@keyframes btn-note-press {
+  0%,
+  100% {
+    translate: 0 -1px;
+    filter: url(#btn-note-press-1);
+  }
+  25% {
+    rotate: -3deg;
+  }
+  50% {
+    translate: 0 1px;
+    filter: url(#btn-note-press-2);
+  }
+  66% {
+    rotate: 1.5deg;
+  }
+}
+@keyframes btn-note-color {
+  from {
+    stroke: var(--note-olive);
+  }
+  to {
+    stroke: var(--note-brown);
+  }
+}
+@keyframes btn-note-draw {
+  0%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+  25%,
+  50% {
+    stroke-dashoffset: 1000;
+  }
+}
+/*
+ * From Uiverse.io by adamgiebl - https://uiverse.io/adamgiebl/smart-moth-68
+ * MIT License, Copyright (c) adamgiebl (Adam Giebl)
+ *
+ * The send button (FlyButton.tsx), used instead of .btn. Only the colors and the font are
+ * Maskan's. It moves for everyone, as the original does, also with "reduce motion" on: the
+ * owner's choice.
+ */
+.mh .btn-fly {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 0.7em 1em 0.7em 0.9em;
+  border: none;
+  border-radius: 16px;
+  background: var(--button);
+  color: var(--on-dark);
+  font: 400 20px/1.2 var(--serif);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+.btn-fly-plane {
+  display: block;
+}
+.btn-fly svg {
+  display: block;
+  transform-origin: center center;
+  transition: transform 0.3s ease-in-out;
+}
+.btn-fly-label {
+  display: block;
+  margin-left: 0.3em;
+  transition: transform 0.3s ease-in-out;
+}
+.btn-fly:hover .btn-fly-plane {
+  animation: btn-fly 0.6s ease-in-out infinite alternate;
+}
+.btn-fly:hover svg {
+  transform: translateX(var(--fly, 1.2em)) rotate(45deg) scale(1.1);
+}
+.btn-fly:hover .btn-fly-label {
+  transform: translateX(max(5em, calc(100% + 1.2em)));
+}
+.btn-fly:active {
+  transform: scale(0.95);
+}
+/* A label of a few words: smaller letters, and the plane flies on to the middle. */
+.mh .btn-fly-long {
+  justify-content: center;
+  font-size: 17px;
+  white-space: nowrap;
+}
+.mh .btn-fly:disabled {
+  background: var(--bg-3);
+  color: var(--ink-3);
+  cursor: not-allowed;
+  pointer-events: none;
+}
+@keyframes btn-fly {
+  from {
+    transform: translateY(0.1em);
+  }
+  to {
+    transform: translateY(-0.1em);
+  }
+}
+/*
+ * From Uiverse.io by mrhyddenn - https://uiverse.io/mrhyddenn/popular-sheep-67
+ * MIT License, Copyright (c) mrhyddenn
+ *
+ * The add picture button (AddPictureButton.tsx), used instead of .btn. Only the colors and the font
+ * are Maskan's. The keyboard opens it too, and it stays open on touch screens,
+ * where nothing can hover. It moves for everyone, as the original does, also with "reduce
+ * motion" on: the owner's choice.
+ */
+.mh .btn-plus {
+  position: relative;
+  width: 50px;
+  max-width: 100%;
+  height: 50px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 25px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 16px/1.2 var(--serif);
+  overflow: hidden;
+  cursor: pointer;
+  transition: width 0.2s ease-in-out;
+}
+.btn-plus::before,
+.btn-plus::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 2px);
+  width: 10px;
+  height: 4px;
+  background: var(--button);
+  transition:
+    width 0.2s ease-in-out,
+    border-radius 0.2s ease-in-out;
+}
+.btn-plus::before {
+  left: 14px;
+  border-radius: 2px 0 0 2px;
+}
+.btn-plus::after {
+  right: 14px;
+  border-radius: 0 2px 2px 0;
+}
+.btn-plus-icon::before,
+.btn-plus-icon::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 10px);
+  width: 2px;
+  height: 20px;
+  background: var(--button);
+  transition: all 0.2s ease-in-out;
+}
+.btn-plus-icon::before {
+  left: 22px;
+  border-radius: 2px 0 0 2px;
+}
+.btn-plus-icon::after {
+  right: 22px;
+  border-radius: 0 2px 2px 0;
+}
+.btn-plus-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.mh .btn-plus:is(:hover, :focus-visible) {
+  width: 120px;
+}
+.btn-plus:is(:hover, :focus-visible)::before,
+.btn-plus:is(:hover, :focus-visible)::after {
+  width: 4px;
+  border-radius: 2px;
+}
+.btn-plus:is(:hover, :focus-visible) .btn-plus-label {
+  opacity: 1;
+}
+.btn-plus:is(:hover, :focus-visible) .btn-plus-icon::before {
+  top: calc(50% - 2px);
+  left: 15px;
+  height: 4px;
+}
+.btn-plus:is(:hover, :focus-visible) .btn-plus-icon::after {
+  top: calc(50% - 2px);
+  right: 15px;
+  height: 4px;
+}
+@media (hover: none) {
+  .mh .btn-plus {
+    width: 120px;
+  }
+  .btn-plus::before,
+  .btn-plus::after {
+    width: 4px;
+    border-radius: 2px;
+  }
+  .btn-plus .btn-plus-label {
+    opacity: 1;
+  }
+  .btn-plus .btn-plus-icon::before,
+  .btn-plus .btn-plus-icon::after {
+    top: calc(50% - 2px);
+    height: 4px;
+  }
+  .btn-plus .btn-plus-icon::before {
+    left: 15px;
+  }
+  .btn-plus .btn-plus-icon::after {
+    right: 15px;
+  }
+}
+/*
+ * From Uiverse.io by PriyanshuGupta28 - https://uiverse.io/PriyanshuGupta28/brave-mole-100
+ * MIT License, Copyright (c) PriyanshuGupta28 (Priyanshu Gupta)
+ *
+ * The push button (PushButton.tsx), used instead of .btn. Only the colors (olive and brown) and
+ * the font are Maskan's. It moves for everyone, as the original does, also with "reduce motion"
+ * on: the owner's choice.
+ */
+.mh .btn-push {
+  --push: var(--button);
+  --push-shadow: var(--accent-badge);
+  position: relative;
+  display: inline-block;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-decoration: none;
+  outline-offset: 4px;
+  cursor: pointer;
+  transition: filter 250ms;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-push-shadow,
+.btn-push-edge {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+}
+.btn-push-shadow {
+  background: var(--push-shadow);
+  filter: blur(2px);
+  will-change: transform;
+  transform: translateY(2px);
+  transition: transform 600ms cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+.btn-push-edge {
+  --edge: color-mix(in srgb, var(--push) 70%, black);
+  background: linear-gradient(
+    to right,
+    var(--edge) 0%,
+    color-mix(in srgb, var(--push) 82%, black) 8%,
+    var(--edge) 92%,
+    color-mix(in srgb, var(--push) 55%, black) 100%
+  );
+}
+.btn-push-front {
+  position: relative;
+  display: block;
+  padding: 16px 32px;
+  border-radius: 8px;
+  background: var(--push);
+  /* Here, not on the link: links turn red on hover. */
+  color: var(--on-dark);
+  /* The font of the menu and the headlines. */
+  font: 400 16px/1.2 var(--serif);
+  letter-spacing: 1px;
+  text-align: center;
+  text-transform: uppercase;
+  transform: translateY(-4px);
+  transition: transform 600ms cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+.btn-push:not(:disabled):hover {
+  filter: brightness(110%);
+}
+.btn-push:not(:disabled):hover .btn-push-front {
+  transform: translateY(-6px);
+  transition: transform 250ms cubic-bezier(0.3, 0.7, 0.4, 1.5);
+}
+.btn-push:not(:disabled):hover .btn-push-shadow {
+  transform: translateY(4px);
+  transition: transform 250ms cubic-bezier(0.3, 0.7, 0.4, 1.5);
+}
+.btn-push:not(:disabled):active .btn-push-front {
+  transform: translateY(-2px);
+  transition: transform 34ms;
+}
+.btn-push:not(:disabled):active .btn-push-shadow {
+  transform: translateY(1px);
+  transition: transform 34ms;
+}
+.btn-push.full {
+  width: 100%;
+}
+/* One line beside the price, also on the smallest phones. */
+.bookbar .btn-push .btn-push-front {
+  padding-inline: 14px;
+  white-space: nowrap;
+}
+.mh .btn-push.brown {
+  --push: var(--dark);
+  --push-shadow: color-mix(in srgb, var(--dark) 45%, transparent);
+}
+/* Lower in a card, and still 44px to tap. */
+.btn-push.small .btn-push-front {
+  padding: 12px 20px;
+  line-height: 20px;
+}
+/*
+ * From Uiverse.io by cssbuttons-io - https://uiverse.io/cssbuttons-io/evil-monkey-41
+ * MIT License, Copyright (c) cssbuttons-io (cssbuttons.io)
+ *
+ * The red push button moves like the others; its corners, letters and shadow are its own.
+ */
+.mh .btn-push.red {
+  --push: var(--error);
+  --push-shadow: color-mix(in srgb, var(--dark) 25%, transparent);
+  user-select: none;
+  touch-action: manipulation;
+}
+.mh .btn-push.red,
+.btn-push.red > span {
+  border-radius: 12px;
+}
+.btn-push.red .btn-push-shadow {
+  filter: none;
+}
+.btn-push.red .btn-push-front {
+  font-size: 1.1rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+/* Not ready to press: gray and flat. */
+.mh .btn-push:disabled {
+  cursor: not-allowed;
+}
+.btn-push:disabled .btn-push-front {
+  color: var(--ink-3);
+  background: var(--bg-3);
+  transform: none;
+}
+.btn-push:disabled .btn-push-shadow {
+  display: none;
+}
+/*
+ * From Uiverse.io by elijahgummer - https://uiverse.io/elijahgummer/sweet-rabbit-5
+ * MIT License, Copyright (c) elijahgummer (Elijah W Gummer)
+ *
+ * From Uiverse.io by mahiatlinux - https://uiverse.io/mahiatlinux/tricky-quail-34
+ * MIT License, Copyright (c) elijahgummer (Elijah W Gummer), mahiatlinux (Maheswar Kumar)
+ *
+ * The key (KeyLink.tsx), used instead of .btn: one design in two colors, which are Maskan's.
+ * Its thick side is a pile of shadows, each a little darker than the one above.
+ */
+.mh a.btn-key {
+  --key-lit: color-mix(in srgb, var(--key), white 9%);
+  --key-1: color-mix(in srgb, var(--key), black 6%);
+  --key-2: color-mix(in srgb, var(--key), black 11%);
+  --key-3: color-mix(in srgb, var(--key), black 18%);
+  --key-4: color-mix(in srgb, var(--key), black 24%);
+  --key-5: color-mix(in srgb, var(--key), black 30%);
+  --key-6: color-mix(in srgb, var(--key), black 40%);
+  position: relative;
+  display: inline-block;
+  /* The thick side hangs below the button. */
+  margin-bottom: 0.425em;
+  padding: 0.5em 1em;
+  border: 0;
+  border-radius: 0.5em;
+  background-color: var(--key);
+  color: var(--on-dark);
+  /* The font of the menu and the headlines. */
+  font: 400 16px/1.25 var(--serif);
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  text-shadow: 0 0.0625em 0 var(--key-6);
+  white-space: nowrap;
+  box-shadow:
+    inset 0 0.0625em 0 0 var(--key-lit),
+    0 0.0625em 0 0 var(--key-1),
+    0 0.125em 0 0 var(--key-2),
+    0 0.25em 0 0 var(--key-3),
+    0 0.3125em 0 0 var(--key-4),
+    0 0.375em 0 0 var(--key-5),
+    0 0.425em 0 0 var(--key-6),
+    0 0.425em 0.5em 0 var(--key-6);
+  cursor: pointer;
+  transition:
+    translate 0.15s ease,
+    box-shadow 0.15s ease;
+}
+/* Easy to tap: the thick side counts too, so there are 44px to press. */
+.btn-key::after {
+  content: '';
+  position: absolute;
+  inset: -2px 0 -7px;
+}
+.mh a.btn-key.olive {
+  --key: var(--button);
+}
+.mh a.btn-key.brown {
+  --key: var(--dark);
+}
+.mh a.btn-key:active {
+  translate: 0 0.225em;
+  box-shadow:
+    inset 0 0.03em 0 0 var(--key-lit),
+    0 0.03em 0 0 var(--key-1),
+    0 0.0625em 0 0 var(--key-2),
+    0 0.125em 0 0 var(--key-3),
+    0 0.125em 0 0 var(--key-4),
+    0 0.2em 0 0 var(--key-5),
+    0 0.225em 0 0 var(--key-6),
+    0 0.225em 0.375em 0 var(--key-6);
+}
+/*
+ * From Uiverse.io by satyamchaudharydev - https://uiverse.io/satyamchaudharydev/purple-rat-85
+ * MIT License, Copyright (c) satyamchaudharydev (satyam)
+ *
+ * The slab (SlabButton.tsx), used instead of .btn. Only the colors, the font and the size are
+ * Maskan's. At rest it is a little see-through, as the original is, but less so (0.9, not 0.8):
+ * the words keep 4.5:1.
+ */
+.mh .btn-slab,
+.mh a.btn-slab {
+  --slab: var(--button-dark);
+  position: relative;
+  display: inline-block;
+  min-width: 150px;
+  /* The thick side hangs below the button. */
+  margin-bottom: 8px;
+  padding: 1em;
+  border: 0;
+  border-radius: 5px;
+  background: var(--slab);
+  color: var(--on-dark);
+  font: 400 14px/1.2 var(--serif);
+  letter-spacing: 1px;
+  text-align: center;
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0.9;
+  box-shadow:
+    color-mix(in srgb, var(--slab), black 30%) 0 7px 2px,
+    var(--ink) 0 8px 5px;
+  cursor: pointer;
+  transition:
+    opacity 0.2s,
+    top 0.2s,
+    box-shadow 0.2s;
+  top: 0;
+}
+.mh .btn-slab.brown {
+  --slab: var(--dark);
+}
+.mh .btn-slab.red {
+  --slab: var(--error);
+}
+.mh .btn-slab:hover {
+  opacity: 1;
+}
+.mh .btn-slab:active {
+  top: 4px;
+  box-shadow:
+    color-mix(in srgb, var(--slab), black 30%) 0 3px 2px,
+    var(--ink) 0 3px 5px;
+}
+.mh .btn-slab:disabled {
+  background: var(--bg-3);
+  color: var(--ink-3);
+  box-shadow: none;
+  cursor: not-allowed;
+}
 .btn-full {
   display: flex;
   width: 100%;
@@ -699,12 +1363,9 @@ body {
   min-height: 128px;
   resize: vertical;
 }
-.fld input:focus,
-.fld select:focus,
-.fld textarea:focus {
-  outline: none;
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px var(--accent-tint);
+/* The outline follows its corners. */
+.mh .fld select:focus-visible {
+  border-radius: 14px;
 }
 .fld .hint,
 .hint {
@@ -736,6 +1397,66 @@ body {
   margin: 1px 0 0;
   accent-color: var(--primary);
   flex: none;
+}
+/*
+ * From Uiverse.io by boryanakrasteva - https://uiverse.io/boryanakrasteva/tiny-eagle-21
+ * MIT License, Copyright (c) PriyanshuGupta28 (Priyanshu Gupta), boryanakrasteva (Boryana)
+ *
+ * Every checkbox (Checkbox.tsx). Only the colors are Maskan's, and the square's line is thicker,
+ * so it is easy to see. The scribble runs over the square's edges. It is drawn for everyone, as
+ * in the original, also with "reduce motion" on: the owner's choice.
+ */
+.chk-box {
+  --chk: 24px;
+  position: relative;
+  flex: none;
+  width: var(--chk);
+  height: var(--chk);
+}
+.chk .chk-box input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+/* The square is 50 of the drawing's 95 units, 30 from its left and 20 from its top. */
+.chk-box svg {
+  position: absolute;
+  top: calc(var(--chk) * -0.4);
+  left: calc(var(--chk) * -0.6);
+  width: calc(var(--chk) * 1.9);
+  height: calc(var(--chk) * 1.9);
+  fill: none;
+  pointer-events: none;
+}
+.chk-box rect {
+  stroke: var(--dark);
+  stroke-width: 2.5;
+}
+.chk-box path {
+  stroke: var(--error);
+  stroke-width: 3;
+  /* A little more than its length, so nothing shows before she ticks it. */
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  transition: stroke-dashoffset 0.5s;
+}
+.chk-box input:checked + svg path {
+  stroke-dashoffset: 0;
+}
+.chk-box:has(:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.chk:has(:disabled) {
+  cursor: not-allowed;
+}
+.chk-box:has(:disabled) svg {
+  opacity: 0.6;
 }
 
 /* A setting that is on or off (the Roles page). */
@@ -969,9 +1690,6 @@ a.chip {
   height: 100%;
   object-fit: cover;
 }
-.arch {
-  border-radius: 999px 999px var(--r-lg) var(--r-lg);
-}
 .ratio-43 {
   aspect-ratio: 4/3;
 }
@@ -1048,87 +1766,6 @@ a.chip {
   height: 26px;
 }
 
-/* landing */
-.main.home {
-  /* Room from one section to the next. */
-  --home-gap: 104px;
-  gap: var(--home-gap);
-  padding-block: 32px 64px;
-}
-.home .eyebrow {
-  color: var(--ink-3);
-  letter-spacing: 0.16em;
-}
-.hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-  gap: 72px;
-  align-items: center;
-  padding-block: 24px 0;
-}
-.hero .h1 {
-  font-size: clamp(44px, 5.6vw, 76px);
-  margin-block: 22px 18px;
-}
-.hero .h1 em {
-  color: inherit;
-}
-.hero .script {
-  font-size: 28px;
-}
-.hero .lead {
-  font-size: 18px;
-  max-width: 32em;
-  margin-block: 18px 32px;
-}
-.hero-art {
-  position: relative;
-  justify-self: center;
-  width: min(100%, 440px);
-}
-.hero-art .ph {
-  aspect-ratio: 4/5;
-}
-/* A thin outline around the arch, a little outside the photo. */
-.hero-art::after {
-  content: '';
-  position: absolute;
-  inset: -14px;
-  border: 1px solid color-mix(in srgb, var(--dark) 35%, transparent);
-  border-radius: 999px 999px 32px 32px;
-  pointer-events: none;
-}
-.float {
-  position: absolute;
-  inset-inline-start: -28px;
-  bottom: 36px;
-  z-index: 1;
-  background: var(--surface);
-  border-radius: 18px;
-  box-shadow: var(--sh-lg);
-  padding: 12px 18px 12px 12px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.trustline {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px 28px;
-  margin-top: 40px;
-  padding-top: 28px;
-  border-top: 1px solid color-mix(in srgb, var(--dark) 20%, transparent);
-  color: var(--ink-3);
-  font-size: 14px;
-}
-.trustline span {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-.trustline svg {
-  color: var(--primary);
-}
 .btn-outline,
 .mh a.btn-outline {
   background: transparent;
@@ -1141,74 +1778,128 @@ a.chip {
   color: var(--dark);
 }
 
-/* Stay, travel and belong: cards with the name on the photo */
-.ways-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: 16px;
+/* The main page: three doors, our covenant on white, the olive band for hosts, then the invitation. */
+.home {
+  flex: 1;
 }
-.ways-head .h2 {
-  font-size: clamp(34px, 4vw, 52px);
-}
-.way {
+.hm-notices {
   display: flex;
   flex-direction: column;
-  background: var(--surface);
-  border-radius: 22px;
-  overflow: hidden;
-  box-shadow: var(--sh-lg);
+  gap: 16px;
+  padding-top: 32px;
 }
-.way-photo {
-  border-radius: 0;
-  aspect-ratio: 4/4.4;
+.hm-notices:empty {
+  display: none;
 }
-/* Darkens the foot of the photo so the cream name on it keeps its contrast. */
-.way-photo::after {
+.hm-top {
+  padding-block: 52px 120px;
+}
+.hm-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 56px;
+  align-items: end;
+}
+.hm-hero .h1 {
+  font-size: clamp(38px, 5vw, 66px);
+  text-wrap: balance;
+}
+.home .lead {
+  max-width: 44ch;
+  font-size: 19px;
+}
+.home .hm-door .meta,
+.covenant .meta {
+  font-size: 16px;
+}
+.hm-hero .lead {
+  margin-bottom: 22px;
+}
+.hm-doors {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+  margin-top: 44px;
+}
+.hm-door {
+  position: relative;
+}
+.ph.hm-arch {
+  height: 500px;
+  border-radius: 999px 999px 0 0;
+}
+.hm-door.travel img {
+  object-position: 42% 50%;
+}
+.hm-door.belong img {
+  object-position: 18% 50%;
+}
+.mh .hm-door h3 {
+  margin-block: 24px 8px;
+  font: 400 30px/1.1 var(--serif);
+  text-transform: uppercase;
+  color: var(--dark);
+}
+.hm-door .meta {
+  max-width: 38ch;
+  margin-bottom: 4px;
+}
+.hm-door .link::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--dark) 5%, transparent) 35%,
-    color-mix(in srgb, var(--dark) 85%, transparent)
-  );
 }
-.mh .way-name {
-  position: absolute;
-  inset-inline: 24px;
-  bottom: 22px;
-  z-index: 1;
-  font: 400 30px/1.05 var(--serif);
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-  color: var(--on-dark);
+.mh .hm-door .link:focus-visible {
+  outline: none;
 }
-.way-body {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 22px 24px 18px;
+.hm-door:has(:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 6px;
+  border-radius: 999px 999px 8px 8px;
 }
-.way-body .script {
-  font-size: 23px;
-  line-height: 1.15;
+.covenant {
+  padding-block: 112px;
+  background: var(--card);
+}
+.covenant .h2 {
+  max-width: 16ch;
+  font-size: clamp(34px, 5.6vw, 76px);
+  text-wrap: balance;
+}
+.covenant ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 64px;
+}
+.covenant li {
+  padding-inline: 36px;
+}
+.covenant li:first-child {
+  padding-inline-start: 0;
+}
+.covenant li + li {
+  border-inline-start: 1px solid var(--line);
+}
+.mh .covenant h3 {
+  margin-bottom: 10px;
+  font: 400 26px/1.2 var(--serif);
   color: var(--dark);
 }
-
-/* For hosts: an olive panel framing a postcard photo and a cream card */
 .hosts {
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
-  gap: 56px;
-  align-items: center;
-  padding: 64px;
-  border-radius: var(--r-xl);
   background: var(--accent);
   overflow: hidden;
   isolation: isolate;
+}
+.hosts .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 72px;
+  align-items: end;
+  padding-top: 88px;
+}
+.hosts .hm-arch {
+  height: 600px;
 }
 .hosts .palms {
   position: absolute;
@@ -1229,131 +1920,47 @@ a.chip {
 .hosts .palms .vein {
   stroke: var(--palm-olive-vein);
 }
-.postcard {
-  margin: 0;
-  padding: 18px;
-  background: var(--surface);
-  border-radius: 6px;
-  transform: rotate(-2deg);
-  box-shadow: var(--sh-lg);
-}
-.postcard .ph {
-  aspect-ratio: 4/3.4;
-  border-radius: 3px;
-}
-.postcard figcaption {
-  padding: 14px 4px 2px;
-  font: 400 15px/1 var(--serif);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--dark);
-}
 .host-card {
+  margin-bottom: 88px;
+  padding: 48px;
+  border-radius: var(--r-lg);
   background: var(--surface);
-  border-radius: 22px;
-  padding: 40px 40px 36px;
-  box-shadow: var(--sh-lg);
 }
-.host-card .h2 {
-  font-size: clamp(34px, 4vw, 54px);
-  margin-block: 18px 16px;
+.host-card .h2,
+.welcome .h2 {
+  margin-bottom: 16px;
+  font-size: clamp(32px, 3.9vw, 52px);
+  text-wrap: balance;
 }
-.host-card .lead {
-  font-size: 18px;
-}
-.mh .perks {
+.mh .hm-facts {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 28px;
-  margin-block: 28px 34px;
+  gap: 14px;
+  margin-block: 24px 32px;
 }
-.mh .perks li {
+.hm-facts li {
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  font-size: 15px;
-  color: var(--dark);
 }
-.perk-tile {
-  display: grid;
-  place-items: center;
+.hm-facts svg {
   flex: none;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: var(--accent-tint);
-  color: var(--dark);
+  margin-top: 2px;
+  color: var(--accent-ink);
 }
-
-/* Every woman is welcome: a postcard with a stamp */
 .welcome {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 0.8fr);
-  gap: 40px;
-  padding: 48px 56px;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 72px;
+  align-items: center;
+  padding-block: 128px;
+}
+/* Keeps the button's place while the page finds out who is looking. */
+.hm-next {
+  min-height: 64px;
+}
+.welcome .ph {
+  height: 480px;
   border-radius: var(--r-xl);
-  background: var(--surface);
-}
-.welcome .h2 {
-  font-size: clamp(30px, 3.4vw, 44px);
-  margin-block: 14px 16px;
-}
-.welcome .meta {
-  max-width: 32em;
-  margin-bottom: 26px;
-}
-.welcome-rule {
-  width: 1px;
-  background: color-mix(in srgb, var(--dark) 25%, transparent);
-}
-.stamp-side {
-  display: grid;
-  grid-template-rows: auto 1fr;
-  gap: 22px;
-}
-.ph.stamp {
-  justify-self: end;
-  width: 150px;
-  aspect-ratio: 4/5;
-  border-radius: 0;
-  border: 8px solid var(--surface);
-  outline: 2px dashed color-mix(in srgb, var(--dark) 30%, transparent);
-}
-.post-lines {
-  display: grid;
-  align-content: end;
-  gap: 22px;
-}
-.post-lines span {
-  height: 1px;
-  background: color-mix(in srgb, var(--dark) 30%, transparent);
-}
-
-/* Our covenant, at the foot of the main page, with room before the footer. */
-.covenant {
-  margin-bottom: 64px;
-}
-.covenant .h2 {
-  font-size: clamp(30px, 3.6vw, 46px);
-  max-width: 820px;
-}
-.covenant .h2 em {
-  font: italic 500 1.12em/1 var(--script);
-  text-transform: none;
-  color: var(--primary);
-}
-.covenant .h4 {
-  font: 600 19px/1.25 var(--sans);
-  color: var(--dark);
-}
-.icon-tile {
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 16px;
-  background: var(--accent-tint);
-  color: var(--dark);
 }
 
 /* search */
@@ -1526,10 +2133,8 @@ a.chip {
   line-height: 1.25;
   color: var(--ink-2);
 }
-.fpanel .chk input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--dark);
+.fpanel .chk-box {
+  --chk: 20px;
 }
 .fpanel .fld {
   margin-top: 10px;
@@ -1557,9 +2162,6 @@ a.chip {
   border: 1px solid var(--line-strong);
   border-radius: var(--r-sm);
   color: var(--ink);
-}
-.money:focus-within {
-  border-color: var(--primary);
 }
 .money input {
   width: 100%;
@@ -1657,7 +2259,7 @@ a.chip {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-/* A white card; the whole card is one link to the stay, the heart sits on top of it. */
+/* A white card; the whole card is one link to the stay, the bookmark sits on top of it. */
 .rcard {
   position: relative;
   min-width: 0;
@@ -1704,7 +2306,15 @@ a.chip {
 .rph-empty {
   background: linear-gradient(135deg, var(--bg-3), var(--accent-tint));
 }
-.heart {
+/*
+ * From Uiverse.io by LeonKohli - https://uiverse.io/LeonKohli/average-impala-100
+ * MIT License, Copyright (c) LeonKohli (Leon Kohli)
+ *
+ * The bookmark on a stay's card (SaveButton.tsx). Only the colors and the size are Maskan's, and
+ * the fine edge, dark around the white and light around the red, so it shows on any photo. It
+ * moves for everyone, as the original does, also with "reduce motion" on: the owner's choice.
+ */
+.btn-mark {
   position: absolute;
   top: 12px;
   inset-inline-end: 12px;
@@ -1714,19 +2324,60 @@ a.chip {
   width: 44px;
   height: 44px;
   border: 0;
-  border-radius: 50%;
-  background: var(--card);
-  color: var(--ink);
-  box-shadow: var(--sh-sm);
+  background: none;
   cursor: pointer;
 }
-.heart.on {
-  color: var(--error);
+.btn-mark svg {
+  width: 22px;
+  height: 22px;
+  overflow: visible;
+  fill: var(--card);
+  filter: drop-shadow(0 0 1px var(--dark)) drop-shadow(0 0 1px var(--dark));
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: fill 0.3s;
 }
-.heart.on svg {
-  fill: currentColor;
+.btn-mark-back {
+  stroke: var(--card);
+  transform-origin: center;
+  transition:
+    transform 0.3s,
+    stroke 0.3s;
 }
-.heart-err {
+.btn-mark-tick {
+  fill: none;
+  stroke: var(--card);
+  stroke-dasharray: 16;
+  stroke-dashoffset: 16;
+  transform: translateX(0.8px);
+  transition: stroke-dashoffset 0.3s;
+}
+.btn-mark[aria-pressed='true'] svg {
+  fill: var(--error);
+  filter: drop-shadow(0 0 1px var(--card)) drop-shadow(0 0 1px var(--card));
+}
+.btn-mark[aria-pressed='true'] .btn-mark-back {
+  stroke: var(--error);
+  transform: scale(1.1);
+  animation: btn-mark-pop 0.4s ease;
+}
+.btn-mark[aria-pressed='true'] .btn-mark-tick {
+  stroke-dashoffset: 0;
+  transition-delay: 0.2s;
+}
+@keyframes btn-mark-pop {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1.1);
+  }
+}
+.btn-mark-err {
   position: absolute;
   top: 64px;
   inset-inline-end: 12px;
@@ -1980,16 +2631,6 @@ a.chip {
   .h1 {
     font-size: 45px;
   }
-  .hero {
-    gap: 48px;
-  }
-  .main.home {
-    --home-gap: 80px;
-  }
-  .hosts {
-    padding: 48px 40px;
-    gap: 40px;
-  }
 }
 @media (max-width: 959px) {
   .sbody {
@@ -2012,22 +2653,6 @@ a.chip {
   }
   .tabbar {
     display: grid;
-  }
-  .hero {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .hero-art {
-    width: min(100%, 380px);
-  }
-  .hosts {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .welcome {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .welcome-rule,
-  .post-lines {
-    display: none;
   }
   .g4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2115,47 +2740,14 @@ a.chip {
   .foot .legal {
     margin-top: 40px;
   }
-  .book .btn-teal {
+  .book .btn-push {
     display: none;
-  }
-  .main.home {
-    --home-gap: 64px;
-  }
-  .covenant {
-    margin-bottom: 32px;
-  }
-  .hero .h1 {
-    font-size: 40px;
-  }
-  .hero .script {
-    font-size: 23px;
-  }
-  .float {
-    inset-inline-start: -8px;
-    bottom: 20px;
-  }
-  .hosts {
-    padding: 40px 20px;
-    border-radius: var(--r-lg);
-  }
-  .host-card {
-    padding: 28px 22px 26px;
-  }
-  .mh .perks {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .welcome {
-    padding: 32px 24px;
-    border-radius: var(--r-lg);
-  }
-  .ph.stamp {
-    justify-self: start;
   }
 }
 
 /* ---------- Screens from the clickable prototype (Phase 1) ----------
    Ported from the design's maskan.css "prototype screens" section.
-   .f2 and .f3 are renamed .fg2 and .fg3: .f2 already names the second floating tag on the landing hero. */
+   .f2 and .f3 are renamed .fg2 and .fg3: .f2 named a floating tag on the first landing page. */
 .d2 {
   text-transform: uppercase;
   font: 450 37px/1.08 var(--display);
@@ -2535,7 +3127,10 @@ a.chip {
 :where(.adm a:hover) {
   color: var(--primary-dark);
 }
-.adm :focus-visible {
+.adm
+  :focus-visible:not(
+    :where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), textarea)
+  ) {
   outline: 2px solid var(--primary);
   outline-offset: 3px;
   border-radius: 8px;
@@ -3573,7 +4168,10 @@ ul.wordlist {
 .mx:not(:has(> .mx-side:not([style*='none']))) {
   grid-template-columns: minmax(300px, 22%) minmax(0, 1fr);
 }
-.mx :focus-visible {
+.mx
+  :focus-visible:not(
+    :where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), textarea)
+  ) {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
@@ -4044,18 +4642,21 @@ ul.wordlist {
   padding: 0 16px;
   background: var(--bg);
 }
+/* The send button fills the end of the box, corner to corner, so the two read as one. */
 .cbox {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 4px;
   border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: 16px;
   background: var(--surface);
 }
-.cbox:focus-within {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px var(--accent-tint);
+.mh .cbox .btn-fly {
+  align-self: stretch;
+  border-radius: 15px;
+}
+.cbox .icobtn {
+  margin-inline-start: 4px;
 }
 .mx .cbox input {
   flex: 1;
@@ -4064,15 +4665,11 @@ ul.wordlist {
   border: 0;
   outline: 0;
   background: transparent;
-  font: 400 15.5px var(--sans);
+  font: 400 14px var(--sans);
   color: var(--ink);
 }
 .cbox input::placeholder {
   color: var(--ink-3);
-}
-.cbox .btn {
-  min-height: 44px;
-  padding: 0 22px;
 }
 .mx-empty {
   position: relative;
@@ -4741,9 +5338,29 @@ ul.wordlist {
   padding-top: 4px;
 }
 .acc-saved {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
   gap: 16px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.acc-saved > li {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+.mh .acc-saved a:focus-visible {
+  outline-offset: -2px;
+  border-radius: var(--r-lg);
+}
+.acc-saved-ctl {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--ink-2);
 }
 .acc-saved a {
   display: flex;
@@ -4814,8 +5431,12 @@ ul.wordlist {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
   }
-  .acc-side > :last-child {
+  /* Left alone in its row, saved stays takes the width and shows several at once. */
+  .acc-side > :last-child:nth-child(odd) {
     grid-column: 1 / -1;
+  }
+  .acc-side > :last-child:nth-child(odd) .acc-saved > li {
+    flex-basis: min(100%, 300px);
   }
   .acc-hero,
   .acc-ctl {
@@ -4895,13 +5516,13 @@ ul.wordlist {
   }
   .acc-side {
     display: flex;
+    align-items: stretch;
   }
   .acc-next {
     grid-template-columns: minmax(0, 1fr);
   }
-  .acc-saved {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+  .acc-saved > li {
+    flex-basis: 100%;
   }
   .acc .card {
     padding: 22px 18px;
@@ -5203,7 +5824,7 @@ ul.wordlist {
 .tk-people {
   display: inline-flex;
   flex-wrap: wrap;
-  color: var(--accent-ink);
+  color: var(--gold);
 }
 .tk-people > span {
   display: inline-flex;
@@ -6061,10 +6682,6 @@ ul.wordlist {
   align-items: center;
   gap: 6px;
 }
-.save-on svg {
-  fill: currentColor;
-  color: var(--error);
-}
 .pc {
   position: relative;
   min-width: 0;
@@ -6114,6 +6731,7 @@ ul.wordlist {
   color: var(--ink);
 }
 .pc-ctl button,
+.acc-saved-ctl button,
 .dc-go {
   display: grid;
   place-items: center;
@@ -6126,27 +6744,33 @@ ul.wordlist {
   cursor: pointer;
 }
 .pc-ctl button:hover,
+.acc-saved-ctl button:hover,
 .dc-go:hover:not(:disabled) {
   background: var(--accent-tint);
 }
 .pc-ctl button:active,
+.acc-saved-ctl button:active,
 .dc-go:active:not(:disabled) {
   background: var(--bg-3);
 }
 .mh .pc-ctl button:focus-visible,
+.mh .acc-saved-ctl button:focus-visible,
 .mh .dc-go:focus-visible {
   outline-offset: -2px;
   border-radius: 50%;
 }
 .pc-ctl button:first-of-type svg,
+.acc-saved-ctl button:first-of-type svg,
 .dc-go.prev svg {
   transform: rotate(180deg);
 }
 [dir='rtl'] .pc-ctl button:first-of-type svg,
+[dir='rtl'] .acc-saved-ctl button:first-of-type svg,
 [dir='rtl'] .dc-go.prev svg {
   transform: none;
 }
 [dir='rtl'] .pc-ctl button:last-of-type svg,
+[dir='rtl'] .acc-saved-ctl button:last-of-type svg,
 [dir='rtl'] .dc-go.next svg {
   transform: rotate(180deg);
 }
@@ -6339,6 +6963,7 @@ ul.wordlist {
   outline-color: var(--on-dark);
 }
 @media (prefers-reduced-motion: no-preference) {
+  .acc-saved,
   .pc-track {
     scroll-behavior: smooth;
   }
@@ -6358,5 +6983,88 @@ ul.wordlist {
   .lp-dates .fld input {
     padding-inline: 10px 8px;
     font-size: 15px;
+  }
+}
+
+/* The main page on smaller screens. */
+@media (max-width: 1100px) {
+  .hm-hero,
+  .hosts .wrap,
+  .welcome {
+    gap: 40px;
+  }
+  .hm-doors {
+    gap: 20px;
+  }
+  .ph.hm-arch {
+    height: 400px;
+  }
+  .hosts .hm-arch {
+    height: 520px;
+  }
+  .covenant li {
+    padding-inline: 24px;
+  }
+}
+@media (max-width: 959px) {
+  .hm-hero,
+  .welcome {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hm-hero {
+    gap: 20px;
+  }
+  .host-card {
+    padding: 32px;
+  }
+  .welcome {
+    padding-block: 80px;
+  }
+  .welcome .ph {
+    height: 400px;
+  }
+}
+@media (max-width: 639px) {
+  .hm-top {
+    padding-block: 36px 80px;
+  }
+  .home .lead {
+    font-size: 18px;
+  }
+  .hm-doors {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 48px;
+  }
+  .covenant {
+    padding-block: 72px;
+  }
+  .covenant ul {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 40px;
+  }
+  .covenant li:nth-child(n) {
+    padding: 24px 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+  .hosts .wrap {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-top: 48px;
+  }
+  .hosts .hm-arch {
+    height: 380px;
+  }
+  .hosts .hm-arch img {
+    object-position: 50% 12%;
+  }
+  .host-card {
+    margin-bottom: 48px;
+    padding: 28px 22px;
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+  .welcome .ph {
+    height: 280px;
   }
 }

@@ -2,6 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useState, type CSSProperties } from 'react';
+import { Checkbox } from '@/components/Checkbox';
+import { PushButton } from '@/components/PushButton';
 import { previewStaysAction } from '@/server/actions/search';
 import type { QuickFilter } from '@/lib/listings';
 import {
@@ -116,8 +118,7 @@ export function FiltersPanel({
   /** One yes-or-no filter as a checkbox. */
   const quickBox = (filter: QuickFilter) => (
     <label key={filter} className="chk">
-      <input
-        type="checkbox"
+      <Checkbox
         checked={draft.quick.has(filter)}
         onChange={() => setDraft({ ...draft, quick: toggle(draft.quick, filter) })}
       />
@@ -199,8 +200,7 @@ export function FiltersPanel({
         <div className="fchecks">
           {stayTypes.map((type) => (
             <label key={type} className="chk">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={draft.stayTypes.has(type)}
                 onChange={() => setDraft({ ...draft, stayTypes: toggle(draft.stayTypes, type) })}
               />
@@ -229,14 +229,13 @@ export function FiltersPanel({
         <p className="small center" aria-live="polite">
           {badDates ? '' : t('matches', { count })}
         </p>
-        <button
-          type="button"
-          className="btn btn-teal btn-full"
+        <PushButton
+          small
+          full
+          label={t('apply')}
           disabled={badDates}
           onClick={() => onApply(next, place)}
-        >
-          {t('apply')}
-        </button>
+        />
         {!showHeading && (
           <button type="button" className="btn btn-ghost btn-full" onClick={reset}>
             {t('resetAll')}

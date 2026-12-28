@@ -48,9 +48,6 @@ export async function AccountDashboard({ member, mode }: { member: Member; mode:
         <div className="acc-main">
           <Requests summary={summary} now={now} />
           <ComingUp summary={summary} />
-          <Suspense fallback={<SavedStaysSkeleton />}>
-            <SavedStays memberId={member.id} />
-          </Suspense>
         </div>
         <div className="acc-side">
           {summary.host && (
@@ -63,6 +60,9 @@ export async function AccountDashboard({ member, mode }: { member: Member; mode:
             <Alerts memberId={member.id} />
           </Suspense>
           <AccountLinks />
+          <Suspense fallback={<SavedStaysSkeleton />}>
+            <SavedStays memberId={member.id} />
+          </Suspense>
         </div>
       </div>
     </>

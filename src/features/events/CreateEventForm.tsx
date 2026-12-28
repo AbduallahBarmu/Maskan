@@ -4,9 +4,11 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { Checkbox } from '@/components/Checkbox';
 import { ChoiceChips } from '@/components/ChoiceChips';
 import { FormGroup } from '@/components/FormGroup';
 import { FormSheet } from '@/components/FormSheet';
+import { FlyButton } from '@/components/FlyButton';
 import { Icon, type IconName } from '@/components/Icon';
 import { TextField } from '@/components/TextField';
 import { validateEvent, type EventErrors } from '@/lib/event-rules';
@@ -331,8 +333,7 @@ export function CreateEventForm({
         <div className="fm-foot">
           <div className="fm-say">
             <label className="chk">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={venueConfirmed}
                 onChange={(e) => setVenueConfirmed(e.target.checked)}
                 aria-invalid={errors.venue ? true : undefined}
@@ -354,9 +355,7 @@ export function CreateEventForm({
               </div>
             )}
           </div>
-          <button type="submit" className="btn btn-teal" disabled={busy}>
-            {t(editing ? 'form.save' : 'form.send')}
-          </button>
+          <FlyButton label={t(editing ? 'form.save' : 'form.send')} long disabled={busy} />
         </div>
       </FormSheet>
     </form>

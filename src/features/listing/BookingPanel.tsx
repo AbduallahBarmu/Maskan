@@ -78,7 +78,7 @@ export function BookingPanel({
             <b>{cost.total}</b>
           </p>
         )}
-        <RequestLink className="btn btn-teal btn-full" label={cta} />
+        <RequestLink full label={cta} />
         <p className="small center">{t('hostHasDay', { name: hostName })}</p>
         <div className="divider" />
         <p className="lp-fact">
