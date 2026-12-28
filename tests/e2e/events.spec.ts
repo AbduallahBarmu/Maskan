@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { switchTo } from './support/session';
 
 /** Events are shared by every test and both projects: tests that change a sample event run once. */
@@ -18,14 +18,62 @@ test('the list filters with chips', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Halal food walk' })).toBeVisible();
 });
 
-test('the whole poster opens the event', async ({ page }) => {
-  await page.goto('/events');
-  const poster = page
+/** Pulls the stub of the food walk's ticket: `far` tears it off, a short pull lets it spring back. */
+async function pullStub(page: Page, far: boolean) {
+  const stub = page
     .locator('article')
-    .filter({ has: page.getByRole('heading', { name: 'Halal food walk' }) });
-  await poster.click({ position: { x: 60, y: 200 } });
+    .filter({ hasText: 'Halal food walk' })
+    .locator('.tt-stub:visible');
+  await stub.scrollIntoViewIfNeeded();
+  const box = (await stub.boundingBox())!;
+  const x = box.x + box.width * 0.7;
+  const y = box.y + box.height * 0.3;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + (far ? 90 : 15), y + (far ? 200 : 15), { steps: 12 });
+  if (far) {
+    const snapped = () =>
+      stub.evaluate(
+        (el) =>
+          [...el.closest('.tear-ticket')!.querySelectorAll('.tt-fibres path')].filter(
+            (p) => (p as SVGPathElement).style.opacity !== '0',
+          ).length,
+      );
+    await expect.poll(snapped).toBe(0);
+  }
+  await page.mouse.up();
+}
+
+test('the whole ticket opens the event: a press on it, or on its stub', async ({ page }) => {
+  await page.goto('/events');
+  const ticket = page.locator('article').filter({ hasText: 'Halal food walk' });
+  await ticket.click({ position: { x: 60, y: 140 } });
   await expect(page).toHaveURL(/\/events\/food-walk$/);
   await expect(page.getByRole('heading', { name: 'Halal food walk', level: 1 })).toBeVisible();
+  await page.goBack();
+  await ticket.locator('.tt-stub:visible').click();
+  await expect(page).toHaveURL(/\/events\/food-walk$/);
+});
+
+test('tearing off the stub opens the event, and the ticket is whole when she is back', async ({
+  page,
+}) => {
+  await page.goto('/events');
+  await pullStub(page, false);
+  await page.waitForTimeout(800);
+  await expect(page).toHaveURL(/\/events$/);
+  await pullStub(page, true);
+  await expect(page).toHaveURL(/\/events\/food-walk$/);
+  await page.goBack();
+  const stub = page
+    .locator('article')
+    .filter({ hasText: 'Halal food walk' })
+    .locator('.tt-stub:visible');
+  await expect(stub).toBeVisible();
+  await expect(stub.locator('xpath=ancestor::*[contains(@class,"tt-piece-stub")]')).toHaveCSS(
+    'opacity',
+    '1',
+  );
 });
 
 test('the meeting point shows only once she is going', async ({ page }) => {

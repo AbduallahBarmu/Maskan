@@ -75,7 +75,7 @@ export async function EventsList({ searchParams }: { searchParams: Promise<Searc
           </div>
         </section>
       ) : (
-        <div className="posters">
+        <div className="ev-tickets">
           {list.map((v) => (
             <EventCard key={v.event.id} view={v} />
           ))}
@@ -93,7 +93,7 @@ export async function EventsSkeleton() {
       <span className="sr-only" role="status">
         {t('loading')}
       </span>
-      <div className="posters">
+      <div className="ev-tickets">
         <EventCardSkeleton />
         <EventCardSkeleton />
         <EventCardSkeleton />
