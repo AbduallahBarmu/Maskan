@@ -10,7 +10,6 @@ import { Covenant } from '@/features/landing/Covenant';
 import { getViewer } from '@/server/services/session';
 import { NoticesBanner } from '@/features/account/Notices';
 import { NewsBanner } from '@/features/news/NewsBanner';
-import { NextStay } from '@/features/stays/NextStay';
 import { StandingBanner } from '@/features/safety/StandingBanner';
 import { routes } from '@/lib/routes';
 
@@ -34,7 +33,7 @@ const hostPerks = [
   { id: 'prayer', icon: 'moon' },
 ] as const satisfies ReadonlyArray<{ id: string; icon: IconName }>;
 
-/** A member on hold sees it first, then what is unread from Maskan, important news and her next stay. */
+/** A member on hold sees it first, then what is unread from Maskan, then important news. */
 async function MemberStanding() {
   const me = await getViewer();
   return me ? (
@@ -42,7 +41,6 @@ async function MemberStanding() {
       <StandingBanner member={me} />
       <NoticesBanner memberId={me.id} />
       <NewsBanner member={me} />
-      <NextStay member={me} />
     </div>
   ) : null;
 }

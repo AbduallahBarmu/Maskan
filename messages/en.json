@@ -953,10 +953,6 @@
       "review": "Review your stay",
       "details": "Details"
     },
-    "home": {
-      "now": "Your stay now",
-      "next": "Your next stay"
-    },
     "back": "My stays",
     "waiting": {
       "title": "Waiting for {host}",

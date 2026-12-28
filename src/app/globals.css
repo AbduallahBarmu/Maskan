@@ -1689,13 +1689,6 @@ a.chip {
   gap: 16px;
   padding-top: 32px;
 }
-.hm-stay {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 100%;
-  max-width: 640px;
-}
 .hm-notices:empty {
   display: none;
 }
@@ -5622,6 +5615,8 @@ ul.wordlist {
 }
 .tsearch {
   display: grid;
+  /* On top of the gap in .tfeed: more room under the search than between two tickets. */
+  margin-block-end: 24px;
   grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
   align-items: center;
   width: 100%;
@@ -5804,7 +5799,7 @@ ul.wordlist {
 }
 .tickets {
   display: grid;
-  gap: 16px;
+  gap: 28px;
 }
 .ticket {
   position: relative;

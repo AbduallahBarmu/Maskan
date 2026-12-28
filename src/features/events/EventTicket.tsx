@@ -37,6 +37,7 @@ export function EventTicket({
         width={350}
         height={500}
         stubSize={110}
+        rotate={2}
         onTear={open}
       />
     </>
