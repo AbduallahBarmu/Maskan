@@ -285,7 +285,7 @@ async function Counters({ summary }: { summary: AccountSummary }) {
         label: t('plansEvents'),
         value: summary.plans.length + summary.events.filter((v) => !v.isOrganizer).length,
       },
-      { key: 'saved', icon: 'heart', label: t('saved'), value: summary.savedStays },
+      { key: 'saved', icon: 'bookmark', label: t('saved'), value: summary.savedStays },
     ];
   }
 

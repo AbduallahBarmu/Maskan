@@ -1331,8 +1331,8 @@ body {
   stroke-width: 2.5;
 }
 .chk-box path {
-  stroke: var(--error);
-  stroke-width: 3;
+  stroke: var(--button);
+  stroke-width: 3.5;
   /* A little more than its length, so nothing shows before she ticks it. */
   stroke-dasharray: 420;
   stroke-dashoffset: 420;
@@ -1688,6 +1688,13 @@ a.chip {
   flex-direction: column;
   gap: 16px;
   padding-top: 32px;
+}
+.hm-stay {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 640px;
 }
 .hm-notices:empty {
   display: none;
@@ -3348,7 +3355,7 @@ a.chip {
   }
   .bm-head[aria-current],
   .bm-item[aria-current] {
-    background: color-mix(in srgb, var(--on-dark) 14%, transparent);
+    background: color-mix(in srgb, var(--on-dark) 10%, transparent);
   }
 }
 .adm-main {

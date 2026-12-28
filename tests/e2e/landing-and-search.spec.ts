@@ -330,11 +330,19 @@ test('with nothing found, the only way on is Clear filters', async ({ page }) =>
   await expect(empty.getByText('Post a travel plan')).toHaveCount(0);
 });
 
+test('Home shows a member her next stay', async ({ page }) => {
+  await page.goto('/');
+  const stay = page.getByRole('region', { name: /^Your (next stay|stay now)$/ });
+  await stay.getByRole('link', { name: 'Open stay' }).click();
+  await expect(page).toHaveURL(/\/account\/stays\/.+/);
+});
+
 test.describe('a visitor on a phone', () => {
   test.use({ storageState: signedOut });
 
   test('has a menu at the bottom, with a way to sign in', async ({ page, isMobile }) => {
     await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'Your next stay' })).toHaveCount(0);
     const bar = page.locator('.tabbar');
     if (!isMobile) return expect(bar).toBeHidden();
     await expect(bar.getByRole('link')).toHaveText(['Stays', 'Trips', 'Events', 'Sign in']);

@@ -4,7 +4,7 @@
  * TearTicket, from React Bits by David Haz - https://reactbits.dev
  * MIT + Commons Clause License, Copyright (c) David Haz
  *
- * Changed for Maskan: the site's colors, any drawing as artwork, and a press on the stub counts
+ * Changed for Maskan: the site's colors, any drawing as artwork, it lies straight so it reads easily, and a press on the stub counts
  * as tearing it. It moves for "reduce motion" too, as all our buttons do: the owner's choice.
  */
 
@@ -142,7 +142,6 @@ export function TearTicket({
   width,
   height,
   stubSize,
-  rotate = 4,
   className = '',
   onTear,
 }: {
@@ -157,8 +156,6 @@ export function TearTicket({
   height: number;
   /** The stub's width when horizontal, its height when vertical. */
   stubSize: number;
-  /** How the ticket lies, in degrees. */
-  rotate?: number;
   className?: string;
   /** Once the stub is off, or was pressed. */
   onTear: () => void;
@@ -182,7 +179,7 @@ export function TearTicket({
 
   const tiltX = useSpring(0, TILT_SPRING);
   const tiltY = useSpring(0, TILT_SPRING);
-  const plane = useMotionTemplate`perspective(1000px) rotate(${rotate}deg) rotateX(${tiltX}deg) rotateY(${tiltY}deg)`;
+  const plane = useMotionTemplate`perspective(1000px) rotateX(${tiltX}deg) rotateY(${tiltY}deg)`;
   const depth = PARALLAX / TILT_MAX;
   const artX = useTransform(tiltY, (v) => -v * depth);
   const artY = useTransform(tiltX, (v) => v * depth);
