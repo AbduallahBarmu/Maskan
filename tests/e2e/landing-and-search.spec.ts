@@ -6,6 +6,8 @@ test('the hero has no search form and Home still leads to every stay', async ({ 
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Stay with sisters');
   await expect(page.getByRole('search')).toHaveCount(0);
+  // Her messages from Maskan arrive after the page and push the button down: click it after that.
+  await expect(page.locator('main > .hm-notices')).toBeAttached();
   // The notebook button never stands still, so do not wait for that: click it as it moves.
   await page.getByRole('link', { name: 'Find a stay' }).first().click({ force: true });
   await expect(page).toHaveURL(/\/search$/);

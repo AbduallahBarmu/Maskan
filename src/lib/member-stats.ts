@@ -80,9 +80,16 @@ export function ratingText(rating: Rating, t: Translator<never>): string {
 }
 
 /** "Response rate 90%" and "Replies within a few hours", whichever there is data for. */
-export function replyTexts(stats: Pick<ListingStats, 'rate' | 'speed'>, t: Translator<never>) {
+export function replyTexts(
+  stats: Pick<ListingStats, 'rate' | 'speed'>,
+  t: Translator<never>,
+): Array<{ icon: 'chat' | 'clock'; text: string }> {
   return [
-    ...(stats.rate !== null ? [t('common.responseRate', { rate: stats.rate })] : []),
-    ...(stats.speed ? [t(`common.replySpeed.${stats.speed}`)] : []),
+    ...(stats.rate !== null
+      ? [{ icon: 'chat' as const, text: t('common.responseRate', { rate: stats.rate }) }]
+      : []),
+    ...(stats.speed
+      ? [{ icon: 'clock' as const, text: t(`common.replySpeed.${stats.speed}`) }]
+      : []),
   ];
 }

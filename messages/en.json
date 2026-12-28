@@ -725,7 +725,7 @@
     "signOut": "Sign out",
     "saved": {
       "title": "Saved stays",
-      "empty": "Tap the heart on a stay to keep it here.",
+      "empty": "Tap the bookmark on a stay to keep it here.",
       "find": "Find a stay",
       "open": "Open",
       "previous": "Previous saved stay",

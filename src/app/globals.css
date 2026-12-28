@@ -1331,8 +1331,8 @@ body {
   stroke-width: 2.5;
 }
 .chk-box path {
-  stroke: var(--error);
-  stroke-width: 3;
+  stroke: var(--button);
+  stroke-width: 3.5;
   /* A little more than its length, so nothing shows before she ticks it. */
   stroke-dasharray: 420;
   stroke-dashoffset: 420;
@@ -3348,7 +3348,7 @@ a.chip {
   }
   .bm-head[aria-current],
   .bm-item[aria-current] {
-    background: color-mix(in srgb, var(--on-dark) 14%, transparent);
+    background: color-mix(in srgb, var(--on-dark) 10%, transparent);
   }
 }
 .adm-main {
@@ -5615,6 +5615,8 @@ ul.wordlist {
 }
 .tsearch {
   display: grid;
+  /* On top of the gap in .tfeed: more room under the search than between two tickets. */
+  margin-block-end: 24px;
   grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
   align-items: center;
   width: 100%;
@@ -5797,7 +5799,7 @@ ul.wordlist {
 }
 .tickets {
   display: grid;
-  gap: 16px;
+  gap: 28px;
 }
 .ticket {
   position: relative;

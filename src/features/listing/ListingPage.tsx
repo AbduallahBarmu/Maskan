@@ -129,9 +129,9 @@ export async function ListingPage({ params, locale }: ListingPageProps) {
                 </div>
                 {replies.length > 0 && (
                   <ul className="keys">
-                    {replies.map((text) => (
+                    {replies.map(({ icon, text }) => (
                       <li key={text}>
-                        <Icon name="chat" size={18} />
+                        <Icon name={icon} size={18} />
                         {text}
                       </li>
                     ))}
