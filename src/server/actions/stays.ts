@@ -3,7 +3,6 @@
 import { revalidatePath } from 'next/cache';
 import type { BookingRequestInput } from '@/lib/booking-rules';
 import { routes } from '@/lib/routes';
-import { shareNewStay } from '../services/safety';
 import { getActingMember, getCurrentMember } from '../services/session';
 import {
   answerQuestion,
@@ -30,7 +29,6 @@ export async function bookAction(input: BookingRequestInput): Promise<BookResult
   const member = await getActingMember('traveler');
   const result = await book(member, input, new Date());
   if (result.ok) {
-    if (input.shareWithContacts) await shareNewStay(member.id, result.stayId, new Date());
     refresh(result.stayId);
   }
   return result;

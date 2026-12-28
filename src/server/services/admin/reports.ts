@@ -21,7 +21,6 @@ import { messageStore } from '../../store/messages';
 import { planStore } from '../../store/plans';
 import { reportStore } from '../../store/reports';
 import { reviewStore } from '../../store/reviews';
-import { safetyStore } from '../../store/safety';
 import { stayStore } from '../../store/stays';
 import { getAllListings } from '../listings';
 import { notify } from '../notices';
@@ -198,9 +197,6 @@ export interface CaseView extends ReportRow {
   incident: boolean;
   /** Where it happened: the thread of a reported message. */
   threadId?: string;
-  /** The reporter shares a trip: the desk can alert her contacts if she may be in danger. */
-  reporterContacts: number;
-  reporterSharing: boolean;
   /** The reported words: the message or review itself. */
   quote?: string;
   assignee?: string;
@@ -217,7 +213,6 @@ export async function getCase(
 ): Promise<CaseView | null> {
   const report = await reportStore().get(id);
   if (!report) return null;
-  const sharing = (await safetyStore().shares(report.reporterId)).some((s) => !s.stoppedAt);
   const nameOf = await memberNames([...namedIn(report), report.reporterId]);
   const admin = adminStore();
   const assignments = await getOwners();
@@ -230,8 +225,6 @@ export async function getCase(
     ],
     incident: (await admin.incidents()).has(report.id),
     threadId: report.target.kind === 'message' ? report.target.threadId : undefined,
-    reporterContacts: (await safetyStore().contacts(report.reporterId)).length,
-    reporterSharing: sharing,
     quote: await quoteOf(report),
     assignee: assignments.get(report.id),
     locked: !!viewer && (await workedByOther(viewer, [report.id])),

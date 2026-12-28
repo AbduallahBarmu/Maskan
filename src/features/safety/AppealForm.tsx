@@ -1,7 +1,11 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
+import { FlyButton } from '@/components/FlyButton';
+import { FormFoot } from '@/components/FormFoot';
+import { FormSheet } from '@/components/FormSheet';
+import { FormGroup } from '@/components/FormGroup';
 import { TextField } from '@/components/TextField';
 import { appealAction, appealDecisionAction } from '@/server/actions/reports';
 import type { AppealSubject } from '@/types/report';
@@ -21,7 +25,8 @@ export function AppealForm({ about }: { about?: { kind: AppealSubject; id: strin
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
 
-  async function send() {
+  async function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     if (!text.trim()) return setError(t('appealRequired'));
     if (text.length > MAX) return setError(t('appealTooLong'));
     setBusy(true);
@@ -47,21 +52,24 @@ export function AppealForm({ about }: { about?: { kind: AppealSubject; id: strin
     );
   }
   return (
-    <section className="card">
-      <h2 className="t2">{t(about ? 'appealDecisionTitle' : 'appealTitle')}</h2>
-      <TextField
-        multiline
-        id="appeal"
-        label={t('appealLabel')}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        error={error ?? undefined}
-      />
-      <div>
-        <button type="button" className="btn btn-teal" disabled={busy} onClick={() => void send()}>
-          {t('sendAppeal')}
-        </button>
-      </div>
-    </section>
+    <form className="fm" onSubmit={(e) => void send(e)} noValidate>
+      <FormSheet>
+        <div className="fm-col">
+          <FormGroup icon="edit" title={t(about ? 'appealDecisionTitle' : 'appealTitle')}>
+            <TextField
+              multiline
+              id="appeal"
+              label={t('appealLabel')}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              error={error ?? undefined}
+            />
+          </FormGroup>
+        </div>
+        <FormFoot>
+          <FlyButton label={t('sendAppeal')} long disabled={busy} />
+        </FormFoot>
+      </FormSheet>
+    </form>
   );
 }

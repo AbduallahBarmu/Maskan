@@ -1,3 +1,14 @@
+import type { IconName } from '@/components/Icon';
+import type { EventCategory } from '@/types/event';
+
+/** The icon of each kind of event, in the form and the filter. */
+export const kindIcons: Record<EventCategory, IconName> = {
+  walk: 'walk',
+  study: 'book',
+  craft: 'edit',
+  social: 'cup',
+};
+
 const day = new Intl.DateTimeFormat('en-GB', {
   weekday: 'short',
   day: 'numeric',

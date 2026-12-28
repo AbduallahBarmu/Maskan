@@ -94,6 +94,32 @@ test('a moderator and an admin have separate consoles', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'On the platform' })).toBeVisible();
 });
 
+test('a section of the menu folds, keeps its count in sight, and opens where she goes', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'desktop', 'On a phone the menu is one strip, without sections.');
+  await page.goto('/admin');
+  const menu = page.getByRole('navigation', { name: 'Admin' });
+  const queues = menu.getByRole('button', { name: /^Queues/ });
+  const reports = menu.getByRole('link', { name: /^Reports/ });
+  await expect(menu.getByRole('link', { name: 'My work' })).toHaveAttribute('aria-current', 'page');
+  await expect(queues).toHaveAttribute('aria-expanded', 'true');
+  await expect(queues.getByLabel(/waiting$/)).toHaveCount(0);
+
+  await queues.click();
+  await expect(queues).toHaveAttribute('aria-expanded', 'false');
+  await expect(reports).toHaveCount(0);
+  await expect(queues.getByLabel(/waiting$/)).toBeVisible();
+
+  // A link on the page leads into the folded section: it opens to show where she is.
+  await page
+    .getByRole('navigation', { name: 'Queues' })
+    .getByRole('link', { name: /^Urgent reports/ })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/reports/);
+  await expect(reports).toHaveAttribute('aria-current', 'page');
+});
+
 test('a moderator asks for a ban; the admin refuses and says why', async ({ page }, info) => {
   desktopOnly(info.project.name);
   await page.goto('/admin/users/member-dina/ban');

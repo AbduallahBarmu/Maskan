@@ -1,31 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { isShareOpen, shareClosesOn, validateContact } from '@/lib/safety-rules';
-import {
-  addContact,
-  getContacts,
-  getSharedTrip,
-  getShareState,
-  removeContact,
-  startShare,
-  stopShare,
-} from '@/server/services/safety';
+import { isShareOpen, shareClosesOn } from '@/lib/safety-rules';
+import { getSharedTrip, getShareState, startShare, stopShare } from '@/server/services/safety';
+import { plans } from '@/server/db/sample/plans';
 import { stays } from '@/server/db/sample/stays';
 
 const now = new Date();
-
-describe('validateContact', () => {
-  const one = [{ id: 'c1', name: 'Amina', contact: '+90 555 111 2233' }];
-  it('needs a name and a phone number or email, once', () => {
-    expect(validateContact('', 'nope', [])).toEqual({ name: 'required', contact: 'format' });
-    expect(validateContact('Sister', '+905551112233', one).contact).toBe('duplicate');
-    expect(validateContact('Mum', 'mum@maskan.com', one)).toEqual({});
-  });
-
-  it('allows 3 at most', () => {
-    const three = [...one, { ...one[0], id: 'c2' }, { ...one[0], id: 'c3' }];
-    expect(validateContact('Mum', 'mum@maskan.com', three).contact).toBe('full');
-  });
-});
 
 describe('share link dates', () => {
   it('closes the day after the trip, or when stopped', () => {
@@ -33,17 +12,6 @@ describe('share link dates', () => {
     expect(isShareOpen('2027-03-01', false, new Date('2027-03-02T20:00:00Z'))).toBe(true);
     expect(isShareOpen('2027-03-01', false, new Date('2027-03-03T00:00:00Z'))).toBe(false);
     expect(isShareOpen('2027-03-01', true, new Date('2027-02-01T00:00:00Z'))).toBe(false);
-  });
-});
-
-describe('trusted contacts', () => {
-  it('adds and removes her contacts', async () => {
-    const before = (await getContacts('member-sena')).length;
-    expect((await addContact('member-sena', 'Mum', 'mum@maskan.com')).ok).toBe(true);
-    const list = await getContacts('member-sena');
-    expect(list).toHaveLength(before + 1);
-    expect((await removeContact('member-sena', list.at(-1)!.id)).ok).toBe(true);
-    expect(await getContacts('member-sena')).toHaveLength(before);
   });
 });
 
@@ -66,13 +34,19 @@ describe('Trip Share', () => {
     expect((await getShareState('member-layla', 'stay', upcoming.id, now)).share).not.toBeNull();
   });
 
-  it('needs a trusted contact, and her own trip', async () => {
+  it('needs only a trip of her own that is not over', async () => {
     expect(await startShare('member-maryam', 'stay', upcoming.id, now)).toEqual({
       ok: false,
       reason: 'notFound',
     });
-    const noContacts = await startShare('member-fatima', 'plan', 'izmir-weekend', now);
-    expect(noContacts.ok).toBe(false);
+    const over = await startShare('member-fatima', 'plan', 'izmir-weekend', now);
+    expect(over).toEqual({ ok: false, reason: 'notFound' });
+    const today = now.toISOString().slice(0, 10);
+    const plan = plans.find(
+      (p) =>
+        p.state === 'live' && !p.cancelled && p.endDate > today && p.posterId !== 'member-layla',
+    )!;
+    expect((await startShare(plan.posterId, 'plan', plan.id, now)).ok).toBe(true);
   });
 
   it('does not exist for an unknown link', async () => {

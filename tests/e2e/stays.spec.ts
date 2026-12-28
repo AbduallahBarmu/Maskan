@@ -50,9 +50,22 @@ test('a request can be withdrawn while the host has not answered', async ({ page
   await expect(page.getByText('Closed · Withdrawn')).toBeVisible();
 });
 
+test('the room page says whether the host answers first', async ({ page }) => {
+  await page.goto('/listing/guesthouse-sultanahmet');
+  await expect(page.getByText('Your booking is confirmed at once.')).toBeVisible();
+  await expect(page.getByText(/has 24 hours to accept/)).toHaveCount(0);
+  await expect(
+    page.getByText('The exact address is shared once your booking is confirmed.'),
+  ).toBeVisible();
+  await page.goto('/listing/room-near-university');
+  await expect(page.getByText(/^Maryam has 24 hours to accept/)).toBeVisible();
+  await expect(page.getByText('Your booking is confirmed at once.')).toHaveCount(0);
+});
+
 test('instant book confirms at once, and the stay can be cancelled', async ({ page }) => {
   await openRequestForm(page, 'guesthouse-sultanahmet', 2);
   await expect(page.getByRole('heading', { name: 'Book your stay with Hatice' })).toBeVisible();
+  await expect(page.getByText(/Do not pay before your booking is confirmed\./)).toBeVisible();
   await page.getByRole('button', { name: 'Confirm booking' }).click();
 
   await expect(page.getByRole('heading', { name: 'Your stay is confirmed' })).toBeVisible();

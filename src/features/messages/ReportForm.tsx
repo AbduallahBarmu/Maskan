@@ -2,7 +2,11 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { FlyButton } from '@/components/FlyButton';
+import { FormFoot } from '@/components/FormFoot';
+import { FormSheet } from '@/components/FormSheet';
+import { ChoiceChips } from '@/components/ChoiceChips';
 import { TextField } from '@/components/TextField';
 import { REPORT_DETAILS_MAX_LENGTH } from '@/lib/message-rules';
 import { routes } from '@/lib/routes';
@@ -42,7 +46,8 @@ export function ReportForm({
     if (done) heading.current?.focus();
   }, [done]);
 
-  async function send() {
+  async function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     if (!category) return setMissing(true);
     if (details.length > REPORT_DETAILS_MAX_LENGTH) return;
     setBusy(true);
@@ -85,54 +90,44 @@ export function ReportForm({
   }
 
   return (
-    <section className="card">
-      <div className="col-s" role="radiogroup" aria-label={t('whatWrong')}>
-        <span className="lbl">{t('whatWrong')}</span>
-        <div className="row">
-          {categories.map((c) => (
-            <button
-              key={c}
-              type="button"
-              role="radio"
-              aria-checked={category === c}
-              className={category === c ? 'chip on' : 'chip'}
-              onClick={() => {
-                setCategory(c);
-                setMissing(false);
-              }}
-            >
-              {t(`categories.${c}`)}
-            </button>
-          ))}
+    <form className="fm" onSubmit={(e) => void send(e)} noValidate>
+      <FormSheet>
+        <div className="fm-col">
+          <ChoiceChips
+            label={t('whatWrong')}
+            options={categories.map((c) => ({ value: c, label: t(`categories.${c}`) }))}
+            value={category}
+            onChange={(c) => {
+              setCategory(c);
+              setMissing(false);
+            }}
+            error={missing ? t('categoryRequired') : undefined}
+          />
+          <TextField
+            multiline
+            id="report-details"
+            label={t('details')}
+            value={details}
+            onChange={(e) => setDetails(e.target.value)}
+            error={details.length > REPORT_DETAILS_MAX_LENGTH ? t('detailsTooLong') : undefined}
+          />
         </div>
-        {missing && (
-          <div className="err" role="alert">
-            {t('categoryRequired')}
-          </div>
-        )}
-      </div>
-      <TextField
-        multiline
-        id="report-details"
-        label={t('details')}
-        value={details}
-        onChange={(e) => setDetails(e.target.value)}
-        error={details.length > REPORT_DETAILS_MAX_LENGTH ? t('detailsTooLong') : undefined}
-      />
-      <p className="hint">{t('anonymous')}</p>
-      {failed && (
-        <div className="err" role="alert">
-          {t('failed')}
-        </div>
-      )}
-      <div className="row">
-        <button type="button" className="btn btn-teal" disabled={busy} onClick={() => void send()}>
-          {t('sendReport')}
-        </button>
-        <Link className="btn btn-line" href={routes.thread(threadId)}>
-          {t('goBack')}
-        </Link>
-      </div>
-    </section>
+        <FormFoot
+          note={t('anonymous')}
+          extra={
+            failed && (
+              <div className="err" role="alert">
+                {t('failed')}
+              </div>
+            )
+          }
+        >
+          <Link className="btn btn-line" href={routes.thread(threadId)}>
+            {t('goBack')}
+          </Link>
+          <FlyButton label={t('sendReport')} long disabled={busy} />
+        </FormFoot>
+      </FormSheet>
+    </form>
   );
 }

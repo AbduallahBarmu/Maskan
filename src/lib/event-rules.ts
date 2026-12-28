@@ -1,4 +1,4 @@
-import type { EventInput, MaskanEvent, Rsvp } from '@/types/event';
+import type { EventCategory, EventInput, MaskanEvent, Rsvp } from '@/types/event';
 import { addDays, localDay, REMINDER_HOUR, zonedTime } from './stay-rules';
 
 /** This many no-shows and she cannot say she is coming to new events. */
@@ -121,25 +121,15 @@ export function canCheckIn(event: MaskanEvent, rsvps: Rsvp[], today: string): bo
   return isRunning(event, rsvps) && event.date <= today;
 }
 
+/** Every kind of event, in the order she sees them. */
+export const EVENT_KINDS: readonly EventCategory[] = ['walk', 'study', 'craft', 'social'];
+
 export interface EventFilters {
-  week?: boolean;
-  free?: boolean;
-  arabic?: boolean;
-  english?: boolean;
-  walks?: boolean;
-  study?: boolean;
+  kind?: EventCategory;
 }
 
-export const EVENT_FILTER_KEYS = ['week', 'free', 'arabic', 'english', 'walks', 'study'] as const;
-
-/** Live, upcoming events that match every chosen filter. */
+/** Live, upcoming events, of the chosen kind if there is one. */
 export function matchesEvent(event: MaskanEvent, filters: EventFilters, today: string): boolean {
   if (event.state !== 'live' || event.date < today) return false;
-  if (filters.week && event.date > addDays(today, 6)) return false;
-  if (filters.free && event.price !== null) return false;
-  if (filters.arabic && !event.languages.includes('Arabic')) return false;
-  if (filters.english && !event.languages.includes('English')) return false;
-  if (filters.walks && event.category !== 'walk') return false;
-  if (filters.study && event.category !== 'study') return false;
-  return true;
+  return !filters.kind || event.category === filters.kind;
 }

@@ -239,7 +239,7 @@ export async function ThreadPage({ params }: { params: Promise<{ id: string }> }
                   </>
                 )}
                 <Link
-                  className="btn btn-line btn-full"
+                  className="btn btn-line"
                   href={isHost ? routes.hostingStay(stay.stay.id) : routes.stay(stay.stay.id)}
                 >
                   {t('openStay')}
@@ -247,7 +247,7 @@ export async function ThreadPage({ params }: { params: Promise<{ id: string }> }
               </div>
             ) : (
               <Link
-                className="btn btn-line btn-full"
+                className="btn btn-line"
                 href={isHost ? routes.hostingStay(stay.stay.id) : routes.stay(stay.stay.id)}
               >
                 {t('openStay')}
@@ -278,7 +278,7 @@ export async function ThreadPage({ params }: { params: Promise<{ id: string }> }
               ))}
             </ul>
             {groupSubject && (
-              <Link className="btn btn-line btn-full" href={groupSubject.href}>
+              <Link className="btn btn-line" href={groupSubject.href}>
                 {groupSubject.label}
               </Link>
             )}

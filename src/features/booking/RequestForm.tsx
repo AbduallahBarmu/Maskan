@@ -4,6 +4,10 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
+import { FlyButton } from '@/components/FlyButton';
+import { FormFoot } from '@/components/FormFoot';
+import { FormSheet } from '@/components/FormSheet';
+import { FormGroup } from '@/components/FormGroup';
 import { Checkbox } from '@/components/Checkbox';
 import { Avatar } from '@/components/Avatar';
 import { Icon } from '@/components/Icon';
@@ -73,7 +77,6 @@ export function RequestForm({
   const [checkOut, setCheckOut] = useState(params.get('out') || defaultCheckOut);
   const [message, setMessage] = useState('');
   const [acceptRules, setAcceptRules] = useState(false);
-  const [shareWithContacts, setShareWithContacts] = useState(false);
   const [errors, setErrors] = useState<BookingRequestErrors>({});
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [freeDates, setFreeDates] = useState<{ checkIn: string; checkOut: string } | null>(null);
@@ -84,9 +87,9 @@ export function RequestForm({
     listingId: listing.id,
     checkIn,
     checkOut,
+    // One guest a room for now; the server still checks it.
     guests: 1,
     message,
-    shareWithContacts,
     acceptRules,
   };
 
@@ -133,7 +136,6 @@ export function RequestForm({
       (errors.dates === 'order'
         ? t('errors.dates')
         : t('errors.beforeAvailable', { date: formatDayMonth(listing.availableFrom) })),
-    guests: errors.guests && t('errors.guests', { count: listing.maxGuests }),
   };
 
   if (!canRequestToBook(member)) {
@@ -318,7 +320,7 @@ export function RequestForm({
   return (
     <div className="col-l">
       <div className="split">
-        <form className="col-l" onSubmit={handleSubmit} noValidate>
+        <form className="fm col-l" onSubmit={handleSubmit} noValidate>
           <div className="col-s">
             <Link className="quiet link" href={listingHref}>
               <Icon name="arrowLeft" size={16} />
@@ -328,142 +330,113 @@ export function RequestForm({
             <h1 className="h2">{instant ? t('instant.title', { host }) : t('title', { host })}</h1>
           </div>
 
-          <section className="card">
-            <h2 className="h4">{t('yourStay')}</h2>
-            <div className="g2" style={{ gap: 16 }}>
-              <div className={errors.dates ? 'fld bad' : 'fld'}>
-                <label htmlFor="rci">{tc('checkIn')}</label>
-                <input
-                  id="rci"
-                  type="date"
-                  value={checkIn}
-                  min={listing.availableFrom}
-                  onChange={(e) => setCheckIn(e.target.value)}
-                />
-              </div>
-              <div className={errors.dates ? 'fld bad' : 'fld'}>
-                <label htmlFor="rco">{tc('checkOut')}</label>
-                <input
-                  id="rco"
-                  type="date"
-                  value={checkOut}
-                  min={checkIn}
-                  onChange={(e) => setCheckOut(e.target.value)}
-                  aria-describedby={errors.dates ? 'dates-err' : undefined}
-                  aria-invalid={errors.dates ? true : undefined}
-                />
-              </div>
-            </div>
-            {errors.dates && (
-              <div className="err" id="dates-err">
-                {errorText.dates}
-              </div>
-            )}
-            <div className="fld">
-              <label htmlFor="rg">{tc('guests')}</label>
-              <select id="rg" aria-describedby="rg-hint">
-                <option>{tc('guestCount', { count: 1 })}</option>
-              </select>
-              {errorText.guests ? (
-                <div className="err" id="rg-hint">
-                  {errorText.guests}
+          <FormSheet>
+            <div className="fm-col">
+              <FormGroup icon="calendar" title={t('yourStay')}>
+                <div className="g2" style={{ gap: 16 }}>
+                  <div className={errors.dates ? 'fld bad' : 'fld'}>
+                    <label htmlFor="rci">{tc('checkIn')}</label>
+                    <input
+                      id="rci"
+                      type="date"
+                      value={checkIn}
+                      min={listing.availableFrom}
+                      onChange={(e) => setCheckIn(e.target.value)}
+                    />
+                  </div>
+                  <div className={errors.dates ? 'fld bad' : 'fld'}>
+                    <label htmlFor="rco">{tc('checkOut')}</label>
+                    <input
+                      id="rco"
+                      type="date"
+                      value={checkOut}
+                      min={checkIn}
+                      onChange={(e) => setCheckOut(e.target.value)}
+                      aria-describedby={errors.dates ? 'dates-err' : undefined}
+                      aria-invalid={errors.dates ? true : undefined}
+                    />
+                  </div>
                 </div>
-              ) : (
-                <div className="hint" id="rg-hint">
-                  {t('oneGuestOnly')}
-                </div>
-              )}
-            </div>
-          </section>
+                {errors.dates && (
+                  <div className="err" id="dates-err">
+                    {errorText.dates}
+                  </div>
+                )}
+              </FormGroup>
 
-          <section className="card">
-            <h2 className="h4">{t('salam')}</h2>
-            <div className={errors.message ? 'fld bad' : 'fld'}>
-              <label htmlFor="msg">{t('messageLabel', { host })}</label>
-              <textarea
-                id="msg"
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                placeholder={t('messagePlaceholder')}
-                aria-describedby="msg-n"
-                aria-invalid={errors.message ? true : undefined}
-              />
-              {errors.message ? (
-                <div className="err" id="msg-n">
-                  {errorText.message}
+              <FormGroup icon="chat" title={t('salam')}>
+                <div className={errors.message ? 'fld bad' : 'fld'}>
+                  <label htmlFor="msg">{t('messageLabel', { host })}</label>
+                  <textarea
+                    id="msg"
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    placeholder={t('messagePlaceholder')}
+                    aria-describedby="msg-n"
+                    aria-invalid={errors.message ? true : undefined}
+                  />
+                  {errors.message ? (
+                    <div className="err" id="msg-n">
+                      {errorText.message}
+                    </div>
+                  ) : (
+                    <div className="hint" id="msg-n">
+                      {instant ? t('instant.messageHint') : t('messageHint')}
+                    </div>
+                  )}
                 </div>
-              ) : (
-                <div className="hint" id="msg-n">
-                  {instant ? t('instant.messageHint') : t('messageHint')}
+              </FormGroup>
+
+              <FormGroup icon="user" title={t('hostWillSee', { host })}>
+                <div className="row" style={{ gap: 14 }}>
+                  <Avatar name={member.firstName} verified />
+                  <div className="col-s" style={{ gap: 0, flex: 1, minWidth: 170 }}>
+                    <span className="b">{member.firstName}</span>
+                    <span className="small">
+                      {t('memberMeta', {
+                        age: tc(`ageRange.${member.ageRange}`),
+                        languages: member.languages.join(', '),
+                      })}
+                    </span>
+                  </div>
+                  <VerifiedBadge
+                    label={tc('verified')}
+                    detail={
+                      member.checkedOn
+                        ? tc('checked', { date: formatDayMonth(member.checkedOn) })
+                        : undefined
+                    }
+                  />
                 </div>
-              )}
-            </div>
-          </section>
+                <p className="small">{t('hostWillSeeNote')}</p>
+              </FormGroup>
 
-          <section className="card">
-            <h2 className="h4">{t('hostWillSee', { host })}</h2>
-            <div className="row" style={{ gap: 14 }}>
-              <Avatar name={member.firstName} verified />
-              <div className="col-s" style={{ gap: 0, flex: 1, minWidth: 170 }}>
-                <span className="b">{member.firstName}</span>
-                <span className="small">
-                  {t('memberMeta', {
-                    age: tc(`ageRange.${member.ageRange}`),
-                    languages: member.languages.join(', '),
-                  })}
-                </span>
-              </div>
-              <VerifiedBadge
-                label={tc('verified')}
-                detail={
-                  member.checkedOn
-                    ? tc('checked', { date: formatDayMonth(member.checkedOn) })
-                    : undefined
-                }
-              />
+              <FormGroup icon="check" title={t('beforeSend')}>
+                <p className="meta">
+                  <span className="b">
+                    {root(`listing.cancellationTitle.${listing.cancellation}`)}.
+                  </span>{' '}
+                  {t(`cancellationSummary.${listing.cancellation}`)}
+                </p>
+                <label className="chk">
+                  <Checkbox
+                    checked={acceptRules}
+                    onChange={(e) => setAcceptRules(e.target.checked)}
+                    aria-invalid={errors.rules ? true : undefined}
+                  />
+                  <span>{t('acceptRules')}</span>
+                </label>
+                {errors.rules && (
+                  <div className="err" role="alert">
+                    {errorText.rules}
+                  </div>
+                )}
+              </FormGroup>
             </div>
-            <p className="small">{t('hostWillSeeNote')}</p>
-          </section>
-
-          <section className="card">
-            <h2 className="h4">{t('beforeSend')}</h2>
-            <p className="meta">
-              <span className="b">
-                {root(`listing.cancellationTitle.${listing.cancellation}`)}.
-              </span>{' '}
-              {t(`cancellationSummary.${listing.cancellation}`)}
-            </p>
-            <label className="chk">
-              <Checkbox
-                checked={acceptRules}
-                onChange={(e) => setAcceptRules(e.target.checked)}
-                aria-invalid={errors.rules ? true : undefined}
-              />
-              <span>{t('acceptRules')}</span>
-            </label>
-            {errors.rules && (
-              <div className="err" role="alert">
-                {errorText.rules}
-              </div>
-            )}
-            <label className="chk">
-              <Checkbox
-                checked={shareWithContacts}
-                onChange={(e) => setShareWithContacts(e.target.checked)}
-              />
-              <span>{t('shareContacts')}</span>
-            </label>
-            <button type="submit" className="btn btn-teal btn-full">
-              {instant ? t('instant.confirm') : t('send')}
-            </button>
-            {instant ? (
-              <Note icon="check" tone="teal">
-                {t('instant.note')}
-              </Note>
-            ) : (
-              <p className="small">{t('expiryNote')}</p>
-            )}
-          </section>
+            <FormFoot note={instant ? t('instant.note') : t('expiryNote')}>
+              <FlyButton label={instant ? t('instant.confirm') : t('send')} long />
+            </FormFoot>
+          </FormSheet>
         </form>
 
         <aside className="book">
@@ -508,7 +481,7 @@ export function RequestForm({
             ) : (
               <span className="small">{t('pickDates')}</span>
             )}
-            <Note icon="coin">{tc('payDirectWarning')}</Note>
+            <Note icon="coin">{instant ? t('instant.payWarning') : tc('payDirectWarning')}</Note>
             <Link className="quiet link" href={routes.report({ kind: 'listing', id: listing.id })}>
               <Icon name="flag" size={16} />
               {tc('reportListing')}

@@ -9,9 +9,9 @@ import { ChoiceChips } from '@/components/ChoiceChips';
 import { FormGroup } from '@/components/FormGroup';
 import { FormSheet } from '@/components/FormSheet';
 import { FlyButton } from '@/components/FlyButton';
-import { Icon, type IconName } from '@/components/Icon';
+import { Icon } from '@/components/Icon';
 import { TextField } from '@/components/TextField';
-import { validateEvent, type EventErrors } from '@/lib/event-rules';
+import { EVENT_KINDS, validateEvent, type EventErrors } from '@/lib/event-rules';
 import { routes } from '@/lib/routes';
 import { photoProblem } from '@/lib/photo-rules';
 import {
@@ -20,15 +20,9 @@ import {
   startEventPictureAction,
 } from '@/server/actions/events';
 import type { EventCategory, EventInput } from '@/types/event';
+import { kindIcons } from './format';
 import { PicturePicker, type Picked } from './PicturePicker';
 
-const categories: EventCategory[] = ['walk', 'study', 'craft', 'social'];
-const categoryIcons: Record<EventCategory, IconName> = {
-  walk: 'walk',
-  study: 'book',
-  craft: 'edit',
-  social: 'cup',
-};
 const languageOptions = ['Arabic', 'English', 'Turkish', 'French', 'Urdu'];
 
 /** Sends one new picture to storage; its id goes with the event. */
@@ -191,10 +185,10 @@ export function CreateEventForm({
               />
               <ChoiceChips
                 label={t('form.category')}
-                options={categories.map((value) => ({
+                options={EVENT_KINDS.map((value) => ({
                   value,
                   label: t(`form.categories.${value}`),
-                  icon: categoryIcons[value],
+                  icon: kindIcons[value],
                 }))}
                 value={category}
                 onChange={setCategory}

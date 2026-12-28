@@ -2,8 +2,12 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ConfirmButton } from '@/components/ConfirmButton';
+import { FlyButton } from '@/components/FlyButton';
+import { FormFoot } from '@/components/FormFoot';
+import { FormSheet } from '@/components/FormSheet';
+import { ChoiceChips } from '@/components/ChoiceChips';
 import { TextField } from '@/components/TextField';
 import { REVIEW_MAX_LENGTH, validateReview, type ReviewErrors } from '@/lib/review-rules';
 import { routes } from '@/lib/routes';
@@ -53,7 +57,8 @@ export function ReviewForm({
     if (saved) heading.current?.focus();
   }, [saved]);
 
-  async function send() {
+  async function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     const input = { rating, again, text };
     const found = validateReview(input, askAgain);
     setErrors(found);
@@ -109,103 +114,75 @@ export function ReviewForm({
     <>
       {title}
       {header}
-      <section className="card">
-        {existing && <p className="hint">{t('hoursLeft', { count: existing.hoursLeft })}</p>}
-        <div className="col-s" role="radiogroup" aria-label={t('rating')}>
-          <span className="lbl">{t('rating')}</span>
-          <div className="row">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                type="button"
-                role="radio"
-                aria-checked={rating === n}
-                className={rating === n ? 'chip on' : 'chip'}
-                onClick={() => {
-                  setRating(n);
-                  setErrors((e) => ({ ...e, rating: undefined }));
+      <form className="fm" onSubmit={(e) => void send(e)} noValidate>
+        <FormSheet>
+          <div className="fm-col">
+            <ChoiceChips
+              label={t('rating')}
+              options={(['1', '2', '3', '4', '5'] as const).map((n) => ({ value: n, label: n }))}
+              value={rating === null ? null : (String(rating) as '1')}
+              onChange={(n) => {
+                setRating(Number(n));
+                setErrors((e) => ({ ...e, rating: undefined }));
+              }}
+              error={errors.rating && t('ratingRequired')}
+            />
+            {askAgain && (
+              <ChoiceChips
+                label={t(`againQuestion.${role ?? 'guest'}`)}
+                options={[
+                  { value: 'yes', label: t('yes') },
+                  { value: 'no', label: t('no') },
+                ]}
+                value={again === null ? null : again ? 'yes' : 'no'}
+                onChange={(value) => {
+                  setAgain(value === 'yes');
+                  setErrors((e) => ({ ...e, again: undefined }));
                 }}
-              >
-                {n}
-              </button>
-            ))}
-          </div>
-          {errors.rating && (
-            <div className="err" role="alert">
-              {t('ratingRequired')}
-            </div>
-          )}
-        </div>
-        {askAgain && (
-          <div
-            className="col-s"
-            role="radiogroup"
-            aria-label={t(`againQuestion.${role ?? 'guest'}`)}
-          >
-            <span className="lbl">{t(`againQuestion.${role ?? 'guest'}`)}</span>
-            <div className="row">
-              {[true, false].map((value) => (
-                <button
-                  key={String(value)}
-                  type="button"
-                  role="radio"
-                  aria-checked={again === value}
-                  className={again === value ? 'chip on' : 'chip'}
-                  onClick={() => {
-                    setAgain(value);
-                    setErrors((e) => ({ ...e, again: undefined }));
-                  }}
-                >
-                  {value ? t('yes') : t('no')}
-                </button>
-              ))}
-            </div>
-            {errors.again && (
-              <div className="err" role="alert">
-                {t('againRequired')}
+                error={errors.again && t('againRequired')}
+              />
+            )}
+            <TextField
+              multiline
+              id="review-text"
+              label={t('text')}
+              hint={t('textHint')}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              error={textError}
+            />
+            {existing && (
+              <div>
+                <ConfirmButton
+                  label={t('delete')}
+                  title={t('deleteTitle')}
+                  body={t('deleteBody')}
+                  confirmLabel={t('delete')}
+                  keepLabel={t('keep')}
+                  failedLabel={t('failed')}
+                  push
+                  action={() => deleteReviewAction(existing.id)}
+                />
               </div>
             )}
           </div>
-        )}
-        <TextField
-          multiline
-          id="review-text"
-          label={t('text')}
-          hint={t('textHint')}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          error={textError}
-        />
-        {failed && (
-          <div className="err" role="alert">
-            {t('failed')}
-          </div>
-        )}
-        <div className="row">
-          <button
-            type="button"
-            className="btn btn-teal"
-            disabled={busy}
-            onClick={() => void send()}
+          <FormFoot
+            note={existing && t('hoursLeft', { count: existing.hoursLeft })}
+            extra={
+              failed && (
+                <div className="err" role="alert">
+                  {t('failed')}
+                </div>
+              )
+            }
           >
-            {existing ? t('save') : t('submit')}
-          </button>
-          <Link className="btn btn-line" href={routes.accountReviews}>
-            {t('later')}
-          </Link>
-          {existing && (
-            <ConfirmButton
-              label={t('delete')}
-              title={t('deleteTitle')}
-              body={t('deleteBody')}
-              confirmLabel={t('delete')}
-              keepLabel={t('keep')}
-              failedLabel={t('failed')}
-              action={() => deleteReviewAction(existing.id)}
-            />
-          )}
-        </div>
-      </section>
+            <Link className="btn btn-line" href={routes.accountReviews}>
+              {t('later')}
+            </Link>
+            <FlyButton label={existing ? t('save') : t('submit')} long disabled={busy} />
+          </FormFoot>
+        </FormSheet>
+      </form>
     </>
   );
 }

@@ -327,24 +327,6 @@ async function AdminCaseContent({ params, searchParams }: PageProps<'/admin/repo
                 )}
             </section>
           )}
-          {view.reporterContacts > 0 && (
-            <section className="card" aria-labelledby="share-title">
-              <h2 className="t2" id="share-title">
-                {t('case.tripShare')}
-              </h2>
-              <p>
-                {view.reporterSharing
-                  ? t('case.sharing', { name: view.reporterName, count: view.reporterContacts })
-                  : t('case.hasContacts', {
-                      name: view.reporterName,
-                      count: view.reporterContacts,
-                    })}
-              </p>
-              <div className="note">
-                <span>{t('case.cannotAlert')}</span>
-              </div>
-            </section>
-          )}
         </aside>
       </div>
     </>

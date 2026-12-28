@@ -2,7 +2,7 @@ import type { TripShare, TrustedContact } from '@/types/safety';
 import { getDb } from '../db/client';
 import { databaseSafetyStore } from './safety-db';
 
-/** Her trusted contacts, and the Trip Share links she sent them. */
+/** Her Trip Share links, and contacts saved before that feature was removed. */
 export interface SafetyStore {
   /** Her contacts, in the order she added them. */
   contacts(memberId: string): Promise<TrustedContact[]>;

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Suspense, type ReactNode } from 'react';
+import { Suspense } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { Icon, type IconName } from '@/components/Icon';
 import { NotebookFilters, NotebookLink } from '@/components/NotebookLink';
@@ -46,11 +46,6 @@ async function MemberStanding() {
   ) : null;
 }
 
-/** The button to join, for visitors only: members have joined already. */
-async function VisitorsOnly({ children }: { children: ReactNode }) {
-  return (await getViewer()) ? null : children;
-}
-
 /** Visitors can join; a member has joined, so she gets the rules the text speaks of. */
 async function WelcomeLink() {
   const [me, t] = await Promise.all([getViewer(), getTranslations('landing.welcome')]);
@@ -81,13 +76,6 @@ export default async function LandingPage() {
               <p className="lead">{t('lead')}</p>
               <div className="row">
                 <NotebookLink href={routes.search} label={t('findStay')} />
-                <Suspense fallback={null}>
-                  <VisitorsOnly>
-                    <Link className="btn btn-outline" href={routes.join}>
-                      {t('join')}
-                    </Link>
-                  </VisitorsOnly>
-                </Suspense>
               </div>
             </div>
           </section>

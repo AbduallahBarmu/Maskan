@@ -95,22 +95,29 @@ const scenes: Record<EventCategory, React.ReactNode> = {
   ),
 };
 
-/** The poster's colors. Walks that start before 15:00 get a daytime sky, later ones a sunset. */
-export function posterClass(event: { category: EventCategory; startTime: string }): string {
+/**
+ * The event's colors, on its poster or its ticket. Walks that start before 15:00 get a daytime
+ * sky, later ones a sunset.
+ */
+export function posterClass(
+  event: { category: EventCategory; startTime: string },
+  shape: 'poster' | 'ev-ticket' = 'poster',
+): string {
   const day = event.category === 'walk' && event.startTime < '15:00';
-  return `poster po-${event.category}${day ? ' po-daytime' : ''}`;
+  return `${shape} po-${event.category}${day ? ' po-daytime' : ''}`;
 }
 
 /**
  * The drawing on an event's poster. Events have no photos, so the picture comes from what
  * kind of event it is. Decorative only; the colors are tokens (globals.css, .poster).
+ * `wide` leaves out the empty sky, for the wide picture on a ticket.
  */
-export function PosterArt({ category }: { category: EventCategory }) {
+export function PosterArt({ category, wide }: { category: EventCategory; wide?: boolean }) {
   return (
     <svg
       className="po-art"
-      viewBox="0 0 320 300"
-      preserveAspectRatio="xMidYMax slice"
+      viewBox={wide ? '0 60 320 240' : '0 0 320 300'}
+      preserveAspectRatio={wide ? 'xMidYMid slice' : 'xMidYMax slice'}
       aria-hidden="true"
       focusable="false"
     >

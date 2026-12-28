@@ -114,8 +114,7 @@ export async function remindArrival(stayId: string, now: Date = new Date()): Pro
 
 /**
  * The morning after her check-in day, if she has not tapped "I have arrived", Maskan asks
- * her in the stay chat (her host sees it too). Telling her trusted contacts waits for text
- * and email (D-5). Run by the upkeep job; posts once per stay.
+ * her in the stay chat (her host sees it too). Run by the upkeep job; posts once per stay.
  */
 export async function checkMissedArrivals(now: Date = new Date()): Promise<number> {
   let asked = 0;

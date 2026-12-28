@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('title') };
 }
 
-const seen = ['profile', 'contact', 'id', 'address', 'contacts'] as const;
+const seen = ['profile', 'contact', 'id', 'address'] as const;
 
 async function Privacy() {
   const member = await getCurrentMember();

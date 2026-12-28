@@ -8,24 +8,16 @@ import type { Listing } from '@/types/listing';
 import { RequestLink, useStayDates } from './StayDates';
 
 export interface BookingPanelProps {
-  listing: Pick<Listing, 'price' | 'cancellation'>;
+  listing: Pick<Listing, 'price' | 'cancellation' | 'instantBook'>;
   hostName: string;
   /** "Request to book" or "Book now". */
   cta: string;
   price: { amount: string; unit: string };
   shortStayNote?: string;
-  guestsHint: string;
 }
 
 /** Sticky card beside the listing: price, dates, what they cost and the request button. */
-export function BookingPanel({
-  listing,
-  hostName,
-  cta,
-  price,
-  shortStayNote,
-  guestsHint,
-}: BookingPanelProps) {
+export function BookingPanel({ listing, hostName, cta, price, shortStayNote }: BookingPanelProps) {
   const id = useId();
   const t = useTranslations('listing');
   const tc = useTranslations('common');
@@ -68,10 +60,6 @@ export function BookingPanel({
         <p id={`${id}-note`} role="status" className={problem ? 'err' : 'sr-only'}>
           {problem ? t(`datesProblem.${problem}`, { date: formatDayMonth(start) }) : ''}
         </p>
-        <p className="lp-fact">
-          <Icon name="users" size={20} />
-          {guestsHint}
-        </p>
         {cost && (
           <p className="lp-cost">
             <span>{cost.label}</span>
@@ -79,7 +67,9 @@ export function BookingPanel({
           </p>
         )}
         <RequestLink full label={cta} />
-        <p className="small center">{t('hostHasDay', { name: hostName })}</p>
+        <p className="small center">
+          {listing.instantBook ? t('confirmedAtOnce') : t('hostHasDay', { name: hostName })}
+        </p>
         <div className="divider" />
         <p className="lp-fact">
           <Icon name="coin" size={20} />

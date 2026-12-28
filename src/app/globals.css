@@ -25,6 +25,8 @@
   /* Olive for filled buttons: a deeper shade of --accent, so cream text on it keeps 4.5:1. */
   --button: #6b6343;
   --button-dark: #5a5236;
+  /* The plain raised button: a cream that shows on white cards and on the page. */
+  --key-plain: #e9e0d3;
   /* Olive. --accent is too light for text on cream: use --accent-ink there. */
   --accent: #8b8160;
   --accent-dark: #7a7052;
@@ -1136,6 +1138,19 @@ body {
   padding: 12px 20px;
   line-height: 20px;
 }
+/* Under the filters: close around its words, and still 44px to tap. */
+.factions .btn-push {
+  align-self: center;
+}
+.factions .btn-push .btn-push-front {
+  padding: 8px 18px;
+  font-size: 15px;
+}
+.factions .btn-push::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
 /*
  * From Uiverse.io by cssbuttons-io - https://uiverse.io/cssbuttons-io/evil-monkey-41
  * MIT License, Copyright (c) cssbuttons-io (cssbuttons.io)
@@ -1179,10 +1194,13 @@ body {
  * From Uiverse.io by mahiatlinux - https://uiverse.io/mahiatlinux/tricky-quail-34
  * MIT License, Copyright (c) elijahgummer (Elijah W Gummer), mahiatlinux (Maheswar Kumar)
  *
- * The key (KeyLink.tsx), used instead of .btn: one design in two colors, which are Maskan's.
+ * The key (KeyLink.tsx), and every filled or outlined .btn on the member pages: one design in
+ * Maskan's colors, olive for the main choice and cream for the others. The staff console keeps
+ * its flat, compact buttons.
  * Its thick side is a pile of shadows, each a little darker than the one above.
  */
-.mh a.btn-key {
+.mh .btn:is(.btn-teal, .btn-gold, .btn-line),
+.mh :is(a, button).btn-key {
   --key-lit: color-mix(in srgb, var(--key), white 9%);
   --key-1: color-mix(in srgb, var(--key), black 6%);
   --key-2: color-mix(in srgb, var(--key), black 11%);
@@ -1191,10 +1209,8 @@ body {
   --key-5: color-mix(in srgb, var(--key), black 30%);
   --key-6: color-mix(in srgb, var(--key), black 40%);
   position: relative;
-  display: inline-block;
   /* The thick side hangs below the button. */
   margin-bottom: 0.425em;
-  padding: 0.5em 1em;
   border: 0;
   border-radius: 0.5em;
   background-color: var(--key);
@@ -1219,19 +1235,72 @@ body {
     translate 0.15s ease,
     box-shadow 0.15s ease;
 }
-/* Easy to tap: the thick side counts too, so there are 44px to press. */
+.mh :is(a, button).btn-key {
+  display: inline-block;
+  padding: 0.5em 1em;
+}
+.mh .btn:where(.btn-teal, .btn-gold, .btn-line) {
+  min-height: 43px;
+}
+.mh .btn-sm:where(.btn-teal, .btn-gold, .btn-line) {
+  min-height: 37px;
+}
+.mh .btn:is(.btn-teal, .btn-gold) {
+  --key: var(--button);
+}
+.mh .btn.btn-line {
+  --key: var(--key-plain);
+  color: var(--ink);
+  text-shadow: none;
+}
+/* Room for the thick side and its shadow in a row that scrolls sideways. */
+.scroll-x:has(> .btn) {
+  margin: -2px -8px -8px;
+  padding: 2px 8px 8px;
+}
+.mh .btn .lbl {
+  font: inherit;
+  color: inherit;
+}
+/* The key moves when pressed, not under the mouse. */
+.mh .btn:is(.btn-teal, .btn-gold, .btn-line):hover {
+  background-color: var(--key);
+  color: var(--on-dark);
+  transform: none;
+}
+.mh .btn.btn-line:hover {
+  color: var(--ink);
+}
+.mh .btn:is(.btn-teal, .btn-gold, .btn-line)::after,
 .btn-key::after {
   content: '';
   position: absolute;
+  /* Easy to tap: the thick side counts too, so there are 44px to press. */
   inset: -2px 0 -7px;
 }
-.mh a.btn-key.olive {
+.mh :is(a, button).btn-key.olive {
   --key: var(--button);
 }
-.mh a.btn-key.brown {
+.mh :is(a, button).btn-key.brown {
   --key: var(--dark);
 }
-.mh a.btn-key:active {
+/* A key that stays down while it is on: cream when up, olive when down. */
+.mh :is(a, button).btn-key.toggle {
+  --key: var(--key-plain);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--ink);
+  text-shadow: none;
+}
+.mh :is(a, button).btn-key.toggle[aria-pressed='true'] {
+  --key: var(--button);
+  color: var(--on-dark);
+}
+.mh .btn:is(.btn-teal, .btn-gold, .btn-line):is(:active, [aria-current='page']),
+.mh :is(a, button).btn-key.toggle[aria-pressed='true'],
+.mh :is(a, button).btn-key:active {
   translate: 0 0.225em;
   box-shadow:
     inset 0 0.03em 0 0 var(--key-lit),
@@ -1242,6 +1311,13 @@ body {
     0 0.2em 0 0 var(--key-5),
     0 0.225em 0 0 var(--key-6),
     0 0.225em 0.375em 0 var(--key-6);
+}
+.mh .btn:is(.btn-teal, .btn-gold, .btn-line):disabled {
+  translate: none;
+  background: var(--bg-3);
+  color: var(--ink-3);
+  text-shadow: none;
+  box-shadow: none;
 }
 /*
  * From Uiverse.io by satyamchaudharydev - https://uiverse.io/satyamchaudharydev/purple-rat-85
@@ -1613,6 +1689,11 @@ a.chip {
 }
 
 /* surfaces */
+/* On the member pages every card, sheet and box is white, and so is what sits on it.
+   The staff pages keep the cream. */
+.mh :is(.card, .host-card, .slipcard, .sheet, .bookbar, .stat, .opt, .fld, .acc-hero, .acc-kpi) {
+  --surface: var(--card);
+}
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -1647,6 +1728,9 @@ a.chip {
 }
 .panel.ivory {
   background: var(--bg-2);
+}
+.mh .panel.ivory {
+  background: var(--card);
 }
 .note {
   display: flex;
@@ -3096,7 +3180,7 @@ a.chip {
 .adm {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 236px minmax(0, 1fr);
+  grid-template-columns: 272px minmax(0, 1fr);
   /* The staff side is a tool: squarer than the member site. */
   --r-sm: 8px;
   --r: 10px;
@@ -3173,40 +3257,6 @@ a.chip {
   color: var(--on-dark-2);
   margin-top: 4px;
 }
-.side-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.nav-i {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--on-dark-2);
-  font: 400 16px/1 var(--serif);
-  letter-spacing: 0.02em;
-  text-align: start;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.nav-i:hover {
-  background: color-mix(in srgb, var(--on-dark) 8%, transparent);
-  color: var(--on-dark);
-}
-.nav-i.on {
-  background: color-mix(in srgb, var(--on-dark) 14%, transparent);
-  color: var(--on-dark);
-}
-.nav-i svg {
-  flex: none;
-  opacity: 0.85;
-}
 .cnt {
   margin-inline-start: auto;
   min-width: 24px;
@@ -3246,12 +3296,213 @@ a.chip {
   text-decoration: underline;
   cursor: pointer;
 }
-.side-lbl {
-  padding: 6px 12px;
-  font: 600 11px/1 var(--sans);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+/* The menu (BranchedMenu.tsx, from React Bits): a rail with a marker, and sections whose rows
+   branch from a line. The row height, padding and indent are the ones the lines are drawn with. */
+.bm {
+  --bm-accent: var(--gold-bright);
+  --bm-line: color-mix(in srgb, var(--on-dark) 24%, var(--dark));
+  --bm-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  position: relative;
+  font: 400 14px/1.2 var(--serif);
+  letter-spacing: 0.02em;
   color: var(--on-dark-2);
+}
+.bm-head,
+.bm-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 200ms ease;
+}
+.bm-head svg,
+.bm-item svg {
+  flex: none;
+}
+.bm-head:hover,
+.bm-item:hover,
+.bm-section[data-open] .bm-head {
+  color: var(--on-dark);
+}
+.bm-head[aria-current],
+.bm-item[aria-current] {
+  color: var(--bm-accent);
+}
+.bm .cnt {
+  letter-spacing: 0;
+}
+@media (min-width: 960px) {
+  .bm {
+    display: flex;
+    flex-direction: column;
+    padding-inline-start: 14px;
+  }
+  .bm::before,
+  .bm-marker {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0;
+    width: 2px;
+    border-radius: 1px;
+  }
+  .bm::before {
+    top: 8px;
+    bottom: 0;
+    background: linear-gradient(to bottom, var(--bm-line) 66%, transparent);
+  }
+  .bm-marker {
+    top: 8px;
+    z-index: 1;
+    height: 16px;
+    background: var(--bm-accent);
+    opacity: 0;
+    transition:
+      top 220ms var(--bm-ease),
+      opacity 150ms ease;
+  }
+  .bm-marker[data-on] {
+    opacity: 1;
+  }
+  .bm-head {
+    width: 100%;
+    min-height: 36px;
+    padding: 0 4px 0 0;
+    font-size: 16px;
+  }
+  .bm-chevron {
+    display: inline-flex;
+    margin-inline-start: auto;
+    opacity: 0.6;
+    transform: rotate(90deg);
+    transition: transform 200ms var(--bm-ease);
+  }
+  .bm-section[data-open] .bm-chevron {
+    transform: rotate(-90deg);
+  }
+  .cnt + .bm-chevron {
+    margin-inline-start: 0;
+  }
+  /* Folded rows are hidden, not only out of sight: the keyboard skips them. */
+  .bm-body {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+      grid-template-rows 300ms var(--bm-ease),
+      visibility 0s 300ms;
+  }
+  .bm-section[data-open] .bm-body {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition: grid-template-rows 300ms var(--bm-ease);
+  }
+  .bm-tree {
+    position: relative;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .bm-lines {
+    position: absolute;
+    top: 0;
+    inset-inline-start: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease;
+  }
+  .bm-section[data-open] .bm-lines {
+    opacity: 1;
+    transition: opacity 250ms ease 100ms;
+  }
+  .bm-base,
+  .bm-reach {
+    fill: none;
+    stroke: var(--bm-line);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+  .bm-reach {
+    stroke: var(--bm-accent);
+    transition: stroke-dashoffset 400ms var(--bm-ease);
+  }
+  .bm-item {
+    position: relative;
+    height: 32px;
+    margin-inline-start: 32px;
+    padding: 0 6px 0 8px;
+  }
+  .bm-lines + .bm-item {
+    margin-top: 6px;
+  }
+  .bm-item:last-child {
+    margin-bottom: 6px;
+  }
+  .bm-item svg {
+    width: 16px;
+    height: 16px;
+  }
+  .bm-item::before {
+    content: '';
+    position: absolute;
+    inset: 1px 0;
+    border-radius: 8px;
+    background: currentColor;
+    opacity: 0;
+    transition: opacity 150ms ease;
+  }
+  .bm-item:hover::before {
+    opacity: 0.055;
+  }
+  .bm-item[aria-current]::before {
+    opacity: 0.095;
+  }
+  .bm-item > * {
+    transition: transform 200ms var(--bm-ease);
+  }
+  .bm-item:active > * {
+    transform: scale(0.97);
+  }
+  .side .bm-head:focus-visible,
+  .side .bm-item:focus-visible {
+    outline-offset: -2px;
+  }
+}
+/* Below that it is one strip that scrolls sideways: every row in a line, no sections. */
+@media (max-width: 959px) {
+  .bm {
+    display: flex;
+    gap: 4px;
+    font-size: 16px;
+  }
+  .bm-section,
+  .bm-body,
+  .bm-tree {
+    display: contents;
+  }
+  .bm-marker,
+  .bm-section > .bm-head,
+  .bm-lines {
+    display: none;
+  }
+  .bm-head,
+  .bm-item {
+    flex: none;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 8px;
+  }
+  .bm-head[aria-current],
+  .bm-item[aria-current] {
+    background: color-mix(in srgb, var(--on-dark) 14%, transparent);
+  }
 }
 .adm-main {
   display: flex;
@@ -3645,17 +3896,11 @@ mark {
     padding: 0 6px 10px;
   }
   .side-nav {
-    flex-direction: row;
     overflow-x: auto;
-    gap: 4px;
     padding-bottom: 4px;
   }
-  .side-lbl,
   .side-me {
     display: none;
-  }
-  .nav-i {
-    width: auto;
   }
 }
 @media (max-width: 639px) {
@@ -3731,14 +3976,6 @@ mark {
 }
 
 /* ===== My work: the queues in one row, the list first, the week and the shifts beside it ===== */
-.side-group {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.side-group + .side-group {
-  margin-top: 10px;
-}
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
@@ -3965,13 +4202,6 @@ mark {
     scrollbar-width: thin;
     scrollbar-color: var(--on-dark-2) transparent;
   }
-  .nav-i {
-    flex: none;
-    gap: 10px;
-    min-height: 32px;
-    padding: 0 10px;
-    font-size: 14px;
-  }
   .adm .btn {
     min-height: 42px;
     padding-inline: 18px;
@@ -3991,11 +4221,6 @@ mark {
   .atop .fld input {
     min-height: 42px;
     padding-block: 8px;
-  }
-}
-@media (max-width: 959px) {
-  .side-group {
-    display: contents;
   }
 }
 @media (max-width: 1279px) {
@@ -4078,9 +4303,6 @@ ul.wordlist {
 .adm blockquote.note {
   font-style: italic;
 }
-.nav-i {
-  text-decoration: none;
-}
 .atop-out {
   display: none;
 }
@@ -4159,8 +4381,13 @@ ul.wordlist {
   display: grid;
   grid-template-columns: minmax(300px, 22%) minmax(0, 1fr) minmax(320px, 25%);
   grid-template-rows: minmax(0, 1fr);
-  background: var(--surface);
+  background: var(--bg);
   overflow: hidden;
+}
+/* Three colors here, as on the account page: white for every pane, box and bubble she reads,
+   the page's cream behind them, and olive for what is hers, chosen or to press. */
+.mx {
+  --surface: var(--card);
 }
 /* No stay pane (no chat open, report, block): list and middle only. Next keeps the page she
    left in the DOM, hidden by React with an inline display: none, so the pane rules here only
@@ -4207,7 +4434,7 @@ ul.wordlist {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: var(--bg);
+  background: var(--card);
   border-inline-end: 1px solid var(--line);
 }
 .mx-lhead {
@@ -4247,6 +4474,21 @@ ul.wordlist {
 .mx-search input::placeholder {
   color: var(--ink-3);
 }
+/* Chats or groups: press one to see only those, press it again to see all. */
+.mx-kinds {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+/* Close around their words, and still 44px to tap. */
+.mh .mx-kinds .btn-key.toggle {
+  padding: 0.35em 0.85em;
+  font-size: 15px;
+}
+.mh .mx-kinds .btn-key::after,
+.mh .mx-side-body .btn::after {
+  inset-block: -4px -10px;
+}
 .mx .mx-rows {
   flex: 1;
   min-height: 0;
@@ -4268,12 +4510,12 @@ ul.wordlist {
   text-decoration: none;
 }
 .mx .mx-row:hover {
-  background: var(--bg-2);
+  background: var(--bg);
   color: var(--ink);
 }
 .mx .mx-row.on {
   background: var(--accent-tint);
-  border-inline-start-color: var(--primary);
+  border-inline-start-color: var(--button);
 }
 .mx .mx-row:focus-visible {
   outline-offset: -2px;
@@ -4349,7 +4591,10 @@ ul.wordlist {
   width: 34px;
   height: 34px;
   font-size: 15px;
-  box-shadow: 0 0 0 2.5px var(--bg);
+  box-shadow: 0 0 0 2.5px var(--card);
+}
+.mx .mx-row.on .stack .av {
+  box-shadow: 0 0 0 2.5px var(--accent-tint);
 }
 .mx .stack .av:first-child {
   inset-inline-start: 0;
@@ -4443,10 +4688,16 @@ ul.wordlist {
   gap: 6px;
   flex: none;
 }
+.mx .mx-acts .btn {
+  color: var(--ink);
+}
 .mx-acts .btn {
   min-height: 44px;
   padding: 0 16px;
   font-size: 14px;
+}
+.mx .mx-acts .btn-line {
+  min-height: 37px;
 }
 .mx-menu {
   position: absolute;
@@ -4516,7 +4767,7 @@ ul.wordlist {
   position: relative;
   flex: 1;
   min-height: 0;
-  background: var(--bg-2);
+  background: var(--bg);
 }
 .mx-bg .pat,
 .mx-empty .pat {
@@ -4579,14 +4830,14 @@ ul.wordlist {
 }
 .bub.me {
   align-self: flex-end;
-  background: var(--dark);
-  border-color: var(--dark);
+  background: var(--button);
+  border-color: var(--button);
   color: var(--on-dark);
   border-end-start-radius: 20px;
   border-end-end-radius: 6px;
 }
 .bub.me .meta {
-  color: var(--on-dark-2);
+  color: var(--on-dark);
 }
 .bub.sending {
   opacity: 0.7;
@@ -4599,7 +4850,7 @@ ul.wordlist {
   max-width: min(78%, 600px);
   padding: 14px 18px;
   border-radius: 18px;
-  background: var(--bg-2);
+  background: var(--surface);
   border: 1px solid var(--line);
 }
 .sysmsg .lab {
@@ -4640,7 +4891,6 @@ ul.wordlist {
 .qr .chip {
   flex: none;
   padding: 0 16px;
-  background: var(--bg);
 }
 /* The send button fills the end of the box, corner to corner, so the two read as one. */
 .cbox {
@@ -4677,7 +4927,7 @@ ul.wordlist {
   place-items: center;
   min-width: 0;
   padding: 24px;
-  background: var(--bg-2);
+  background: var(--bg);
 }
 .mx-empty > div {
   position: relative;
@@ -4715,6 +4965,7 @@ ul.wordlist {
   flex-direction: column;
   gap: 20px;
   padding: 24px 32px 32px;
+  background: var(--bg);
 }
 
 /* stay pane */
@@ -4724,7 +4975,7 @@ ul.wordlist {
   min-height: 0;
   overflow: auto;
   padding: 24px 22px 28px;
-  background: var(--bg);
+  background: var(--card);
   border-inline-start: 1px solid var(--line);
 }
 .mx-side:focus-visible {
@@ -4741,9 +4992,11 @@ ul.wordlist {
 .mx-side-body .eyebrow {
   font-size: 11.5px;
 }
-.mx-side-body .btn {
-  min-height: 46px;
-  font-size: 14.5px;
+.mh .mx-side-body .btn-line {
+  align-self: flex-start;
+  min-height: 32px;
+  padding-inline: 14px;
+  font-size: 15px;
 }
 .mx-side-body .card {
   padding: 18px;
@@ -4954,8 +5207,13 @@ ul.wordlist {
   .mx-acts .stay .lbl {
     display: none;
   }
-  .mx-acts .btn.stay {
+  /* Just the icon here, like the ones beside it. */
+  .mh .mx-acts .btn-line.stay {
     width: 44px;
+    min-height: 44px;
+    margin: 0;
+    background: transparent;
+    box-shadow: none;
     padding: 0;
     border: 0;
     justify-content: center;
@@ -5000,6 +5258,7 @@ ul.wordlist {
 }
 .acc-hero {
   position: relative;
+  background: var(--card);
   overflow: hidden;
   display: flex;
   justify-content: space-between;
@@ -5008,7 +5267,6 @@ ul.wordlist {
   gap: 24px 40px;
   padding: 36px 40px;
   border-radius: var(--r-xl);
-  background: var(--bg-2);
   border: 1px solid var(--line);
 }
 .acc-hero .pat {
@@ -5544,15 +5802,18 @@ ul.wordlist {
   align-items: center;
   width: 100%;
   max-width: 760px;
-  padding: 4px;
   border: 1px solid var(--line);
   border-radius: 28px;
   background: var(--card);
   box-shadow: var(--sh-sm);
 }
+.tsearch > .skel {
+  margin: 4px;
+}
 .ts-fld {
   position: relative;
   min-width: 0;
+  margin-block: 4px;
 }
 .ts-fld + .ts-fld {
   border-inline-start: 1px solid var(--line);
@@ -5580,7 +5841,8 @@ ul.wordlist {
   font: 400 15px/22px var(--sans);
 }
 .ts-fld:first-child > input {
-  border-radius: 22px 0 0 22px;
+  padding-inline-start: 20px;
+  border-radius: 24px 0 0 24px;
 }
 /* The bar stays white and still when she clicks in it: the caret, or the marked part of
    the date, shows where she is typing. */
@@ -5659,11 +5921,37 @@ ul.wordlist {
   outline: 2px solid var(--primary);
   outline-offset: -2px;
 }
+.ts-fld:first-child > label {
+  inset-inline-start: 20px;
+}
+/* Search fills the end of the bar, corner to corner, so the two read as one (as Send does). */
 .ts-go {
+  align-self: stretch;
   display: flex;
-  align-items: center;
-  gap: 4px;
-  padding-inline-start: 8px;
+  align-items: stretch;
+  overflow: hidden;
+  border-start-end-radius: 27px;
+  border-end-end-radius: 27px;
+}
+.ts-go .btn {
+  align-self: center;
+}
+.ts-btn {
+  padding: 0 26px 0 22px;
+  border: 0;
+  background: var(--button);
+  color: var(--on-dark);
+  font: 400 17px/1.2 var(--serif);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.ts-btn:is(:hover, :active) {
+  background: var(--button-dark);
+}
+.mh .ts-btn:focus-visible {
+  outline: 2px solid var(--on-dark);
+  outline-offset: -6px;
 }
 /* One line for women still to verify, and for a search that found nothing. */
 .tnote {
@@ -5872,10 +6160,10 @@ ul.wordlist {
     font-size: 16px;
   }
   .ts-fld:first-child > input {
-    border-radius: 22px 0 0;
+    border-radius: 24px 0 0;
   }
   .ts-fld:nth-child(2) > input {
-    border-radius: 0 22px 0 0;
+    border-radius: 0 24px 0 0;
   }
   .ts-fld:nth-child(3) {
     border-inline-start: 0;
@@ -5883,12 +6171,24 @@ ul.wordlist {
   .ts-fld:nth-child(n + 3) {
     border-top: 1px solid var(--line);
   }
+  .ts-fld:nth-child(n + 3) {
+    margin-top: 0;
+    padding-top: 4px;
+  }
+  .ts-fld:nth-child(3) > label {
+    top: 8px;
+    inset-inline-start: 20px;
+  }
+  .ts-fld:nth-child(3) > input {
+    padding-inline-start: 20px;
+  }
   .ts-go {
     grid-column: 1 / -1;
-    padding: 4px 0 0;
+    border-radius: 0 0 27px 27px;
   }
-  .ts-go .btn-teal {
+  .ts-btn {
     flex: 1;
+    min-height: 48px;
   }
   .ticket {
     grid-template-columns: minmax(0, 1fr);
@@ -5936,19 +6236,17 @@ ul.wordlist {
   }
 }
 
-/* Events: each one is a poster. The drawing (PosterArt.tsx) follows the kind of event, and
-   --po-ground runs from its bottom edge into the text, which is always cream on dark. */
-.posters {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
-}
-.poster {
+/* Events: a ticket in the list, a poster on its own page. The drawing (PosterArt.tsx) follows
+   the kind of event, and --po-ground runs from its bottom edge into the text, which is always
+   cream on dark. */
+.poster,
+.ev-ticket {
   --po-sky: var(--primary);
   --po-ground: var(--primary-dark);
-  --po-on-sky: var(--on-dark);
   --po-sun: var(--gold-bright);
   --po-hill: color-mix(in srgb, var(--primary) 60%, var(--accent));
+}
+.poster {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -5959,11 +6257,9 @@ ul.wordlist {
   background: var(--po-ground);
   box-shadow: var(--sh-sm);
   color: var(--on-dark);
-  transition: box-shadow 0.18s;
 }
 .po-daytime {
   --po-sky: var(--gold-bright);
-  --po-on-sky: var(--ink);
   --po-sun: var(--surface);
   --po-hill: var(--gold);
 }
@@ -5978,14 +6274,6 @@ ul.wordlist {
 .po-social {
   --po-sky: var(--gold-bright);
   --po-ground: var(--dark);
-  --po-on-sky: var(--ink);
-}
-.poster:has(.po-open:hover) {
-  box-shadow: var(--sh-lg);
-}
-.poster:has(.po-open:focus-visible) {
-  outline: 2px solid var(--primary);
-  outline-offset: 3px;
 }
 .po-art {
   display: block;
@@ -6049,32 +6337,6 @@ ul.wordlist {
   stroke-width: 3;
   stroke-linecap: round;
 }
-.po-top {
-  position: absolute;
-  inset: 0 0 auto;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 20px;
-  color: var(--po-on-sky);
-}
-/* Over a photo, the day sits on its own plate, so it reads on any picture. */
-.po-top.on-photo p {
-  padding: 8px 16px 12px;
-  border-radius: var(--r-sm);
-  background: var(--po-ground);
-  color: var(--on-dark);
-}
-.po-top p {
-  display: flex;
-  flex-direction: column;
-  font-size: 15px;
-  line-height: 1.4;
-}
-.po-day {
-  font: 400 24px/1.2 var(--display);
-}
 .po-status {
   padding: 4px 12px;
   border-radius: 999px;
@@ -6093,35 +6355,302 @@ ul.wordlist {
   padding: 16px 20px 24px;
   background: var(--po-ground);
 }
-.mh .po-text h1,
-.mh .po-text h2 {
+.mh .po-text h1 {
   font: 400 28px/1.15 var(--display);
   color: var(--on-dark);
   text-wrap: balance;
   overflow-wrap: break-word;
 }
-.po-text ul {
+
+/* The events list: paper tickets (EventCard.tsx). They lie at an angle, so the gaps are wide. */
+.ev-tickets {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 16px;
+  gap: 56px 32px;
+  padding-block: 16px 32px;
+}
+.ev-ticket {
+  position: relative;
+  min-width: 0;
+  /* Above the other tickets while she holds its stub, and until that has fallen. */
+  transition: z-index 0s 0.6s;
+}
+.ev-ticket:has([data-grabbing]) {
+  z-index: 1;
+  transition: none;
+}
+.ev-ticket .tear-ticket,
+.et-skel {
+  margin-inline: auto;
+}
+.ev-ticket .tt-tall {
+  display: none;
+}
+.et-skel {
+  width: min(540px, 100%);
+  aspect-ratio: 540 / 310;
+  border-radius: 16px;
+}
+.ev-ticket .po-art {
+  height: 100%;
+  min-height: 0;
+}
+.et-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: 20px;
+}
+.et-body .po-status {
+  align-self: flex-start;
+}
+/* Under the picture. */
+.et-foot {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  height: var(--tt-foot);
+  padding: 0 20px 4px;
+}
+.mh .et-foot h2 {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font: 400 26px/1.15 var(--display);
+  color: var(--dark);
+  overflow-wrap: anywhere;
+}
+.et-foot ul {
+  display: flex;
+  gap: 4px 16px;
   font-size: 14px;
   line-height: 1.4;
 }
-.po-text li {
+.et-foot li {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
 }
-.po-text li svg {
+.et-foot li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.et-foot li svg {
   flex: none;
 }
-.po-open {
+.et-open {
   position: absolute;
   inset: 0;
 }
-.mh .po-open:focus-visible {
+.mh .et-open:focus-visible {
   outline: none;
 }
+.tear-ticket:has(.et-open:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 12px;
+  border-radius: 16px;
+}
+.et-stub {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: 24px 16px 20px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.et-stub p:first-child {
+  display: flex;
+  flex-direction: column;
+  font-size: 15px;
+}
+.et-date {
+  font: 400 30px/1.25 var(--display);
+  color: var(--dark);
+}
+@media (max-width: 1099px) {
+  .ev-ticket .tt-flat {
+    display: none;
+  }
+  .ev-ticket .tt-tall {
+    display: block;
+  }
+  .et-skel {
+    width: min(350px, 100%);
+    aspect-ratio: 350 / 500;
+  }
+  .et-stub {
+    flex-direction: row;
+    align-items: center;
+    padding: 8px 20px 12px;
+  }
+  .et-stub p:last-child {
+    max-width: 120px;
+    text-align: end;
+  }
+  .et-foot ul {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 759px) {
+  .ev-tickets {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+}
+
+/* The ticket itself (TearTicket.tsx, from React Bits), on white paper as the travel plans are. */
+.tear-ticket {
+  --tt-paper: var(--card);
+  /* The room under the picture, for the title and what goes with it. */
+  --tt-foot: 110px;
+  --tt-inset: 8px;
+  --tt-parallax: 6px;
+  position: relative;
+  width: min(var(--tt-w), 100%);
+  color: var(--ink);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.tear-ticket.vertical {
+  --tt-foot: 128px;
+}
+.tt-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--tt-w);
+  height: var(--tt-h);
+  transform: scale(var(--tt-fit));
+  transform-origin: top left;
+}
+/* Without its stub, the ticket slides to the middle. */
+.tear-ticket[data-used] .tt-stage {
+  transform: translateX(calc(var(--tt-stub) * var(--tt-fit) / 2)) scale(var(--tt-fit));
+  transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tear-ticket.vertical[data-used] .tt-stage {
+  transform: translateY(calc(var(--tt-stub) * var(--tt-fit) / 2)) scale(var(--tt-fit));
+}
+.tt-plane {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 2px 2px color-mix(in srgb, var(--dark) 10%, transparent))
+    drop-shadow(0 14px 18px color-mix(in srgb, var(--dark) 16%, transparent));
+}
+.tt-piece {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.tt-piece-stub {
+  will-change: transform;
+}
+.tt-piece-stub:hover {
+  filter: brightness(0.97);
+}
+.tear-ticket[data-used] .tt-piece-stub {
+  visibility: hidden;
+}
+.tt-edge,
+.tt-fibres {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.tt-edge path {
+  fill: none;
+  stroke: var(--line);
+}
+.tt-fibres path {
+  fill: none;
+  stroke: var(--tt-paper);
+  stroke-linecap: round;
+  opacity: 0;
+}
+.tt-paper {
+  position: absolute;
+  inset: 0;
+  background: var(--tt-paper);
+  pointer-events: auto;
+}
+.tt-piece-stub .tt-paper {
+  cursor: grab;
+  touch-action: none;
+}
+/* A finger that goes up or down here scrolls the page; one that goes sideways tears. */
+.vertical .tt-piece-stub .tt-paper {
+  touch-action: pan-y;
+}
+.tear-ticket[data-grabbing] .tt-piece-stub .tt-paper {
+  cursor: grabbing;
+}
+.tt-art {
+  position: absolute;
+  top: var(--tt-inset);
+  left: var(--tt-inset);
+  width: calc(var(--tt-w) - var(--tt-stub) - var(--tt-inset) * 2);
+  height: calc(var(--tt-h) - var(--tt-foot) - var(--tt-inset));
+  border-radius: 8px;
+  overflow: hidden;
+}
+.vertical .tt-art {
+  width: calc(var(--tt-w) - var(--tt-inset) * 2);
+  height: calc(var(--tt-h) - var(--tt-stub) - var(--tt-foot) - var(--tt-inset));
+}
+.tt-image {
+  position: absolute;
+  inset: calc(var(--tt-parallax) * -1);
+  transition: filter 700ms ease;
+}
+.tt-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* Organizers send a square: keep the upper part, where faces are. */
+  object-position: 50% 20%;
+}
+.tear-ticket[data-used] .tt-image {
+  filter: grayscale(1) brightness(0.75);
+}
+.tt-content {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--tt-w) - var(--tt-stub));
+  transition: opacity 500ms ease;
+}
+.vertical .tt-content {
+  bottom: auto;
+  width: 100%;
+  height: calc(var(--tt-h) - var(--tt-stub));
+}
+.tear-ticket[data-used] .tt-content {
+  opacity: 0.55;
+}
+.tt-stub {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--tt-stub);
+}
+.vertical .tt-stub {
+  inset: auto 0 0;
+  width: auto;
+  height: var(--tt-stub);
+}
+
 /* On the event's own page the poster lies flat: words beside the drawing. */
 .po-banner {
   flex-direction: row-reverse;
@@ -6150,16 +6679,7 @@ ul.wordlist {
 .mh .po-banner .po-text h1 {
   font-size: 44px;
 }
-@media (max-width: 1000px) {
-  .posters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 @media (max-width: 639px) {
-  .posters {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-  }
   .po-banner {
     flex-direction: column;
   }
@@ -6181,8 +6701,12 @@ ul.wordlist {
   }
 }
 
-/* The two creation forms: one white sheet, two columns of groups, and a strip to send it. */
-.fm {
+/*
+ * Every form a member fills in: one white sheet, its fields in groups (two columns when it
+ * is long), and a strip at the end with the button to send it.
+ */
+.fm,
+.fm-wide {
   width: 100%;
   max-width: 1080px;
   margin-inline: auto;
@@ -6212,6 +6736,17 @@ ul.wordlist {
   gap: 32px;
   min-width: 0;
   padding: 32px;
+}
+/* A short form with no groups: its fields sit closer together. */
+.fm-col:not(:has(> .fm-group)) {
+  gap: 20px;
+}
+/* Text buttons under the fields: their words line up with the fields. */
+.fm .row.fm-links {
+  gap: 0 24px;
+}
+.mh .fm-links .btn {
+  padding-inline: 0;
 }
 .fm-col + .fm-col {
   border-inline-start: 1px solid var(--line);
@@ -6256,24 +6791,75 @@ ul.wordlist {
   margin-bottom: 8px;
   padding: 0;
 }
-.fm .row {
+.fm .row,
+.ev-kinds {
   gap: 8px;
 }
 .fm .fld input,
+.fm .fld select,
 .fm .fld textarea,
-.fm .chip:not(.on) {
-  background: var(--card);
+.fm .chip:not(.on),
+.ev-kinds .chip:not(.on) {
+  background-color: var(--card);
 }
-.fm .fld input {
+.fm .fld input,
+.fm .fld select {
   min-height: 48px;
+}
+/* Its own arrow, with room around it: the browser's sits against the edge. */
+.fm .fld select {
+  padding-inline-end: 36px;
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--accent-ink) 50%),
+    linear-gradient(135deg, var(--accent-ink) 50%, transparent 50%);
+  background-position:
+    right 20px center,
+    right 15px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+.mh .ev-kinds a.chip {
+  color: var(--ink);
+}
+.fm-photo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.fm-photo .av {
+  flex: none;
+}
+.fm-photo .col-s {
+  align-items: flex-start;
+  min-width: 0;
+}
+/* A language she speaks: press to take it off. */
+.fm-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent-tint);
+  color: var(--ink);
+  font: 500 15px/1 var(--sans);
+  cursor: pointer;
+}
+.fm-tag:hover {
+  color: var(--primary);
 }
 .fm .fld textarea {
   min-height: 104px;
 }
-.fm .chip {
+.fm .chip,
+.ev-kinds .chip {
   padding-inline: 14px;
 }
-.fm .chip:has(svg)::before {
+.fm .chip:has(svg)::before,
+.ev-kinds .chip::before {
   content: none;
 }
 .fld-ic {
@@ -6301,6 +6887,19 @@ ul.wordlist {
 }
 .fm-foot .btn {
   flex: none;
+}
+.fm-acts {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+.fm-say:empty {
+  display: none;
 }
 .fm-say {
   display: flex;
@@ -6410,6 +7009,12 @@ ul.wordlist {
     align-items: stretch;
     gap: 16px;
     padding: 20px;
+  }
+  /* The main button on top, as wide as the form. */
+  .fm-acts {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    width: 100%;
   }
 }
 

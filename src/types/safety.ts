@@ -1,4 +1,7 @@
-/** Someone she trusts with her trips: they get a view-only link, never an account. */
+/**
+ * Someone she saved before trusted contacts left Maskan. Nothing adds or shows them now;
+ * they are only in the file of her data and go when she deletes her account.
+ */
 export interface TrustedContact {
   id: string;
   name: string;
@@ -6,7 +9,7 @@ export interface TrustedContact {
   contact: string;
 }
 
-/** A view-only link to one trip, sent to her trusted contacts. */
+/** A view-only link to one trip, which she sends to anyone she trusts. */
 export interface TripShare {
   /** Also the link's secret: /share/<token>. */
   token: string;

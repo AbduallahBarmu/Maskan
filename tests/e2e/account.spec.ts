@@ -93,7 +93,7 @@ test.describe('joining', () => {
     await page.getByLabel('Year').selectOption('1999');
     await page.getByLabel('Month').selectOption({ label: 'March' });
     await page.getByLabel('Day').selectOption('4');
-    await expect(page.getByText(/^Age \d+$/)).toBeVisible();
+    await expect(page.getByText(/^Age \d+\.$/)).toBeVisible();
     await page.getByLabel('City you are in now').fill('Istanbul');
     await page.getByLabel('Add a language').selectOption('Arabic');
     await expect(page.getByRole('button', { name: 'Remove Arabic' })).toBeVisible();

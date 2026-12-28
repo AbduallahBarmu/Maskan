@@ -83,7 +83,6 @@ export const listings: Listing[] = [
           { src: '/images/room-guesthouse.jpg', alt: 'The bed' },
         ],
         shortStayNote: '$90 a week for shorter stays',
-        guestsHint: 'This room is for one guest',
         mapCaption: 'Fatih, Istanbul. Masjid 5 min, tram 7 min.',
       },
     },

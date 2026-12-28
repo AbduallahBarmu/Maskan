@@ -22,7 +22,7 @@ async function JoinProfilePageContent() {
   return (
     <SiteShell>
       <main className="wrap main tight">
-        <FlowStep title={t('title')} step={{ current: SIGN_UP_STEPS, total: SIGN_UP_STEPS }}>
+        <FlowStep wide title={t('title')} step={{ current: SIGN_UP_STEPS, total: SIGN_UP_STEPS }}>
           <ProfileForm
             mode="setup"
             todayIso={todayIso}

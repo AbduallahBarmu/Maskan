@@ -90,7 +90,6 @@ export function SearchResults({ listings, priceCeiling, savedIds, signedIn }: Se
             headingId="filters-side-title"
             key={`${filterKey(filters)}|${place.city}|${place.checkIn}|${place.checkOut}`}
             priceCeiling={priceCeiling}
-            matching={results.length}
             initial={filters}
             initialPlace={place}
             onApply={apply}
@@ -133,7 +132,6 @@ export function SearchResults({ listings, priceCeiling, savedIds, signedIn }: Se
         {sheetOpen && (
           <FiltersPanel
             priceCeiling={priceCeiling}
-            matching={results.length}
             initial={filters}
             initialPlace={place}
             onApply={applyFromSheet}

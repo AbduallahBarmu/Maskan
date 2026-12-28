@@ -58,7 +58,7 @@ async function WriteReview({ params }: PageProps<'/account/reviews/[kind]/[id]/[
     const mine = slot.mine;
     const hoursLeft = mine ? editHoursLeft(mine, now) : 0;
     const header = (
-      <section className="card row" style={{ flexWrap: 'nowrap' }}>
+      <section className="card row" style={{ flexFlow: 'row nowrap' }}>
         <Avatar name={slot.aboutName} verified />
         <div className="col-s" style={{ gap: 0 }}>
           <span className="strong">{slot.kind === 'event' ? slot.title : slot.aboutName}</span>

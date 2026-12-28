@@ -87,7 +87,6 @@ const todoIcon: Record<Todo['kind'], IconName> = {
   review: 'star',
   verify: 'idcard',
   photo: 'user',
-  contacts: 'shield',
 };
 
 /** Answers she owes are teal buttons; the rest are quieter. */

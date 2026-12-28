@@ -6,7 +6,6 @@ import { getJoinedEvents, organizesEvents, type AttendeeView, type EventView } f
 import { getDashboard, getHostListings, type HostStayView } from './hosting';
 import { getMyPlans, type PlanMemberView, type PlanView } from './plans';
 import { getSlotsToReview, type ReviewSlot } from './reviews';
-import { getContacts } from './safety';
 import { getSavedListings } from './saved';
 import { getStays, type StayView } from './stays';
 
@@ -61,7 +60,6 @@ export interface AccountSummary {
   planRequests: PlanRequest[];
   reviews: ReviewSlot[];
   savedStays: number;
-  trustedContacts: number;
 }
 
 export interface AccountSides {
@@ -99,14 +97,13 @@ export async function getAccountSummary(
   const hosts = member.roles.includes('host');
   const today = isoDay(now);
 
-  const [host, stays, plans, events, reviews, saved, contacts] = await Promise.all([
+  const [host, stays, plans, events, reviews, saved] = await Promise.all([
     hosts ? hostSummary(member.id, now) : null,
     traveler ? getStays(member.id, now) : [],
     getMyPlans(member.id, now),
     getJoinedEvents(member.id, now),
     getSlotsToReview(member.id, now),
     getSavedListings(member.id),
-    getContacts(member.id),
   ]);
 
   const sentStays = stays
@@ -148,6 +145,5 @@ export async function getAccountSummary(
       ),
     reviews,
     savedStays: saved.length,
-    trustedContacts: contacts.length,
   };
 }

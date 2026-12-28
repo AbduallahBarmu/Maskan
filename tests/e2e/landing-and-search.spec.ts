@@ -119,7 +119,7 @@ test('the sidebar filters apply only when she presses Apply filters', async ({
     await expect(sidebar.getByRole('group', { name: group })).toBeVisible();
   }
   await sidebar.getByLabel('Shared room').check();
-  await expect(sidebar.getByText('No stays match')).toBeVisible();
+  await expect(sidebar.getByText(/stays? match/)).toHaveCount(0);
   await expect(page.locator('.rcard')).toHaveCount(4);
   await sidebar.getByRole('button', { name: 'Apply filters' }).click();
   await expect(page.locator('.rcard')).toHaveCount(0);
@@ -140,8 +140,6 @@ test('the sidebar filters apply only when she presses Apply filters', async ({
   await sidebar.getByLabel('Check in').fill(checkIn);
   await expect(sidebar.getByText('Choose both check in and check out')).toBeVisible();
   await sidebar.getByLabel('Check out').fill(checkOut);
-  // The count already knows which stays are free on these dates.
-  await expect(sidebar.getByText('3 stays match')).toBeVisible();
   await sidebar.getByRole('button', { name: 'Apply filters' }).click();
   await expect(page).toHaveURL(new RegExp(`in=${checkIn}&out=${checkOut}`));
   await expect.poll(() => hostsShown(page)).toEqual(['Zeynep', 'Hatice', 'Sena']);
@@ -306,7 +304,9 @@ test.describe('signed out', () => {
         sections.map((s) => ['covenant', 'hosts', 'welcome'].find((c) => s.classList.contains(c))),
       );
     expect(order).toEqual(['covenant', 'hosts', 'welcome']);
-    await expect(page.getByRole('main').getByRole('link', { name: 'Join Maskan' })).toHaveCount(2);
+    // The top of the page only offers to find a stay: joining is asked once, at the end.
+    await expect(page.locator('.hm-hero').getByRole('link')).toHaveText(['Find a stay']);
+    await expect(page.getByRole('main').getByRole('link', { name: 'Join Maskan' })).toHaveCount(1);
   });
 });
 

@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useState, useTransition, type FormEvent } from 'react';
 import { BottomSheet } from '@/components/BottomSheet';
 import { PushButton } from '@/components/PushButton';
+import { FlyButton } from '@/components/FlyButton';
 import { TextField } from '@/components/TextField';
 import {
   acceptAction,
@@ -127,9 +128,7 @@ export function RequestAnswer({
           />
           <p className="hint">{t('askNote')}</p>
           <div className="row">
-            <button type="submit" className="btn btn-teal" disabled={pending}>
-              {t('askSend')}
-            </button>
+            <FlyButton label={t('askSend')} long disabled={pending} />
             <button type="button" className="btn btn-ghost" onClick={() => setMode('answer')}>
               {t('goBack')}
             </button>

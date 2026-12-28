@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { ActionButton, ConfirmButton } from '@/components/ConfirmButton';
 import { PushButton } from '@/components/PushButton';
+import { FlyButton } from '@/components/FlyButton';
 import { TextField } from '@/components/TextField';
 import {
   answerJoinAction,
@@ -75,9 +76,7 @@ export function AskToJoin({
         </div>
       )}
       <div className="row">
-        <button type="submit" className="btn btn-teal" disabled={busy}>
-          {t('send')}
-        </button>
+        <FlyButton label={t('send')} long disabled={busy} />
         <PushButton small color="red" label={t('cancel')} onClick={() => setOpen(false)} />
       </div>
     </form>
