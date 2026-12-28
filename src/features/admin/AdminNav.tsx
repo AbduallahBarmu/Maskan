@@ -1,9 +1,9 @@
 'use client';
 
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { BranchedMenu, type BranchedMenuItem } from './BranchedMenu';
 
 const icons = {
   overview: <path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" />,
@@ -73,110 +73,75 @@ const icons = {
 } satisfies Record<string, ReactNode>;
 
 export type NavKey = keyof typeof icons;
-type Key = NavKey;
 
-interface Item {
-  key: Key;
-  href: string;
-  count?: number;
-  urgent?: boolean;
-}
+const sections = [
+  {
+    label: 'queues',
+    keys: ['reports', 'verifications', 'listings', 'posts', 'flagged', 'requests'],
+  },
+  { label: 'lookUp', keys: ['users', 'bookings', 'audit'] },
+  { label: 'manage', keys: ['announcements', 'rules', 'staff', 'roles'] },
+] as const satisfies ReadonlyArray<{ label: string; keys: readonly NavKey[] }>;
 
-/** The console's sidebar; on a phone it scrolls sideways (design's admin board). */
+/** The console's sidebar, a menu that branches; on a phone it is a strip that scrolls sideways. */
 export function AdminNav({
   open,
   counts,
 }: {
   /** The parts she may open, by her role's permissions. */
-  open: Key[];
-  counts: Partial<Record<Key, { n: number; urgent?: boolean }>>;
+  open: NavKey[];
+  counts: Partial<Record<NavKey, { n: number; urgent?: boolean }>>;
 }) {
   const t = useTranslations('admin.nav');
   const path = usePathname();
-  const item = (key: Key, href: string): Item => ({
-    key,
-    href,
-    count: counts[key]?.n,
-    urgent: counts[key]?.urgent,
+  const waiting = (n: number, urgent?: boolean) => ({
+    n,
+    urgent,
+    label: t('waiting', { count: n }),
   });
-  const groups = [
-    { items: [item('overview', '/admin')] },
-    {
-      label: 'queues' as const,
-      items: [
-        item('reports', '/admin/reports'),
-        item('verifications', '/admin/verifications'),
-        item('listings', '/admin/listings'),
-        item('posts', '/admin/posts'),
-        item('flagged', '/admin/flagged'),
-        item('requests', '/admin/requests'),
-      ],
-    },
-    {
-      label: 'lookUp' as const,
-      items: [
-        item('users', '/admin/users'),
-        item('bookings', '/admin/bookings'),
-        item('audit', '/admin/audit'),
-      ],
-    },
-    {
-      label: 'manage' as const,
-      items: [
-        item('announcements', '/admin/announcements'),
-        item('rules', '/admin/rules'),
-        item('staff', '/admin/staff'),
-        item('roles', '/admin/roles'),
-      ],
-    },
-  ]
-    .map((group) => ({ ...group, items: group.items.filter((i) => open.includes(i.key)) }))
-    .filter((group) => group.items.length > 0);
-  const isOn = (href: string) => (href === '/admin' ? path === href : path.startsWith(href));
+  const row = (key: NavKey) => {
+    const href = key === 'overview' ? '/admin' : `/admin/${key}`;
+    return {
+      key,
+      label: t(key),
+      href,
+      active: key === 'overview' ? path === href : path.startsWith(href),
+      count: waiting(counts[key]?.n ?? 0, counts[key]?.urgent),
+      icon: (
+        <svg
+          width="19"
+          height="19"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          {icons[key]}
+        </svg>
+      ),
+    };
+  };
+  const items: BranchedMenuItem[] = [row('overview')];
+  for (const { label, keys } of sections) {
+    const children = keys.filter((key) => open.includes(key)).map(row);
+    if (children.length === 0) continue;
+    items.push({
+      key: label,
+      label: t(`group.${label}`),
+      children,
+      // Shown while the section is folded, so waiting work stays in sight.
+      count: waiting(
+        children.reduce((sum, kid) => sum + kid.count.n, 0),
+        children.some((kid) => kid.count.n > 0 && kid.count.urgent),
+      ),
+    });
+  }
   return (
     <div className="side-nav scroll-x">
-      {groups.map((group) => (
-        <div
-          key={group.label ?? 'main'}
-          className="side-group"
-          role={group.label && 'group'}
-          aria-labelledby={group.label && `menu-${group.label}`}
-        >
-          {group.label && (
-            <div className="side-lbl" id={`menu-${group.label}`}>
-              {t(`group.${group.label}`)}
-            </div>
-          )}
-          {group.items.map(({ key, href, count, urgent }) => (
-            <Link
-              key={key}
-              href={href}
-              className={isOn(href) ? 'nav-i on' : 'nav-i'}
-              aria-current={isOn(href) ? 'page' : undefined}
-            >
-              <svg
-                width="19"
-                height="19"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.75"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                {icons[key]}
-              </svg>
-              <span>{t(key)}</span>
-              {count ? (
-                <span className={urgent ? 'cnt urg' : 'cnt'} aria-label={t('waiting', { count })}>
-                  {count}
-                </span>
-              ) : null}
-            </Link>
-          ))}
-        </div>
-      ))}
+      <BranchedMenu items={items} />
     </div>
   );
 }
