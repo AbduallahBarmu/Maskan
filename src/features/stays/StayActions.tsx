@@ -3,8 +3,6 @@
 import { useTranslations } from 'next-intl';
 import { useState, useTransition, type FormEvent } from 'react';
 import { BottomSheet } from '@/components/BottomSheet';
-import { PushButton } from '@/components/PushButton';
-import { slab } from '@/components/SlabButton';
 import { FlyButton } from '@/components/FlyButton';
 import { TextField } from '@/components/TextField';
 import {
@@ -49,7 +47,7 @@ export function WithdrawButton({ stayId }: { stayId: string }) {
     <>
       <button
         type="button"
-        className={slab('red')}
+        className="btn btn-danger"
         disabled={pending}
         onClick={() => run(() => withdrawAction(stayId))}
       >
@@ -108,7 +106,9 @@ export function CancelStay({ stayId, host, policyLine }: CancelStayProps) {
 
   return (
     <>
-      <PushButton small color="red" label={tconf('cancel')} onClick={() => setOpen(true)} />
+      <button type="button" className="btn btn-danger" onClick={() => setOpen(true)}>
+        {tconf('cancel')}
+      </button>
       <BottomSheet
         open={open}
         onClose={() => setOpen(false)}
@@ -116,13 +116,14 @@ export function CancelStay({ stayId, host, policyLine }: CancelStayProps) {
         closeLabel={tc('close')}
         footer={
           <div className="row">
-            <PushButton
-              small
-              color="red"
-              label={t('confirm')}
+            <button
+              type="button"
+              className="btn btn-danger"
               disabled={pending}
               onClick={() => run(() => cancelAction(stayId, note))}
-            />
+            >
+              {t('confirm')}
+            </button>
             <button type="button" className="btn btn-line" onClick={() => setOpen(false)}>
               {t('keep')}
             </button>

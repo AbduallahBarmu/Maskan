@@ -3,7 +3,6 @@
 import { useTranslations } from 'next-intl';
 import { useState, useTransition, type FormEvent } from 'react';
 import { BottomSheet } from '@/components/BottomSheet';
-import { PushButton } from '@/components/PushButton';
 import { FlyButton } from '@/components/FlyButton';
 import { TextField } from '@/components/TextField';
 import {
@@ -230,7 +229,9 @@ export function HostCancel({
 
   return (
     <>
-      <PushButton small color="red" label={t('cancelSend')} onClick={() => setOpen(true)} />
+      <button type="button" className="btn btn-danger" onClick={() => setOpen(true)}>
+        {t('cancelSend')}
+      </button>
       <BottomSheet
         open={open}
         onClose={() => setOpen(false)}
@@ -238,10 +239,9 @@ export function HostCancel({
         closeLabel={tc('close')}
         footer={
           <div className="row">
-            <PushButton
-              small
-              color="red"
-              label={t('cancelSend')}
+            <button
+              type="button"
+              className="btn btn-danger"
               disabled={pending}
               onClick={() => {
                 if (!reason) return setReasonMissing(true);
@@ -250,7 +250,9 @@ export function HostCancel({
                   () => setOpen(false),
                 );
               }}
-            />
+            >
+              {t('cancelSend')}
+            </button>
             <button type="button" className="btn btn-line" onClick={() => setOpen(false)}>
               {t('keep')}
             </button>

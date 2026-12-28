@@ -2,7 +2,6 @@
 
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
-import { FlyButton } from '@/components/FlyButton';
 import { TextField } from '@/components/TextField';
 import { REPLY_MAX_LENGTH } from '@/lib/review-rules';
 import { replyAction } from '@/server/actions/reviews';
@@ -65,7 +64,9 @@ export function ReplyForm({ reviewId, authorName }: { reviewId: string; authorNa
         error={error ?? undefined}
       />
       <div className="row">
-        <FlyButton label={t('replyPost')} long disabled={busy} />
+        <button type="submit" className="btn btn-teal" disabled={busy}>
+          {t('replyPost')}
+        </button>
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(false)}>
           {t('goBack')}
         </button>

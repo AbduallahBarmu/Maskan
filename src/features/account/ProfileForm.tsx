@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Checkbox } from '@/components/Checkbox';
 import { Avatar } from '@/components/Avatar';
-import { FlyButton } from '@/components/FlyButton';
 import { FormFoot } from '@/components/FormFoot';
 import { FormGroup } from '@/components/FormGroup';
 import { FormSheet } from '@/components/FormSheet';
@@ -390,11 +389,9 @@ export function ProfileForm({ mode, initial, todayIso }: ProfileFormProps) {
             </>
           }
         >
-          <FlyButton
-            label={saveFailed ? tc('tryAgain') : mode === 'setup' ? t('saveContinue') : tc('save')}
-            long
-            disabled={busy}
-          />
+          <button type="submit" className="btn btn-teal" disabled={busy}>
+            {saveFailed ? tc('tryAgain') : mode === 'setup' ? t('saveContinue') : tc('save')}
+          </button>
         </FormFoot>
       </FormSheet>
     </form>

@@ -3,7 +3,6 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useState, type CSSProperties } from 'react';
 import { Checkbox } from '@/components/Checkbox';
-import { PushButton } from '@/components/PushButton';
 import { priceCeilingAction } from '@/server/actions/search';
 import type { QuickFilter } from '@/lib/listings';
 import {
@@ -225,12 +224,14 @@ export function FiltersPanel({
       </fieldset>
 
       <div className="col-s factions" style={{ gap: 6 }}>
-        <PushButton
-          small
-          label={t('apply')}
+        <button
+          type="button"
+          className="btn btn-teal"
           disabled={badDates}
           onClick={() => onApply(next, place)}
-        />
+        >
+          {t('apply')}
+        </button>
         {!showHeading && (
           <button type="button" className="btn btn-ghost btn-full" onClick={reset}>
             {t('resetAll')}

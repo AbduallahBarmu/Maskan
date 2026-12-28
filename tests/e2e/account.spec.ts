@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { TEST_CODE } from './support/env';
-import { signedOut, switchTo, switchToMember } from './support/session';
+import { signedInAs, signedOut, switchTo, switchToMember } from './support/session';
 
 /** A 1×1 PNG: enough for the ID check, which keeps the picture for a person to look at. */
 const PNG = Buffer.from(
@@ -269,22 +269,25 @@ test('her chosen mode is saved and her account leads with it', async ({ page }, 
   await expect(hero.getByRole('link', { name: 'Find a stay' })).toBeVisible();
 });
 
-test('her account shows what needs her and the requests both ways', async ({ page }) => {
+test('her account shows what needs her once, and the requests she sent', async ({ page }) => {
   await page.goto('/account');
   const needs = page.getByRole('region', { name: 'Needs you now' });
   await expect(needs.getByRole('listitem').first()).toBeVisible();
 
-  const requests = page.getByRole('region', { name: 'Requests', exact: true });
-  const sent = requests.getByRole('tab', { name: /^You sent/ });
-  await sent.click();
-  await expect(sent).toHaveAttribute('aria-selected', 'true');
-  const panel = requests.getByRole('tabpanel');
-  await expect(panel.getByText(/^Room near the university · /).first()).toBeVisible();
-  await expect(panel.getByText('Confirmed').first()).toBeVisible();
+  const sent = page.getByRole('region', { name: 'Requests you sent' });
+  await expect(sent.getByText(/^Room near the university · /).first()).toBeVisible();
+  await expect(sent.getByText('Confirmed').first()).toBeVisible();
+});
 
-  // Arrow keys move between the two tabs.
-  await sent.press('ArrowLeft');
-  await expect(requests.getByRole('tab', { name: /^Waiting for you/ })).toBeFocused();
+test.describe('a host', () => {
+  test.use({ storageState: signedInAs('host') });
+  test('sees a request to her only under Needs you now', async ({ page }) => {
+    await page.goto('/account');
+    const main = page.getByRole('main');
+    const needs = page.getByRole('region', { name: 'Needs you now' });
+    await expect(needs.getByText(/^Fatima asked to stay/)).toBeVisible();
+    await expect(main.getByText(/Fatima/)).toHaveCount(1);
+  });
 });
 
 test('saved stays sit under Account and safety, with arrows once there are more', async ({

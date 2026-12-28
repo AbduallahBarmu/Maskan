@@ -19,6 +19,7 @@ const tabs: Array<{ id: MemberTab; href: string; icon: IconName }> = [
   { id: 'home', href: routes.home, icon: 'home' },
   { id: 'stays', href: routes.search, icon: 'search' },
   { id: 'trips', href: routes.plans, icon: 'map' },
+  { id: 'events', href: routes.events, icon: 'calendar' },
   { id: 'messages', href: routes.messages, icon: 'chat' },
   { id: 'account', href: routes.account, icon: 'user' },
 ];
@@ -110,7 +111,7 @@ async function MainNav({
 /**
  * The header: brand on the left, the main menu in the middle, her account actions on
  * the right. Visitors browse Stays, Trips and Events and can sign in or join; members get
- * their five tabs (Home is the main page) and the bell; staff browse and open the admin console.
+ * their six tabs (Home is the main page) and the bell; staff browse and open the admin console.
  * Reads the session, so it renders inside a Suspense boundary.
  */
 async function HeaderNav({ variant, activeTab }: Pick<SiteShellProps, 'variant' | 'activeTab'>) {
@@ -143,16 +144,11 @@ async function HeaderNav({ variant, activeTab }: Pick<SiteShellProps, 'variant' 
       </>
     );
   }
-  // Members have no Events tab: events open from Trips, so Trips stays lit there. Hosting
-  // is part of the account.
+  // Hosting is part of the account.
   const [unread, bell] = await Promise.all([unreadNow(), bellNow()]);
   return (
     <>
-      <MainNav
-        items={tabs}
-        activeTab={activeTab === 'events' ? 'trips' : activeTab}
-        unread={unread}
-      />
+      <MainNav items={tabs} activeTab={activeTab} unread={unread} />
       <div className="nav end">
         <Bell key={bell} initial={bell} />
       </div>
@@ -160,7 +156,7 @@ async function HeaderNav({ variant, activeTab }: Pick<SiteShellProps, 'variant' 
   );
 }
 
-/** The phone tab bar: the member's five tabs, or the visitor's. Staff use the console. */
+/** The phone tab bar: the member's six tabs, or the visitor's. Staff use the console. */
 async function TabBar({ variant, activeTab }: Pick<SiteShellProps, 'variant' | 'activeTab'>) {
   const roles = await menuRoles(variant);
   if (roles && !can(roles, 'member')) return null;

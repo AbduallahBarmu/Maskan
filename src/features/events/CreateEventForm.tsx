@@ -349,7 +349,13 @@ export function CreateEventForm({
               </div>
             )}
           </div>
-          <FlyButton label={t(editing ? 'form.save' : 'form.send')} long disabled={busy} />
+          {editing ? (
+            <button type="submit" className="btn btn-teal" disabled={busy}>
+              {t('form.save')}
+            </button>
+          ) : (
+            <FlyButton label={t('form.send')} long disabled={busy} />
+          )}
         </div>
       </FormSheet>
     </form>

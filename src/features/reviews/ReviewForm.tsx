@@ -160,7 +160,8 @@ export function ReviewForm({
                   confirmLabel={t('delete')}
                   keepLabel={t('keep')}
                   failedLabel={t('failed')}
-                  push
+                  className="btn btn-danger"
+                  confirmClassName="btn btn-danger"
                   action={() => deleteReviewAction(existing.id)}
                 />
               </div>
@@ -179,7 +180,13 @@ export function ReviewForm({
             <Link className="btn btn-line" href={routes.accountReviews}>
               {t('later')}
             </Link>
-            <FlyButton label={existing ? t('save') : t('submit')} long disabled={busy} />
+            {existing ? (
+              <button type="submit" className="btn btn-teal" disabled={busy}>
+                {t('save')}
+              </button>
+            ) : (
+              <FlyButton label={t('submit')} long disabled={busy} />
+            )}
           </FormFoot>
         </FormSheet>
       </form>

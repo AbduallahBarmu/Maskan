@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
@@ -5,7 +6,6 @@ import { Avatar } from '@/components/Avatar';
 import { PageSkeleton } from '@/components/PageSkeleton';
 import { Pattern } from '@/components/Pattern';
 import { SiteShell } from '@/components/SiteShell';
-import { SlabLink, slab } from '@/components/SlabButton';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { AccountDashboard, AccountDashboardSkeleton } from '@/features/account/AccountDashboard';
 import { UnreadNotices } from '@/features/account/Notices';
@@ -31,11 +31,15 @@ async function AccountPageContent() {
   // The one thing to start on this side; hosts who cannot host see her account as a traveler.
   const start =
     mode === 'host' ? (
-      <CreateListingButton className={slab('olive')} label={t('home.newListing')} />
+      <CreateListingButton className="btn btn-teal" label={t('home.newListing')} />
     ) : mode === 'organizer' ? (
-      <SlabLink color="olive" href={routes.createEvent} label={t('home.createEvent')} />
+      <Link className="btn btn-teal" href={routes.createEvent}>
+        {t('home.createEvent')}
+      </Link>
     ) : member.roles.includes('traveler') ? (
-      <SlabLink color="olive" href={routes.search} label={t('home.findStay')} />
+      <Link className="btn btn-teal" href={routes.search}>
+        {t('home.findStay')}
+      </Link>
     ) : null;
 
   return (
@@ -83,11 +87,9 @@ async function AccountPageContent() {
           <div className="acc-ctl">
             {sides.length > 1 && <RoleModes mode={mode} sides={sides} />}
             <div className="row acc-row">
-              <SlabLink
-                color="brown"
-                href={routes.member(member.id)}
-                label={t('home.viewProfile')}
-              />
+              <Link className="btn btn-line" href={routes.member(member.id)}>
+                {t('home.viewProfile')}
+              </Link>
               {start}
             </div>
           </div>

@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { createContext, use, useState, type ReactNode } from 'react';
-import { PushLink } from '@/components/PushButton';
+import Link from 'next/link';
 import { formatDayMonth } from '@/lib/listings';
 import { routes } from '@/lib/routes';
 import { datesProblem, type ChosenDates, type DateRange } from '@/lib/stay-dates';
@@ -38,8 +38,20 @@ export function useStayDates() {
 export function RequestLink({ label, full }: { label: string; full?: boolean }) {
   const t = useTranslations('listing');
   const { listingId, dates, problem } = useStayDates();
-  if (problem) return <PushLink small full={full} href="#dates" label={t('chooseDates')} />;
-  return <PushLink small full={full} href={routes.request(listingId, dates)} label={label} />;
+  // On phones the bar at the bottom has the button, so the one in the card hides (.book-go).
+  const look = full ? 'btn btn-teal btn-full book-go' : 'btn btn-teal';
+  if (problem) {
+    return (
+      <a className={look} href="#dates">
+        {t('chooseDates')}
+      </a>
+    );
+  }
+  return (
+    <Link className={look} href={routes.request(listingId, dates)}>
+      {label}
+    </Link>
+  );
 }
 
 /** Price, dates and the button, stuck to the bottom on phones. */

@@ -627,15 +627,17 @@ export function ListingEditor({
                   {t('back')}
                 </button>
               )}
-              <FlyButton
-                label={
-                  step < LISTING_STEPS
-                    ? t('continue')
-                    : t(published ? 'review.submitChanges' : 'review.submit')
-                }
-                long
-                disabled={busy}
-              />
+              {step < LISTING_STEPS ? (
+                <button type="submit" className="btn btn-teal" disabled={busy}>
+                  {t('continue')}
+                </button>
+              ) : (
+                <FlyButton
+                  label={t(published ? 'review.submitChanges' : 'review.submit')}
+                  long
+                  disabled={busy}
+                />
+              )}
             </FormFoot>
           </FormSheet>
         </form>

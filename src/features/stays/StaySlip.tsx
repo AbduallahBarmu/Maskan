@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { Photo } from '@/components/Photo';
 import { formatDayMonth } from '@/lib/listings';
@@ -11,6 +12,7 @@ export async function StaySlip({
   headingLevel = 3,
   tag: tagOverride,
   hostLabel,
+  action,
 }: {
   view: StayView;
   now: Date;
@@ -18,6 +20,8 @@ export async function StaySlip({
   /** The host's side words it differently, e.g. "Accepted · You, today". */
   tag?: { label: string; tone: 'teal' | 'gold' | 'plain' };
   hostLabel?: string;
+  /** What to do with this stay, at the end of its card. */
+  action?: ReactNode;
 }) {
   const t = await getTranslations('stays');
   const tc = await getTranslations('common');
@@ -59,6 +63,7 @@ export async function StaySlip({
             <dd>{hostLabel ?? listing.host.firstName}</dd>
           </div>
         </dl>
+        {action && <div className="slip-act">{action}</div>}
       </div>
     </article>
   );

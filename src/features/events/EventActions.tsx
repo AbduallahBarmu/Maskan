@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
 import { Checkbox } from '@/components/Checkbox';
 import { ActionButton, ConfirmButton } from '@/components/ConfirmButton';
-import { slab } from '@/components/SlabButton';
 import {
   answerRsvpAction,
   cancelEventAction,
@@ -28,7 +27,7 @@ export function RsvpButton({ eventId, label }: { eventId: string; label: string 
       <div>
         <button
           type="button"
-          className={slab('olive')}
+          className="btn btn-teal"
           disabled={pending}
           onClick={() =>
             start(async () => {
@@ -62,8 +61,8 @@ export function CannotCome({ eventId }: { eventId: string }) {
   const t = useTranslations('events.detail');
   return (
     <ConfirmButton
-      className={slab('red')}
-      confirmClassName={slab('red')}
+      className="btn btn-danger"
+      confirmClassName="btn btn-danger"
       label={t('cannotCome')}
       title={t('cannotCome')}
       body={t('cannotConfirm')}
@@ -80,7 +79,7 @@ export function StillComing({ eventId }: { eventId: string }) {
   const t = useTranslations('events.detail');
   return (
     <ActionButton
-      className={slab('olive')}
+      className="btn btn-teal"
       label={t('stillComingYes')}
       failedLabel={t('failed')}
       action={() => stillComingAction(eventId)}
@@ -94,7 +93,7 @@ export function WithdrawRsvp({ eventId, label }: { eventId: string; label: strin
   return (
     <div>
       <ActionButton
-        className={slab('red')}
+        className="btn btn-danger"
         label={label}
         failedLabel={t('failed')}
         action={() => cancelRsvpAction(eventId)}
@@ -107,7 +106,8 @@ export function CancelEvent({ eventId }: { eventId: string }) {
   const t = useTranslations('events.detail');
   return (
     <ConfirmButton
-      push
+      className="btn btn-danger"
+      confirmClassName="btn btn-danger"
       label={t('cancelEvent')}
       title={t('cancelEvent')}
       body={t('cancelConfirm')}
