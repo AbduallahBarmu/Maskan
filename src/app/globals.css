@@ -2071,43 +2071,60 @@ a.chip {
   outline-offset: 3px;
   border-radius: var(--r-lg);
 }
-/* The price, the room's name and its facts, on a warm panel set into the white card. */
+/* The photo, the room's name and its facts, on a warm panel set into the white card. */
 .rpanel {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-width: 0;
-  min-height: 300px;
   margin: 8px 8px 0;
-  padding: 20px;
+  overflow: hidden;
   border-radius: calc(var(--r-lg) - 8px) calc(var(--r-lg) - 8px) 0 0;
   background: var(--card-panel);
+}
+.rphoto {
+  position: relative;
+}
+.rphoto > .ph {
+  aspect-ratio: 5/4;
+  border-radius: 0;
+}
+.rph-empty {
+  background: linear-gradient(135deg, var(--bg-3), var(--accent-tint));
+}
+.rtext {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 20px;
+  padding: 18px 16px 16px;
 }
 /*
  * From Uiverse.io by LeonKohli - https://uiverse.io/LeonKohli/average-impala-100
  * MIT License, Copyright (c) LeonKohli (Leon Kohli)
  *
  * The bookmark on a stay's card (SaveButton.tsx). Only the colors and the size are Maskan's: an
- * outline on the panel, filled red once saved. It
+ * outline on a light disc, so it shows on any photo, filled red once saved. It
  * moves for everyone, as the original does, also with "reduce motion" on: the owner's choice.
  */
 .btn-mark {
   position: absolute;
-  /* The icon lines up with the price and the panel's padding. */
-  top: 17px;
-  inset-inline-end: 17px;
+  top: 16px;
+  inset-inline-end: 16px;
   z-index: 1;
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
   border: 0;
-  background: none;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: var(--sh-sm);
   cursor: pointer;
 }
 .btn-mark svg {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   overflow: visible;
   fill: transparent;
   stroke-width: 2;
@@ -2166,11 +2183,18 @@ a.chip {
   font-size: 13px;
   box-shadow: var(--sh-sm);
 }
+/* On the photo's corner, across from the bookmark. */
 .rprice {
-  /* Clear of the bookmark. */
-  padding-inline-end: 40px;
-  font: 600 16px/22px var(--sans);
+  position: absolute;
+  top: 12px;
+  inset-inline-start: 8px;
+  max-width: calc(100% - 68px);
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--card);
+  font: 600 14px/22px var(--sans);
   color: var(--ink);
+  box-shadow: var(--sh-sm);
 }
 .rprice small {
   font: inherit;
@@ -2179,9 +2203,8 @@ a.chip {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-  margin-block: 24px;
-  font: 400 30px/1.2 var(--display);
+  -webkit-line-clamp: 3;
+  font: 400 26px/1.2 var(--display);
   overflow-wrap: break-word;
   color: var(--ink);
 }
@@ -2198,24 +2221,19 @@ a.chip {
   display: flex;
   flex-direction: column;
 }
-.rfoot {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
 .rrate {
   display: inline-flex;
   flex: none;
   align-items: center;
   gap: 4px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink);
 }
 .rrate .star {
   color: var(--accent-ink);
 }
-/* The white strip under the panel: who hosts, and the way in. */
+/* The white strip under the panel: who hosts, and the stay's rating. */
 .rhost {
   display: flex;
   align-items: center;
@@ -2234,16 +2252,6 @@ a.chip {
   font-weight: 600;
   line-height: 1.4;
 }
-.rview {
-  flex: none;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: var(--dark);
-  color: var(--on-dark);
-  font-size: 14px;
-  line-height: 1.4;
-}
-
 .keys {
   display: flex;
   flex-wrap: wrap;
@@ -2533,9 +2541,6 @@ a.chip {
   }
   .rgrid {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .rpanel {
-    min-height: 260px;
   }
   .amen {
     grid-template-columns: minmax(0, 1fr);
