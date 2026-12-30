@@ -36,6 +36,8 @@
   --accent-badge: #a39a7b;
   /* Cards and panels that stand out as white on the cream page (Stays). */
   --card: #fffdfa;
+  /* The holes in a trip's ticket: the page as it shows through an event's ticket, in its shadow. */
+  --ticket-hole: #c2b4a7;
   /* Gold: the moon, the shared letter and the marks in the logo. The bright one is for dark areas, also the urgent bars there. */
   --gold: #9c7420;
   --gold-bright: #c9a84c;
@@ -5711,9 +5713,33 @@ ul.wordlist {
   min-width: 0;
   padding: 24px;
 }
+/* The holes along the stub, as on the event tickets (TearTicket.tsx): 6px wide, about 24px
+   apart. The row starts and ends half a step outside the ticket and is cut off at its edges,
+   which leaves half a hole at each end. */
+.tk-dates,
+.tp-stub {
+  position: relative;
+}
+.tk-dates::after,
+.tp-stub::before {
+  content: '';
+  position: absolute;
+  inset-block: -12px;
+  width: 6px;
+  clip-path: inset(12px 0);
+  background-image: radial-gradient(circle, var(--ticket-hole) 2.6px, transparent 3.2px);
+  background-size: 6px 24px;
+  background-repeat: no-repeat round;
+  pointer-events: none;
+}
+.tk-dates::after {
+  inset-inline-end: -3px;
+}
+.tp-stub::before {
+  inset-inline-start: -3px;
+}
 .tk-dates {
   gap: 4px;
-  border-inline-end: 1px dashed var(--line-strong);
   font-size: 15px;
   color: var(--ink-2);
 }
@@ -5902,8 +5928,14 @@ ul.wordlist {
     justify-content: flex-start;
     gap: 8px;
     padding: 16px 20px 12px;
-    border-inline-end: 0;
-    border-bottom: 1px dashed var(--line-strong);
+  }
+  .tk-dates::after {
+    inset: auto -12px -3px;
+    width: auto;
+    height: 6px;
+    clip-path: inset(0 12px);
+    background-size: 24px 6px;
+    background-repeat: round no-repeat;
   }
   .tk-day {
     font-size: 22px;
@@ -6766,7 +6798,6 @@ ul.wordlist {
 .tp-stub {
   gap: 16px;
   justify-content: center;
-  border-inline-start: 2px dashed var(--line-strong);
 }
 .tp-dates {
   font-size: 17px;
@@ -6955,9 +6986,13 @@ ul.wordlist {
   .tp-below {
     grid-template-columns: minmax(0, 1fr);
   }
-  .tp-stub {
-    border-inline-start: 0;
-    border-top: 2px dashed var(--line-strong);
+  .tp-stub::before {
+    inset: -3px -12px auto;
+    width: auto;
+    height: 6px;
+    clip-path: inset(0 12px);
+    background-size: 24px 6px;
+    background-repeat: round no-repeat;
   }
 }
 @media (max-width: 639px) {
