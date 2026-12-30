@@ -100,11 +100,10 @@ export function SearchResults({ listings, priceCeiling, savedIds, signedIn }: Se
         <div className="rmain" aria-busy={loading}>
           {results.length > 0 ? (
             <div className="rgrid">
-              {results.map((listing, i) => (
+              {results.map((listing) => (
                 <ResultCard
                   key={listing.id}
                   listing={listing}
-                  eager={i < 3}
                   saved={saved.has(listing.id)}
                   signedIn={signedIn}
                 />
