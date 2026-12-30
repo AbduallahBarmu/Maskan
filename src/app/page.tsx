@@ -64,45 +64,48 @@ export default async function LandingPage() {
     <SiteShell activeTab="home">
       <main className="home">
         <NotebookFilters />
-        <Suspense fallback={null}>
-          <MemberStanding />
-        </Suspense>
+        <div className="hm-stage">
+          <PalmLeaves />
+          <Suspense fallback={null}>
+            <MemberStanding />
+          </Suspense>
 
-        <div className="wrap hm-top">
-          <section className="hm-hero">
-            <h1 className="h1">{t('title')}</h1>
-            <div>
-              <p className="lead">{t('lead')}</p>
-              <div className="row">
-                <NotebookLink href={routes.search} label={t('findStay')} />
+          <div className="wrap hm-top">
+            <section className="hm-hero">
+              <h1 className="h1">{t('title')}</h1>
+              <div>
+                <p className="lead">{t('lead')}</p>
+                <div className="row">
+                  <NotebookLink href={routes.search} label={t('findStay')} />
+                </div>
               </div>
-            </div>
-          </section>
+            </section>
 
-          <section aria-labelledby="ways-title">
-            <h2 className="sr-only" id="ways-title">
-              {t('waysTitle')}
-            </h2>
-            <div className="hm-doors">
-              {ways.map((way) => (
-                <article key={way.id} className={`hm-door ${way.id}`}>
-                  <Photo
-                    className="hm-arch"
-                    src={way.photo}
-                    alt=""
-                    sizes="(max-width: 639px) 100vw, 400px"
-                    eager
-                  />
-                  <h3>{t(`ways.${way.id}.name`)}</h3>
-                  <p className="meta">{t(`ways.${way.id}.body`)}</p>
-                  {/* Covers the whole door, so the photo opens it too. */}
-                  <Link className="link" href={way.href}>
-                    {t(`ways.${way.id}.cta`)}
-                  </Link>
-                </article>
-              ))}
-            </div>
-          </section>
+            <section aria-labelledby="ways-title">
+              <h2 className="sr-only" id="ways-title">
+                {t('waysTitle')}
+              </h2>
+              <div className="hm-doors">
+                {ways.map((way) => (
+                  <article key={way.id} className={`hm-door ${way.id}`}>
+                    <Photo
+                      className="hm-arch"
+                      src={way.photo}
+                      alt=""
+                      sizes="(max-width: 639px) 100vw, 400px"
+                      eager
+                    />
+                    <h3>{t(`ways.${way.id}.name`)}</h3>
+                    <p className="meta">{t(`ways.${way.id}.body`)}</p>
+                    {/* Covers the whole door, so the photo opens it too. */}
+                    <Link className="link" href={way.href}>
+                      {t(`ways.${way.id}.cta`)}
+                    </Link>
+                  </article>
+                ))}
+              </div>
+            </section>
+          </div>
         </div>
 
         <Covenant />

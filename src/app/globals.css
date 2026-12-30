@@ -66,6 +66,11 @@
   --palm-olive-2: #7a7152;
   --palm-olive-3: #786f50;
   --palm-olive-vein: #958b6b;
+  /* And on the cream page, at the top of Home: a little darker than the page. */
+  --palm-cream-1: #d9cebd;
+  --palm-cream-2: #dbd1c1;
+  --palm-cream-3: #dcd2c2;
+  --palm-cream-vein: #cabda8;
   --sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   /* Titles, names and big numbers. */
   --display: var(--serif);
@@ -1566,6 +1571,41 @@ a.chip {
 .home {
   flex: 1;
 }
+.hm-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.hm-stage .palms {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+}
+.hm-stage .palms .p1 {
+  fill: var(--palm-cream-1);
+}
+.hm-stage .palms .p2 {
+  fill: var(--palm-cream-2);
+}
+.hm-stage .palms .p3 {
+  fill: var(--palm-cream-3);
+}
+.hm-stage .palms .vein {
+  stroke: var(--palm-cream-vein);
+}
+/* On phones the page is far too long for the whole drawing: only the leaves in the top corner. */
+@media (max-width: 639px) {
+  .hm-stage .palms {
+    inset: 0 0 auto auto;
+    width: 860px;
+    height: 602px;
+  }
+  .hm-stage .palms g:nth-child(-n + 8) {
+    display: none;
+  }
+}
 .hm-notices {
   display: flex;
   flex-direction: column;
@@ -2073,7 +2113,7 @@ a.chip {
   outline-offset: 3px;
   border-radius: var(--r-lg);
 }
-/* The photo, the room's name and its facts, on a warm panel set into the white card. */
+/* The photo, the room's name and its area, on a warm panel set into the white card. */
 .rpanel {
   display: flex;
   flex: 1;
@@ -2098,8 +2138,8 @@ a.chip {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 20px;
-  padding: 18px 16px 16px;
+  gap: 4px;
+  padding: 12px 14px;
 }
 /*
  * From Uiverse.io by LeonKohli - https://uiverse.io/LeonKohli/average-impala-100
@@ -2194,42 +2234,43 @@ a.chip {
   padding: 7px 14px;
   border-radius: 999px;
   background: var(--card);
-  font: 600 14px/22px var(--sans);
+  font: 400 18px/22px var(--display);
   color: var(--ink);
   box-shadow: var(--sh-sm);
 }
 .rprice small {
-  font: inherit;
+  font: 400 14px/22px var(--sans);
+  color: var(--ink-2);
 }
 .rtitle {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
-  font: 400 26px/1.2 var(--display);
+  font: 400 22px/1.25 var(--display);
   overflow-wrap: break-word;
   color: var(--ink);
 }
-.rfacts {
+.rarea {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 6px;
   margin-top: auto;
   font-size: 14px;
   line-height: 1.5;
   color: var(--ink-2);
 }
-.rtypes {
-  display: flex;
-  flex-direction: column;
+/* White inside; the outline keeps it visible on the light panel. */
+.rarea svg {
+  flex: none;
+  fill: var(--card);
 }
 .rrate {
   display: inline-flex;
   flex: none;
   align-items: center;
   gap: 4px;
-  font-size: 14px;
-  font-weight: 600;
+  font: 400 15px/1.2 var(--display);
   color: var(--ink);
 }
 .rrate .star {
@@ -2245,13 +2286,14 @@ a.chip {
 }
 .rhost .av {
   flex: none;
+  width: 32px;
+  height: 32px;
 }
 .rhost-name {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
-  font-size: 14px;
-  font-weight: 600;
+  font: 400 15px/1.2 var(--display);
   line-height: 1.4;
 }
 .keys {

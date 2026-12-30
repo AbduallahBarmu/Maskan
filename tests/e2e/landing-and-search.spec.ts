@@ -7,7 +7,7 @@ test('the hero has no search form and Home still leads to every stay', async ({ 
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Stay with sisters');
   await expect(page.getByRole('search')).toHaveCount(0);
   // Her messages from Maskan arrive after the page and push the button down: click it after that.
-  await expect(page.locator('main > .hm-notices')).toBeAttached();
+  await expect(page.locator('main .hm-stage > .hm-notices')).toBeAttached();
   // The notebook button never stands still, so do not wait for that: click it as it moves.
   await page.getByRole('link', { name: 'Find a stay' }).first().click({ force: true });
   await expect(page).toHaveURL(/\/search$/);
@@ -40,13 +40,12 @@ test('every stay card is one link to its stay, with only the short facts', async
     await expect(card.getByRole('link', { name: /^View: .+, hosted by / })).toHaveCount(1);
     await expect(card.getByRole('link', { name: /Book now|Report/ })).toHaveCount(0);
   }
-  // The room's name, who lives in the home, the kind of room and the host show on the card.
+  // The room's name, its area and the host show on the card.
   const maryams = page.locator('.rcard', { hasText: 'Hosted by Maryam' });
   await expect(maryams.getByText('Room near the university')).toBeVisible();
   await expect(maryams.getByText('Fatih, Istanbul')).toBeVisible();
-  await expect(maryams.getByText('Private room')).toBeVisible();
-  await expect(cards.getByText('Fully women-only home')).not.toHaveCount(0);
-  await expect(cards.getByText('Women-only when scheduled')).not.toHaveCount(0);
+  // The kind of room and home are on the stay's own page.
+  await expect(cards.getByText(/Private room|women-only/i)).toHaveCount(0);
   // The other facts, checks and replies are on the stay's own page, not the card.
   await expect(cards.getByText('Hijabi host')).toHaveCount(0);
   await expect(cards.getByText(/Verified host|Trusted host/)).toHaveCount(0);

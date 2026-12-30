@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Avatar } from '@/components/Avatar';
+import { Icon } from '@/components/Icon';
 import { Pattern } from '@/components/Pattern';
 import { Photo } from '@/components/Photo';
 import { priceParts } from '@/lib/listings';
@@ -19,7 +20,7 @@ export interface ResultCardProps {
 
 /**
  * Search result: a colored panel with the room's photo, the price on it, then the room's name in
- * large letters, the kind of room and home and the area; under the panel the host and the stay's
+ * large letters and the area; under the panel the host and the stay's
  * rating. The whole card opens the stay; the bookmark sits outside that link, so it saves on its own.
  */
 export function ResultCard({
@@ -66,16 +67,9 @@ export function ResultCard({
           </div>
           <div className="rtext">
             <b className="rtitle">{listing.title}</b>
-            <span className="rfacts">
-              <span className="rtypes">
-                {listing.stayType && (
-                  <span>{t(`search.filters.stayTypes.${listing.stayType}`)}</span>
-                )}
-                <span>{t(`common.homeType.${listing.homeType}`)}</span>
-              </span>
-              <span>
-                {listing.neighbourhood}, {listing.city}
-              </span>
+            <span className="rarea">
+              <Icon name="pin" size={16} />
+              {listing.neighbourhood}, {listing.city}
             </span>
           </div>
         </div>
@@ -119,10 +113,7 @@ export function ResultCardSkeleton() {
           </div>
           <div className="rtext">
             <div className="skel" style={{ height: 30, width: '80%' }} />
-            <div className="rfacts">
-              <div className="skel" style={{ width: '60%' }} />
-              <div className="skel" style={{ width: '45%' }} />
-            </div>
+            <div className="skel" style={{ width: '45%' }} />
           </div>
         </div>
         <div className="rhost">

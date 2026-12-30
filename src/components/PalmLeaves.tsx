@@ -1,6 +1,6 @@
 /**
- * Palm leaves drawn behind the footer and the hosts panel on Home. Decorative only; the colors are the --palm-* tokens,
- * a little lighter than the dark brown, so the text in front keeps its contrast.
+ * Palm leaves drawn behind the footer, and behind the top and the hosts panel on Home. Decorative only; the colors are
+ * the --palm-* tokens, close to the color they lie on, so the text in front keeps its contrast.
  */
 export function PalmLeaves() {
   return (
