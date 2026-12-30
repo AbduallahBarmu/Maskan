@@ -36,6 +36,8 @@
   --accent-badge: #a39a7b;
   /* Cards and panels that stand out as white on the cream page (Stays). */
   --card: #fffdfa;
+  /* The warm panel inside a stay's card. */
+  --card-panel: #f8ead3;
   /* The holes in a trip's ticket: the page as it shows through an event's ticket, in its shadow. */
   --ticket-hole: #c2b4a7;
   /* Gold: the moon, the shared letter and the marks in the logo. The bright one is for dark areas, also the urgent bars there. */
@@ -64,6 +66,11 @@
   --palm-olive-2: #7a7152;
   --palm-olive-3: #786f50;
   --palm-olive-vein: #958b6b;
+  /* And on the cream page, at the top of Home: a little darker than the page. */
+  --palm-cream-1: #d9cebd;
+  --palm-cream-2: #dbd1c1;
+  --palm-cream-3: #dcd2c2;
+  --palm-cream-vein: #cabda8;
   --sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   /* Titles, names and big numbers. */
   --display: var(--serif);
@@ -1345,11 +1352,6 @@ a.chip {
   background: var(--accent-tint);
   color: var(--dark);
 }
-.tag-white {
-  background: color-mix(in srgb, var(--surface) 94%, transparent);
-  color: var(--dark);
-  box-shadow: var(--sh-sm);
-}
 .ver {
   display: inline-flex;
   align-items: center;
@@ -1568,6 +1570,41 @@ a.chip {
 /* The main page: three doors, our covenant on white, the olive band for hosts, then the invitation. */
 .home {
   flex: 1;
+}
+.hm-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.hm-stage .palms {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+}
+.hm-stage .palms .p1 {
+  fill: var(--palm-cream-1);
+}
+.hm-stage .palms .p2 {
+  fill: var(--palm-cream-2);
+}
+.hm-stage .palms .p3 {
+  fill: var(--palm-cream-3);
+}
+.hm-stage .palms .vein {
+  stroke: var(--palm-cream-vein);
+}
+/* On phones the page is far too long for the whole drawing: only the leaves in the top corner. */
+@media (max-width: 639px) {
+  .hm-stage .palms {
+    inset: 0 0 auto auto;
+    width: 860px;
+    height: 602px;
+  }
+  .hm-stage .palms g:nth-child(-n + 8) {
+    display: none;
+  }
 }
 .hm-notices {
   display: flex;
@@ -2076,64 +2113,69 @@ a.chip {
   outline-offset: 3px;
   border-radius: var(--r-lg);
 }
+/* The photo, the room's name and its area, on a warm panel set into the white card. */
+.rpanel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  margin: 8px 8px 0;
+  overflow: hidden;
+  border-radius: calc(var(--r-lg) - 8px) calc(var(--r-lg) - 8px) 0 0;
+  background: var(--card-panel);
+}
 .rphoto {
   position: relative;
 }
 .rphoto > .ph {
-  aspect-ratio: 1;
-  border-radius: var(--r-lg) var(--r-lg) 0 0;
-}
-/* Who lives in the home, on the photo; the words sit with the card's other facts. */
-.rcard .tag-white {
-  position: absolute;
-  top: 14px;
-  inset-inline-start: 12px;
-  max-width: calc(100% - 68px);
-}
-/* The host sits on the edge of her photo. */
-.rphoto > .av {
-  position: absolute;
-  inset-inline-end: 16px;
-  bottom: -24px;
-  box-shadow: 0 0 0 3px var(--card);
+  aspect-ratio: 5/4;
+  border-radius: 0;
 }
 .rph-empty {
   background: linear-gradient(135deg, var(--bg-3), var(--accent-tint));
+}
+.rtext {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
 }
 /*
  * From Uiverse.io by LeonKohli - https://uiverse.io/LeonKohli/average-impala-100
  * MIT License, Copyright (c) LeonKohli (Leon Kohli)
  *
- * The bookmark on a stay's card (SaveButton.tsx). Only the colors and the size are Maskan's, and
- * the fine edge, dark around the white and light around the red, so it shows on any photo. It
+ * The bookmark on a stay's card (SaveButton.tsx). Only the colors and the size are Maskan's: an
+ * outline on a light disc, so it shows on any photo, filled red once saved. It
  * moves for everyone, as the original does, also with "reduce motion" on: the owner's choice.
  */
 .btn-mark {
   position: absolute;
-  top: 12px;
-  inset-inline-end: 12px;
+  top: 16px;
+  inset-inline-end: 16px;
   z-index: 1;
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
   border: 0;
-  background: none;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: var(--sh-sm);
   cursor: pointer;
 }
 .btn-mark svg {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   overflow: visible;
-  fill: var(--card);
-  filter: drop-shadow(0 0 1px var(--dark)) drop-shadow(0 0 1px var(--dark));
+  fill: transparent;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
   transition: fill 0.3s;
 }
 .btn-mark-back {
-  stroke: var(--card);
+  stroke: var(--ink);
   transform-origin: center;
   transition:
     transform 0.3s,
@@ -2149,7 +2191,6 @@ a.chip {
 }
 .btn-mark[aria-pressed='true'] svg {
   fill: var(--error);
-  filter: drop-shadow(0 0 1px var(--card)) drop-shadow(0 0 1px var(--card));
 }
 .btn-mark[aria-pressed='true'] .btn-mark-back {
   stroke: var(--error);
@@ -2184,62 +2225,77 @@ a.chip {
   font-size: 13px;
   box-shadow: var(--sh-sm);
 }
-.rcard .body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 16px;
-  padding: 16px 16px 18px;
-  min-width: 0;
+/* On the photo's corner, across from the bookmark. */
+.rprice {
+  position: absolute;
+  top: 12px;
+  inset-inline-start: 8px;
+  max-width: calc(100% - 68px);
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--card);
+  font: 400 18px/22px var(--display);
+  color: var(--ink);
+  box-shadow: var(--sh-sm);
 }
-.rplace {
+.rprice small {
+  font: 400 14px/22px var(--sans);
+  color: var(--ink-2);
+}
+.rtitle {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font: 400 22px/1.25 var(--display);
+  overflow-wrap: break-word;
+  color: var(--ink);
+}
+.rarea {
   display: flex;
-  flex-direction: column;
-  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
   font-size: 14px;
   line-height: 1.5;
   color: var(--ink-2);
 }
-.rplace b {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  margin-bottom: 4px;
-  /* Clear of the host's picture on the photo's edge. */
-  padding-inline-end: 56px;
-  font: 400 20px/1.25 var(--display);
-  color: var(--ink);
+/* White inside; the outline keeps it visible on the light panel. */
+.rarea svg {
+  flex: none;
+  fill: var(--card);
 }
 .rrate {
   display: inline-flex;
   flex: none;
   align-items: center;
   gap: 4px;
-  font-size: 14px;
-  font-weight: 600;
+  font: 400 15px/1.2 var(--display);
   color: var(--ink);
 }
 .rrate .star {
   color: var(--accent-ink);
 }
-.rfoot {
+/* The white strip under the panel: who hosts, and the stay's rating. */
+.rhost {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 72px;
+  padding: 12px 16px 14px;
 }
-.rprice {
-  font: 400 20px/1 var(--display);
-  letter-spacing: 0.01em;
-  color: var(--ink);
+.rhost .av {
+  flex: none;
+  width: 32px;
+  height: 32px;
 }
-.rprice small {
-  font: 400 14px/1 var(--sans);
-  color: var(--ink-3);
+.rhost-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: 400 15px/1.2 var(--display);
+  line-height: 1.4;
 }
-
 .keys {
   display: flex;
   flex-wrap: wrap;
@@ -2529,9 +2585,6 @@ a.chip {
   }
   .rgrid {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .rphoto > .ph {
-    aspect-ratio: 5/4;
   }
   .amen {
     grid-template-columns: minmax(0, 1fr);
